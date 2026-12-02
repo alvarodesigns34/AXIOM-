@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {classify, dimension, evaluate, validateExamples} from '../src/learning.js';
+import {classify, dimension, evaluate, validateExamples} from '../learning.js';
 
 function vector(...values) {
   return [...values, ...Array(dimension - values.length).fill(0)];

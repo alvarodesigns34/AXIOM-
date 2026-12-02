@@ -113,7 +113,8 @@ export async function put<K extends SyncedStore>(store: K, records: RecordMap[K]
     const sync = await req(tx.objectStore('meta').get('sync') as IDBRequest<SyncState | undefined>);
     for (const record of records) {
       tx.objectStore(store).put(record);
-      if (sync) await enqueue(tx, sync, collectionOf[store], record.id, record);
+      // Los registros marcados localOnly (p. ej. versiones demasiado grandes) nunca salen del dispositivo.
+      if (sync && !(record as {localOnly?: boolean}).localOnly) await enqueue(tx, sync, collectionOf[store], record.id, record);
     }
   });
 }

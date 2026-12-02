@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Tracker} from '../src/tracking.js';
+import {Tracker} from '../tracking.js';
 
 function object(x, categoryName = 'sports ball') {
   return {boundingBox:{originX:x,originY:30,width:40,height:40},categories:[{categoryName}]};

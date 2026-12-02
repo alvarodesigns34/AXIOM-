@@ -3,7 +3,7 @@
 import * as ort from 'onnxruntime-web/wasm';
 
 type Init = {type: 'init'; base: string; model: ArrayBuffer; threads: number};
-type Embed = {type: 'embed'; id: number; images: ImageBitmap[]};
+type Embed = {type: 'embed'; id: number; images: ImageBitmap[]; flip?: boolean};
 type Message = Init | Embed | {type: 'dispose'};
 
 const size = 224;
@@ -12,26 +12,34 @@ const std = [0.229, 0.224, 0.225];
 let session: ort.InferenceSession | undefined;
 let canvas: OffscreenCanvas | undefined;
 
-function tensor(images: ImageBitmap[]) {
+/** Redimensiona directamente a 224×224 (como el benchmark) y normaliza con la media/desviación de ImageNet.
+ *  Con flip, cada imagen va seguida de su versión especular (el aumento con el que se midió el método). */
+function tensor(images: ImageBitmap[], flip: boolean) {
   canvas ??= new OffscreenCanvas(size, size);
   const ctx = canvas.getContext('2d', {willReadFrequently: true})!;
-  const data = new Float32Array(images.length * 3 * size * size);
+  ctx.imageSmoothingQuality = 'high';
+  const views = flip ? 2 : 1;
+  const data = new Float32Array(images.length * views * 3 * size * size);
   images.forEach((image, n) => {
-    ctx.drawImage(image, 0, 0, size, size);
-    image.close();
-    const pixels = ctx.getImageData(0, 0, size, size).data;
-    const base = n * 3 * size * size;
-    for (let i = 0; i < size * size; i++) {
-      for (let c = 0; c < 3; c++) data[base + c * size * size + i] = (pixels[i * 4 + c]! / 255 - mean[c]!) / std[c]!;
+    for (let view = 0; view < views; view++) {
+      ctx.setTransform(view ? -1 : 1, 0, 0, 1, view ? size : 0, 0);
+      ctx.drawImage(image, 0, 0, size, size);
+      const pixels = ctx.getImageData(0, 0, size, size).data;
+      const base = (n * views + view) * 3 * size * size;
+      for (let i = 0; i < size * size; i++) {
+        for (let c = 0; c < 3; c++) data[base + c * size * size + i] = (pixels[i * 4 + c]! / 255 - mean[c]!) / std[c]!;
+      }
     }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    image.close();
   });
-  return new ort.Tensor('float32', data, [images.length, 3, size, size]);
+  return new ort.Tensor('float32', data, [images.length * views, 3, size, size]);
 }
 
 self.onmessage = async ({data}: MessageEvent<Message>) => {
   try {
     if (data.type === 'init') {
-      ort.env.wasm.wasmPaths = new URL('vendor/ort/', data.base).href;
+      // El WASM de ONNX Runtime lo empaqueta Vite junto al worker (nombre con hash de contenido).
       ort.env.wasm.numThreads = data.threads;
       const started = performance.now();
       session = await ort.InferenceSession.create(new Uint8Array(data.model), {executionProviders: ['wasm'], graphOptimizationLevel: 'all'});
@@ -39,22 +47,14 @@ self.onmessage = async ({data}: MessageEvent<Message>) => {
     } else if (data.type === 'embed') {
       if (!session) throw new Error('El extractor no está preparado.');
       const started = performance.now();
-      const input = tensor(data.images);
+      const input = tensor(data.images, Boolean(data.flip));
       const output = await session.run({pixel_values: input});
       const hidden = output['last_hidden_state']!;
       const [batch, tokens, dims] = hidden.dims as [number, number, number];
       const values = hidden.data as Float32Array;
       const vectors: Float32Array[] = [];
-      for (let b = 0; b < batch; b++) {
-        // Vector = [CLS | media de parches], igual que en el benchmark.
-        const out = new Float32Array(dims * 2);
-        const offset = b * tokens * dims;
-        out.set(values.subarray(offset, offset + dims), 0);
-        for (let t = 1; t < tokens; t++) {
-          for (let d = 0; d < dims; d++) out[dims + d]! += values[offset + t * dims + d]! / (tokens - 1);
-        }
-        vectors.push(out);
-      }
+      // Vector = token CLS (384). En CORe50 rinde igual o mejor que CLS+media y ocupa la mitad.
+      for (let b = 0; b < batch; b++) vectors.push(values.slice(b * tokens * dims, b * tokens * dims + dims));
       input.dispose();
       hidden.dispose?.();
       self.postMessage({type: 'result', id: data.id, vectors, ms: performance.now() - started}, vectors.map(v => v.buffer));

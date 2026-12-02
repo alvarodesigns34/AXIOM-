@@ -77,8 +77,8 @@ let embedWorker: Worker | undefined;
 let ready: Promise<void> | undefined;
 let nextId = 1;
 const waiting = new Map<number, {resolve: (v: {vectors: Float32Array[]; ms: number}) => void; reject: (e: Error) => void}>();
-export const extractorId = 'dinov2s-q8-v1';
-export const extractorDimension = 768;
+export const extractorId = 'dinov2s-q8-cls-v1';
+export const extractorDimension = 384;
 
 export function prepareExtractor(): Promise<void> {
   ready ??= (async () => {
@@ -110,14 +110,14 @@ export function prepareExtractor(): Promise<void> {
   return ready;
 }
 
-/** Vectores de una o varias imágenes (ya recortadas). */
-export async function embed(images: ImageBitmap[]): Promise<{vectors: Float32Array[]; ms: number}> {
+/** Vectores de una o varias imágenes (ya recortadas). Con flip devuelve [imagen, espejo] por cada una. */
+export async function embed(images: ImageBitmap[], flip = false): Promise<{vectors: Float32Array[]; ms: number}> {
   await prepareExtractor();
   const id = nextId++;
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => { waiting.delete(id); reject(new Error('El extractor no respondió.')); }, 30000);
     waiting.set(id, {resolve: value => { clearTimeout(timer); resolve(value); }, reject: error => { clearTimeout(timer); reject(error); }});
-    embedWorker!.postMessage({type: 'embed', id, images}, images);
+    embedWorker!.postMessage({type: 'embed', id, images, flip}, images);
   });
 }
 

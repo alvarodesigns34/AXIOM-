@@ -151,7 +151,7 @@ export async function enableSync() {
     meta.put(state, 'sync');
     for (const name of syncedStores) {
       const records = await req(tx.objectStore(name).getAll() as IDBRequest<{id: string}[]>);
-      for (const record of records) await enqueue(tx, state, collectionFor(name), record.id, record);
+      for (const record of records) if (!(record as {localOnly?: boolean}).localOnly) await enqueue(tx, state, collectionFor(name), record.id, record);
     }
   });
 }
