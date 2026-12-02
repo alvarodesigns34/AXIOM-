@@ -64,6 +64,7 @@ function syncTransaction(apply) {
       validateExamples(next.items);
       if (next.items !== currentItems) records.put(next.items,model);
       if (next.state) meta.put(next.state,'sync');
+      for (const [key,value] of Object.entries(next.extra??{})) meta.put(value,key);
       return next;
     });
   });
@@ -88,7 +89,7 @@ function syncShape(item) {
   return record;
 }
 
-export async function update(transform) {
+async function changeExamples(transform,extra) {
   const {items} = await syncTransaction((current,state) => {
     const next = transform(current);
     if (state) {
@@ -101,9 +102,29 @@ export async function update(transform) {
       }
       for (const id of previous.keys()) enqueue(state,id,null);
     }
-    return {items:next,state};
+    return {items:next,state,extra};
   });
   return items;
+}
+
+export function update(transform) {
+  return changeExamples(transform);
+}
+
+export function restoreSnapshot(examples,extra={}) {
+  return changeExamples(()=>examples,extra);
+}
+
+export function exportSnapshot() {
+  return transact(['knowledge','metadata'],'readonly',(tx,protect)=>{
+    const list=tx.objectStore('knowledge').get(model);
+    const meta=tx.objectStore('metadata');
+    const facts=meta.get('facts');
+    const evaluations=meta.get('evaluations');
+    evaluations.onsuccess=protect(()=>({
+      examples:list.result??[],facts:facts.result??[],evaluations:evaluations.result??[]
+    }));
+  });
 }
 
 export function enableSync(owner) {

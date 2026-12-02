@@ -2,7 +2,7 @@ import {classify,model,validateExamples} from './learning.js';
 import {classifierVersion,compareEvaluation,exampleGuidance,trainClassifier} from './classifier.js';
 import {download} from './diagnostics.js';
 import {text} from './ui.js';
-import {metadata,read,update} from './memory.js';
+import {exportSnapshot,metadata,read,restoreSnapshot,update} from './memory.js';
 
 const $=id=>document.getElementById(id);
 export const canonical=value=>value.trim().normalize('NFC').toLocaleLowerCase('es');
@@ -163,7 +163,7 @@ export function attachMemory({embed,selection,change,sessionId}) {
   void metadata('checkpoint').then(setCheckpointLabel).catch(()=>{});
   $('history-export').onclick=async()=>download('axiom-evaluaciones.json',await metadata('evaluations')??[]);
   $('export').onclick=async()=>download('axiom-memoria.json',{
-    schema:2,model,examples:await read(),facts:await metadata('facts')??[],evaluations:await metadata('evaluations')??[]
+    schema:2,model,...await exportSnapshot()
   });
   $('import-button').onclick=()=>$('import').click();
   $('import').onchange=async event=>{
@@ -175,10 +175,9 @@ export function attachMemory({embed,selection,change,sessionId}) {
       const backup=JSON.parse(await file.text());
       if (![1,2].includes(backup.schema) || backup.model!==model) throw Error('Esquema o extractor incompatible.');
       validateExamples(backup.examples);
-      const facts=backup.schema===2 ? validateFacts(backup.facts??[]) : [];
+      const extra=backup.schema===2 ? {facts:validateFacts(backup.facts??[]),evaluations:validateHistory(backup.evaluations??[])} : {};
       if (confirm('¿Restaurar los ejemplos y relaciones de esta copia en el dispositivo?')) {
-        const stored=await update(()=>backup.examples);
-        if (backup.schema===2) await metadata('facts',()=>facts);
+        const stored=await restoreSnapshot(backup.examples,extra);
         await showFacts();
         refresh(stored);
         text('memory-status','Copia restaurada.');
@@ -192,6 +191,27 @@ export function attachMemory({embed,selection,change,sessionId}) {
     text('memory-status',items.length?'Memoria disponible.':'Enseña un objeto desde Visión para empezar.');
   }).catch(error=>text('memory-status','Memoria no disponible. '+error.message));
   return {refresh, ready:()=>ready, learner:()=>learner};
+}
+
+function validateHistory(history) {
+  if (!Array.isArray(history) || history.length>30 || !history.every(item=>item&&
+    typeof item.at==='string' && Number.isFinite(Date.parse(item.at)) &&
+    typeof item.extractor==='string' && item.extractor.length<=70 &&
+    typeof item.classifier==='string' && item.classifier.length<=70 &&
+    Number.isSafeInteger(item.totals?.correct) && item.totals.correct>=0 && item.totals.correct<=1000 &&
+    Array.isArray(item.referenceIds) && item.referenceIds.length<=1000 &&
+    item.referenceIds.every(id=>typeof id==='string' && id.length<=300))) throw Error('Historial de evaluación inválido.');
+  const counts=['known','unknown','recognized','rejected','baselineRecognized','baselineRejected','accepted','correct'];
+  return history.map(({at,extractor,classifier,policy,totals,referenceIds})=>({
+    at,extractor,classifier,policy:policy&&{
+      method:['neighbors','centroid','ridge'].includes(policy.method)?policy.method:null,
+      threshold:Number.isFinite(policy.threshold)?policy.threshold:null,
+      margin:Number.isFinite(policy.margin)?policy.margin:null,
+      calibrated:policy.calibrated===true
+    },
+    totals:Object.fromEntries(counts.filter(key=>Number.isSafeInteger(totals[key]) && totals[key]>=0 && totals[key]<=1000)
+      .map(key=>[key,totals[key]])),referenceIds
+  }));
 }
 
 function validateFacts(facts) {
