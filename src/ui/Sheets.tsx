@@ -1,0 +1,37 @@
+import type {ComponentChildren, RefObject} from 'preact';
+import {useEffect} from 'preact/hooks';
+import {sheet, close} from '../app/state.ts';
+import {IconClose} from './icons.tsx';
+import {TeachSheet} from './TeachSheet.tsx';
+import {AssistantSheet} from './AssistantSheet.tsx';
+import {MemorySheet, ConceptSheet} from './MemorySheet.tsx';
+import {SettingsSheet} from './SettingsSheet.tsx';
+import {LabSheet} from './LabSheet.tsx';
+
+export function Sheet({title, children, actions, onClose = close, compact = false}: {title: string; children: ComponentChildren; actions?: ComponentChildren; onClose?: () => void; compact?: boolean}) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, []);
+  return <>
+    {!compact && <div class="sheet-scrim" onClick={onClose} />}
+    <section class={'sheet' + (compact ? ' compact' : '')} role="dialog" aria-modal={!compact} aria-label={title}>
+      <header><h2>{title}</h2><div class="row">{actions}<button class="icon-btn" aria-label="Cerrar" onClick={onClose}><IconClose /></button></div></header>
+      <div class="body">{children}</div>
+    </section>
+  </>;
+}
+
+export type VideoRef = RefObject<HTMLVideoElement | null>;
+export function Sheets({videoRef}: {videoRef: VideoRef}) {
+  switch (sheet.value) {
+    case 'teach': return <TeachSheet videoRef={videoRef} />;
+    case 'assistant': return <AssistantSheet videoRef={videoRef} />;
+    case 'memory': return <MemorySheet />;
+    case 'concept': return <ConceptSheet />;
+    case 'settings': return <SettingsSheet />;
+    case 'lab': return <LabSheet videoRef={videoRef} />;
+    default: return null;
+  }
+}

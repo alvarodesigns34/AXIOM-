@@ -26,15 +26,16 @@ Uso: python3 -I experiments/core50_eval.py <emb_dir> <salida.json> [extractor]
 import json, os, sys
 import numpy as np
 
-emb_dir, out_path = sys.argv[1:3]
-names = json.load(open(os.path.join(emb_dir, 'names.json')))
-meta = []
-for n in names:
-    s, o = n.split('/')[:2]
-    s, o = int(s[1:]), int(o[1:])
-    meta.append((s, o, (o - 1) // 5, (o - 1) % 5))  # sesión, objeto, categoría 0-9, instancia 0-4
-meta = np.array(meta)
-SESS, OBJ, CAT, INST = meta.T
+def load_meta(emb_dir):
+    global SESS, OBJ, CAT, INST
+    names = json.load(open(os.path.join(emb_dir, 'names.json')))
+    meta = []
+    for n in names:
+        s, o = n.split('/')[:2]
+        s, o = int(s[1:]), int(o[1:])
+        meta.append((s, o, (o - 1) // 5, (o - 1) % 5))  # sesión, objeto, categoría 0-9, instancia 0-4
+    SESS, OBJ, CAT, INST = np.array(meta).T
+    return names
 CATS = ['adaptador', 'movil', 'tijeras', 'bombilla', 'lata', 'gafas', 'pelota', 'rotulador', 'taza', 'mando']
 TRAIN_S, TEST_S, BG_S = [1, 2, 4, 5, 6], [3, 7, 10], [8, 9, 11]
 SEEDS = [0, 1, 2, 3, 4]
@@ -225,39 +226,45 @@ METHODS = {'base-0.3': Baseline03, 'proto-0.3': Proto03, 'proto-cl2n': Proto, 'k
 def features(E, flip_aug):
     return E[:, 0], (E[:, 1] if flip_aug else None)
 
-results = []
-ONLY = sys.argv[3] if len(sys.argv) > 3 else None
-for model in ['mnv3s', 'dinov2s', 'clipb32', 'mobileclip_s0']:
-    if ONLY and model != ONLY: continue
-    path = os.path.join(emb_dir, model + '.npy')
-    if not os.path.exists(path): continue
-    E = np.load(path)
-    variants = {model: E}
-    if model == 'dinov2s':
-        variants = {'dinov2s-cls': E[..., :384]} if ONLY else {'dinov2s-cls': E[..., :384], 'dinov2s-cls+media': E}
-    for vname, F in variants.items():
-        X0 = F[:, 0]
-        for task in tasks():
-            for shots in SHOTS:
-                for mname, M in METHODS.items():
-                    rows = []
-                    for seed in SEEDS:
-                        tr = sample(task, shots, seed)
-                        Xtr = X0[tr]; ytr = task['label'][tr]; gtr = SESS[tr]  # validación cruzada por sesión, como dice el protocolo
-                        if mname != 'base-0.3':
-                            # Aumento: la vista volteada cuenta como un ejemplo más del mismo grupo.
-                            Xtr = np.concatenate([Xtr, F[tr, 1]]); ytr = np.concatenate([ytr, ytr]); gtr = np.concatenate([gtr, gtr])
-                        bg = X0[np.where(task['background'])[0]]
-                        m = M(Xtr, ytr, gtr, bg)
-                        kq = np.where(task['test_known'])[0]; uq = np.where(task['test_unknown'])[0]
-                        pk, sk = m.decide(X0[kq]); pu, su = m.decide(X0[uq])
-                        closed = (m.classes[m.score(X0[kq]).argmax(1)] == task['label'][kq]).mean()
-                        rows.append(dict(known=(pk == task['label'][kq]).mean(), rejected=(pu == -1).mean(),
-                                         closed=closed, auroc=auroc(sk, su)))
-                    agg = {k: (float(np.mean([r[k] for r in rows])), float(np.std([r[k] for r in rows]))) for k in rows[0]}
-                    agg['balanced'] = (float(np.mean([(r['known'] + r['rejected']) / 2 for r in rows])), 0.0)
-                    results.append(dict(extractor=vname, task=task['name'], shots=shots, method=mname, **agg,
-                                        n_known=int(task['test_known'].sum()), n_unknown=int(task['test_unknown'].sum())))
-                    print(f"{vname:18s} {task['name']:9s} K={shots:2d} {mname:16s} conocidos {agg['known'][0]:.2f} rechazo {agg['rejected'][0]:.2f} "
-                          f"equilibrada {agg['balanced'][0]:.2f} cerrada {agg['closed'][0]:.2f} AUROC {agg['auroc'][0]:.2f}", flush=True)
-json.dump({'protocol': __doc__, 'seeds': SEEDS, 'results': results}, open(out_path, 'w'), indent=1, ensure_ascii=False)
+def main():
+    emb_dir, out_path = sys.argv[1:3]
+    load_meta(emb_dir)
+    results = []
+    ONLY = sys.argv[3] if len(sys.argv) > 3 else None
+    for model in ['mnv3s', 'dinov2s', 'clipb32', 'mobileclip_s0']:
+        if ONLY and model != ONLY: continue
+        path = os.path.join(emb_dir, model + '.npy')
+        if not os.path.exists(path): continue
+        E = np.load(path)
+        variants = {model: E}
+        if model == 'dinov2s':
+            variants = {'dinov2s-cls': E[..., :384]} if ONLY else {'dinov2s-cls': E[..., :384], 'dinov2s-cls+media': E}
+        for vname, F in variants.items():
+            X0 = F[:, 0]
+            for task in tasks():
+                for shots in SHOTS:
+                    for mname, M in METHODS.items():
+                        rows = []
+                        for seed in SEEDS:
+                            tr = sample(task, shots, seed)
+                            Xtr = X0[tr]; ytr = task['label'][tr]; gtr = SESS[tr]  # validación cruzada por sesión, como dice el protocolo
+                            if mname != 'base-0.3':
+                                # Aumento: la vista volteada cuenta como un ejemplo más del mismo grupo.
+                                Xtr = np.concatenate([Xtr, F[tr, 1]]); ytr = np.concatenate([ytr, ytr]); gtr = np.concatenate([gtr, gtr])
+                            bg = X0[np.where(task['background'])[0]]
+                            m = M(Xtr, ytr, gtr, bg)
+                            kq = np.where(task['test_known'])[0]; uq = np.where(task['test_unknown'])[0]
+                            pk, sk = m.decide(X0[kq]); pu, su = m.decide(X0[uq])
+                            closed = (m.classes[m.score(X0[kq]).argmax(1)] == task['label'][kq]).mean()
+                            rows.append(dict(known=(pk == task['label'][kq]).mean(), rejected=(pu == -1).mean(),
+                                             closed=closed, auroc=auroc(sk, su)))
+                        agg = {k: (float(np.mean([r[k] for r in rows])), float(np.std([r[k] for r in rows]))) for k in rows[0]}
+                        agg['balanced'] = (float(np.mean([(r['known'] + r['rejected']) / 2 for r in rows])), 0.0)
+                        results.append(dict(extractor=vname, task=task['name'], shots=shots, method=mname, **agg,
+                                            n_known=int(task['test_known'].sum()), n_unknown=int(task['test_unknown'].sum())))
+                        print(f"{vname:18s} {task['name']:9s} K={shots:2d} {mname:16s} conocidos {agg['known'][0]:.2f} rechazo {agg['rejected'][0]:.2f} "
+                              f"equilibrada {agg['balanced'][0]:.2f} cerrada {agg['closed'][0]:.2f} AUROC {agg['auroc'][0]:.2f}", flush=True)
+    json.dump({'protocol': __doc__, 'seeds': SEEDS, 'results': results}, open(out_path, 'w'), indent=1, ensure_ascii=False)
+
+if __name__ == '__main__':
+    main()

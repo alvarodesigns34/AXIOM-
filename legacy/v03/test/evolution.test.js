@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {trainClassifier,compareEvaluation} from '../src/classifier.js';
-import {classify} from '../src/baseline.js';
-import {estimateMotion,planarCalibration} from '../src/geometry.js';
-import {LiveLearning} from '../src/live-learning.js';
+import {trainClassifier,compareEvaluation} from '../classifier.js';
+import {classify} from '../baseline.js';
+import {estimateMotion,planarCalibration} from '../geometry.js';
+import {LiveLearning} from '../live-learning.js';
 const item=(id,label,vector,split='train',extra={})=>({id,session:id,label,vector,split,...extra});
 const vector=(x,y)=>[x,y,Math.sqrt(Math.max(0,1-x*x-y*y))];
 
@@ -56,7 +56,7 @@ test('planar measurement uses metric references and real time intervals supplied
 });
 
 test('foreground connected component follows the user point even when the mask encodes it as zero',async()=>{
-  const {chooseForeground}=await import('../src/mask.js');
+  const {chooseForeground}=await import('../mask.js');
   const width=10;
   const pixels=new Uint8Array(100).fill(255);
   for (let y=3;y<=6;y++) for (let x=2;x<=7;x++) pixels[y*width+x]=0;

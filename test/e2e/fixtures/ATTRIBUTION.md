@@ -1,3 +1,4 @@
 - `cat.jpg` is a resized copy of [Cat03.jpg](https://commons.wikimedia.org/wiki/File:Cat03.jpg) by **Alvesgaspar**, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Its resized copy is distributed under the same license.
 - `sunflower.jpg` is a metadata-stripped derivative from TensorFlow Flower Photos, [Vincent_AF, Flickr](https://www.flickr.com/photos/archetypefotografie/3749091071/), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).
 - `label.png` is a generated text fixture using DejaVu Sans.
+- `core50/*.png` are unmodified 128×128 frames from [CORe50](https://vlomonaco.github.io/core50/) (Lomonaco & Maltoni, 2017), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Names are `session-object`: o41 is a cup, o1 a power adapter, o36 a marker.

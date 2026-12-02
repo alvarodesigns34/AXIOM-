@@ -8,3 +8,4 @@ supabase/functions/.env
 .env.*
 benchmark-output.json
 public/vendor/
+experiments/__pycache__/
