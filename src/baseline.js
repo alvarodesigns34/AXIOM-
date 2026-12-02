@@ -38,4 +38,3 @@ export function evaluate(examples) {
   }
   return [...groups.values()];
 }
-

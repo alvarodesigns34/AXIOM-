@@ -103,11 +103,21 @@ as $$
 declare
   member public.axiom_members;
   existing public.axiom_mistral_usage;
-  maximum integer := case selected_model when 'ministral-8b-2512' then 39000 when 'ministral-14b-2512' then 52000 end;
+  maximum integer := case selected_model when 'ministral-8b-2512' then 42000 when 'ministral-14b-2512' then 55000 end;
+  expired bigint;
 begin
   if maximum is null then return jsonb_build_object('status','disabled'); end if;
   select * into member from public.axiom_members where user_id=owner_id for update;
   if not found or not member.external_enabled then return jsonb_build_object('status','disabled'); end if;
+  with stale as (
+    update public.axiom_mistral_usage set status='uncertain'
+      where user_id=owner_id and status='reserved' and created_at < now() - interval '2 minutes'
+      returning reservation
+  ) select coalesce(sum(reservation),0) into expired from stale;
+  if expired > 0 then
+    update public.axiom_members set reserved_microusd=reserved_microusd-expired, spent_microusd=spent_microusd+expired
+      where user_id=owner_id returning * into member;
+  end if;
   select * into existing from public.axiom_mistral_usage where user_id=owner_id and request_hash=fingerprint;
   if found then
     if existing.status='done' and existing.response is not null then
@@ -141,7 +151,7 @@ begin
   select * into usage_entry from public.axiom_mistral_usage where user_id=owner_id and request_hash=fingerprint;
   if not found or usage_entry.status <> 'reserved' then return; end if;
   if input_count is not null and output_count is not null and input_count >= 0 and output_count >= 0
-    and (input_count::bigint + output_count) <= 256000 then
+    and (input_count::bigint + output_count) <= 262144 then
     amount := ceil((input_count::bigint + output_count) *
       case usage_entry.model when 'ministral-8b-2512' then 0.15 else 0.20 end);
   end if;

@@ -30,6 +30,7 @@ function jpegDimensions(image) {
     const type = byte(position + 1);
     const length = byte(position + 2) * 256 + byte(position + 3);
     if (length < 2 || position + 2 + length > data.length) return false;
+    if ((type >= 225 && type <= 237) || type === 239 || type === 254) return false;
     if (type === 192 || type === 194) {
       const height = byte(position+5)*256 + byte(position+6);
       const width = byte(position+7)*256 + byte(position+8);
@@ -89,8 +90,8 @@ export function createHandler({get, fetcher = fetch}) {
     const userResponse = await fetcher(base+'/auth/v1/user',{headers:{authorization:token,apikey:publicKey}})
       .catch(() => null);
     if (!userResponse?.ok) return reply(401,{error:'Sesión inválida.'});
-    const user = await userResponse.json();
-    if (typeof user.id !== 'string') return reply(401,{error:'Sesión inválida.'});
+    const user = await userResponse.json().catch(() => null);
+    if (typeof user?.id !== 'string') return reply(401,{error:'Sesión inválida.'});
     let data;
     try {
       data = requestData(await readBody(request));

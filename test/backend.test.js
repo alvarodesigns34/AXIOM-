@@ -45,6 +45,12 @@ test('SQL enforces isolation, idempotent pushes and transactional reservation',a
   assert.equal((await reserve(a,hash)).status,'cached');
   const balance=await db.query('select reserved_microusd,spent_microusd from public.axiom_members where user_id=$1',[a]);
   assert.deepEqual(Object.values(balance.rows[0]).map(Number),[0,240]);
+  const stale='c'.repeat(64);
+  assert.equal((await reserve(a,stale)).status,'allowed');
+  await db.query("update public.axiom_mistral_usage set created_at=now()-interval '3 minutes' where user_id=$1 and request_hash=$2",[a,stale]);
+  assert.equal((await reserve(a,stale)).status,'uncertain');
+  const settled=await db.query('select reserved_microusd,spent_microusd from public.axiom_members where user_id=$1',[a]);
+  assert.deepEqual(Object.values(settled.rows[0]).map(Number),[0,55240]);
 });
 
 test('Edge handler checks origin, auth, consent and the budget before provider traffic',async()=>{
