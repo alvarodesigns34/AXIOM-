@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111718">
+  <meta name="description" content="Banco de pruebas de percepción visual y aprendizaje local.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/axiom-192.png">
+  <link rel="icon" href="./icons/axiom-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <title>AXIOM · Percepción visual</title>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><img src="./icons/axiom-192.png" alt="" width="42" height="42"><div><strong>AXIOM</strong><small>Adaptive Visual Intelligence</small></div></div>
+    <div id="offline" class="pill" role="status">Preparando uso sin conexión</div>
+  </header>
+  <main>
+    <div class="heading"><h1>Laboratorio visual</h1><p>Observa, enseña y comprueba lo que AXIOM reconoce en tu dispositivo.</p></div>
+    <section class="workspace" aria-label="Percepción visual">
+      <article class="card view">
+        <header class="card-header"><h2>Visor</h2><span id="mode" class="tag">En espera</span></header>
+        <div class="stage" id="stage">
+          <video id="video" muted playsinline hidden></video>
+          <canvas id="still" hidden></canvas>
+          <canvas id="overlay" hidden aria-hidden="true"></canvas>
+          <div class="empty" id="empty"><div class="reticle" aria-hidden="true"></div><strong>Sin imagen</strong><span>Abre la cámara o elige una foto de un objeto.</span></div>
+        </div>
+        <div class="actions">
+          <button type="button" class="primary" id="camera">Abrir cámara</button>
+          <label class="button" for="upload">Elegir foto</label><input class="file" id="upload" type="file" accept="image/*">
+          <button type="button" id="capture" disabled>Capturar</button>
+        </div>
+        <p id="camera-status" class="status" role="status">La cámara y las fotos se procesan en este dispositivo.</p>
+      </article>
+      <article class="card observations">
+        <header class="card-header"><h2>Observación</h2><span class="tag" id="latency">Sin inferencias</span></header>
+        <div class="panel">
+          <p id="detector-status">Cuando haya una imagen, aquí aparecerán los objetos detectados.</p>
+          <ul id="detections" class="detections"></ul>
+          <p id="movement">Velocidad en m/s indeterminada. Se requiere calibración física.</p>
+        </div>
+        <section class="panel crop-panel">
+          <h3>Categorías aprendidas</h3>
+          <p>En una imagen fija, toca una detección o dibuja un recorte. También puedes usar la imagen completa.</p>
+          <div class="actions compact">
+            <button type="button" id="whole" disabled>Imagen completa</button>
+            <button type="button" class="primary" id="recognize" disabled>Reconocer selección</button>
+          </div>
+          <p class="status" id="prediction" role="status">Selecciona una imagen para empezar.</p>
+        </section>
+      </article>
+    </section>
+    <section class="workspace secondary" aria-label="Aprendizaje y evaluación">
+      <article class="card">
+        <header class="card-header"><h2>Enseñar un ejemplo</h2><span class="tag">Memoria local</span></header>
+        <form id="teach" class="panel form">
+          <label>Categoría verificada<input id="label" placeholder="Ej. taza azul" required maxlength="60"></label>
+          <label>Sesión de captura<input id="session" placeholder="Ej. cocina-mañana" required maxlength="80"></label>
+          <label>Uso del ejemplo<select id="split"><option value="train">Entrenamiento</option><option value="test">Evaluación</option></select></label>
+          <label class="check"><input type="checkbox" id="negative"> Ejemplo negativo</label>
+          <p>Usa el mismo nombre para fotos de una secuencia. Para evaluar, cambia de sesión, ángulo o iluminación.</p>
+          <button type="submit" class="primary" id="save" disabled>Guardar selección</button>
+        </form>
+      </article>
+      <article class="card">
+        <header class="card-header"><h2>Memoria y evaluación</h2><span class="tag" id="count">0 ejemplos</span></header>
+        <div class="panel">
+          <p id="memory-status" class="status" role="status">Abriendo memoria local…</p>
+          <div class="actions compact">
+            <button type="button" id="evaluate" disabled>Evaluar</button>
+            <button type="button" id="export" disabled>Exportar copia</button>
+            <label class="button" for="import">Importar copia</label><input class="file" id="import" type="file" accept=".json,application/json">
+          </div>
+          <p class="status" id="report" role="status"></p>
+          <div id="evaluation"></div>
+          <details><summary>Gestionar ejemplos</summary><ul id="examples" class="examples"></ul></details>
+        </div>
+      </article>
+    </section>
+  </main>
+  <footer>AXIOM <span>·</span> Prototipo de percepción local</footer>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
