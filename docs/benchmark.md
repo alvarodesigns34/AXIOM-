@@ -1,32 +1,114 @@
-# Comparación de reconocimiento en flores
+# Benchmark de reconocimiento (AXIOM 1.0)
 
-Conjunto [TensorFlow Flower Photos](https://storage.googleapis.com/download.tensorflow.org/example_images/flower_photos.tgz), licencia CC BY 2.0. El [resultado íntegro](../experiments/resultados-flores-v1.json) contiene archivos y sus autores, además del plan de particiones y resultados por clase. El script reparte autores de Flickr usando un hash fijo antes de elegir fotos. Selecciona una foto por autor y clase para cada partición. Los tres tipos conocidos son margarita, rosa y girasol. Los desconocidos de calibración son dientes de león. Los desconocidos finales son tulipanes. Se evaluaron 36 conocidos y 18 desconocidos finales, sin reutilizar fotos de entrenamiento o calibración. Son fotos enteras de una colección floral, con variación de encuadre, perspectiva, iluminación y fondo sin anotaciones de esos atributos.
+Mide lo que AXIOM promete: reconocer objetos domésticos que el usuario le ha enseñado con pocas vistas,
+**en sesiones nuevas** (otro fondo, otra luz, exteriores) y **abstenerse** ante lo que no conoce.
+Todo lo que aparece aquí es reproducible con los scripts de `experiments/` y los resultados íntegros están
+en `experiments/resultados/`.
 
-| Extractor y ejemplos por clase | Línea base conocidos / rechazo | Vecinos o prototipo conocidos / rechazo | Ridge conocidos / rechazo |
+## Datos y protocolo
+
+- **CORe50** (Lomonaco y Maltoni, 2017), licencia CC BY 4.0: 50 objetos de 10 categorías grabados en
+  11 sesiones con fondos e iluminación distintos. Se usan fotogramas espaciados de cada sesión.
+- **Particiones congeladas antes de comparar métodos** (protocolo 1.0, texto íntegro en
+  `experiments/core50_eval.py`):
+  - enseñanza en las sesiones 1, 2, 4, 5 y 6; evaluación en las sesiones 3, 7 y 10 (las de prueba
+    estándar de CORe50, que incluyen exteriores). Al separar por sesión no hay fotogramas casi idénticos
+    entre enseñanza y prueba.
+  - **categoría**: se enseñan las instancias 1–3 de 7 categorías y se evalúa con la instancia 5, un objeto
+    nunca visto; deben rechazarse 2 categorías desconocidas (pelota y rotulador).
+  - **instancia**: se enseña la instancia 1 de cada categoría y deben rechazarse las instancias 2,
+    objetos de la misma categoría y muy parecidos (el caso difícil).
+- El umbral de cada método se fija solo con lo enseñado (validación cruzada dejando fuera una sesión)
+  y con un fondo genérico, igual que en la app. Ningún método ve datos de evaluación.
+- 5 semillas por configuración; se informa de la media (± desviación típica cuando se indica).
+
+**Métricas.** *Conocidos*: fracción de objetos conocidos reconocidos con el nombre correcto. *Rechazo*:
+fracción de desconocidos que el sistema rechaza. *Equilibrada*: media de las dos. *Cerrada*: acierto si
+se obligara a elegir entre lo conocido (techo del extractor). *AUROC*: separación entre conocidos y
+desconocidos según la puntuación.
+
+### Declaración de cambios de protocolo
+
+- **1.1** (declarado tras ver 1.0, sin cambiar particiones): centrado sobre la media de todo lo enseñado
+  más el fondo, y umbrales por cuantil de aceptación de positivos.
+- **1.2** (igual): aceptación distinta por tipo de concepto, 70 % para categorías y 50 % para instancias.
+- El método final se eligió mirando estos mismos resultados, así que **sus cifras son algo optimistas**.
+  La medida que cuenta es la evaluación con los datos del propio usuario que hace la app (Memoria ›
+  Evaluar), por validación cruzada sobre sus vistas.
+
+## Resultado principal: DINOv2-S frente a AXIOM 0.3
+
+Extractor DINOv2-S (token CLS, ONNX cuantizado a 8 bits, 24 MB, Apache-2.0) con prototipos, centrado y
+umbral por tipo, que es lo que ejecuta la app. Frente al método de AXIOM 0.3 (similitud máxima, umbral
+fijo 0,75 y margen 0,05) sobre el **mismo** extractor:
+
+| Tarea | Vistas por concepto | 0.3: conocidos / rechazo | 1.0: conocidos / rechazo | 1.0: equilibrada |
+| --- | --- | --- | --- | --- |
+| Categoría (objeto nuevo) | 3 | 0,01 / 1,00 | 0,57 / 0,67 | 0,62 |
+| Categoría | 5 | 0,01 / 1,00 | 0,58 / 0,94 | 0,76 |
+| Categoría | 20 | 0,04 / 1,00 | 0,53 / 0,99 | 0,76 |
+| Instancia (rechazar gemelos) | 3 | 0,20 / 0,98 | 0,70 / 0,62 | 0,66 |
+| Instancia | 5 | 0,26 / 0,97 | 0,66 / 0,78 | 0,72 |
+| Instancia | 20 | 0,42 / 0,93 | 0,66 / 0,84 | 0,75 |
+
+Lectura honesta:
+
+- El método 0.3 casi nunca reconocía en sesiones nuevas: su umbral fijo estaba pensado para la misma
+  escena. Rechazaba bien porque apenas aceptaba nada.
+- Con 5 vistas, 1.0 reconoce más de la mitad de los objetos nuevos de una categoría y rechaza el 94 % de
+  las categorías desconocidas. Con una sola vista el sistema todavía es pobre (equilibrada 0,47 en
+  categoría, 0,59 en instancia); por eso la app pide al menos 5 vistas desde ángulos distintos.
+- Distinguir **un objeto concreto de su gemelo** sigue siendo difícil: con 20 vistas reconoce el 66 % y
+  rechaza el 84 % de los gemelos.
+- La mayor parte de la mejora viene del extractor. Un prototipo sin centrado con umbral automático sobre
+  DINOv2 (variante `proto-0.3` del script) ya obtiene 0,71 de equilibrada en categoría y en instancia con
+  5 vistas; el centrado y el umbral por tipo añaden poco en promedio pero estabilizan el rechazo.
+- La desviación de la métrica *equilibrada* no se calcula en el script (aparece como 0); las de conocidos
+  y rechazo sí están en los JSON.
+
+## Extractores
+
+Misma tarea y método (protocolo 1.2), 5 vistas por concepto:
+
+| Extractor | Tamaño | Categoría: equilibrada · AUROC | Instancia: equilibrada · AUROC |
 | --- | --- | --- | --- |
-| Small · 1 | 0/36 · 18/18 | 1/36 · 17/18 | 1/36 · 17/18 |
-| Small · 3 | 0/36 · 18/18 | 8/36 · 18/18 | 13/36 · 17/18 |
-| Small · 8 | 0/36 · 18/18 | 16/36 · 16/18 | 15/36 · 16/18 |
-| Large · 1 | 0/36 · 18/18 | 10/36 · 14/18 | 4/36 · 18/18 |
-| Large · 3 | 0/36 · 18/18 | 6/36 · 18/18 | 6/36 · 18/18 |
-| Large · 8 | 1/36 · 18/18 | 18/36 · 14/18 | 23/36 · 8/18 |
+| **DINOv2-S CLS (elegido)** | 24 MB | 0,76 · 0,91 | 0,72 · 0,78 |
+| DINOv2-S CLS + media de parches | 24 MB | 0,73 · 0,90 | 0,71 · 0,78 |
+| CLIP ViT-B/32 (visión, q8) | 89 MB | 0,64 · 0,85 | 0,68 · 0,77 |
+| MobileNet-V3 (embedder de 0.3) | 4 MB | 0,16 · 0,55 | 0,38 · 0,67 |
+| MobileCLIP-S0 (visión, q8) | 12 MB | 0,08 · 0,41 | 0,08 · 0,48 |
 
-El 8/36 con Small a tres ejemplos conserva el rechazo medido y mejora la línea base en esas fotos. El resultado con ocho ejemplos reconoce más conocidos y pierde parte del rechazo. Ridge también puede ganar recall pagando con falsas aceptaciones, especialmente con Large y ocho ejemplos. La comparación confirma que calibrar mejora el comportamiento en este conjunto, y justifica mantener Small con vecinos/prototipos como punto de partida. El benchmark no estima rendimiento general en objetos domésticos, instancias concretas o vídeo. Los tiempos se midieron en Chromium Linux y no representan el iPhone.
+- DINOv2-S gana en todas las columnas y es pequeño: es el que se distribuye.
+- **MobileNet-V3 y MobileCLIP-S0 dan resultados cercanos al azar.** Con MobileCLIP la similitud media entre
+  imágenes es anómala, lo que apunta a un fallo de mi exportación cuantizada o de su preprocesado, no a una
+  propiedad del modelo. Con MobileNet-V3 tampoco descarto un error de preprocesado en el script de Python.
+  No saco conclusiones de esas dos filas.
+- Una regresión lineal (`lineal-call-q80`) puntúa parecido o algo mejor en instancia con 20 vistas
+  (0,78), pero en las pruebas con un fondo mezclado su rechazo se degradaba; se prefirió el prototipo,
+  más predecible.
+
+## En el navegador
+
+`test/e2e/learning.spec.ts` ejecuta el bucle completo en Chromium con el modelo real (ONNX Runtime Web,
+WASM) y fotos de CORe50: enseña una taza con una vista de la sesión 1 y otra de la 2 (cada una con su
+espejo), la reconoce en la sesión 3 y rechaza un adaptador y un rotulador. En la sesión 7 (exterior), con
+solo dos vistas enseñadas, no la reconoce: coherente con las cifras de arriba. La prueba también comprueba
+que la memoria sigue ahí tras recargar.
+
+`test/unit/engine.test.ts` verifica que el motor TypeScript reproduce los umbrales y decisiones del
+evaluador de Python sobre vectores reales (paridad numérica).
+
+**Lo que no está medido todavía:** rendimiento y latencia en un iPhone físico, vídeo en directo con
+movimiento y desenfoque, y objetos de casa reales del usuario. Los tiempos de Chromium en Linux no
+representan un teléfono.
 
 ## Reproducir
 
-Descarga y extrae el conjunto en un directorio dedicado. Descarga el [peso público MobileNetV3 Large](https://storage.googleapis.com/mediapipe-models/image_embedder/mobilenet_v3_large/float32/1/mobilenet_v3_large.tflite). No necesitan autenticación. SHA-256 del archivo de imágenes `4c54ace7911aaffe13a365c34f650e71dd5bf1be0a58b464e5a7183e3e595d9c`. SHA-256 de Large `11af3c560dfeed7737cb4c03c23bf52a8403020784192d4dea0b74862a12828d`. [Tarjeta de pesos y licencia](https://huggingface.co/litert-community/MediaPipe-ImageEmbedder-MobileNet-V3-Large)
-
 ```sh
-npm ci
-npx playwright install chromium
-npm run dev -- --host 127.0.0.1 --port 3100
+python3 -I experiments/core50_fetch.py /datos/core50           # descarga por rangos (CC BY 4.0)
+python3 -I experiments/embed.py /datos/core50 /modelos /datos/emb
+npm run bench:core50 -- /datos/emb salida.json todos proto-call-q70,proto-call-q50,base-0.3
 ```
 
-En otra terminal, desde el mismo checkout:
-
-```sh
-node experiments/benchmark.mjs /ruta/flower_photos /ruta/mobilenet_v3_large.tflite /ruta/resultados.json
-```
-
-Cambia `AXIOM_BENCH_URL` si usas otro host. La latencia exacta varía con navegador y hardware.
+Los argumentos exactos de cada script están en su cabecera. El benchmark de flores de AXIOM 0.3 se
+conserva en [benchmark-flores-v03.md](benchmark-flores-v03.md).

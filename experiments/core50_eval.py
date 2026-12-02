@@ -21,7 +21,9 @@ Protocolo 1.1 (declarado tras ver los resultados 1.0; las particiones de evaluac
   y umbrales calibrados por tasa de aceptación de positivos en validación cruzada por sesión.
 - La selección del método se hace sobre estos mismos resultados: las cifras del método elegido son algo
   optimistas. La medida definitiva es la evaluación con datos propios del usuario dentro de la app.
-Uso: python3 -I experiments/core50_eval.py <emb_dir> <salida.json> [extractor]
+Protocolo 1.2 (declarado igual que 1.1): aceptación por tipo de concepto, q70 en categoría y q50 en instancia,
+  elegida a la vista de los resultados 1.1; mismas particiones. Mismo aviso de optimismo.
+Uso: python3 -I experiments/core50_eval.py <emb_dir> <salida.json> [extractor|todos] [métodos,separados,por,comas]
 """
 import json, os, sys
 import numpy as np
@@ -221,7 +223,9 @@ METHODS = {'base-0.3': Baseline03, 'proto-0.3': Proto03, 'proto-cl2n': Proto, 'k
            'multiproto-call': variant(MultiProto, center_on='all'), 'lineal-call': variant(Linear, center_on='all'),
            'proto-nc-q80': variant(Proto, center=False, calib='q80'), 'proto-call-q80': variant(Proto, center_on='all', calib='q80'),
            'knn-call-q80': variant(KNN, center_on='all', calib='q80'), 'multiproto-call-q80': variant(MultiProto, center_on='all', calib='q80'),
-           'lineal-call-q80': variant(Linear, center_on='all', calib='q80')}
+           'lineal-call-q80': variant(Linear, center_on='all', calib='q80'),
+           # 1.2: aceptación por tipo, como en la app (categoría q70, instancia q50)
+           'proto-call-q70': variant(Proto, center_on='all', calib='q70'), 'proto-call-q50': variant(Proto, center_on='all', calib='q50')}
 
 def features(E, flip_aug):
     return E[:, 0], (E[:, 1] if flip_aug else None)
@@ -230,7 +234,8 @@ def main():
     emb_dir, out_path = sys.argv[1:3]
     load_meta(emb_dir)
     results = []
-    ONLY = sys.argv[3] if len(sys.argv) > 3 else None
+    ONLY = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != 'todos' else None
+    PICK = set(sys.argv[4].split(',')) if len(sys.argv) > 4 else None
     for model in ['mnv3s', 'dinov2s', 'clipb32', 'mobileclip_s0']:
         if ONLY and model != ONLY: continue
         path = os.path.join(emb_dir, model + '.npy')
@@ -244,6 +249,7 @@ def main():
             for task in tasks():
                 for shots in SHOTS:
                     for mname, M in METHODS.items():
+                        if PICK and mname not in PICK: continue
                         rows = []
                         for seed in SEEDS:
                             tr = sample(task, shots, seed)

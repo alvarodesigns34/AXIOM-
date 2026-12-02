@@ -66,5 +66,5 @@ export function download(name: string, data: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-addEventListener('error', event => record('error', {message: String(event.message).slice(0, 200)}));
-addEventListener('unhandledrejection', event => record('rejection', {message: String((event.reason as Error)?.message ?? event.reason).slice(0, 200)}));
+globalThis.addEventListener?.('error', (event: ErrorEvent) => record('error', {message: String(event.message).slice(0, 200)}));
+globalThis.addEventListener?.('unhandledrejection', (event: PromiseRejectionEvent) => record('rejection', {message: String((event.reason as Error)?.message ?? event.reason).slice(0, 200)}));
