@@ -107,6 +107,7 @@ export class Lab {
       return;
     }
     this.points.push({...this.calibration.rectify(point),time});
+    $('lab-status').textContent='Registrando pista '+this.track+' · '+this.points.length+' muestras.';
     if (this.points.length>=180) this.finish();
   }
 

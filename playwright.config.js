@@ -12,9 +12,12 @@ export default defineConfig({
     url:origin,reuseExistingServer:false
   },
   projects:[
-    {name:'chromium-mobile',use:{...devices['iPhone 13'],browserName:'chromium',
+    {name:'chromium-mobile',testIgnore:'lab.spec.js',use:{...devices['iPhone 13'],browserName:'chromium',
       launchOptions:{executablePath:process.env.AXIOM_CHROMIUM || undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}}},
-    {name:'webkit-mobile',use:{...devices['iPhone 13'],browserName:'webkit'}},
+    {name:'webkit-mobile',testIgnore:'lab.spec.js',use:{...devices['iPhone 13'],browserName:'webkit'}},
+    {name:'chromium-lab',testMatch:'lab.spec.js',dependencies:['chromium-mobile','webkit-mobile','chromium-desktop'],
+      use:{...devices['iPhone 13'],browserName:'chromium',
+        launchOptions:{executablePath:process.env.AXIOM_CHROMIUM || undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}}},
     {name:'chromium-desktop',testMatch:'accessibility.spec.js',use:{...devices['Desktop Chrome'],browserName:'chromium',
       launchOptions:{executablePath:process.env.AXIOM_CHROMIUM || undefined}}}
   ]
