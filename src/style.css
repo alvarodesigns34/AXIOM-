@@ -108,3 +108,7 @@ dialog img { display:block; width:auto; height:auto; max-width:100%; max-height:
 }
 #lab-result { display:grid; gap:.65rem; }
 #lab-result canvas { width:100%; height:auto; border:1px solid var(--edge); border-radius:8px; }
+#depth-result { margin:.25rem 0; max-width:32rem; }
+#depth-map { width:100%; height:auto; border:1px solid var(--edge); border-radius:8px; }
+#depth-result figcaption { display:flex; gap:.55rem; align-items:center; justify-content:space-between; color:var(--muted); font-size:.875rem; }
+.gradient { height:.65rem; min-width:2.5rem; flex:1; border-radius:4px; background:linear-gradient(90deg,#1e3767,#d1f58a); }

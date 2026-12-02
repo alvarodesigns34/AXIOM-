@@ -14,3 +14,7 @@ OCR local con [Tesseract.js 7](https://github.com/naptha/tesseract.js) y [tesser
 Segmentación interactiva bajo demanda con [MagicTouch v1](https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite), 6.227.884 bytes, SHA-256 `e24338a717c1b7ad8d159666677ef400babb7f33b8ad60c4d96db4ecf694cd25`. [Uso oficial en MediaPipe](https://developers.google.com/edge/mediapipe/solutions/vision/interactive_segmenter/web_js), [tarjeta MagicTouch del equipo MediaPipe](https://huggingface.co/litert-community/MediaPipe-InteractiveSegmenter-MagicTouch).
 
 La máscara de MagicTouch v1 se solicita con el modelo y los metadatos de selección del paquete MediaPipe legado. Los archivos de licencia del motor se distribuyen en la raíz y los de OCR en su carpeta.
+
+**Profundidad relativa.** [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2), Apache-2.0 para los pesos Small. El [artefacto ONNX cuantizado](https://huggingface.co/onnx-community/depth-anything-v2-small/blob/main/onnx/model_quantized.onnx) se distribuye con ONNX Runtime Web 1.31.1 (MIT), bajo `depth/`.
+
+SHA-256 del ONNX: `fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d`.

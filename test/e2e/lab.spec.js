@@ -65,7 +65,7 @@ test('marks a plane and measures an animated camera fixture with video timestamp
   await tap(box.originX+box.width/2,box.originY+box.height/2);
   await expect(page.locator('#lab-status')).toContainText('Registrando pista');
   await page.evaluate(()=>window.moveFixture());
-  await page.waitForTimeout(3300);
+  await expect(page.locator('#lab-status')).toContainText(/(?:[9]|[1-9]\d) muestras/);
   await page.locator('#lab-stop').click();
   await expect(page.locator('#lab-result')).toContainText('m/s');
   const download=page.waitForEvent('download');
