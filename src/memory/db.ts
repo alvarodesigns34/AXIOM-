@@ -1,0 +1,160 @@
+// Persistencia local (IndexedDB). La memoria vive en el dispositivo; la nube solo la replica.
+import type {Concept, Evaluation, Example, Fact, KnowledgeVersion} from '../core/types.ts';
+
+export const syncedStores = ['concepts', 'examples', 'facts', 'evaluations', 'versions'] as const;
+export type SyncedStore = typeof syncedStores[number];
+export const collectionOf: Record<SyncedStore, string> = {
+  concepts: 'concept', examples: 'example', facts: 'fact', evaluations: 'evaluation', versions: 'version'
+};
+export const storeOfCollection = Object.fromEntries(Object.entries(collectionOf).map(([store, collection]) => [collection, store])) as Record<string, SyncedStore>;
+
+export interface RecordMap {
+  concepts: Concept;
+  examples: Example;
+  facts: Fact;
+  evaluations: Evaluation;
+  versions: KnowledgeVersion;
+}
+
+export interface OutboxEntry {
+  id: string; // id del registro
+  collection: string;
+  data: unknown | null;
+  base: number;
+  operation: string;
+  queuedAt: number;
+}
+
+export interface JournalEntry {
+  id?: number;
+  at: number;
+  kind: 'recognition' | 'assistant' | 'teach' | 'correction' | 'evaluation' | 'sync' | 'error';
+  conceptId?: string | null;
+  score?: number;
+  detail?: Record<string, unknown>;
+}
+
+const name = 'axiom';
+const version = 1;
+let opening: Promise<IDBDatabase> | undefined;
+
+export function open(): Promise<IDBDatabase> {
+  opening ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open(name, version);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      for (const store of syncedStores) db.createObjectStore(store, {keyPath: 'id'});
+      db.createObjectStore('meta');
+      db.createObjectStore('outbox', {keyPath: 'id'});
+      db.createObjectStore('journal', {keyPath: 'id', autoIncrement: true}).createIndex('at', 'at');
+    };
+    request.onsuccess = () => {
+      request.result.onversionchange = () => request.result.close();
+      resolve(request.result);
+    };
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error('Cierra otras pestañas de AXIOM para actualizar la memoria.'));
+  });
+  return opening;
+}
+
+type StoreName = SyncedStore | 'meta' | 'outbox' | 'journal';
+
+/** Transacción con resultado: se resuelve al completarse y aborta si la función lanza. */
+export async function transact<T>(stores: StoreName[], mode: IDBTransactionMode,
+  body: (tx: IDBTransaction) => Promise<T> | T): Promise<T> {
+  const db = await open();
+  return new Promise<T>((resolve, reject) => {
+    const tx = db.transaction(stores, mode);
+    let result: T;
+    let failure: unknown;
+    tx.oncomplete = () => resolve(result);
+    tx.onabort = () => reject(failure ?? tx.error ?? new Error('No se pudo completar la operación.'));
+    Promise.resolve().then(() => body(tx)).then(value => { result = value; }, error => {
+      failure = error;
+      try { tx.abort(); } catch { /* ya terminada */ }
+    });
+  });
+}
+
+export function req<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+export async function all<K extends SyncedStore>(store: K): Promise<RecordMap[K][]> {
+  return transact([store], 'readonly', tx => req(tx.objectStore(store).getAll() as IDBRequest<RecordMap[K][]>));
+}
+
+export async function getMeta<T>(key: string): Promise<T | undefined> {
+  return transact(['meta'], 'readonly', tx => req(tx.objectStore('meta').get(key) as IDBRequest<T | undefined>));
+}
+
+export async function setMeta(key: string, value: unknown): Promise<void> {
+  await transact(['meta'], 'readwrite', tx => req(tx.objectStore('meta').put(value, key)));
+}
+
+export interface SyncState {
+  owner: string;
+  cursor: number;
+  revisions: Record<string, number>;
+  conflicts: {id: string; collection: string; local: unknown; remote: unknown; at: number}[];
+}
+
+/**
+ * Escribe registros sincronizables y, si la sincronización está activa, los encola en la misma transacción.
+ * Una entrada pendiente para el mismo registro se sustituye conservando su revisión base.
+ */
+export async function put<K extends SyncedStore>(store: K, records: RecordMap[K][]): Promise<void> {
+  if (!records.length) return;
+  await transact([store, 'outbox', 'meta'], 'readwrite', async tx => {
+    const sync = await req(tx.objectStore('meta').get('sync') as IDBRequest<SyncState | undefined>);
+    for (const record of records) {
+      tx.objectStore(store).put(record);
+      if (sync) await enqueue(tx, sync, collectionOf[store], record.id, record);
+    }
+  });
+}
+
+export async function enqueue(tx: IDBTransaction, sync: SyncState, collection: string, id: string, data: unknown) {
+  const outbox = tx.objectStore('outbox');
+  const previous = await req(outbox.get(id) as IDBRequest<OutboxEntry | undefined>);
+  outbox.put({id, collection, data: data === null ? null : stripLocal(data), base: previous?.base ?? sync.revisions[id] ?? 0,
+    operation: crypto.randomUUID(), queuedAt: Date.now()} satisfies OutboxEntry);
+}
+
+/** Campos que nunca salen del dispositivo. */
+function stripLocal(data: unknown) {
+  if (!data || typeof data !== 'object') return data;
+  const {localOnly: _ignored, ...rest} = data as Record<string, unknown>;
+  return rest;
+}
+
+export async function journal(entry: Omit<JournalEntry, 'id' | 'at'> & {at?: number}) {
+  await transact(['journal'], 'readwrite', tx => req(tx.objectStore('journal').add({at: Date.now(), ...entry}))).catch(() => {});
+}
+
+export async function readJournal(since = 0): Promise<JournalEntry[]> {
+  return transact(['journal'], 'readonly', tx =>
+    req(tx.objectStore('journal').index('at').getAll(IDBKeyRange.lowerBound(since)) as IDBRequest<JournalEntry[]>));
+}
+
+/** Copia completa y portable de la memoria (para cambiar de origen o de dispositivo sin nube). */
+export async function exportAll() {
+  const data: Record<string, unknown> = {format: 'axiom-memory', schema: 1, exportedAt: new Date().toISOString()};
+  for (const store of syncedStores) data[store] = await all(store);
+  data['journal'] = await readJournal(Date.now() - 1000 * 60 * 60 * 24 * 120);
+  return data;
+}
+
+export async function storageEstimate() {
+  try {
+    const estimate = await navigator.storage?.estimate?.();
+    const persisted = await navigator.storage?.persisted?.();
+    return {usage: estimate?.usage ?? null, quota: estimate?.quota ?? null, persisted: persisted ?? null};
+  } catch {
+    return {usage: null, quota: null, persisted: null};
+  }
+}

@@ -1,0 +1,37 @@
+// Los datos remotos se tratan como no confiables: se valida su forma antes de escribirlos en la memoria local.
+import {relationKinds} from '../core/types.ts';
+
+const str = (v: unknown, max: number) => typeof v === 'string' && v.length <= max;
+const optStr = (v: unknown, max: number) => v === undefined || v === null || str(v, max);
+const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+const bool = (v: unknown) => v === undefined || typeof v === 'boolean';
+const idOk = (v: unknown) => typeof v === 'string' && /^[A-Za-z0-9:_-]{1,120}$/.test(v);
+
+export function validateRemote(collection: string, id: string, data: unknown): boolean {
+  if (data === null) return idOk(id);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  const d = data as Record<string, unknown>;
+  if (d['id'] !== id || !idOk(id)) return false;
+  switch (collection) {
+    case 'concept':
+      return str(d['name'], 80) && (d['kind'] === 'category' || d['kind'] === 'instance') && num(d['createdAt']) && num(d['updatedAt']) &&
+        optStr(d['parentId'], 120) && optStr(d['description'], 1200) && bool(d['deleted']) &&
+        (d['attributes'] === undefined || (Array.isArray(d['attributes']) && d['attributes'].length <= 24 &&
+          d['attributes'].every(a => a && str(a.name, 60) && str(a.value, 160))));
+    case 'example':
+      return idOk(d['conceptId']) && str(d['group'], 120) && num(d['createdAt']) && bool(d['negative']) && bool(d['deleted']) &&
+        typeof d['vectors'] === 'object' && d['vectors'] !== null &&
+        Object.entries(d['vectors'] as object).every(([key, value]) => /^[a-z0-9-]{1,40}$/.test(key) && str(value, 12000) && /^[A-Za-z0-9+/]*=*$/.test(value as string)) &&
+        (d['thumb'] === undefined || (str(d['thumb'], 60000) && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(d['thumb'] as string)));
+    case 'fact':
+      return idOk(d['subject']) && (relationKinds as readonly string[]).includes(d['relation'] as string) && str(d['object'], 120) &&
+        ['confirmed', 'hypothesis', 'rejected'].includes(d['status'] as string) && num(d['createdAt']) && num(d['updatedAt']) &&
+        optStr(d['evidence'], 600) && bool(d['deleted']);
+    case 'evaluation':
+      return num(d['at']) && str(d['extractor'], 40) && str(d['method'], 40) && num(d['heldOutTotal']) && Array.isArray(d['perConcept']);
+    case 'version':
+      return num(d['at']) && str(d['reason'], 200) && Array.isArray(d['exampleIds']) && Array.isArray(d['conceptIds']);
+    default:
+      return false;
+  }
+}

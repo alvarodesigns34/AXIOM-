@@ -7,3 +7,4 @@ supabase/functions/.env
 .env
 .env.*
 benchmark-output.json
+public/vendor/
