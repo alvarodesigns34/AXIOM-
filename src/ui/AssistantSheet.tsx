@@ -21,7 +21,7 @@ export function AssistantSheet({videoRef}: {videoRef: VideoRef}) {
   const user = currentUser();
   const [scope, setScope] = useState<'object' | 'scene'>('object');
   const [question, setQuestion] = useState('¿Qué es esto y en qué se diferencia de objetos parecidos?');
-  const [image, setImage] = useState<{url: string; bytes: number; w: number; h: number; canvas: HTMLCanvasElement} | null>(null);
+  const [image, setImage] = useState<{url: string; bytes: number; w: number; h: number; native: number; canvas: HTMLCanvasElement} | null>(null);
   const [status, setStatus] = useState<AssistantStatus | null>(null);
   const [error, setError] = useState('');
   const [followUp, setFollowUp] = useState('');
@@ -35,10 +35,15 @@ export function AssistantSheet({videoRef}: {videoRef: VideoRef}) {
   useEffect(() => {
     const source = still.value ?? videoRef.current;
     if (!source || (source instanceof HTMLVideoElement && !source.videoWidth)) { setImage(null); return; }
-    const canvas = scope === 'object' && f ? draw(source, f.box, 448, true) : draw(source, null, 768);
-    dataUrl(canvas, 0.8).then(url => {
+    // Para Mistral, más contexto alrededor del objeto (1,6×) que para el extractor local: ayuda a interpretarlo.
+    const crop = scope === 'object' && f ? draw(source, f.box, 512, true, 1.6) : draw(source, null, 768);
+    // draw() nunca amplía: el lado del recorte es la resolución real disponible. Los modelos de visión leen mal
+    // imágenes diminutas, así que se amplían hasta 336 px (no añade detalle) y se avisa de la baja resolución.
+    const native = Math.max(crop.width, crop.height);
+    const canvas = native < 336 ? upscale(crop, 336 / native) : crop;
+    dataUrl(canvas, 0.85).then(url => {
       const clean = stripJpeg(url);
-      setImage({url: clean, bytes: Math.round((clean.length - 23) * 3 / 4), w: canvas.width, h: canvas.height, canvas});
+      setImage({url: clean, bytes: Math.round((clean.length - 23) * 3 / 4), w: canvas.width, h: canvas.height, native, canvas: crop});
     }, e => setError((e as Error).message));
   }, [scope]);
 
@@ -47,7 +52,7 @@ export function AssistantSheet({videoRef}: {videoRef: VideoRef}) {
   [rec?.at, settings.value.shareMemoryContext]);
 
   const payload = {mode: scope === 'object' ? 'identify' as const : 'scene' as const, question, context};
-  const preview = JSON.stringify({...payload, image: image ? `JPEG ${image.w}×${image.h}, ${Math.round(image.bytes / 1024)} KB, sin metadatos (la imagen de arriba)` : null}, null, 2);
+  const preview = JSON.stringify({...payload, image: image ? `JPEG ${image.w}×${image.h}, ${Math.round(image.bytes / 1024)} KB, sin metadatos (la imagen de arriba)${image.native < 336 ? `, ampliada desde ${image.native} px` : ''}` : null}, null, 2);
 
   async function ask() {
     if (!image) return;
@@ -97,6 +102,7 @@ export function AssistantSheet({videoRef}: {videoRef: VideoRef}) {
             {image ? <img src={image.url} alt="Imagen que se enviará" /> : <div class="thumb" style={{width: '96px', height: '96px'}} />}
             <div class="faint">Un único recorte JPEG, recodificado sin EXIF ni ubicación. Nunca vídeo. Mistral no recibe tu memoria salvo los datos de abajo.</div>
           </div>
+          {image && image.native < 200 && <p class="warn">Poca resolución ({image.native} px): acércate al objeto o la respuesta puede ser poco fiable.</p>}
           <details><summary>Ver datos de la petición</summary><pre class="payload">{preview}</pre></details>
           <label class="check"><input type="checkbox" checked={settings.value.shareMemoryContext}
             onChange={e => { settings.value = {...settings.value, shareMemoryContext: (e.target as HTMLInputElement).checked}; }} />
@@ -192,4 +198,14 @@ function Answer({answer, canLearn, image}: {answer: AssistantAnswer; canLearn: b
     {mode === 'done' && <p class="status good">Aprendido y verificado por ti</p>}
     {mode === 'rejected' && <p class="faint">Descartado: no se ha guardado nada.</p>}
   </>;
+}
+
+function upscale(source: HTMLCanvasElement, factor: number) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(source.width * factor);
+  canvas.height = Math.round(source.height * factor);
+  const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas;
 }
