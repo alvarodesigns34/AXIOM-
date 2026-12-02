@@ -238,3 +238,13 @@ details > summary { cursor: pointer; font-size: 14px; font-weight: 500; color: v
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Escena */
+canvas.depth { width: 100%; height: auto; border-radius: var(--r-md); border: 1px solid var(--hairline); display: block; image-rendering: auto; }
+canvas.depth[hidden] { display: none; }
+.ranking { list-style: none; counter-reset: rank; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ranking li { counter-increment: rank; display: flex; gap: 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--hairline); }
+.ranking li::before { content: counter(rank); font: 500 12px var(--mono); color: var(--accent); width: 16px; }
+.ranking li span:first-child { flex: 1; }
+pre.ocr { margin: 0; padding: 12px 14px; background: var(--surface-raised); border: 1px solid var(--hairline); border-radius: var(--r-md);
+  font: 14px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 30vh; overflow: auto; }

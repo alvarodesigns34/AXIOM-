@@ -10,7 +10,7 @@ import {liveConcepts} from '../memory/knowledge.ts';
 import {modelStates, probe} from '../perception/models.ts';
 import {currentUser} from '../cloud/client.ts';
 import {syncState} from './sync.ts';
-import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconRuler, Lens} from './icons.tsx';
+import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconRuler, IconCube, Lens} from './icons.tsx';
 import {Sheets} from './Sheets.tsx';
 import {lab, tap as labTap} from '../lab/lab.ts';
 
@@ -171,6 +171,7 @@ export function App() {
           {!online.value && <span class="chip"><span class="dot warn" />Sin conexión</span>}
           {model?.status === 'downloading' && <span class="chip num">Motor {Math.round(model.progress * 100)} %</span>}
           {user && sync.pending > 0 && <span class="chip"><span class="dot warn" />{sync.pending} sin subir</span>}
+          {active && <button class="icon-btn" aria-label="Escena" onClick={() => open('scene')}><IconCube /></button>}
           {active && <button class="icon-btn" aria-label="Medir movimiento" onClick={() => open('lab')}><IconRuler /></button>}
           {active && <button class="icon-btn" aria-label={still.value ? 'Abrir cámara' : 'Elegir una foto'} onClick={() => still.value ? void startCamera() : fileRef.current?.click()}>{still.value ? <IconCamera /> : <IconImage />}</button>}
           <button class="icon-btn" aria-label="Ajustes" onClick={() => open('settings')}><IconSettings /></button>
