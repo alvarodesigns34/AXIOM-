@@ -15,7 +15,10 @@ export class Tracker {
     for (const [index, detection] of detections.entries()) {
       for (const track of active) {
         if (detection.categories[0].categoryName !== track.label) continue;
-        const score = overlap(detection.boundingBox, track.box);
+        const elapsed=mediaTime-track.time;
+        const prediction={...track.box,originX:track.box.originX+track.vx*elapsed,
+          originY:track.box.originY+track.vy*elapsed};
+        const score=Math.max(overlap(detection.boundingBox,track.box)*0.82,overlap(detection.boundingBox,prediction));
         if (score >= 0.25) candidates.push({index, track, score});
       }
     }
@@ -28,8 +31,13 @@ export class Tracker {
     }
     const current = detections.map((detection, index) => {
       const previous = matches.get(index);
+      const dt=previous ? mediaTime-previous.time : 1;
+      const dx=previous ? (detection.boundingBox.originX-previous.box.originX)/dt : 0;
+      const dy=previous ? (detection.boundingBox.originY-previous.box.originY)/dt : 0;
+      const vx=previous ? previous.vx*0.45+dx*0.55 : 0;
+      const vy=previous ? previous.vy*0.45+dy*0.55 : 0;
       return {
-        ...detection, id:previous?.id ?? this.nextId++, time:mediaTime,
+        ...detection, vx, vy, id:previous?.id ?? this.nextId++, time:mediaTime,
         label:detection.categories[0].categoryName, box:detection.boundingBox,
         observations:(previous?.observations ?? 0) + 1
       };

@@ -12,14 +12,15 @@ function loadScript(path) {
   });
 }
 
-async function runWorker(task, surface) {
+async function runWorker(task, surface, point) {
   worker ??= new Worker(new URL('./vision-worker.js', import.meta.url));
   const frame = await createImageBitmap(surface);
   return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(Error('El motor visual no respondió.')), 12000);
+    const timeout = setTimeout(() => reject(Error('El motor visual no respondió.')), task==='segment'?24000:12000);
     worker.onmessage = ({data}) => {
       clearTimeout(timeout);
-      if (data.error) reject(Error(data.error));
+      if (data.error && task==='segment') resolve({modelError:data.error});
+      else if (data.error) reject(Error(data.error));
       else resolve(data);
     };
     worker.onerror = event => {
@@ -27,7 +28,7 @@ async function runWorker(task, surface) {
       reject(Error(event.message || 'El motor visual se detuvo.'));
     };
     try {
-      worker.postMessage({task, frame}, [frame]);
+      worker.postMessage({task, frame, point}, [frame]);
     } catch (error) {
       clearTimeout(timeout);
       frame.close();
@@ -36,10 +37,10 @@ async function runWorker(task, surface) {
   });
 }
 
-export async function infer(task, surface) {
+export async function infer(task, surface, point) {
   if (workerAvailable) {
     try {
-      return {...await runWorker(task, surface), backend:'Worker'};
+      return {...await runWorker(task, surface, point), backend:'Worker'};
     } catch (error) {
       console.warn('AXIOM: inferencia en worker no disponible', error);
       worker?.terminate();
@@ -54,5 +55,5 @@ export async function infer(task, surface) {
       throw error;
     });
   const run = await fallback;
-  return {...await run(task, surface), backend:'CPU'};
+  return {...await run(task, surface, point), backend:'CPU'};
 }
