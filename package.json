@@ -1,0 +1,15 @@
+{
+  "name": "axiom-visual",
+  "version": "0.1.0",
+  "description": "Percepción visual y aprendizaje local en el navegador",
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/serve.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.22-rc.20250304"
+  },
+  "private": true
+}
