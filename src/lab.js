@@ -122,8 +122,10 @@ export class Lab {
     this.reset('Ensayo terminado. Movimiento aproximado en el plano calibrado.');
     this.redraw();
     const result=document.createElement('p');
-    const format=new Intl.NumberFormat('es',{maximumFractionDigits:2});
-    result.textContent='Velocidad media '+format.format(estimate.speed)+' m/s · variación estimada ±'+format.format(estimate.variation)+
+    const format=new Intl.NumberFormat('es',{maximumFractionDigits:3});
+    const resolution=0.001;
+    const dispersion=estimate.variation<resolution ? '< '+format.format(resolution) : '±'+format.format(estimate.variation);
+    result.textContent='Velocidad media '+format.format(estimate.speed)+' m/s · variación estimada '+dispersion+
       ' m/s · recorrido '+format.format(estimate.path)+' m · '+estimate.samples+' observaciones. Error en la marca de control '+
       format.format(residual*100)+' cm. La variación no es un intervalo metrológico validado.';
     const canvas=document.createElement('canvas');
