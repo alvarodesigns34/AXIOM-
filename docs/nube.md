@@ -49,7 +49,13 @@ edición más reciente; la otra se conserva en un registro exportable.
   Mistral simulado: RLS, alta, presupuesto, reservas, límites, caché, validación de JPEG y de respuestas.
 - `test/e2e/assistant.spec.ts` prueba la app contra un servidor simulado.
 - Con el servidor real se hicieron consultas de prueba con una cuenta temporal dentro del presupuesto de
-  pruebas autorizado (0,50 USD; gasto real ≈ 0,002 USD).
+  pruebas autorizado (0,50 USD; gasto total de la cuenta de pruebas ≈ 0,007 USD, unas 0,0013 USD por
+  pregunta con imagen y 8–11 s de respuesta).
+- **Hallazgo:** con fotos de CORe50 de 128 px, Mistral Large identificó mal una taza (vaso, tijera,
+  colgante), a veces con «confianza alta». Con una foto de 320 px acertó. Por eso la app envía al asistente
+  más contexto alrededor del objeto (1,6×), amplía a 336 px los recortes pequeños y avisa en la vista previa
+  cuando la resolución real es inferior a 200 px. Las respuestas del asistente son hipótesis: hay que
+  confirmarlas mirando el objeto, no por la confianza que declaran.
 
 ## Alojamiento
 

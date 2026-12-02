@@ -248,3 +248,4 @@ canvas.depth[hidden] { display: none; }
 .ranking li span:first-child { flex: 1; }
 pre.ocr { margin: 0; padding: 12px 14px; background: var(--surface-raised); border: 1px solid var(--hairline); border-radius: var(--r-md);
   font: 14px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 30vh; overflow: auto; }
+p.warn { color: var(--accent); font-size: 13px; line-height: 1.45; margin: 8px 0 0; }

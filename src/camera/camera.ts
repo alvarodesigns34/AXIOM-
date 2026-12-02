@@ -49,7 +49,7 @@ const sizeOf = (s: Source) => s instanceof HTMLVideoElement ? {w: s.videoWidth, 
   : s instanceof HTMLImageElement ? {w: s.naturalWidth, h: s.naturalHeight} : {w: s.width, h: s.height};
 
 /** Dibuja la fuente (o una región normalizada) en un canvas de lado máximo `max`. */
-export function draw(source: Source, box: Box | null = null, max = 640, square = false): HTMLCanvasElement {
+export function draw(source: Source, box: Box | null = null, max = 640, square = false, context = 1.12): HTMLCanvasElement {
   const {w, h} = sizeOf(source);
   let sx = 0, sy = 0, sw = w, sh = h;
   if (box) {
@@ -57,7 +57,7 @@ export function draw(source: Source, box: Box | null = null, max = 640, square =
     sw = Math.min(w - sx, box.w * w); sh = Math.min(h - sy, box.h * h);
     if (square) {
       // Recorte cuadrado con algo de contexto: así lo vio el extractor en el benchmark (redimensionado directo).
-      const side = Math.min(Math.max(sw, sh) * 1.12, w, h);
+      const side = Math.min(Math.max(sw, sh) * context, w, h);
       sx = Math.min(Math.max(0, sx + sw / 2 - side / 2), w - side); sy = Math.min(Math.max(0, sy + sh / 2 - side / 2), h - side);
       sw = sh = side;
     }
