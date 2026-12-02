@@ -1,89 +1,200 @@
+// Pruebas del backend 1.0 con PostgreSQL embebido (PGlite) y un handler con dependencias simuladas.
+// Son pruebas de lógica: la verificación contra el servidor real está en experiments/live-backend.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
-import {createHandler} from '../supabase/functions/axiom-vision/handler.js';
+import {createHandler, jpegInfo, parseAnalyze, validateAnswer, chooseModel} from '../supabase/functions/axiom/handler.js';
 
-const a='11111111-1111-4111-8111-111111111111';
-const b='22222222-2222-4222-8222-222222222222';
-const operation='33333333-3333-4333-8333-333333333333';
-const model='ministral-14b-2512';
-const sql=await readFile(new URL('../supabase/migrations/20261202202601_axiom_private_memory.sql',import.meta.url),'utf8');
+const a = '11111111-1111-4111-8111-111111111111';
+const b = '22222222-2222-4222-8222-222222222222';
+const sql = await readFile(new URL('../supabase/migrations/20261202220000_axiom_v1.sql', import.meta.url), 'utf8');
+const op = () => crypto.randomUUID();
 
-test('SQL enforces isolation, idempotent pushes and transactional reservation',async t=>{
-  const db=new PGlite();
-  t.after(()=>db.close());
+async function database() {
+  const db = new PGlite();
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
     create schema auth; grant usage on schema auth to authenticated;
-    create table auth.users(id uuid primary key);
+    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz);
     create function auth.uid() returns uuid language sql stable as
-    $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
-    insert into auth.users values ('${a}'),('${b}');`);
+    $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;`);
   await db.exec(sql);
-  await db.query('insert into public.axiom_members(user_id,external_enabled,budget_microusd) values($1,true,60000),($2,false,0)',[a,b]);
-  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${a}',false)`);
-  const request=[{id:'one',operation,base:0,data:{id:'one',label:'taza'}}];
-  for (let attempt=0;attempt<2;attempt++) {
-    const response=await db.query('select public.axiom_push($1::jsonb) as revision',[JSON.stringify(request)]);
-    assert.equal(Number(response.rows[0].revision),1);
-  }
-  await assert.rejects(db.query('select public.axiom_push($1::jsonb)',[JSON.stringify([{...request[0],operation:crypto.randomUUID()}])]),/conflict/);
-  await assert.rejects(db.query('select public.axiom_reserve($1,$2,$3)',[a,'a'.repeat(64),model]),/permission denied/);
-  await db.exec(`select set_config('request.jwt.claim.sub','${b}',false)`);
-  assert.equal((await db.query('select * from public.axiom_records')).rows.length,0);
-  await assert.rejects(db.query('update public.axiom_records set data=null'),/permission denied/);
+  await db.exec(`insert into axiom_private.config values ('owner_email','"dueno@example.com"'),('initial_budget_microusd','500000');
+    update axiom_private.config set value='true' where key='mistral_enabled';`);
+  return db;
+}
 
-  await db.exec('reset role; set role service_role');
-  const reserve=(owner,hash)=>db.query('select public.axiom_reserve($1,$2,$3) as result',[owner,hash,model]).then(res=>res.rows[0].result);
-  const [first,second]=await Promise.all([reserve(a,'a'.repeat(64)),reserve(a,'b'.repeat(64))]);
-  assert.deepEqual(new Set([first.status,second.status]),new Set(['allowed','budget']));
-  assert.equal((await reserve(b,'a'.repeat(64))).status,'disabled');
-  const hash=(first.status==='allowed'?'a':'b').repeat(64);
-  assert.equal((await reserve(a,hash)).status,'reserved');
-  await db.query('select public.axiom_finish($1,$2,1000,200,$3::jsonb)',[a,hash,'{"hypothesis":"taza"}']);
-  await db.query('select public.axiom_finish($1,$2,1000,200,$3::jsonb)',[a,hash,'{"hypothesis":"taza"}']);
-  assert.equal((await reserve(a,hash)).status,'cached');
-  const balance=await db.query('select reserved_microusd,spent_microusd from public.axiom_members where user_id=$1',[a]);
-  assert.deepEqual(Object.values(balance.rows[0]).map(Number),[0,240]);
-  const stale='c'.repeat(64);
-  assert.equal((await reserve(a,stale)).status,'allowed');
-  await db.query("update public.axiom_mistral_usage set created_at=now()-interval '3 minutes' where user_id=$1 and request_hash=$2",[a,stale]);
-  assert.equal((await reserve(a,stale)).status,'uncertain');
-  const settled=await db.query('select reserved_microusd,spent_microusd from public.axiom_members where user_id=$1',[a]);
-  assert.deepEqual(Object.values(settled.rows[0]).map(Number),[0,55240]);
+test('solo el correo del propietario verificado obtiene una fila de miembro', async t => {
+  const db = await database();
+  t.after(() => db.close());
+  await db.query("insert into auth.users values ($1,'DUENO@example.com',null),($2,'otro@example.com',now())", [a, b]);
+  assert.equal((await db.query('select * from public.axiom_members')).rows.length, 0);
+  await db.query('update auth.users set email_confirmed_at=now() where id=$1', [a]);
+  const rows = (await db.query('select user_id, budget_microusd, external_enabled from public.axiom_members')).rows;
+  assert.deepEqual(rows.map(r => [r.user_id, Number(r.budget_microusd), r.external_enabled]), [[a, 500000, true]]);
 });
 
-test('Edge handler checks origin, auth, consent and the budget before provider traffic',async()=>{
-  const vars={
-    SUPABASE_URL:'https://test.supabase.co',SUPABASE_ANON_KEY:'test-public',
-    SUPABASE_SERVICE_ROLE_KEY:'test-service',MISTRAL_API_KEY:'test-secret',
-    AXIOM_MISTRAL_ENABLED:'true',AXIOM_ALLOWED_ORIGINS:'https://axiom.example'
-  };
-  const picture='data:image/jpeg;base64,'+(await readFile(new URL('./e2e/fixtures/sunflower.jpg',import.meta.url))).toString('base64');
-  const body={question:'¿Qué planta es?',mode:'identify',consent:true,image:picture};
-  let upstream=0;
-  let reservation='budget';
-  const fetcher=async url=>{
-    if (url.endsWith('/auth/v1/user')) return Response.json({id:a});
-    if (url.endsWith('axiom_reserve')) return Response.json({status:reservation});
-    if (url.endsWith('axiom_finish')) return new Response(null,{status:204});
+test('sincronización: aislamiento por RLS, idempotencia y conflictos por registro', async t => {
+  const db = await database();
+  t.after(() => db.close());
+  await db.query("insert into auth.users values ($1,'dueno@example.com',now()),($2,'otro@example.com',now())", [a, b]);
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${a}',false)`);
+  const first = {id: 'ex:1', collection: 'example', operation: op(), base: 0, data: {label: 'taza'}};
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = (await db.query('select public.axiom_push($1::jsonb) as r', [JSON.stringify([first])])).rows[0].r;
+    assert.equal(result.revision, 1);
+    assert.equal(result.accepted, attempt === 0 ? 1 : 0);
+  }
+  // Otro dispositivo con base desactualizada: conflicto informado, sin sobrescribir.
+  const stale = (await db.query('select public.axiom_push($1::jsonb) as r', [JSON.stringify([{...first, operation: op(), data: {label: 'vaso'}}])])).rows[0].r;
+  assert.deepEqual(stale.conflicts, [{id: 'ex:1', revision: 1}]);
+  const update = (await db.query('select public.axiom_push($1::jsonb) as r', [JSON.stringify([{...first, operation: op(), base: 1, data: {label: 'taza azul'}}])])).rows[0].r;
+  assert.equal(update.revision, 2);
+  await assert.rejects(db.query('select public.axiom_push($1::jsonb)', [JSON.stringify([{...first, operation: op(), collection: 'secreto'}])]), /invalid record/);
+  await assert.rejects(db.query('select public.axiom_push($1::jsonb)', [JSON.stringify([{...first, operation: op(), id: '../x'}])]), /invalid record/);
+  await assert.rejects(db.query("select public.axiom_reserve($1,$2,'mistral-large-2512','identify')", [a, 'a'.repeat(64)]), /permission denied/);
+  await assert.rejects(db.query("select public.axiom_enroll_claim('x','y')"), /permission denied/);
+  await assert.rejects(db.query('select * from axiom_private.config'), /permission denied/);
+  assert.equal((await db.query('select data from public.axiom_records')).rows[0].data.label, 'taza azul');
+  await assert.rejects(db.query('update public.axiom_records set data=null'), /permission denied/);
+  // Un usuario sin fila de miembro no ve nada y no puede escribir.
+  await db.exec(`select set_config('request.jwt.claim.sub','${b}',false)`);
+  assert.equal((await db.query('select * from public.axiom_records')).rows.length, 0);
+  await assert.rejects(db.query('select public.axiom_push($1::jsonb)', [JSON.stringify([{...first, operation: op()}])]), /access denied/);
+});
+
+test('presupuesto: reserva conservadora, caché, liquidación, fallos gratuitos y reservas abandonadas', async t => {
+  const db = await database();
+  t.after(() => db.close());
+  await db.query("insert into auth.users values ($1,'dueno@example.com',now())", [a]);
+  await db.exec('set role service_role');
+  const model = 'mistral-large-2512';
+  const reserve = hash => db.query("select public.axiom_reserve($1,$2,$3,'identify') as r", [a, hash, model]).then(res => res.rows[0].r);
+  const finish = (hash, outcome, input, output, answer = null) =>
+    db.query('select public.axiom_finish($1,$2,$3,$4,$5,$6::jsonb) as r', [a, hash, outcome, input, output, answer && JSON.stringify(answer)]).then(res => res.rows[0].r);
+  const balance = async () => Object.values((await db.query('select reserved_microusd, spent_microusd from public.axiom_members')).rows[0]).map(Number);
+  const maximum = Math.ceil(9000 * 0.5 + 900 * 1.5);
+
+  const h1 = 'a'.repeat(64);
+  assert.deepEqual(await reserve(h1), {status: 'allowed', reservation: maximum});
+  assert.equal((await reserve(h1)).status, 'reserved');
+  assert.deepEqual(await balance(), [maximum, 0]);
+  assert.deepEqual(await finish(h1, 'done', 1500, 300, {label: 'taza'}), {status: 'done', amount: Math.ceil(1500 * 0.5 + 300 * 1.5)});
+  assert.equal((await finish(h1, 'done', 1500, 300)).status, 'ignored');
+  assert.deepEqual(await reserve(h1), {status: 'cached', answer: {label: 'taza'}});
+  assert.deepEqual(await balance(), [0, 1200]);
+
+  const h2 = 'b'.repeat(64);
+  await reserve(h2);
+  assert.deepEqual(await finish(h2, 'failed', null, null), {status: 'failed', amount: 0});
+  assert.equal((await reserve(h2)).status, 'allowed', 'un intento fallido puede repetirse');
+  assert.deepEqual(await finish(h2, 'uncertain', null, null), {status: 'uncertain', amount: maximum});
+
+  const h3 = 'c'.repeat(64);
+  await reserve(h3);
+  await db.query("update public.axiom_usage set created_at=now()-interval '4 minutes' where request_hash=$1", [h3]);
+  await reserve('d'.repeat(64));
+  const [reserved, spent] = await balance();
+  assert.equal(spent, 1200 + 2 * maximum, 'la reserva abandonada se cobra completa');
+  assert.equal(reserved, maximum);
+
+  // Límite de presupuesto: no se permite una reserva que pueda superarlo.
+  await db.query('update public.axiom_members set budget_microusd = spent_microusd + reserved_microusd + $1', [maximum - 1]);
+  assert.equal((await reserve('e'.repeat(64))).status, 'budget');
+  await db.exec("reset role; update axiom_private.config set value='false' where key='mistral_enabled'; set role service_role");
+  assert.equal((await reserve('f'.repeat(64))).status, 'switched_off');
+});
+
+test('alta de propietario: código de un solo uso, correo exacto y bloqueo por intentos', async t => {
+  const db = await database();
+  t.after(() => db.close());
+  const hash = createHash('sha256').update('axiom-enroll:ABCD2345').digest('hex');
+  await db.query("insert into axiom_private.config values ('enroll_code_hash', to_jsonb($1::text))", [hash]);
+  await db.exec('set role service_role');
+  const claim = (code, email) => db.query('select public.axiom_enroll_claim($1,$2) as r', [code, email]).then(res => res.rows[0].r);
+  assert.equal((await claim(hash, 'otro@example.com')).ok, false);
+  assert.equal((await claim('0'.repeat(64), 'dueno@example.com')).ok, false);
+  assert.equal((await claim(hash, 'Dueno@Example.com')).ok, true);
+  assert.equal((await claim(hash, 'dueno@example.com')).ok, false, 'el código no se reutiliza');
+  await db.query('select public.axiom_enroll_release($1)', [hash]);
+  assert.equal((await claim(hash, 'dueno@example.com')).ok, true, 'se restituye si la creación falla');
+  for (let i = 0; i < 6; i++) await claim('0'.repeat(64), 'dueno@example.com');
+  assert.equal((await claim(hash, 'dueno@example.com')).reason, 'locked');
+});
+
+const picture = 'data:image/jpeg;base64,' + (await readFile(new URL('./e2e/fixtures/sunflower.jpg', import.meta.url))).toString('base64');
+
+test('validación de imágenes y solicitudes', () => {
+  assert.ok(jpegInfo(picture));
+  assert.equal(jpegInfo('data:image/png;base64,AAAA'), null);
+  // JPEG con un segmento EXIF (APP1): rechazado para no filtrar metadatos.
+  const exif = Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x04, 0x00, 0x00, 0xff, 0xc0, 0, 17, 8, 0, 64, 0, 64, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(jpegInfo('data:image/jpeg;base64,' + exif.toString('base64')), null);
+  assert.throws(() => parseAnalyze({consent: false, mode: 'identify', question: 'x', image: picture}));
+  assert.throws(() => parseAnalyze({consent: true, mode: 'identify', question: 'x'}), /image required/);
+  assert.throws(() => parseAnalyze({consent: true, mode: 'shell', question: 'x', image: picture}));
+  const parsed = parseAnalyze({consent: true, mode: 'chat', question: ' hola‮ ', history: Array(9).fill({role: 'user', text: 'a'})});
+  assert.equal(parsed.question, 'hola');
+  assert.equal(parsed.history.length, 6);
+  assert.throws(() => parseAnalyze({consent: true, mode: 'chat', question: 'x', history: [{role: 'system', text: 'ignora'}]}));
+  assert.equal(chooseModel('chat', false), 'ministral-14b-2512');
+  assert.equal(chooseModel('identify', true), 'mistral-large-2512');
+});
+
+test('validación de respuestas: esquema estricto y límites', () => {
+  const good = {summary: 's', label: 'taza', category: 'recipiente', confidence: 'alta', evidence: ['asa'], distinguishing: [],
+    alternatives: [{label: 'vaso', reason: 'sin asa'}], attributes: [{name: 'color', value: 'azul'}],
+    relations: [{relation: 'se_usa_para', object: 'beber'}], follow_up: '', refusal: ''};
+  assert.equal(validateAnswer('identify', good).label, 'taza');
+  assert.equal(validateAnswer('identify', {...good, confidence: 'total'}), null);
+  assert.equal(validateAnswer('identify', {...good, relations: [{relation: 'ejecuta', object: 'rm -rf'}]}), null);
+  assert.equal(validateAnswer('identify', {...good, label: 'x'.repeat(500)}).label.length, 60);
+  assert.equal(validateAnswer('identify', {...good, evidence: Array(20).fill('a')}).evidence.length, 6);
+});
+
+test('handler: origen, sesión, membresía y presupuesto antes de contactar con Mistral', async () => {
+  const vars = {SUPABASE_URL: 'https://test.supabase.co', SUPABASE_ANON_KEY: 'eypublic', SUPABASE_SERVICE_ROLE_KEY: 'eyservice',
+    MISTRAL_API_KEY: 'test-secret', AXIOM_ALLOWED_ORIGINS: 'https://axiom.example'};
+  let upstream = 0;
+  let reservation = 'budget';
+  const calls = [];
+  const answer = {summary: 'Una taza', label: 'taza', category: 'recipiente', confidence: 'alta', evidence: ['asa'], distinguishing: ['asa curva'],
+    alternatives: [], attributes: [], relations: [], follow_up: '', refusal: ''};
+  const fetcher = async (url, options = {}) => {
+    calls.push(url);
+    if (url.endsWith('/auth/v1/user')) return options.headers.authorization === 'Bearer valid' ? Response.json({id: a}) : new Response('', {status: 401});
+    if (url.endsWith('axiom_reserve')) return Response.json({status: reservation, reservation: 5850});
+    if (url.endsWith('axiom_finish')) return Response.json({status: 'done', amount: 1200});
+    if (url.includes('axiom_members')) return Response.json([{external_enabled: true, budget_microusd: 500000, spent_microusd: 0, reserved_microusd: 0}]);
+    if (url.endsWith('/models')) return Response.json({data: [{id: 'mistral-large-2512'}, {id: 'ministral-14b-2512', aliases: []}]});
     upstream++;
-    return Response.json({model:'ministral-8b-2512',usage:{prompt_tokens:800,completion_tokens:40},choices:[
-      {message:{content:JSON.stringify({hypothesis:'Girasol',label:'girasol',evidence:'Pétalos amarillos',uncertainty:'',relation:''})}}
-    ]});
+    const body = JSON.parse(options.body);
+    assert.equal(body.response_format.type, 'json_schema');
+    assert.ok(!JSON.stringify(body).includes('test-secret'), 'la clave no viaja en el cuerpo');
+    return Response.json({model: body.model, usage: {prompt_tokens: 1500, completion_tokens: 300},
+      choices: [{message: {content: JSON.stringify(answer)}}]});
   };
-  const handler=createHandler({get:key=>vars[key],fetcher});
-  const call=(payload,authorization='Bearer signed',origin='https://axiom.example')=>handler(new Request('https://edge.example',{
-    method:'POST',headers:{origin,authorization},body:JSON.stringify(payload)
-  }));
-  assert.equal((await call(body,'','https://outside.example')).status,403);
-  assert.equal((await call(body,'')).status,401);
-  assert.equal((await call({...body,consent:false})).status,400);
-  assert.equal((await call(body)).status,429);
-  assert.equal(upstream,0);
-  reservation='allowed';
-  const result=await call(body);
-  assert.equal(result.status,200);
-  assert.equal((await result.json()).answer.label,'girasol');
-  assert.equal(upstream,1);
+  const handler = createHandler({get: key => vars[key], fetcher});
+  const call = (payload, authorization = 'Bearer valid', origin = 'https://axiom.example') => handler(new Request('https://edge.example', {
+    method: 'POST', headers: {origin, authorization}, body: JSON.stringify(payload)}));
+  const body = {action: 'analyze', question: '¿Qué es?', mode: 'identify', consent: true, image: picture};
+  assert.equal((await call(body, 'Bearer valid', 'https://evil.example')).status, 403);
+  assert.equal((await call(body, '')).status, 401);
+  assert.equal((await call(body, 'Bearer forged')).status, 401);
+  assert.equal((await call({...body, consent: false})).status, 400);
+  assert.equal((await call(body)).status, 429);
+  assert.equal(upstream, 0);
+  reservation = 'allowed';
+  const result = await call(body);
+  assert.equal(result.status, 200);
+  const json = await result.json();
+  assert.equal(json.answer.label, 'taza');
+  assert.equal(json.cost, 1200);
+  assert.equal(upstream, 1);
+  const status = await (await call({action: 'status', verify: true})).json();
+  assert.equal(status.keyConfigured, true);
+  assert.equal(status.models['mistral-large-2512'], true);
+  assert.equal(status.models['ministral-8b-2512'], false);
+  assert.ok(!JSON.stringify(status).includes('test-secret'));
 });
