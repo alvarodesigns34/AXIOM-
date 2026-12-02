@@ -147,6 +147,8 @@ export async function exportAll() {
   const data: Record<string, unknown> = {format: 'axiom-memory', schema: 1, exportedAt: new Date().toISOString()};
   for (const store of syncedStores) data[store] = await all(store);
   data['journal'] = await readJournal(Date.now() - 1000 * 60 * 60 * 24 * 120);
+  // Versiones que perdieron un conflicto de sincronización: se conservan aquí para poder recuperarlas a mano.
+  data['syncConflicts'] = (await getMeta<SyncState>('sync'))?.conflicts ?? [];
   return data;
 }
 

@@ -1,23 +1,58 @@
-# Infraestructura privada de AXIOM
+# Nube de AXIOM: Supabase, Mistral, seguridad y presupuesto
 
-La plataforma rechazó crear el proyecto independiente por el límite de dos proyectos gratuitos activos, incluso después de devolver una cotización de cero. No se modificaron los proyectos existentes. El sitio funciona con `src/cloud-config.json` vacío hasta provisionar AXIOM. Antes de activar la sesión privada, verifica qué otras aplicaciones comparten el origen de alojamiento. En GitHub Pages las distintas rutas de un mismo dominio comparten IndexedDB y acceso entre documentos. Si el mismo dominio sirve código que no está bajo tu control, usa un origen gratuito dedicado para AXIOM y actualiza la lista de orígenes permitidos. No se ha cargado ninguna clave ni se ha llamado a Mistral.
+Proyecto Supabase dedicado `axiom` (plan gratuito). La app solo conoce la URL y la clave publicable
+(`src/cloud-config.json`); ninguna otra clave existe en el cliente ni en el repositorio.
 
-## Supabase
+## Acceso
 
-En un nuevo proyecto gratuito exclusivo para AXIOM, aplica `supabase/migrations/`, desactiva el registro público y el acceso anónimo desde Auth, y crea la única cuenta personal desde Authentication → Users. Inserta su UUID verificado en `public.axiom_members` sin habilitar el acceso de Mistral todavía. Despliega `supabase/functions/axiom-vision` usando `supabase/config.toml`. El gateway no verifica JWT legacy porque la función valida el token mediante el endpoint Auth del proyecto antes de usar la autorización de PostgreSQL. Revisa los asesores y comprueba Auth y RLS con dos cuentas de prueba en una instalación aislada antes de habilitar tráfico. Solo se publica la URL y la clave publicable, o legacy anon, en `src/cloud-config.json`. [Auth](https://supabase.com/docs/guides/auth), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [autenticación de Edge Functions](https://supabase.com/docs/guides/functions/auth)
-
-La sincronización usa un diario local de operaciones con UUID, revisión remota y borrados lógicos. Las escrituras son compare-and-swap bajo un bloqueo por cuenta. Las operaciones aceptadas se pueden reenviar sin repetir cambios. Los conflictos conservan el cambio remoto y dejan una copia exportable de la versión local. La migración usa JSON y un índice por cuenta/revisión. Un índice vectorial en el servidor aportaría poco en el volumen personal y duplicaría la clasificación local. El respaldo local y la cola permiten seguir durante una pausa del proyecto. Las relaciones semánticas y los ensayos todavía se conservan localmente.
+- **Sin registro público.** El alta del propietario usa un código de un solo uso (solo se guarda su hash)
+  que la función `axiom` canjea una vez; un disparador inscribe al primer usuario como miembro. Cualquier
+  otra cuenta recibe 403. Recomendado además: en Authentication › Sign In / Providers, desactivar
+  «Allow new users to sign up».
+- **RLS** en todas las tablas públicas: cada usuario solo lee sus registros, su uso y su ficha; las
+  escrituras pasan por funciones `security definer` con validación. La configuración y los precios viven en
+  un esquema privado sin acceso para `anon` ni `authenticated`.
+- La función comprueba el origen (GitHub Pages y orígenes de `AXIOM_ALLOWED_ORIGINS`), el tamaño de la
+  petición y el JWT contra Auth antes de nada.
 
 ## Mistral
 
-- En **Edge Functions → Secrets** del nuevo proyecto, guarda la clave AXIOM como `MISTRAL_API_KEY`. Configura `AXIOM_ALLOWED_ORIGINS` con `https://alvarodesigns34.github.io`, el origen de Pages. El secreto `AXIOM_MISTRAL_ENABLED` y la marca `external_enabled` de la cuenta permiten cortar el acceso.
-- La política inicial usa Ministral 8B para identificación y 14B para escenas. Sus tarifas de referencia son USD 0,15 y USD 0,20 por millón de tokens de entrada o salida. Se usan IDs versionados. El modelo 3B es candidato para clasificaciones sencillas y Small 4 para razonamiento más difícil. Quedan fuera del enrutamiento hasta comparar resultados reales con el mismo conjunto. [Modelos de visión](https://docs.mistral.ai/inference/conversations/vision), [tarifas](https://docs.mistral.ai/inference/pricing)
-- Antes de habilitar créditos, fija un límite de lanzamiento conservador en USD inferior al equivalente verificado del importe autorizado en euros. Cada solicitud nueva reserva el coste de más de una ventana completa de contexto al precio fijado. El bloqueo serializa reservas, la caché usa un hash de la consulta y una respuesta malformada no se añade a la memoria. Ante timeout o error de liquidación se conserva el importe máximo. No se hace reintento automático sobre Mistral. El precio y los tokens del proveedor se deben verificar al activar la cuenta. Las cifras de AXIOM no consultan el saldo de Mistral Studio.
-- La consulta envía un único JPEG re-encodeado y requiere confirmación del recorte. El contexto local se incluye únicamente si se activa en el diálogo. El servidor limita tamaño, analiza dimensiones JPEG, filtra modalidades y valida la respuesta estructurada. Las afirmaciones quedan etiquetadas como hipótesis. Una propuesta puede rellenar el campo de nombre de un nuevo ejemplo, que solo se guarda tras confirmación.
+- La clave está solo en **Edge Functions › Secrets** como `MISTRAL_API_KEY`.
+- Modelos: `mistral-large-2512` para preguntas con imagen y `ministral-14b-2512` para seguir la
+  conversación sin imagen. Coste medido en las pruebas: ≈ 0,001 USD por pregunta con imagen.
+- **Presupuesto en micro-USD por cuenta**: antes de llamar se reserva el coste máximo posible (tokens de
+  entrada estimados + máximo de salida al precio del modelo); al terminar se liquida con el uso real que
+  devuelve Mistral. Si se supera el presupuesto, la función responde sin llamar. Una reserva huérfana se
+  libera a los 3 minutos.
+- **Límites**: como máximo 2 consultas en curso y 8 por minuto por cuenta.
+- **Idempotencia y caché**: la misma consulta (hash de imagen, pregunta y contexto) reutiliza la respuesta
+  sin coste.
+- **Interruptor general**: `mistral_enabled` en la configuración privada y `external_enabled` por cuenta.
+- **Contra inyecciones**: las instrucciones del sistema declaran la imagen, el texto visible, el contexto
+  local y el historial como datos no confiables; la respuesta se pide con esquema JSON estricto, que el
+  servidor vuelve a validar y recortar antes de devolverla. Una respuesta
+  malformada se descarta. Nunca se envía vídeo: una sola imagen JPEG recodificada sin metadatos, de tamaño
+  limitado, solo tras confirmar la vista previa.
+- Lo que propone Mistral es una **hipótesis**: solo se aprende la vista si el usuario confirma o corrige el
+  nombre, y las relaciones quedan como hipótesis hasta que las confirme.
 
-```sh
-npm test
-npm run test:e2e
-```
+## Sincronización
 
-Las pruebas de base ejecutan la migración en PostgreSQL embebido. La prueba web usa dos contextos distintos y simula la API para probar sincronización, recuperación y conflicto. Las pruebas de Edge usan una respuesta local representativa. Un despliegue en Supabase requiere verificar nuevamente los roles reales y la facturación del proveedor.
+Tabla `axiom_records` (colección, id, revisión, datos JSON validados). `axiom_push` aplica cada operación
+con compare-and-swap bajo un bloqueo por cuenta y registra los identificadores de operación para que un
+reenvío no duplique cambios. La app guarda un cursor de revisión y trae solo lo nuevo. Conflictos: gana la
+edición más reciente; la otra se conserva en un registro exportable.
+
+## Pruebas
+
+- `test/backend.test.js` ejecuta la migración real en PostgreSQL embebido (PGlite) y la función con
+  Mistral simulado: RLS, alta, presupuesto, reservas, límites, caché, validación de JPEG y de respuestas.
+- `test/e2e/assistant.spec.ts` prueba la app contra un servidor simulado.
+- Con el servidor real se hicieron consultas de prueba con una cuenta temporal dentro del presupuesto de
+  pruebas autorizado (0,50 USD; gasto real ≈ 0,002 USD).
+
+## Alojamiento
+
+GitHub Pages sirve la app; Supabase, la API. Un origen dedicado (Cloudflare Pages) solo aportaría
+aislamiento de almacenamiento si otras apps compartieran el dominio `alvarodesigns34.github.io`; no es
+necesario mientras no sea así. Ver [validacion.md](validacion.md#alojamiento).

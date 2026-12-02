@@ -7,7 +7,7 @@ import {cloudConfigured, currentUser, signIn, enroll, signOut, assistantStatus, 
 import {syncState, runSync, refreshPending} from './sync.ts';
 import {models, modelStates, load, remove, probe} from '../perception/models.ts';
 import {snapshot as diagnostics, download} from '../core/diagnostics.ts';
-import {storageEstimate, getMeta} from '../memory/db.ts';
+import {storageEstimate, getMeta, type SyncState} from '../memory/db.ts';
 import {perf} from '../perception/live.ts';
 
 const money = (micro: number) => (micro / 1e6).toLocaleString('es', {style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4});
@@ -28,7 +28,7 @@ export function SettingsSheet() {
         <div class="card">
           <p class="num">{syncState.value.running ? 'Sincronizando…' : syncState.value.pending ? syncState.value.pending + ' cambios pendientes de subir' : 'Todo sincronizado'}
             {syncState.value.last ? ' · última ' + new Date(syncState.value.last).toLocaleTimeString('es') : ''}</p>
-          {syncState.value.conflicts > 0 && <p class="faint">{syncState.value.conflicts} conflictos resueltos automáticamente (gana el cambio más reciente; el otro queda en la copia de diagnóstico).</p>}
+          {syncState.value.conflicts > 0 && <p class="faint">{syncState.value.conflicts} conflictos resueltos automáticamente (gana el cambio más reciente; el otro se guarda en este dispositivo y sale en Memoria › Exportar).</p>}
           {syncState.value.error && <p style={{color: 'var(--danger)'}}>{syncState.value.error}</p>}
           <Toggle k="autoSync" label="Sincronizar automáticamente" />
           <button class="btn" disabled={syncState.value.running} onClick={async () => { try { const r = await runSync(true); if (r) toast(`Subidos ${r.pushed}, recibidos ${r.pulled}.`, 'success'); } catch (e) { toast((e as Error).message, 'error'); } }}>Sincronizar ahora</button>
@@ -59,7 +59,7 @@ export function SettingsSheet() {
       <div class="section">
         <h3>Diagnóstico</h3>
         <p class="faint num">Detección {perf.value.detectMs} ms · vector {perf.value.embedMs} ms · almacenamiento {storage?.usage != null ? mb(storage.usage) : '—'}{storage?.quota ? ' de ' + mb(storage.quota) : ''}{storage?.persisted ? ' · persistente' : ''}</p>
-        <button class="btn" onClick={async () => download('axiom-diagnostico.json', diagnostics({sync: syncState.value, conflicts: (await getMeta<{conflicts: unknown[]}>('sync'))?.conflicts ?? [], storage}))}>Exportar diagnóstico</button>
+        <button class="btn" onClick={async () => download('axiom-diagnostico.json', diagnostics({sync: syncState.value, conflicts: ((await getMeta<SyncState>('sync'))?.conflicts ?? []).map(c => ({id: c.id, collection: c.collection, at: c.at})), storage}))}>Exportar diagnóstico</button>
         <p class="faint">Solo contiene tiempos, errores y capacidades del navegador. Sin imágenes ni contenido de tu memoria.</p>
       </div>
 

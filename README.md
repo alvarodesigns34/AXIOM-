@@ -1,32 +1,59 @@
 # AXIOM · Adaptive Visual Intelligence
 
-PWA local-first para observar, reconocer y aprender sobre objetos cotidianos. Su primera plataforma objetivo es el iPhone 13.
+PWA que aprende los objetos que le enseñas con unas pocas vistas y los reconoce después **en el propio
+dispositivo**, sin enviar imágenes a ningún sitio. Cuando no sabe algo, puede preguntar a Mistral, solo si
+lo autorizas y enseñándote antes exactamente qué se envía; lo que responda no entra en la memoria hasta que
+lo confirmas. Plataforma objetivo: iPhone 13 en Safari o instalada en la pantalla de inicio.
 
-## Instalar
+> Estado: 1.0 en desarrollo. Verificado en Chromium (escritorio y emulación de iPhone). **La
+> compatibilidad con iOS no está verificada todavía en un iPhone físico**: ver [validación](docs/validacion.md).
 
-Abre [AXIOM en Safari](https://alvarodesigns34.github.io/AXIOM-/). Pulsa **Compartir → Añadir a pantalla de inicio** y activa **Abrir como app web** si aparece. Abre AXIOM desde el icono nuevo. Espera **Disponible sin conexión** antes de cerrar para probar en modo avión. **Leer texto**, **Aislar objeto** y **Profundidad relativa** descargan sus modelos la primera vez. [Guía de Apple](https://support.apple.com/guide/iphone/turn-a-website-into-an-app-iph42ab2f3a7/ios)
+## Qué hace
 
-- **Visión.** Abre la cámara o una foto. Captura un fotograma para seleccionar un objeto, aislarlo, leer texto, estimar profundidad relativa o enseñar un ejemplo. Cuando una pista o el recuadro central coinciden de forma repetida con la memoria, AXIOM muestra la etiqueta aprendida.
-- **Memoria.** Corregir, eliminar y exportar ejemplos, guardar relaciones verificadas y evaluar con imágenes independientes. Guardar recortes es opcional y local.
-- **Laboratorio.** Calibrar una superficie plana con cuatro esquinas y una marca central independiente. Registrar el movimiento de un objeto no personal y exportar su estimación y trayectoria.
-- **Ajustes.** Exportar diagnósticos y administrar el acceso privado si se ha conectado un proyecto de AXIOM. La instalación pública funciona localmente mientras el proyecto independiente de Supabase esté pendiente.
+- **Enseñar.** Encuadra un objeto y pulsa **+**: AXIOM captura varias vistas, descarta las borrosas, avisa
+  si son repetidas o si se confunde con otro concepto, y dice cuántas vistas más necesita. Puedes enseñar
+  un objeto concreto («mi taza») o un tipo («taza»), y marcar ejemplos de lo que *no* es.
+- **Reconocer.** La retícula sigue al objeto, se fija en ámbar y lo nombra cuando dos observaciones
+  seguidas coinciden; si no lo conoce, se abstiene.
+- **Preguntar.** Envía el recorte (o la escena) a Mistral con tu confirmación. La respuesta es una
+  hipótesis estructurada: la confirmas, la corriges o la descartas. Las relaciones que propone se guardan
+  como hipótesis, nunca como hechos.
+- **Memoria.** Conceptos, vistas, hechos con procedencia, evaluación honesta con tus propios datos,
+  versiones con restauración, exportar e importar (también desde AXIOM 0.3).
+- **Escena.** Profundidad relativa (qué está delante) y lectura de texto, en el dispositivo.
+- **Medir.** Velocidad de un objeto sobre un plano calibrado con un folio, con incertidumbre y abstención
+  cuando la medida no es fiable.
+- **Sincronizar.** Cuenta privada (sin registro público) con cola sin conexión y resolución de conflictos.
+
+No hace reconocimiento facial, identificación de personas, seguimiento de personas, lectura de matrículas
+ni recogida de localizaciones.
+
+## Cifras medidas
+
+En CORe50 (sesiones nuevas, protocolo congelado), con 5 vistas por concepto: reconoce el 58 % de objetos
+*nuevos* de una categoría enseñada rechazando el 94 % de categorías desconocidas, y el 66 % de objetos
+concretos rechazando el 78 % de sus gemelos. El método de AXIOM 0.3, con el mismo extractor, reconocía el 1 % y el 26 %.
+Detalles, límites y avisos de optimismo en [docs/benchmark.md](docs/benchmark.md).
 
 ## Desarrollo
 
-Requisitos: Node.js 24 recomendado y Python 3 para servir el build estático.
+Node.js 24. Vite + TypeScript estricto + Preact. Los modelos van en `public/` con su SHA-256.
 
 ```sh
 npm ci
-npm test
-npx playwright install chromium webkit
-npm run test:e2e
-npm run dev
+npm run dev            # http://localhost:5173
+npm run typecheck
+npm test               # unitarias (motor, migración, movimiento, seguimiento, profundidad, servidor)
+npm run test:e2e       # Playwright: compila y prueba la versión de producción
+npm run build          # dist/ con service worker generado
 ```
 
-El servidor de desarrollo se abre en `http://localhost:3000`. Usa HTTPS para cámara, service worker e instalación desde un iPhone. `npm run build` genera `dist/`. GitHub Actions ejecuta las pruebas y publica los builds verificados de `main`.
+La cámara y el service worker necesitan HTTPS (o localhost). GitHub Actions ejecuta todas las pruebas en
+cada rama `claude/**`, `main` y PR, y solo publica en GitHub Pages desde `main` si todo pasa.
 
-- [Arquitectura de la versión 0.3 y límites](docs/evolucion.md)
-- [Benchmark reproducible y resultados](docs/benchmark.md)
-- [Infraestructura privada, sincronización y presupuesto](docs/nube.md)
-- [Investigación y validación del prototipo](docs/investigacion.md) · [validación inicial](docs/validacion.md)
+- [Arquitectura](docs/arquitectura.md)
+- [Benchmark y resultados](docs/benchmark.md)
+- [Nube: Supabase, Mistral, seguridad y presupuesto](docs/nube.md)
+- [Validación en dispositivos y alojamiento](docs/validacion.md)
 - [Procedencia de modelos y licencias](public/TERCEROS.md)
+- Historia: [arquitectura 0.3](docs/evolucion.md), [investigación 0.3](docs/investigacion.md), [benchmark de flores 0.3](docs/benchmark-flores-v03.md)
