@@ -10,7 +10,8 @@ import {exportDiagnostics,record} from './diagnostics.js';
 import {attachNavigation,byId as $,text} from './ui.js';
 import {readText} from './ocr.js';
 import {Tracker} from './tracking.js';
-import {infer} from './vision.js';
+import {infer,releaseVision} from './vision.js';
+import {estimateDepth,paintDepth} from './depth.js';
 
 const video = $('video');
 const still = $('still');
@@ -70,6 +71,7 @@ function controls() {
   $('whole').disabled = !fixed || processing;
   $('save').disabled = !fixed || processing || !memory?.ready();
   $('ocr').disabled = !fixed || processing;
+  $('depth').disabled = !fixed || processing;
   $('segment').disabled = !fixed || processing;
   $('ask').disabled = !fixed || processing || !allowCloud;
   lab.availability(cameraPlaying && route==='laboratorio');
@@ -113,6 +115,8 @@ function clearObservation() {
   segmentArmed=false;
   text('segment-status','');
   $('ocr-result').hidden=true;
+  $('depth-result').hidden=true;
+  text('depth-status','');
   text('relations','');
   selected = undefined;
   drag = undefined;
@@ -410,6 +414,8 @@ function select(region) {
   segmentArmed=false;
   text('segment-status','');
   $('ocr-result').hidden=true;
+  $('depth-result').hidden=true;
+  text('depth-status','');
   draw();
   $('prediction').textContent = region ? 'Recorte seleccionado.' : 'Selección actual · imagen completa.';
 }
@@ -581,6 +587,32 @@ $('ocr').onclick=async()=>{
   } catch {
     if (token===revision) text('ocr-result',navigator.onLine?'No se pudo leer el texto.':'Ejecuta el OCR una vez con conexión para descargarlo.');
     record('ocr-error',{online:navigator.onLine});
+  } finally {
+    processing=false;
+    for (const resolve of idle) resolve();
+    idle.clear();
+    controls();
+  }
+};
+$('depth').onclick=async()=>{
+  if (processing || imageMode!=='still') return;
+  const token=revision;
+  processing=true;
+  controls();
+  $('depth-result').hidden=true;
+  text('depth-status','Preparando profundidad. La primera descarga es de unos 42 MB.');
+  try {
+    await releaseVision();
+    if (token!==revision) return;
+    const result=await estimateDepth(selection(384));
+    if (token!==revision) return;
+    if (!paintDepth($('depth-map'),result)) throw Error('El mapa carece de contraste útil.');
+    $('depth-result').hidden=false;
+    text('depth-status','Estimación relativa de esta selección. Los colores no expresan metros.');
+    record('depth',{duration:Math.round(result.elapsed),startup:Math.round(result.initialization),width:result.width,height:result.height});
+  } catch (error) {
+    if (token===revision) text('depth-status',navigator.onLine?error.message:'Ejecuta la profundidad una vez con conexión.');
+    record('depth-error',{name:error.name});
   } finally {
     processing=false;
     for (const resolve of idle) resolve();

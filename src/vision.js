@@ -1,5 +1,6 @@
 let worker;
 let fallback;
+let scripts;
 let workerAvailable = typeof Worker === 'function' && typeof OffscreenCanvas === 'function';
 
 function loadScript(path) {
@@ -48,12 +49,23 @@ export async function infer(task, surface, point) {
       workerAvailable = false;
     }
   }
-  fallback ??= Promise.all([loadScript('./vendor/vision.js'), loadScript('./inference.js')])
-    .then(() => globalThis.createVision(import.meta.url))
+  scripts ??= Promise.all([loadScript('./vendor/vision.js'),loadScript('./inference.js')]).catch(error=>{
+    scripts=undefined;
+    throw error;
+  });
+  fallback ??= scripts.then(() => globalThis.createVision(import.meta.url))
     .catch(error => {
       fallback = undefined;
       throw error;
     });
   const run = await fallback;
   return {...await run(task, surface, point), backend:'CPU'};
+}
+
+export async function releaseVision() {
+  worker?.terminate();
+  worker=undefined;
+  const active=fallback;
+  fallback=undefined;
+  if (active) await active.then(run=>run.close(),()=>{});
 }

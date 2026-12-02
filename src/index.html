@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://*.supabase.co; img-src 'self' data: blob:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="axiom-version" content="0.2.0">
+  <meta name="axiom-version" content="0.3.0">
   <meta name="theme-color" content="#111515">
   <meta name="description" content="Percepción visual y aprendizaje local en tu dispositivo.">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -64,10 +64,16 @@
               <button type="button" id="recognize" disabled>Reconocer</button>
               <button type="button" id="segment" disabled>Aislar objeto</button>
               <button type="button" id="ocr" disabled>Leer texto</button>
+              <button type="button" id="depth" disabled>Profundidad relativa</button>
               <button type="button" id="ask" disabled>Consultar a Mistral</button>
             </div>
             <p id="prediction" role="status">Selecciona una imagen para empezar.</p>
             <p id="segment-status" role="status"></p>
+            <p id="depth-status" role="status"></p>
+            <figure id="depth-result" hidden>
+              <canvas id="depth-map" role="img" aria-label="Mapa de profundidad relativa estimada"></canvas>
+              <figcaption><span>Más lejos</span><span class="gradient" aria-hidden="true"></span><span>Más cerca</span></figcaption>
+            </figure>
             <p id="ocr-result" class="result" role="status" hidden></p>
             <details id="teach-box">
               <summary>Enseñar lo que estoy viendo</summary>

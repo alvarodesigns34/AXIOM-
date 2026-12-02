@@ -6,7 +6,7 @@ globalThis.createVision = function createVision(root) {
   let segmenter;
   const url = path => new URL(path, root).href;
 
-  return async (task, frame, point) => {
+  const infer = async (task, frame, point) => {
     files ??= await FilesetResolver.forVisionTasks(url('./vendor/wasm'));
     const options = path => ({modelAssetPath:url(path), delegate:'CPU'});
     let run;
@@ -39,4 +39,10 @@ globalThis.createVision = function createVision(root) {
     const result = run();
     return {result, ms:performance.now() - start};
   };
+  infer.close=()=>{
+    detector?.close();
+    embedder?.close();
+    segmenter?.close();
+  };
+  return infer;
 };
