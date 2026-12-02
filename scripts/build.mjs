@@ -21,6 +21,11 @@ const ocr = {
 };
 await mkdir('dist/ocr',{recursive:true});
 for (const [file,source] of Object.entries(ocr)) await cp('node_modules/'+source,'dist/ocr/'+file);
+const ort = 'node_modules/onnxruntime-web';
+await cp(ort+'/dist/ort.wasm.min.mjs','dist/depth/ort.mjs');
+for (const name of ['ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.wasm']) {
+  await cp(ort+'/dist/'+name,'dist/depth/'+name);
+}
 await writeFile('dist/.nojekyll','');
 const assets = (await readdir('dist', {recursive:true, withFileTypes:true}))
   .filter(entry => entry.isFile() && entry.name !== 'sw.js')
@@ -29,7 +34,7 @@ const assets = (await readdir('dist', {recursive:true, withFileTypes:true}))
   .sort();
 const hash = createHash('sha256');
 for (const path of assets) hash.update(path).update(await readFile('dist/' + path));
-const optional=path=>path.startsWith('./ocr/') || path==='./models/magic-touch.tflite';
+const optional=path=>path.startsWith('./ocr/') || path.startsWith('./depth/') || path==='./models/magic-touch.tflite';
 const template = await readFile('scripts/sw.js', 'utf8');
 await writeFile('dist/sw.js', template
   .replace('__VERSION__', hash.digest('hex').slice(0, 16))

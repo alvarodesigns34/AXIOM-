@@ -1,6 +1,6 @@
 {
   "name": "axiom-visual",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Percepción visual y aprendizaje local en el navegador",
   "scripts": {
     "test": "node --test test/*.test.js",
@@ -13,6 +13,7 @@
     "@mediapipe/tasks-vision": "0.10.22-rc.20250304",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/spa": "1.0.0",
+    "onnxruntime-web": "1.31.1",
     "tesseract.js": "7.0.0"
   },
   "private": true,
