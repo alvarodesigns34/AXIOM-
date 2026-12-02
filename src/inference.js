@@ -1,11 +1,12 @@
 globalThis.createVision = function createVision(root) {
-  const {FilesetResolver, ObjectDetector, ImageEmbedder} = globalThis.mediaPipe;
+  const {FilesetResolver, ObjectDetector, ImageEmbedder, InteractiveSegmenter} = globalThis.mediaPipe;
   let detector;
   let embedder;
   let files;
+  let segmenter;
   const url = path => new URL(path, root).href;
 
-  return async (task, frame) => {
+  return async (task, frame, point) => {
     files ??= await FilesetResolver.forVisionTasks(url('./vendor/wasm'));
     const options = path => ({modelAssetPath:url(path), delegate:'CPU'});
     let run;
@@ -16,6 +17,18 @@ globalThis.createVision = function createVision(root) {
       });
       run = () => detector.detect(frame).detections.filter(detection =>
         detection.categories[0]?.categoryName && detection.categories[0].categoryName !== 'person');
+    } else if (task==='segment') {
+      segmenter ??= await InteractiveSegmenter.createFromOptions(files,{
+        baseOptions:options('./models/magic-touch.tflite'),outputCategoryMask:true,outputConfidenceMasks:false
+      });
+      run=()=>{
+        let result;
+        segmenter.segment(frame,{keypoint:point},({categoryMask:mask})=>{
+          if (mask) result={width:mask.width,height:mask.height,pixels:new Uint8Array(mask.getAsUint8Array())};
+        });
+        if (!result) throw Error('No se obtuvo una máscara.');
+        return result;
+      };
     } else {
       embedder ??= await ImageEmbedder.createFromOptions(files, {
         baseOptions:options('./models/embedder.tflite'), l2Normalize:true

@@ -1,33 +1,32 @@
 # AXIOM · Adaptive Visual Intelligence
 
-Prototipo de PWA para investigar percepción visual y aprendizaje local en iPhone. Detecta objetos cotidianos, conserva pistas temporales durante la captura y aprende categorías a partir de recortes etiquetados. La detección, las imágenes y la memoria se procesan en el dispositivo.
+PWA local-first para observar, reconocer y aprender sobre objetos cotidianos. Su primera plataforma objetivo es el iPhone 13.
 
-## Ejecutar
+## Instalar
 
-Requisitos del entorno de desarrollo: Node.js 22 o superior y Python 3 para el servidor de ejemplo.
+Abre [AXIOM en Safari](https://alvarodesigns34.github.io/AXIOM-/). Pulsa **Compartir → Añadir a pantalla de inicio** y activa **Abrir como app web** si aparece. Abre AXIOM desde el icono nuevo. Espera **Disponible sin conexión** antes de cerrar para probar en modo avión. **Leer texto** y **Aislar objeto** descargan sus modelos la primera vez. [Guía de Apple](https://support.apple.com/guide/iphone/turn-a-website-into-an-app-iph42ab2f3a7/ios)
+
+- **Visión.** Abre la cámara o una foto. Captura un fotograma para seleccionar un objeto, aislarlo, leer texto o enseñar un ejemplo. Cuando una pista o el recuadro central coinciden de forma repetida con la memoria, AXIOM muestra la etiqueta aprendida.
+- **Memoria.** Corregir, eliminar y exportar ejemplos, guardar relaciones verificadas y evaluar con imágenes independientes. Guardar recortes es opcional y local.
+- **Laboratorio.** Calibrar una superficie plana con cuatro esquinas y una marca central independiente. Registrar el movimiento de un objeto no personal y exportar su estimación y trayectoria.
+- **Ajustes.** Exportar diagnósticos y administrar el acceso privado si se ha conectado un proyecto de AXIOM. La instalación pública funciona localmente mientras el proyecto independiente de Supabase esté pendiente.
+
+## Desarrollo
+
+Requisitos: Node.js 24 recomendado y Python 3 para servir el build estático.
 
 ```sh
 npm ci
 npm test
+npx playwright install chromium webkit
+npm run test:e2e
 npm run dev
 ```
 
-Abre `http://localhost:3000` en el mismo ordenador. El acceso a la cámara en el iPhone requiere servir la app por HTTPS. En Safari, abre el sitio y usa **Compartir → Añadir a pantalla de inicio**. Espera el estado **Disponible sin conexión** y vuelve a abrir la app. Prueba la cámara y el reconocimiento con el modo avión activado. [Guía de Apple](https://support.apple.com/guide/iphone/turn-a-website-into-an-app-iph42ab2f3a7/ios)
+El servidor de desarrollo se abre en `http://localhost:3000`. Usa HTTPS para cámara, service worker e instalación desde un iPhone. `npm run build` genera `dist/`. GitHub Actions ejecuta las pruebas y publica los builds verificados de `main`.
 
-`npm run build` genera `dist/`. Puede publicarse en un alojamiento estático con HTTPS, incluso bajo una subruta. El servicio de desarrollo de Python sirve para pruebas, mientras que GitHub Pages es el candidato para el despliegue. Consulta la [guía de alojamiento y validación](docs/validacion.md#alojamiento).
-
-El prototipo numérico de calibración se ejecuta con `node experiments/planar-motion.mjs`.
-
-## Primer experimento
-
-1. Abre la cámara o elige una foto de un objeto. En cámara, pulsa **Capturar** para fijar el fotograma.
-2. Elige un recorte con el dedo o usando una detección de la lista. Guarda una categoría comprobada con un nombre de sesión que identifique la secuencia de captura.
-3. Repite con distintas perspectivas y fondos. Si un objeto parecido causa confusión, marca una captura de ese objeto como **Ejemplo negativo**.
-4. Captura en otra sesión con condiciones genuinamente distintas y guarda ejemplos de **Evaluación**. Incluye objetos ajenos para medir el rechazo. Pulsa **Evaluar** y lee los recuentos por categoría.
-5. Exporta una copia al terminar. La importación reemplaza la memoria tras confirmar. Puedes corregir la etiqueta o eliminar un ejemplo desde la lista de memoria.
-
-Los ejemplos guardan vectores y etiquetas. Usa objetos no personales y evita incluir imágenes de terceros. La cámara se detiene al pasar a segundo plano. Los identificadores de pista son locales a la sesión. La velocidad métrica permanece indeterminada hasta disponer de una calibración válida.
-
-- [Investigación técnica y arquitectura provisional](docs/investigacion.md)
-- [Plan de validación y despliegue](docs/validacion.md)
+- [Arquitectura de la versión 0.2 y límites](docs/evolucion.md)
+- [Benchmark reproducible y resultados](docs/benchmark.md)
+- [Infraestructura privada, sincronización y presupuesto](docs/nube.md)
+- [Investigación y validación del prototipo](docs/investigacion.md) · [validación inicial](docs/validacion.md)
 - [Procedencia de modelos y licencias](public/TERCEROS.md)

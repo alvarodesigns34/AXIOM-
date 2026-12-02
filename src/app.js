@@ -1,17 +1,37 @@
-import {classify, dimension, evaluate, model, similarity, validateExamples} from './learning.js';
-import {read, update} from './memory.js';
+import {dimension} from './learning.js';
+import {metadata} from './memory.js';
+import {attachMemory,attachFacts} from './memory-ui.js';
+import {attachCloud} from './cloud-ui.js';
+import {Lab} from './lab.js';
+import {LiveLearning} from './live-learning.js';
+import {chooseForeground,paintMask} from './mask.js';
+import {describeRelations} from './geometry.js';
+import {exportDiagnostics,record} from './diagnostics.js';
+import {attachNavigation,byId as $,text} from './ui.js';
+import {readText} from './ocr.js';
 import {Tracker} from './tracking.js';
 import {infer} from './vision.js';
 
-const $ = id => document.getElementById(id);
 const video = $('video');
 const still = $('still');
 const overlay = $('overlay');
 const input = document.createElement('canvas');
 const tracker = new Tracker();
 const format = new Intl.NumberFormat('es', {maximumFractionDigits:0});
-const canonical = text => text.trim().normalize('NFC').toLocaleLowerCase('es');
-const extent = 768;
+const lab=new Lab(draw);
+const liveLearning=new LiveLearning();
+const crop=document.createElement('canvas');
+let route='vision';
+let allowCloud=false;
+let duration=120;
+const extent=768;
+let cameraExtent=extent;
+let group=crypto.randomUUID();
+let observedLabel;
+let maskSurface;
+let segmentArmed=false;
+let memory;
+let cloud;
 let stream;
 let cameraPlaying = false;
 let revision = 0;
@@ -23,7 +43,7 @@ let selected;
 let detections = [];
 let cameraWatchdog;
 const idle = new Set();
-let memoryReady = false;
+
 
 function size(width, height) {
   const scale = Math.min(1, extent / Math.max(width,height));
@@ -33,8 +53,10 @@ function size(width, height) {
 function copy(source, target, region, limit = extent) {
   const {originX:x, originY:y, width, height} = region;
   const scale = Math.min(1, limit / Math.max(width,height));
-  target.width = Math.max(1, Math.round(width * scale));
-  target.height = Math.max(1, Math.round(height * scale));
+  const w=Math.max(1,Math.round(width*scale));
+  const h=Math.max(1,Math.round(height*scale));
+  if (target.width!==w) target.width=w;
+  if (target.height!==h) target.height=h;
   target.getContext('2d').drawImage(source, x, y, width, height, 0, 0, target.width, target.height);
 }
 
@@ -46,7 +68,11 @@ function controls() {
   const fixed = imageMode === 'still';
   $('recognize').disabled = !fixed || processing;
   $('whole').disabled = !fixed || processing;
-  $('save').disabled = !fixed || processing || !memoryReady;
+  $('save').disabled = !fixed || processing || !memory?.ready();
+  $('ocr').disabled = !fixed || processing;
+  $('segment').disabled = !fixed || processing;
+  $('ask').disabled = !fixed || processing || !allowCloud;
+  lab.availability(cameraPlaying && route==='laboratorio');
   $('capture').disabled = imageMode !== 'live' || !cameraPlaying;
 }
 
@@ -66,6 +92,7 @@ function stopCamera() {
   const active = stream;
   stream = undefined;
   cameraPlaying = false;
+  liveLearning.reset();
   active?.getTracks().forEach(track => track.stop());
   video.srcObject = null;
   if (requestFrame !== undefined) {
@@ -81,6 +108,12 @@ function stopCamera() {
 
 function clearObservation() {
   detections = [];
+  observedLabel=undefined;
+  maskSurface=undefined;
+  segmentArmed=false;
+  text('segment-status','');
+  $('ocr-result').hidden=true;
+  text('relations','');
   selected = undefined;
   drag = undefined;
   $('prediction').textContent = 'Selecciona una imagen fija para empezar.';
@@ -93,12 +126,30 @@ function clearObservation() {
 function draw() {
   const ctx = overlay.getContext('2d');
   ctx.clearRect(0,0,overlay.width,overlay.height);
-  ctx.lineWidth = Math.max(2,overlay.width / 280);
+  if (maskSurface) ctx.drawImage(maskSurface,0,0,overlay.width,overlay.height);
+  ctx.lineWidth=Math.max(1.5,overlay.width/360);
+  const font=Math.max(12,overlay.width/44);
+  ctx.font='600 '+font+'px system-ui';
   for (const detection of detections) {
-    const {originX, originY, width, height} = detection.boundingBox;
-    ctx.strokeStyle = '#d1f58a';
-    ctx.strokeRect(originX,originY,width,height);
+    const {originX:x,originY:y,width,height}=detection.boundingBox;
+    ctx.strokeStyle=detection.learned?'#d1f58a':'#dce7dc';
+    ctx.strokeRect(x,y,width,height);
+    const name=detection.learned?.label ?? (route==='laboratorio'?'Pista '+detection.id:detection.categories[0].categoryName.replaceAll('_',' '));
+    const safeX=Math.max(0,Math.min(x,overlay.width-25));
+    const safeY=Math.max(0,y-font-5);
+    const available=Math.max(0,overlay.width-safeX-8);
+    ctx.fillStyle='#101715e8';
+    ctx.fillRect(safeX,safeY,Math.min(available+8,ctx.measureText(name).width+11),font+5);
+    ctx.fillStyle=detection.learned?'#d1f58a':'#f1f5ee';
+    if (available) ctx.fillText(name,safeX+5,safeY+font,available);
   }
+  if (imageMode==='live' && route==='vision' && $('center-guide').checked) {
+    ctx.strokeStyle='#8edaff';
+    ctx.setLineDash([6,5]);
+    ctx.strokeRect(overlay.width*0.25,overlay.height*0.25,overlay.width*0.5,overlay.height*0.5);
+    ctx.setLineDash([]);
+  }
+  if (route==='laboratorio') lab.paint(ctx,overlay.width,overlay.height);
   if (selected) {
     ctx.strokeStyle = '#8edaff';
     ctx.strokeRect(selected.originX,selected.originY,selected.width,selected.height);
@@ -110,7 +161,7 @@ function renderDetections() {
     const li = document.createElement('li');
     const category = detection.categories[0];
     const label = category.categoryName.replaceAll('_',' ');
-    const title = detection.id ? label + ' · pista ' + detection.id : label;
+    const title = detection.learned ? detection.learned.label+' · aprendido' : label;
     if (imageMode === 'still') {
       const button = document.createElement('button');
       button.type = 'button';
@@ -134,7 +185,9 @@ async function detect(source, token, mediaTime) {
   const width = source.videoWidth ?? source.width;
   const height = source.videoHeight ?? source.height;
   try {
-    copy(source,input,{originX:0,originY:0,width,height});
+    const limit=mediaTime!==undefined ? cameraExtent : extent;
+    copy(source,input,{originX:0,originY:0,width,height},limit);
+    const start=performance.now();
     const {result, ms, backend} = await infer('detect',input);
     if (token !== revision) return 0;
     if (overlay.width !== input.width || overlay.height !== input.height) {
@@ -143,12 +196,39 @@ async function detect(source, token, mediaTime) {
       tracker.tracks = [];
     }
     detections = mediaTime === undefined ? result : tracker.update(result,mediaTime);
+    if (mediaTime!==undefined && route==='laboratorio') lab.observe(input,detections,mediaTime);
+    if (mediaTime!==undefined && route==='vision') {
+      const learner=memory?.learner();
+      if (learner?.classes) {
+        const guide=$('center-guide').checked;
+        const candidate=liveLearning.target(detections,mediaTime,guide,input.width,input.height,Math.max(0.7,duration/300));
+        if (candidate) {
+          const box=clipTo(candidate.boundingBox,input.width,input.height);
+          if (box.width>=12 && box.height>=12) {
+            copy(input,crop,box,320);
+            const embedding=await infer('embed',crop);
+            if (token!==revision) return 0;
+            liveLearning.observe(candidate.id,learner.predict(embedding.result),mediaTime);
+            record('live-embed',{duration:Math.round(embedding.ms),backend:embedding.backend});
+          }
+        }
+        for (const detection of detections) detection.learned=liveLearning.get(detection.id);
+        const centered=guide ? liveLearning.get('center') : null;
+        text('prediction',centered ? 'Recuadro central · '+centered.label :
+          guide ? 'Buscando un objeto aprendido dentro del recuadro.' : 'Captura un fotograma para explorar un objeto.');
+      }
+    }
+    const total=performance.now()-start;
+    duration=duration*0.75+total*0.25;
+    record('detect',{duration:Math.round(total),inference:Math.round(ms),backend,width:input.width,height:input.height});
+    text('relations',describeRelations(detections,input.width));
     $('latency').textContent = backend + ' · ' + format.format(ms) + ' ms';
     $('detector-status').textContent = detections.length ? 'Objetos del detector preentrenado' : 'Sin detecciones sobre el umbral.';
     draw();
     renderDetections();
-    return ms;
+    return total;
   } catch (error) {
+    record('detect-error',{name:error.name});
     if (token === revision) $('detector-status').textContent = 'Error de inferencia. ' + error.message;
     return NaN;
   } finally {
@@ -199,7 +279,7 @@ function cameraLoop(token) {
       const [width,height] = size(video.videoWidth,video.videoHeight);
       video.style.setProperty('--ratio',width + ' / ' + height);
       const ms = await detect(video,token,time);
-      nextTime = performance.now() + (Number.isFinite(ms) ? Math.max(150,ms * 3) : 1500);
+      nextTime = performance.now() + (Number.isFinite(ms) ? Math.max(route==='laboratorio'?30:95,ms*(route==='laboratorio'?0.45:1.55)) : 1300);
     }
     if (token === revision) schedule();
   };
@@ -240,6 +320,9 @@ $('camera').addEventListener('click', async () => {
       incoming.getTracks().forEach(track => track.stop());
       return;
     }
+    cameraExtent=route!=='laboratorio' && duration>210 ? 576 : extent;
+    record('camera-open',{width:incoming.getVideoTracks()[0].getSettings().width??null});
+    group=crypto.randomUUID();
     stream = incoming;
     video.srcObject = stream;
     clearObservation();
@@ -287,6 +370,8 @@ window.addEventListener('pagehide', () => {
   else stopCamera();
 });
 
+$('upload-button').onclick=()=>$('upload').click();
+$('center-guide').onchange=()=>{liveLearning.reset();draw();};
 $('upload').addEventListener('change', async event => {
   const [file] = event.target.files;
   event.target.value = '';
@@ -307,7 +392,10 @@ $('upload').addEventListener('change', async event => {
   try {
     image.src = url;
     await image.decode();
-    if (uploadRevision === revision) await analyzeStill(image,image.naturalWidth,image.naturalHeight);
+    if (uploadRevision === revision) {
+      group=crypto.randomUUID();
+      await analyzeStill(image,image.naturalWidth,image.naturalHeight);
+    }
   } catch {
     if (uploadRevision === revision) $('camera-status').textContent = 'Safari no pudo abrir el archivo. Prueba con JPEG o PNG.';
   } finally {
@@ -317,16 +405,23 @@ $('upload').addEventListener('change', async event => {
 
 function select(region) {
   selected = region;
+  observedLabel=undefined;
+  maskSurface=undefined;
+  segmentArmed=false;
+  text('segment-status','');
+  $('ocr-result').hidden=true;
   draw();
   $('prediction').textContent = region ? 'Recorte seleccionado.' : 'Selección actual · imagen completa.';
 }
 
-function clip(box) {
+function clipTo(box,maxWidth,maxHeight) {
   const originX = Math.max(0,box.originX);
   const originY = Math.max(0,box.originY);
-  return {originX,originY,width:Math.min(still.width,box.originX + box.width) - originX,
-    height:Math.min(still.height,box.originY + box.height) - originY};
+  return {originX,originY,width:Math.min(maxWidth,box.originX + box.width) - originX,
+    height:Math.min(maxHeight,box.originY + box.height) - originY};
 }
+const clip=box=>clipTo(box,still.width,still.height);
+
 function point(event) {
   const rect = overlay.getBoundingClientRect();
   return {
@@ -335,7 +430,22 @@ function point(event) {
   };
 }
 overlay.addEventListener('pointerdown', event => {
-  if (imageMode !== 'still' || processing || !event.isPrimary || event.button !== 0) return;
+  if (!event.isPrimary || event.button!==0) return;
+  if (route==='laboratorio' && imageMode==='live') {
+    const rect=overlay.getBoundingClientRect();
+    const mark={x:(event.clientX-rect.left)/rect.width,y:(event.clientY-rect.top)/rect.height};
+    if (lab.click(mark,input)) return;
+    const hit=detections.find(({boundingBox:b})=>mark.x*overlay.width>=b.originX && mark.x*overlay.width<=b.originX+b.width &&
+      mark.y*overlay.height>=b.originY && mark.y*overlay.height<=b.originY+b.height);
+    if (hit) lab.choose(hit.id);
+    return;
+  }
+  if (imageMode !== 'still' || processing) return;
+  if (segmentArmed) {
+    const {x,y}=point(event);
+    void isolate({x:x/still.width,y:y/still.height});
+    return;
+  }
   drag = point(event);
   overlay.setPointerCapture(event.pointerId);
 });
@@ -365,6 +475,41 @@ overlay.addEventListener('pointerup', event => {
 });
 overlay.addEventListener('pointercancel', () => { drag = undefined; select(undefined); });
 $('whole').addEventListener('click', () => select(undefined));
+$('segment').onclick=()=>{
+  segmentArmed=!segmentArmed;
+  text('segment-status',segmentArmed?'Toca el interior del objeto en el visor.':'Selección de máscara cancelada.');
+};
+async function isolate(point) {
+  const token=revision;
+  processing=true;
+  segmentArmed=false;
+  maskSurface=undefined;
+  draw();
+  controls();
+  text('segment-status','Preparando máscara local…');
+  try {
+    const {result,modelError,ms,backend}=await infer('segment',still,point);
+    if (modelError) throw Error(modelError);
+    if (token!==revision) return;
+    const mask=chooseForeground(result,point);
+    if (!mask) return text('segment-status','No se delimitó un objeto. Toca otra parte o dibuja el recorte.');
+    const {x,y,w,h}=mask.region;
+    select({originX:x*still.width,originY:y*still.height,width:w*still.width,height:h*still.height});
+    maskSurface=paintMask(mask);
+    draw();
+    record('segment',{duration:Math.round(ms),backend});
+    text('segment-status','Objeto delimitado. El reconocimiento usará el recorte resultante.');
+  } catch {
+    if (token===revision) text('segment-status',navigator.onLine?
+      'No se pudo aislar el objeto con este motor. Puedes seleccionar un recorte.' :
+      'Descarga el modelo de segmentación una vez con conexión.');
+  } finally {
+    processing=false;
+    for (const resolve of idle) resolve();
+    idle.clear();
+    controls();
+  }
+}
 
 async function withEmbedding(action, onError) {
   if (processing || imageMode !== 'still') return;
@@ -386,152 +531,71 @@ async function withEmbedding(action, onError) {
   }
 }
 
-$('recognize').addEventListener('click', async () => {
-  $('prediction').textContent = 'Comparando con la memoria…';
-  await withEmbedding(async (vector,token) => {
-    const train = (await read()).filter(example => example.split === 'train');
-    if (token !== revision) return;
-    const guess = classify(vector,train);
-    $('prediction').textContent = train.some(example => !example.negative) ?
-      (guess.label ?? 'Desconocido') + ' · similitud ' + guess.score.toFixed(2) :
-      'Guarda un ejemplo de entrenamiento primero.';
-  }, message => $('prediction').textContent = message);
-});
-
-function refresh(current) {
-  $('count').textContent = current.length + (current.length === 1 ? ' ejemplo' : ' ejemplos');
-  $('evaluate').disabled = !current.some(example => example.split === 'test') ||
-    !current.some(example => example.split === 'train' && !example.negative);
-  $('export').disabled = !current.length;
-  $('report').textContent = '';
-  $('evaluation').replaceChildren();
-  $('examples').replaceChildren(...current.map(example => {
-    const li = document.createElement('li');
-    const actions = document.createElement('div');
-    actions.className = 'actions compact';
-    const correct = document.createElement('button');
-    correct.type = 'button';
-    correct.textContent = 'Corregir';
-    correct.setAttribute('aria-label','Corregir etiqueta de ' + example.label);
-    correct.addEventListener('click', async () => {
-      const answer = prompt('Categoría verificada',example.label);
-      if (answer === null || canonical(answer) === example.label) return;
-      await changeMemory(all => {
-        if (!all.some(item => item.id === example.id)) throw Error('El ejemplo ya no está en la memoria.');
-        return all.map(item => item.id === example.id ? {...item,label:canonical(answer)} : item);
-      },'Etiqueta corregida.');
-    });
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.textContent = 'Eliminar';
-    remove.setAttribute('aria-label','Eliminar ejemplo de ' + example.label + ' de ' + example.session);
-    remove.addEventListener('click', async () => {
-      if (!confirm('¿Eliminar este ejemplo de la memoria?')) return;
-      await changeMemory(all => all.filter(item => item.id !== example.id), 'Ejemplo eliminado.');
-    });
-    actions.append(correct,remove);
-    li.append(example.label + ' · ' + example.session + (example.split === 'test' ? ' · evaluación' : '') + (example.negative ? ' · negativo' : ''),actions);
-    return li;
-  }));
+function selection(limit) {
+  const output=document.createElement('canvas');
+  copy(still,output,selected??whole(),limit);
+  return output;
 }
-async function changeMemory(transform, message) {
-  try {
-    refresh(await update(transform));
-    $('memory-status').textContent = message;
-  } catch (error) {
-    $('memory-status').textContent = error.message;
-  }
-}
-$('teach').addEventListener('submit', event => {
-  event.preventDefault();
-  const label = canonical($('label').value);
-  const session = canonical($('session').value);
-  const split = $('split').value;
-  const negative = $('negative').checked;
-  if (!label || !session) {
-    $('memory-status').textContent = 'Escribe una categoría y una sesión.';
-    return;
-  }
-  $('memory-status').textContent = 'Extrayendo características…';
-  void withEmbedding(vector => changeMemory(all => {
-    const similar = all.find(example => similarity(example.vector,vector) >= 0.995);
-    if (similar) throw Error(similar.label === label && Boolean(similar.negative) === negative ?
-      'La imagen es casi idéntica a un ejemplo guardado.' :
-      'Hay un ejemplo casi idéntico con otra categoría. Revisa la etiqueta en la memoria.');
-    return [...all,{id:crypto.randomUUID(),label,session,split,negative,vector}];
-  }, 'Ejemplo guardado en este dispositivo.'), message => $('memory-status').textContent = message);
-});
-$('evaluate').addEventListener('click', async () => {
-  try {
-    const current = await read();
-    if (!current.some(example => example.split === 'train' && !example.negative) ||
-        !current.some(example => example.split === 'test')) throw Error('Se requieren ejemplos de entrenamiento y evaluación.');
-    const rows = evaluate(current);
-    const total = rows.reduce((sum,row) => sum + row.total,0);
-    const correct = rows.reduce((sum,row) => sum + row.correct,0);
-    $('report').textContent = correct + ' de ' + total + ' ejemplos acertados (' + format.format(100 * correct / total) + ' %).';
-    const table = document.createElement('table');
-    const header = table.createTHead().insertRow();
-    for (const title of ['Categoría','Aciertos / ejemplos','Precisión']) {
-      const cell = document.createElement('th');
-      cell.scope = 'col';
-      cell.textContent = title;
-      header.append(cell);
-    }
-    const body = table.createTBody();
-    for (const row of rows) {
-      const tr = body.insertRow();
-      const precision = row.predicted ? format.format(100 * row.correct / row.predicted) + ' %' : '—';
-      for (const text of [row.label ?? 'Desconocidos', row.correct + ' / ' + row.total, precision]) {
-        tr.insertCell().textContent = text;
-      }
-    }
-    const unknown = rows.find(row => row.label === null);
-    const definition = document.createElement('p');
-    definition.textContent = 'Precisión: aciertos entre las predicciones de cada categoría.';
-    if (unknown?.total) {
-      definition.textContent += ' Desconocidos aceptados: ' + (unknown.total - unknown.correct) + ' de ' + unknown.total + '.';
-    }
-    $('evaluation').replaceChildren(table,definition);
-  } catch (error) {
-    $('report').textContent = error.message;
+memory=attachMemory({
+  embed:async(action,onError)=>withEmbedding(async(vector,token)=>{
+    const guess=memory.learner().predict(vector);
+    if (token===revision) observedLabel=guess.label;
+    await action(vector,token);
+  },onError),
+  selection,sessionId:()=>group,change:()=>{
+    liveLearning.reset();
+    controls();
+    void cloud?.schedule();
   }
 });
-$('export').addEventListener('click', async () => {
-  try {
-    const blob = new Blob([JSON.stringify({schema:1,model,examples:await read()})],{type:'application/json'});
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'axiom-memoria.json';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url),2000);
-  } catch (error) {
-    $('memory-status').textContent = error.message;
-  }
+attachFacts();
+cloud=attachCloud({selection,detections:()=>detections.slice(0,4).map(row=>row.categories[0].categoryName),
+  prediction:()=>observedLabel,onSync:items=>memory.refresh(items),
+  onSession:enabled=>{allowCloud=enabled;controls();}
 });
-$('import').addEventListener('change', async event => {
-  const [file] = event.target.files;
-  event.target.value = '';
-  if (!file) return;
-  try {
-    if (file.size > 26_000_000) throw Error('La copia supera el límite de 26 MB.');
-    const backup = JSON.parse(await file.text());
-    if (backup.schema !== 1 || backup.model !== model) throw Error('Modelo o esquema de copia incompatible.');
-    validateExamples(backup.examples);
-    if (confirm('¿Reemplazar la memoria local por esta copia?')) {
-      await changeMemory(() => backup.examples,'Copia restaurada.');
-    }
-  } catch (error) {
-    $('memory-status').textContent = error.message;
-  }
-});
-read().then(current => {
-  memoryReady = true;
-  refresh(current);
+attachNavigation(next=>{
+  if (route!==next && (imageMode==='live' || $('camera').disabled)) suspend('Abre la cámara para continuar.');
+  route=next;
   controls();
-  $('memory-status').textContent = current.length ? 'Memoria disponible.' : 'Todavía no hay ejemplos guardados.';
-}).catch(error => $('memory-status').textContent = 'Memoria no disponible. ' + error.message);
+  draw();
+});
+$('recognize').addEventListener('click',()=>{
+  if (!memory.learner().classes) return;
+  const token=revision;
+  void waitForIdle().then(()=>{
+    if (token===revision && observedLabel) return metadata('local-answers',value=>(value??0)+1);
+  }).catch(()=>{});
+});
+$('ocr').onclick=async()=>{
+  if (processing || imageMode!=='still') return;
+  const token=revision;
+  processing=true;
+  controls();
+  $('ocr-result').hidden=false;
+  text('ocr-result','Preparando OCR local…');
+  const start=performance.now();
+  try {
+    const content=await readText(selection(1200));
+    if (token===revision) text('ocr-result',content || 'No se encontró texto legible en la selección.');
+    record('ocr',{duration:Math.round(performance.now()-start)});
+  } catch {
+    if (token===revision) text('ocr-result',navigator.onLine?'No se pudo leer el texto.':'Ejecuta el OCR una vez con conexión para descargarlo.');
+    record('ocr-error',{online:navigator.onLine});
+  } finally {
+    processing=false;
+    for (const resolve of idle) resolve();
+    idle.clear();
+    controls();
+  }
+};
+$('diagnostics').onclick=exportDiagnostics;
+$('persist').onclick=async()=>{
+  try {
+    if (!navigator.storage?.persist) return text('storage-status','El navegador no ofrece persistencia explícita.');
+    const allowed=await navigator.storage.persist();
+    text('storage-status',allowed?'Almacenamiento persistente concedido.':'El navegador todavía puede liberar el almacenamiento local.');
+  } catch {text('storage-status','El navegador no pudo cambiar la persistencia.');}
+};
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').then(registration => {
