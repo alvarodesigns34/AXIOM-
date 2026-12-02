@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://*.supabase.co; img-src 'self' data: blob:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="axiom-version" content="0.2.0">
+  <meta name="theme-color" content="#111515">
+  <meta name="description" content="Percepción visual y aprendizaje local en tu dispositivo.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/axiom-192.png">
+  <link rel="icon" href="./icons/axiom-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <title>AXIOM · Adaptive Visual Intelligence</title>
+</head>
+<body>
+  <a class="skip" href="#content">Saltar al contenido</a>
+  <header class="masthead">
+    <a class="brand" href="#vision" aria-label="AXIOM, visión"><img src="./icons/axiom-192.png" alt="" width="34" height="34"><span>AXIOM</span></a>
+    <div id="offline" class="pill" role="status">Preparando uso sin conexión</div>
+  </header>
+  <nav class="dock" aria-label="Principal">
+    <a href="#vision" aria-current="page"><span class="nav-icon lens" aria-hidden="true"></span>Visión</a>
+    <a href="#memoria"><span class="nav-icon stack" aria-hidden="true"></span>Memoria</a>
+    <a href="#laboratorio"><span class="nav-icon ruler" aria-hidden="true"></span>Laboratorio</a>
+    <a href="#ajustes"><span class="nav-icon settings" aria-hidden="true"></span>Ajustes</a>
+  </nav>
+  <main id="content">
+    <section id="vision-view">
+      <div class="page-title"><div><p class="eyebrow">Percepción en el dispositivo</p><h1 id="vision-title">Visión</h1></div><span id="mode" class="tag">En espera</span></div>
+      <div class="vision-layout">
+        <article class="view" aria-label="Visor">
+          <div class="stage" id="stage">
+            <video id="video" muted playsinline hidden></video>
+            <canvas id="still" hidden></canvas>
+            <canvas id="overlay" hidden aria-label="Visor interactivo para seleccionar regiones con el puntero"></canvas>
+            <div class="empty" id="empty">
+              <div class="aperture" aria-hidden="true"><i></i><i></i><i></i><i></i><span></span></div>
+              <strong>Observa un objeto</strong><span>Abre la cámara o elige una foto.</span>
+            </div>
+          </div>
+          <div class="capture-bar">
+            <button type="button" class="quiet" id="upload-button">Elegir foto</button>
+            <input id="upload" type="file" accept="image/*" hidden>
+            <button type="button" class="primary" id="camera">Abrir cámara</button>
+            <button type="button" id="capture" disabled>Capturar</button>
+          </div>
+          <p id="camera-status" class="status subtle" role="status">Las imágenes se procesan en este dispositivo.</p>
+        </article>
+        <div class="workspace" id="observation-panel">
+          <section aria-label="Observación">
+            <div class="section-title"><h2>Observación</h2><span class="tag" id="latency">Sin inferencias</span></div>
+            <p id="detector-status">Las detecciones aparecerán al abrir la cámara o una foto.</p>
+            <ul id="detections" class="detections"></ul>
+            <p id="relations" class="subtle"></p>
+            <label class="inline"><input type="checkbox" id="center-guide"> Buscar categorías en el recuadro central</label>
+          </section>
+          <section class="selection" aria-label="Selección">
+            <div class="section-title"><h2>Explorar selección</h2></div>
+            <p>Toca un objeto detectado o dibuja un recorte en la imagen fija.</p>
+            <div class="actions">
+              <button type="button" id="whole" disabled>Imagen completa</button>
+              <button type="button" id="recognize" disabled>Reconocer</button>
+              <button type="button" id="segment" disabled>Aislar objeto</button>
+              <button type="button" id="ocr" disabled>Leer texto</button>
+              <button type="button" id="ask" disabled>Consultar a Mistral</button>
+            </div>
+            <p id="prediction" role="status">Selecciona una imagen para empezar.</p>
+            <p id="segment-status" role="status"></p>
+            <p id="ocr-result" class="result" role="status" hidden></p>
+            <details id="teach-box">
+              <summary>Enseñar lo que estoy viendo</summary>
+              <form id="teach" class="form">
+                <label>Nombre<input id="label" placeholder="Ej. taza azul" required maxlength="60"></label>
+                <label>Qué quieres recordar<select id="kind"><option value="category">Un tipo de objeto</option><option value="instance">Este objeto en particular</option></select></label>
+                <label class="inline"><input type="checkbox" id="keep-image"> Guardar también un recorte en este dispositivo</label>
+                <details class="wide"><summary>Opciones de evaluación</summary>
+                  <div class="form">
+                    <label>Grupo de captura<input id="session" placeholder="Se asigna automáticamente" maxlength="80"></label>
+                    <label>Uso<select id="split"><option value="train">Aprender</option><option value="calibration">Ajustar reconocimiento</option><option value="test">Comprobar en una prueba</option></select></label>
+                    <label class="inline"><input type="checkbox" id="negative"> Ejemplo que AXIOM debe rechazar</label>
+                    <p class="wide subtle">Usa un mismo grupo para fotos de una secuencia y captura grupos nuevos para cada partición.</p>
+                  </div>
+                </details>
+                <button type="submit" class="primary wide" id="save" disabled>Guardar ejemplo</button>
+                <p id="teach-status" class="wide" role="status"></p>
+              </form>
+            </details>
+          </section>
+        </div>
+        <section class="workspace" id="lab-panel" hidden>
+          <div class="section-title"><h2>Movimiento en un plano</h2></div>
+          <p>Fija el teléfono. Usa un rectángulo medido y una quinta marca en su centro. El objeto debe moverse sobre ese plano.</p>
+          <div class="form"><label>Ancho (m)<input id="lab-width" type="number" step="any" min="0.05" max="30" value="1"></label>
+            <label>Alto (m)<input id="lab-height" type="number" step="any" min="0.05" max="30" value="1"></label></div>
+          <div class="actions"><button id="lab-start" type="button" disabled>Calibrar cámara</button><button id="lab-stop" type="button" disabled>Terminar ensayo</button></div>
+          <p id="lab-status" role="status">Abre la cámara para calibrar.</p>
+          <div id="lab-result"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="memory-view" hidden>
+      <div class="page-title"><div><p class="eyebrow">Conocimiento local</p><h1>Memoria</h1></div><span id="count" class="tag">0 ejemplos</span></div>
+      <div class="workspace columns">
+        <section>
+          <div class="section-title"><h2>Ejemplos</h2></div>
+          <p id="memory-status" role="status">Abriendo la memoria…</p>
+          <div class="actions">
+            <button type="button" id="export" disabled>Exportar copia</button>
+            <button type="button" id="import-button">Importar copia</button>
+            <input id="import" type="file" accept=".json,application/json" hidden>
+          </div>
+          <ul id="examples" class="examples"></ul>
+        </section>
+        <section>
+          <div class="section-title"><h2>Evolución</h2></div>
+          <p id="classifier-state"></p>
+          <div class="actions">
+            <button type="button" id="evaluate" disabled>Evaluar reconocimiento</button>
+            <button type="button" id="checkpoint">Guardar punto de restauración</button>
+            <button type="button" id="restore-checkpoint" disabled>Restaurar punto</button>
+            <button type="button" id="delete-checkpoint" disabled>Borrar punto</button>
+            <button type="button" id="history-export">Exportar evaluaciones</button>
+          </div>
+          <p id="report" role="status"></p><div id="evaluation"></div>
+          <h3>Relaciones confirmadas</h3>
+          <p>Guarda hechos sobre objetos y conceptos para consultarlos desde el dispositivo.</p>
+          <form id="facts-form" class="form">
+            <label>Sujeto<input id="fact-subject" maxlength="60" required></label>
+            <label>Relación<select id="fact-relation"><option>es un tipo de</option><option>tiene la propiedad</option><option>se usa para</option><option>se parece a</option></select></label>
+            <label class="wide">Objeto o propiedad<input id="fact-object" maxlength="120" required></label>
+            <button type="submit" class="wide">Guardar relación</button>
+          </form>
+          <p id="facts-status" role="status"></p><ul id="facts" class="examples"></ul>
+        </section>
+      </div>
+    </section>
+
+    <section id="settings-view" hidden>
+      <div class="page-title"><div><p class="eyebrow">Dispositivo y servicios</p><h1>Ajustes</h1></div></div>
+      <div class="workspace columns">
+        <section>
+          <div class="section-title"><h2>Diagnóstico</h2></div>
+          <p>Exporta los tiempos de inferencia, el estado del navegador y los fallos recientes. El archivo no incluye imágenes ni etiquetas.</p>
+          <div class="actions"><button type="button" id="diagnostics">Exportar diagnóstico</button><button type="button" id="persist">Solicitar almacenamiento persistente</button></div>
+          <p id="storage-status" role="status"></p>
+        </section>
+        <section>
+          <div class="section-title"><h2>Nube privada</h2></div>
+          <p id="cloud-status" role="status">Comprobando disponibilidad…</p>
+          <form id="signin" class="form" hidden>
+            <label>Correo<input id="email" type="email" required autocomplete="username"></label>
+            <label>Contraseña<input id="password" type="password" required autocomplete="current-password"></label>
+            <button type="submit" class="wide">Iniciar sesión</button>
+          </form>
+          <div id="cloud-actions" class="actions" hidden><button type="button" id="sync">Sincronizar memoria</button><button type="button" id="conflicts" hidden>Exportar conflictos</button><button type="button" id="usage">Ver consumo</button><button type="button" id="signout">Cerrar sesión</button></div>
+          <div id="usage-result"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="vision-dialog" aria-labelledby="dialog-title">
+    <div class="section-title"><h2 id="dialog-title">Consultar a Mistral</h2><button type="button" id="dismiss" class="quiet">Cerrar</button></div>
+    <img id="send-preview" alt="Recorte que se enviará">
+    <form id="ask-form" class="form">
+      <label class="wide">Pregunta<textarea id="question" maxlength="420" required>¿Qué objeto aparece y qué detalles permiten identificarlo?</textarea></label>
+      <label class="wide">Tipo de análisis<select id="question-mode"><option value="identify">Identificar objeto</option><option value="scene">Interpretar escena</option></select></label>
+      <label class="wide inline"><input type="checkbox" id="send-consent" required> Autorizo enviar este recorte a Mistral. Confirmo que no incluye personas, matrículas ni datos privados.</label>
+      <label class="wide inline"><input type="checkbox" id="send-context"> Añadir etiquetas visibles y relaciones de mi memoria asociadas a la consulta.</label>
+      <button type="submit" class="primary wide" id="send">Enviar consulta</button>
+    </form>
+    <div id="ai-answer" role="status"></div>
+    <div class="actions"><button type="button" id="use-hypothesis" hidden>Usar nombre sugerido</button></div>
+  </dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

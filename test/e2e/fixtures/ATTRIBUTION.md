@@ -1,0 +1,3 @@
+- `cat.jpg` is a resized copy of [Cat03.jpg](https://commons.wikimedia.org/wiki/File:Cat03.jpg) by **Alvesgaspar**, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Its resized copy is distributed under the same license.
+- `sunflower.jpg` is a metadata-stripped derivative from TensorFlow Flower Photos, [Vincent_AF, Flickr](https://www.flickr.com/photos/archetypefotografie/3749091071/), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).
+- `label.png` is a generated text fixture using DejaVu Sans.
