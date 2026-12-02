@@ -1,5 +1,6 @@
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import {join,relative,sep} from 'node:path';
 
 await rm('dist', {recursive:true, force:true});
 await mkdir('dist/vendor', {recursive:true});
@@ -28,9 +29,10 @@ for (const name of ['ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.wasm'])
 }
 await writeFile('dist/.nojekyll','');
 const assets = (await readdir('dist', {recursive:true, withFileTypes:true}))
-  .filter(entry => entry.isFile() && entry.name !== 'sw.js')
-  .map(entry => entry.parentPath.slice(5) + '/' + entry.name)
-  .map(path => './' + path.replace(/^\//, ''))
+  .filter(entry=>entry.isFile() && entry.name!=='sw.js')
+  .map(entry=>relative('dist',join(entry.parentPath,entry.name)).split(sep))
+  .filter(segments=>segments.every(segment=>!segment.startsWith('.')))
+  .map(segments=>'./'+segments.join('/'))
   .sort();
 const hash = createHash('sha256');
 for (const path of assets) hash.update(path).update(await readFile('dist/' + path));
