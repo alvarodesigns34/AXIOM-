@@ -7,7 +7,7 @@
   --surface-high: #1f2320;
   --ink: #f2f1ec;
   --ink-muted: #a7aaa3;
-  --ink-faint: #737770;
+  --ink-faint: #868a83;
   --hairline: rgba(242, 241, 236, 0.12);
   --hairline-strong: rgba(242, 241, 236, 0.22);
   --accent: #f2b24a;
@@ -122,6 +122,15 @@ button { cursor: pointer; }
 .intro .lens { position: absolute; top: calc(var(--safe-top) + 64px); right: -14vw; width: 68vw; max-width: 380px; aspect-ratio: 1; opacity: .9; }
 .intro .actions { display: grid; gap: 10px; }
 .intro .meta { font-size: 12px; color: var(--ink-faint); }
+@media (min-width: 720px) {
+  .intro { padding-inline: max(48px, 8vw); padding-bottom: calc(var(--safe-bottom) + 12vh); }
+  .intro > :not(.lens) { max-width: 440px; }
+  .intro .lens { top: calc(var(--safe-top) + 12vh); right: 8vw; width: 48vw; max-width: 520px; }
+}
+@media (min-width: 720px) and (min-aspect-ratio: 1/1) {
+  .intro { align-content: center; padding-bottom: calc(var(--safe-bottom) + 32px); }
+  .intro .lens { top: 50%; right: 6vw; width: 42vw; max-width: 560px; transform: translateY(-50%); }
+}
 
 /* ---------- botones ---------- */
 .btn {
@@ -142,6 +151,7 @@ button { cursor: pointer; }
 
 /* ---------- hoja ---------- */
 .sheet-scrim { position: fixed; inset: 0; background: rgba(0,0,0,.38); z-index: 10; animation: fade var(--dur-base) var(--ease-out); }
+.sheet:focus { outline: none; }
 .sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; max-height: calc(100dvh - var(--safe-top) - 24px);
   background: var(--surface); border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-top: 1px solid var(--hairline);
