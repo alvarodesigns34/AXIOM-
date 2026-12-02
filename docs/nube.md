@@ -1,6 +1,6 @@
 # Infraestructura privada de AXIOM
 
-La plataforma rechazó crear el proyecto independiente por el límite de dos proyectos gratuitos activos, incluso después de devolver una cotización de cero. No se modificaron los proyectos existentes. El sitio funciona con `src/cloud-config.json` vacío hasta provisionar AXIOM. No se ha cargado ninguna clave ni se ha llamado a Mistral.
+La plataforma rechazó crear el proyecto independiente por el límite de dos proyectos gratuitos activos, incluso después de devolver una cotización de cero. No se modificaron los proyectos existentes. El sitio funciona con `src/cloud-config.json` vacío hasta provisionar AXIOM. Antes de activar la sesión privada, verifica qué otras aplicaciones comparten el origen de alojamiento. En GitHub Pages las distintas rutas de un mismo dominio comparten IndexedDB y acceso entre documentos. Si el mismo dominio sirve código que no está bajo tu control, usa un origen gratuito dedicado para AXIOM y actualiza la lista de orígenes permitidos. No se ha cargado ninguna clave ni se ha llamado a Mistral.
 
 ## Supabase
 
