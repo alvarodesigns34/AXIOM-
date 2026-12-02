@@ -1,0 +1,7 @@
+project_id = "axiom"
+[auth]
+enable_signup = false
+enable_anonymous_sign_ins = false
+
+[functions.axiom-vision]
+verify_jwt = false

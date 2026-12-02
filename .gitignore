@@ -1,0 +1,9 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+supabase/.temp/
+supabase/functions/.env
+.env
+.env.*
+benchmark-output.json

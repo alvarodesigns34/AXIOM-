@@ -1,0 +1,1965 @@
+{
+  "method": "author-group split, fixed held-out protocol v1",
+  "plan": [
+    {
+      "file": "daisy/305160642_53cde0f44f.jpg",
+      "author": "Audrey",
+      "source": "https://www.flickr.com/photos/audreyjm529/305160642/",
+      "session": "audreyjm529",
+      "label": "daisy",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "daisy/305160642_53cde0f44f.jpg"
+    },
+    {
+      "file": "daisy/5796562389_ae43c83317_m.jpg",
+      "author": "orestART",
+      "source": "https://www.flickr.com/photos/orestart/5796562389/",
+      "session": "orestart",
+      "label": "daisy",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "daisy/5796562389_ae43c83317_m.jpg"
+    },
+    {
+      "file": "daisy/14114116486_0bb6649bc1_m.jpg",
+      "author": "Margaux-Marguerite Duquesnoy",
+      "source": "https://www.flickr.com/photos/124559226@N08/14114116486/",
+      "session": "124559226@N08",
+      "label": "daisy",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "daisy/14114116486_0bb6649bc1_m.jpg"
+    },
+    {
+      "file": "daisy/5602738326_97121e007d_n.jpg",
+      "author": "Peter O'Connor aka anemoneprojectors",
+      "source": "https://www.flickr.com/photos/anemoneprojectors/5602738326/",
+      "session": "anemoneprojectors",
+      "label": "daisy",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "daisy/5602738326_97121e007d_n.jpg"
+    },
+    {
+      "file": "daisy/9286947622_4822f4fc21.jpg",
+      "author": "Pavlina Jane",
+      "source": "https://www.flickr.com/photos/pavlinajane/9286947622/",
+      "session": "pavlinajane",
+      "label": "daisy",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "daisy/9286947622_4822f4fc21.jpg"
+    },
+    {
+      "file": "daisy/19813618946_93818db7aa_m.jpg",
+      "author": "Dick Thompson",
+      "source": "https://www.flickr.com/photos/dick-thompson-sandian/19813618946/",
+      "session": "dick-thompson-sandian",
+      "label": "daisy",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "daisy/19813618946_93818db7aa_m.jpg"
+    },
+    {
+      "file": "daisy/3552074420_2a0a7166db_m.jpg",
+      "author": "Mathias Erhart",
+      "source": "https://www.flickr.com/photos/mathias-erhart/3552074420/",
+      "session": "mathias-erhart",
+      "label": "daisy",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "daisy/3552074420_2a0a7166db_m.jpg"
+    },
+    {
+      "file": "daisy/9094631844_1a6abca29e.jpg",
+      "author": "Korona Lacasse",
+      "source": "https://www.flickr.com/photos/korona4reel/9094631844/",
+      "session": "korona4reel",
+      "label": "daisy",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "daisy/9094631844_1a6abca29e.jpg"
+    },
+    {
+      "file": "daisy/3706420943_66f3214862_n.jpg",
+      "author": "grace_kat",
+      "source": "https://www.flickr.com/photos/g_kat26/3706420943/",
+      "session": "g_kat26",
+      "label": "daisy",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "daisy/3706420943_66f3214862_n.jpg"
+    },
+    {
+      "file": "daisy/102841525_bd6628ae3c.jpg",
+      "author": "Randen Pederson",
+      "source": "https://www.flickr.com/photos/chefranden/102841525/",
+      "session": "chefranden",
+      "label": "daisy",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "daisy/102841525_bd6628ae3c.jpg"
+    },
+    {
+      "file": "daisy/2408024540_37f0be7cc0_n.jpg",
+      "author": "Sabrina Campagna",
+      "source": "https://www.flickr.com/photos/mar1lyn84/2408024540/",
+      "session": "mar1lyn84",
+      "label": "daisy",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "daisy/2408024540_37f0be7cc0_n.jpg"
+    },
+    {
+      "file": "daisy/5434901893_4550be3f84_m.jpg",
+      "author": "Javcon117*",
+      "source": "https://www.flickr.com/photos/javcon117/5434901893/",
+      "session": "javcon117",
+      "label": "daisy",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "daisy/5434901893_4550be3f84_m.jpg"
+    },
+    {
+      "file": "daisy/14221836990_90374e6b34.jpg",
+      "author": "DaveBleasdale",
+      "source": "https://www.flickr.com/photos/sidelong/14221836990/",
+      "session": "sidelong",
+      "label": "daisy",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "daisy/14221836990_90374e6b34.jpg"
+    },
+    {
+      "file": "daisy/8710109684_e2c5ef6aeb_n.jpg",
+      "author": "Jon Bunting",
+      "source": "https://www.flickr.com/photos/84744710@N06/8710109684/",
+      "session": "84744710@N06",
+      "label": "daisy",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "daisy/8710109684_e2c5ef6aeb_n.jpg"
+    },
+    {
+      "file": "daisy/5087720485_c0914fb623.jpg",
+      "author": "Danielle Henry",
+      "source": "https://www.flickr.com/photos/waterandglass/5087720485/",
+      "session": "waterandglass",
+      "label": "daisy",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "daisy/5087720485_c0914fb623.jpg"
+    },
+    {
+      "file": "daisy/13901930939_a7733c03f0_n.jpg",
+      "author": "Stiller Beobachter",
+      "source": "https://www.flickr.com/photos/a-herzog/13901930939/",
+      "session": "a-herzog",
+      "label": "daisy",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "daisy/13901930939_a7733c03f0_n.jpg"
+    },
+    {
+      "file": "daisy/9346508462_f0af3163f4.jpg",
+      "author": "Harry Thomas Photography",
+      "source": "https://www.flickr.com/photos/waffles10/9346508462/",
+      "session": "waffles10",
+      "label": "daisy",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "daisy/9346508462_f0af3163f4.jpg"
+    },
+    {
+      "file": "daisy/3633489595_a037a9b7a4_m.jpg",
+      "author": "jimmy brown",
+      "source": "https://www.flickr.com/photos/jimmybrown/3633489595/",
+      "session": "jimmybrown",
+      "label": "daisy",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "daisy/3633489595_a037a9b7a4_m.jpg"
+    },
+    {
+      "file": "daisy/10437754174_22ec990b77_m.jpg",
+      "author": "Holly Victoria Norval",
+      "source": "https://www.flickr.com/photos/hollystar47/10437754174/",
+      "session": "hollystar47",
+      "label": "daisy",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "daisy/10437754174_22ec990b77_m.jpg"
+    },
+    {
+      "file": "daisy/134409839_71069a95d1_m.jpg",
+      "author": "marcusrg",
+      "source": "https://www.flickr.com/photos/canoafurada/134409839/",
+      "session": "canoafurada",
+      "label": "daisy",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "daisy/134409839_71069a95d1_m.jpg"
+    },
+    {
+      "file": "daisy/1299501272_59d9da5510_n.jpg",
+      "author": "dion gillard",
+      "source": "https://www.flickr.com/photos/diongillard/1299501272/",
+      "session": "diongillard",
+      "label": "daisy",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "daisy/1299501272_59d9da5510_n.jpg"
+    },
+    {
+      "file": "daisy/4610018126_21f438d2dc_m.jpg",
+      "author": "Umberto Salvagnin",
+      "source": "https://www.flickr.com/photos/kaibara/4610018126/",
+      "session": "kaibara",
+      "label": "daisy",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "daisy/4610018126_21f438d2dc_m.jpg"
+    },
+    {
+      "file": "daisy/3504430338_77d6a7fab4_n.jpg",
+      "author": "Dhilung Kirat",
+      "source": "https://www.flickr.com/photos/dhilung/3504430338/",
+      "session": "dhilung",
+      "label": "daisy",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "daisy/3504430338_77d6a7fab4_n.jpg"
+    },
+    {
+      "file": "daisy/16025261368_911703a536_n.jpg",
+      "author": "katrien berckmoes",
+      "source": "https://www.flickr.com/photos/129891689@N02/16025261368/",
+      "session": "129891689@N02",
+      "label": "daisy",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "daisy/16025261368_911703a536_n.jpg"
+    },
+    {
+      "file": "daisy/2019064575_7656b9340f_m.jpg",
+      "author": "Thom Chandler",
+      "source": "https://www.flickr.com/photos/thomchandler/2019064575/",
+      "session": "thomchandler",
+      "label": "daisy",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "daisy/2019064575_7656b9340f_m.jpg"
+    },
+    {
+      "file": "daisy/9321854387_5f77c926cb_n.jpg",
+      "author": "Sharon Mollerus",
+      "source": "https://www.flickr.com/photos/clairity/9321854387/",
+      "session": "clairity",
+      "label": "daisy",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "daisy/9321854387_5f77c926cb_n.jpg"
+    },
+    {
+      "file": "daisy/20619292635_9857a12d54.jpg",
+      "author": "kismihok",
+      "source": "https://www.flickr.com/photos/kismihok/20619292635/",
+      "session": "kismihok",
+      "label": "daisy",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "daisy/20619292635_9857a12d54.jpg"
+    },
+    {
+      "file": "daisy/3338077096_3a8ed0e2bc_m.jpg",
+      "author": "Petras Gagilas",
+      "source": "https://www.flickr.com/photos/gagilas/3338077096/",
+      "session": "gagilas",
+      "label": "daisy",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "daisy/3338077096_3a8ed0e2bc_m.jpg"
+    },
+    {
+      "file": "roses/4248222578_b4d5868b32.jpg",
+      "author": "Prayitno / Thank you for (9 millions +) views",
+      "source": "https://www.flickr.com/photos/prayitnophotography/4248222578/",
+      "session": "prayitnophotography",
+      "label": "roses",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "roses/4248222578_b4d5868b32.jpg"
+    },
+    {
+      "file": "roses/12243069253_e512464095_n.jpg",
+      "author": "liz west",
+      "source": "https://www.flickr.com/photos/calliope/12243069253/",
+      "session": "calliope",
+      "label": "roses",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "roses/12243069253_e512464095_n.jpg"
+    },
+    {
+      "file": "roses/15319767030_e6c5602a77_m.jpg",
+      "author": "Linda Marklund",
+      "source": "https://www.flickr.com/photos/51226001@N03/15319767030/",
+      "session": "51226001@N03",
+      "label": "roses",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "roses/15319767030_e6c5602a77_m.jpg"
+    },
+    {
+      "file": "roses/1813435848_7852708394_n.jpg",
+      "author": "Liam Moloney",
+      "source": "https://www.flickr.com/photos/tir_na_nog/1813435848/",
+      "session": "tir_na_nog",
+      "label": "roses",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "roses/1813435848_7852708394_n.jpg"
+    },
+    {
+      "file": "roses/6864417932_36fa4ceecf_n.jpg",
+      "author": "Gabriel",
+      "source": "https://www.flickr.com/photos/cod_gabriel/6864417932/",
+      "session": "cod_gabriel",
+      "label": "roses",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "roses/6864417932_36fa4ceecf_n.jpg"
+    },
+    {
+      "file": "roses/15172358234_28706749a5.jpg",
+      "author": "plaisanter~",
+      "source": "https://www.flickr.com/photos/plaisanter/15172358234/",
+      "session": "plaisanter",
+      "label": "roses",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "roses/15172358234_28706749a5.jpg"
+    },
+    {
+      "file": "roses/16666836810_216f50e9c3_m.jpg",
+      "author": "Biodiversity Heritage Library",
+      "source": "https://www.flickr.com/photos/biodivlibrary/16666836810/",
+      "session": "biodivlibrary",
+      "label": "roses",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "roses/16666836810_216f50e9c3_m.jpg"
+    },
+    {
+      "file": "roses/3236806990_a90c7bb520_m.jpg",
+      "author": "psyberartist",
+      "source": "https://www.flickr.com/photos/psyberartist/3236806990/",
+      "session": "psyberartist",
+      "label": "roses",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "roses/3236806990_a90c7bb520_m.jpg"
+    },
+    {
+      "file": "roses/8524505868_236f4c94b5.jpg",
+      "author": "lambsandivydesigns.com",
+      "source": "https://www.flickr.com/photos/lambsandivydesigns/8524505868/",
+      "session": "lambsandivydesigns",
+      "label": "roses",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "roses/8524505868_236f4c94b5.jpg"
+    },
+    {
+      "file": "roses/8032328803_30afac8b07_m.jpg",
+      "author": "Paul Chiorean",
+      "source": "https://www.flickr.com/photos/brinzei/8032328803/",
+      "session": "brinzei",
+      "label": "roses",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "roses/8032328803_30afac8b07_m.jpg"
+    },
+    {
+      "file": "roses/18376177250_86060cbdc9.jpg",
+      "author": "M Dreibelbis",
+      "source": "https://www.flickr.com/photos/68704638@N04/18376177250/",
+      "session": "68704638@N04",
+      "label": "roses",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "roses/18376177250_86060cbdc9.jpg"
+    },
+    {
+      "file": "roses/5717319579_190e85c7d1_m.jpg",
+      "author": "John Morgan",
+      "source": "https://www.flickr.com/photos/aidanmorgan/5717319579/",
+      "session": "aidanmorgan",
+      "label": "roses",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "roses/5717319579_190e85c7d1_m.jpg"
+    },
+    {
+      "file": "roses/5979193298_639e877248.jpg",
+      "author": "Renate Fossmark",
+      "source": "https://www.flickr.com/photos/fossmarkfoto/5979193298/",
+      "session": "fossmarkfoto",
+      "label": "roses",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "roses/5979193298_639e877248.jpg"
+    },
+    {
+      "file": "roses/6347846687_3f0a7c3176.jpg",
+      "author": "maf04",
+      "source": "https://www.flickr.com/photos/maf04/6347846687/",
+      "session": "maf04",
+      "label": "roses",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "roses/6347846687_3f0a7c3176.jpg"
+    },
+    {
+      "file": "roses/12562723334_a2e0a9e3c8_n.jpg",
+      "author": "Winniepix",
+      "source": "https://www.flickr.com/photos/winnie_pix/12562723334/",
+      "session": "winnie_pix",
+      "label": "roses",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "roses/12562723334_a2e0a9e3c8_n.jpg"
+    },
+    {
+      "file": "roses/5060519573_c628547e20_n.jpg",
+      "author": "Christine Majul",
+      "source": "https://www.flickr.com/photos/kitkaphotogirl/5060519573/",
+      "session": "kitkaphotogirl",
+      "label": "roses",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "roses/5060519573_c628547e20_n.jpg"
+    },
+    {
+      "file": "roses/8181940917_1ac63937d5_n.jpg",
+      "author": "Michael Coghlan",
+      "source": "https://www.flickr.com/photos/mikecogh/8181940917/",
+      "session": "mikecogh",
+      "label": "roses",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "roses/8181940917_1ac63937d5_n.jpg"
+    },
+    {
+      "file": "roses/9216323421_f737c1d50e.jpg",
+      "author": "Blondinrikard Fröberg",
+      "source": "https://www.flickr.com/photos/blondinrikard/9216323421/",
+      "session": "blondinrikard",
+      "label": "roses",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "roses/9216323421_f737c1d50e.jpg"
+    },
+    {
+      "file": "roses/9702378513_229a96b754_m.jpg",
+      "author": "Alex Critch",
+      "source": "https://www.flickr.com/photos/101469280@N05/9702378513/",
+      "session": "101469280@N05",
+      "label": "roses",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "roses/9702378513_229a96b754_m.jpg"
+    },
+    {
+      "file": "roses/6803363808_9f9ce98186_m.jpg",
+      "author": "Katelyn Kenderdine",
+      "source": "https://www.flickr.com/photos/kmk7702/6803363808/",
+      "session": "kmk7702",
+      "label": "roses",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "roses/6803363808_9f9ce98186_m.jpg"
+    },
+    {
+      "file": "roses/102501987_3cdb8e5394_n.jpg",
+      "author": "Elaine with Grey Cats",
+      "source": "https://www.flickr.com/photos/elainegreycats/102501987/",
+      "session": "elainegreycats",
+      "label": "roses",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "roses/102501987_3cdb8e5394_n.jpg"
+    },
+    {
+      "file": "roses/12406418663_af20dc225f_n.jpg",
+      "author": "Taryn Nefdt",
+      "source": "https://www.flickr.com/photos/taryn_nefdt/12406418663/",
+      "session": "taryn_nefdt",
+      "label": "roses",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "roses/12406418663_af20dc225f_n.jpg"
+    },
+    {
+      "file": "roses/4754734410_94d98463a5.jpg",
+      "author": "Hellsgeriatric ",
+      "source": "https://www.flickr.com/photos/hellsgeriatric/4754734410/",
+      "session": "hellsgeriatric",
+      "label": "roses",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "roses/4754734410_94d98463a5.jpg"
+    },
+    {
+      "file": "roses/3705716290_cb7d803130_n.jpg",
+      "author": "Karen",
+      "source": "https://www.flickr.com/photos/56832361@N00/3705716290/",
+      "session": "56832361@N00",
+      "label": "roses",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "roses/3705716290_cb7d803130_n.jpg"
+    },
+    {
+      "file": "roses/2535466393_6556afeb2f_m.jpg",
+      "author": "Sudarshan V",
+      "source": "https://www.flickr.com/photos/chitrasudar/2535466393/",
+      "session": "chitrasudar",
+      "label": "roses",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "roses/2535466393_6556afeb2f_m.jpg"
+    },
+    {
+      "file": "roses/10090824183_d02c613f10_m.jpg",
+      "author": "Von Fumetti",
+      "source": "https://www.flickr.com/photos/104286287@N06/10090824183/",
+      "session": "104286287@N06",
+      "label": "roses",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "roses/10090824183_d02c613f10_m.jpg"
+    },
+    {
+      "file": "roses/15186434972_e353da940a.jpg",
+      "author": "Golf Resort Achental Team",
+      "source": "https://www.flickr.com/photos/chiemseehotel/15186434972/",
+      "session": "chiemseehotel",
+      "label": "roses",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "roses/15186434972_e353da940a.jpg"
+    },
+    {
+      "file": "roses/3171577977_8608282f04_m.jpg",
+      "author": "Joel Olives",
+      "source": "https://www.flickr.com/photos/jolives/3171577977/",
+      "session": "jolives",
+      "label": "roses",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "roses/3171577977_8608282f04_m.jpg"
+    },
+    {
+      "file": "sunflowers/20183071136_c297e74fcc_m.jpg",
+      "author": "Jenni C",
+      "source": "https://www.flickr.com/photos/ipdegirl/20183071136/",
+      "session": "ipdegirl",
+      "label": "sunflowers",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "sunflowers/20183071136_c297e74fcc_m.jpg"
+    },
+    {
+      "file": "sunflowers/9384867134_83af458a19_n.jpg",
+      "author": "Iqbal Osman",
+      "source": "https://www.flickr.com/photos/82066314@N06/9384867134/",
+      "session": "82066314@N06",
+      "label": "sunflowers",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "sunflowers/9384867134_83af458a19_n.jpg"
+    },
+    {
+      "file": "sunflowers/15240466871_ec45b65554_m.jpg",
+      "author": "Nicholas A. Tonelli",
+      "source": "https://www.flickr.com/photos/nicholas_t/15240466871/",
+      "session": "nicholas_t",
+      "label": "sunflowers",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "sunflowers/15240466871_ec45b65554_m.jpg"
+    },
+    {
+      "file": "sunflowers/14741813110_94964c39e2_n.jpg",
+      "author": "Ron Cogswell",
+      "source": "https://www.flickr.com/photos/22711505@N05/14741813110/",
+      "session": "22711505@N05",
+      "label": "sunflowers",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "sunflowers/14741813110_94964c39e2_n.jpg"
+    },
+    {
+      "file": "sunflowers/5018120483_cc0421b176_m.jpg",
+      "author": "Evan Bench",
+      "source": "https://www.flickr.com/photos/austinevan/5018120483/",
+      "session": "austinevan",
+      "label": "sunflowers",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "sunflowers/5018120483_cc0421b176_m.jpg"
+    },
+    {
+      "file": "sunflowers/5357144886_b78f4782eb.jpg",
+      "author": "Alex Brown",
+      "source": "https://www.flickr.com/photos/alexbrn/5357144886/",
+      "session": "alexbrn",
+      "label": "sunflowers",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "sunflowers/5357144886_b78f4782eb.jpg"
+    },
+    {
+      "file": "sunflowers/5973935729_2868f2db1f_n.jpg",
+      "author": "kelvin mann",
+      "source": "https://www.flickr.com/photos/poppynation/5973935729/",
+      "session": "poppynation",
+      "label": "sunflowers",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "sunflowers/5973935729_2868f2db1f_n.jpg"
+    },
+    {
+      "file": "sunflowers/4895719476_bd3b6bd6fd_n.jpg",
+      "author": "F Delventhal",
+      "source": "https://www.flickr.com/photos/krossbow/4895719476/",
+      "session": "krossbow",
+      "label": "sunflowers",
+      "partition": "train",
+      "split": "train",
+      "negative": false,
+      "id": "sunflowers/4895719476_bd3b6bd6fd_n.jpg"
+    },
+    {
+      "file": "sunflowers/5994586159_1dd99d66b4_n.jpg",
+      "author": "Manu",
+      "source": "https://www.flickr.com/photos/seven_of9/5994586159/",
+      "session": "seven_of9",
+      "label": "sunflowers",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "sunflowers/5994586159_1dd99d66b4_n.jpg"
+    },
+    {
+      "file": "sunflowers/19504937128_a4ae90fcbd_m.jpg",
+      "author": "Orangeaurochs",
+      "source": "https://www.flickr.com/photos/orangeaurochs/19504937128/",
+      "session": "orangeaurochs",
+      "label": "sunflowers",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "sunflowers/19504937128_a4ae90fcbd_m.jpg"
+    },
+    {
+      "file": "sunflowers/20481273479_d459834a3e_n.jpg",
+      "author": "Robert Gaskin",
+      "source": "https://www.flickr.com/photos/24039825@N06/20481273479/",
+      "session": "24039825@N06",
+      "label": "sunflowers",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "sunflowers/20481273479_d459834a3e_n.jpg"
+    },
+    {
+      "file": "sunflowers/4977385375_e271e282f9.jpg",
+      "author": "Dean Souglass",
+      "source": "https://www.flickr.com/photos/deansouglass/4977385375/",
+      "session": "deansouglass",
+      "label": "sunflowers",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "sunflowers/4977385375_e271e282f9.jpg"
+    },
+    {
+      "file": "sunflowers/2694860538_b95d60122c_m.jpg",
+      "author": "Ally Aubry",
+      "source": "https://www.flickr.com/photos/allyaubryphotography/2694860538/",
+      "session": "allyaubryphotography",
+      "label": "sunflowers",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "sunflowers/2694860538_b95d60122c_m.jpg"
+    },
+    {
+      "file": "sunflowers/3681233294_4f06cd8903.jpg",
+      "author": "Geekr",
+      "source": "https://www.flickr.com/photos/geko78/3681233294/",
+      "session": "geko78",
+      "label": "sunflowers",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "sunflowers/3681233294_4f06cd8903.jpg"
+    },
+    {
+      "file": "sunflowers/6140693467_211a135b6d.jpg",
+      "author": "Ian Matchett",
+      "source": "https://www.flickr.com/photos/ianjmatchett/6140693467/",
+      "session": "ianjmatchett",
+      "label": "sunflowers",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "sunflowers/6140693467_211a135b6d.jpg"
+    },
+    {
+      "file": "sunflowers/15108515192_f686dce398_n.jpg",
+      "author": "Christopher Tran",
+      "source": "https://www.flickr.com/photos/124981218@N05/15108515192/",
+      "session": "124981218@N05",
+      "label": "sunflowers",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": false,
+      "id": "sunflowers/15108515192_f686dce398_n.jpg"
+    },
+    {
+      "file": "sunflowers/3840761441_7c648abf4d_n.jpg",
+      "author": "B4bees .(2m views)",
+      "source": "https://www.flickr.com/photos/brizo_the_scot/3840761441/",
+      "session": "brizo_the_scot",
+      "label": "sunflowers",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "sunflowers/3840761441_7c648abf4d_n.jpg"
+    },
+    {
+      "file": "sunflowers/15118397087_bfb7ea70d5_n.jpg",
+      "author": "Kathleen Christiansen",
+      "source": "https://www.flickr.com/photos/kathaloni/15118397087/",
+      "session": "kathaloni",
+      "label": "sunflowers",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "sunflowers/15118397087_bfb7ea70d5_n.jpg"
+    },
+    {
+      "file": "sunflowers/9339697826_88c9c4dc50.jpg",
+      "author": "Forsaken Fotos",
+      "source": "https://www.flickr.com/photos/55229469@N07/9339697826/",
+      "session": "55229469@N07",
+      "label": "sunflowers",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "sunflowers/9339697826_88c9c4dc50.jpg"
+    },
+    {
+      "file": "sunflowers/4414083164_3f285f8ac5.jpg",
+      "author": "Jiaren Lau",
+      "source": "https://www.flickr.com/photos/jiaren/4414083164/",
+      "session": "jiaren",
+      "label": "sunflowers",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "sunflowers/4414083164_3f285f8ac5.jpg"
+    },
+    {
+      "file": "sunflowers/15839183375_49bf4f75e8_m.jpg",
+      "author": "Shanna S",
+      "source": "https://www.flickr.com/photos/pineappleandcoconut/15839183375/",
+      "session": "pineappleandcoconut",
+      "label": "sunflowers",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "sunflowers/15839183375_49bf4f75e8_m.jpg"
+    },
+    {
+      "file": "sunflowers/27465811_9477c9d044.jpg",
+      "author": "jim simonson",
+      "source": "https://www.flickr.com/photos/rocketjim54/27465811/",
+      "session": "rocketjim54",
+      "label": "sunflowers",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "sunflowers/27465811_9477c9d044.jpg"
+    },
+    {
+      "file": "sunflowers/23894449029_bf0f34d35d_n.jpg",
+      "author": "James St. John",
+      "source": "https://www.flickr.com/photos/jsjgeology/23894449029/",
+      "session": "jsjgeology",
+      "label": "sunflowers",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "sunflowers/23894449029_bf0f34d35d_n.jpg"
+    },
+    {
+      "file": "sunflowers/9216286162_6ceefdd1b4_m.jpg",
+      "author": "Donald Lee Pardue",
+      "source": "https://www.flickr.com/photos/oldrebel/9216286162/",
+      "session": "oldrebel",
+      "label": "sunflowers",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "sunflowers/9216286162_6ceefdd1b4_m.jpg"
+    },
+    {
+      "file": "sunflowers/5069564563_ae03792c3c_m.jpg",
+      "author": "Seamus Murray",
+      "source": "https://www.flickr.com/photos/seamusnyc/5069564563/",
+      "session": "seamusnyc",
+      "label": "sunflowers",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "sunflowers/5069564563_ae03792c3c_m.jpg"
+    },
+    {
+      "file": "sunflowers/15054750690_198b6ab0f2_n.jpg",
+      "author": "Erik Drost",
+      "source": "https://www.flickr.com/photos/edrost88/15054750690/",
+      "session": "edrost88",
+      "label": "sunflowers",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "sunflowers/15054750690_198b6ab0f2_n.jpg"
+    },
+    {
+      "file": "sunflowers/7721658400_0dec46d225.jpg",
+      "author": "m01229",
+      "source": "https://www.flickr.com/photos/39908901@N06/7721658400/",
+      "session": "39908901@N06",
+      "label": "sunflowers",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "sunflowers/7721658400_0dec46d225.jpg"
+    },
+    {
+      "file": "sunflowers/253586685_ee5b5f5232.jpg",
+      "author": "Murky1",
+      "source": "https://www.flickr.com/photos/mvjaf/253586685/",
+      "session": "mvjaf",
+      "label": "sunflowers",
+      "partition": "test",
+      "split": "test",
+      "negative": false,
+      "id": "sunflowers/253586685_ee5b5f5232.jpg"
+    },
+    {
+      "file": "dandelion/18001393975_2a6acaabd8.jpg",
+      "author": "けんたま/KENTAMA",
+      "source": "https://www.flickr.com/photos/79786806@N07/18001393975/",
+      "session": "79786806@N07",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/18001393975_2a6acaabd8.jpg"
+    },
+    {
+      "file": "dandelion/2521811279_1f7fc353bf_n.jpg",
+      "author": "David Hepworth",
+      "source": "https://www.flickr.com/photos/medhead/2521811279/",
+      "session": "medhead",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/2521811279_1f7fc353bf_n.jpg"
+    },
+    {
+      "file": "dandelion/13675534854_03caf51644_m.jpg",
+      "author": "teteria sonnna",
+      "source": "https://www.flickr.com/photos/sonnnateteria/13675534854/",
+      "session": "sonnnateteria",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/13675534854_03caf51644_m.jpg"
+    },
+    {
+      "file": "dandelion/1386449001_5d6da6bde6.jpg",
+      "author": "Bahador",
+      "source": "https://www.flickr.com/photos/bahadorjn/1386449001/",
+      "session": "bahadorjn",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/1386449001_5d6da6bde6.jpg"
+    },
+    {
+      "file": "dandelion/7247192002_39b79998f0_n.jpg",
+      "author": "slavo.fabian",
+      "source": "https://www.flickr.com/photos/78658910@N05/7247192002/",
+      "session": "78658910@N05",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/7247192002_39b79998f0_n.jpg"
+    },
+    {
+      "file": "dandelion/7222962522_36952a67b6_n.jpg",
+      "author": "Erich Ferdinand",
+      "source": "https://www.flickr.com/photos/erix/7222962522/",
+      "session": "erix",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/7222962522_36952a67b6_n.jpg"
+    },
+    {
+      "file": "dandelion/8754822932_948afc7cef.jpg",
+      "author": "Yiannis Theologos Michellis",
+      "source": "https://www.flickr.com/photos/zoonyzoozoodazoo/8754822932/",
+      "session": "zoonyzoozoodazoo",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/8754822932_948afc7cef.jpg"
+    },
+    {
+      "file": "dandelion/4645101643_9c9d9df13e.jpg",
+      "author": "Kayla Kandzorra",
+      "source": "https://www.flickr.com/photos/calleephoto/4645101643/",
+      "session": "calleephoto",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/4645101643_9c9d9df13e.jpg"
+    },
+    {
+      "file": "dandelion/15782158700_3b9bf7d33e_m.jpg",
+      "author": "Armin S Kowalski",
+      "source": "https://www.flickr.com/photos/127488881@N06/15782158700/",
+      "session": "127488881@N06",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/15782158700_3b9bf7d33e_m.jpg"
+    },
+    {
+      "file": "dandelion/130733200_fbe28eea19.jpg",
+      "author": "Jeff Kubina",
+      "source": "https://www.flickr.com/photos/kubina/130733200/",
+      "session": "kubina",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/130733200_fbe28eea19.jpg"
+    },
+    {
+      "file": "dandelion/6888894675_524a6accab_n.jpg",
+      "author": "Hernán Piñera",
+      "source": "https://www.flickr.com/photos/hernanpc/6888894675/",
+      "session": "hernanpc",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/6888894675_524a6accab_n.jpg"
+    },
+    {
+      "file": "dandelion/8181477_8cb77d2e0f_n.jpg",
+      "author": "Dawn Endico",
+      "source": "https://www.flickr.com/photos/candiedwomanire/8181477/",
+      "session": "candiedwomanire",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/8181477_8cb77d2e0f_n.jpg"
+    },
+    {
+      "file": "dandelion/3021333497_b927cd8596.jpg",
+      "author": "jhoc",
+      "source": "https://www.flickr.com/photos/jhoc/3021333497/",
+      "session": "jhoc",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/3021333497_b927cd8596.jpg"
+    },
+    {
+      "file": "dandelion/1469549847_eac61a6802.jpg",
+      "author": "theilr",
+      "source": "https://www.flickr.com/photos/theilr/1469549847/",
+      "session": "theilr",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/1469549847_eac61a6802.jpg"
+    },
+    {
+      "file": "dandelion/7153497513_076486e26b_n.jpg",
+      "author": "Kate Ter Haar",
+      "source": "https://www.flickr.com/photos/katerha/7153497513/",
+      "session": "katerha",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/7153497513_076486e26b_n.jpg"
+    },
+    {
+      "file": "dandelion/10778387133_9141024b10.jpg",
+      "author": "Artur (RUS) Potosi",
+      "source": "https://www.flickr.com/photos/arturtula/10778387133/",
+      "session": "arturtula",
+      "label": "dandelion",
+      "partition": "calibration",
+      "split": "calibration",
+      "negative": true,
+      "id": "dandelion/10778387133_9141024b10.jpg"
+    },
+    {
+      "file": "tulips/8768645961_8f1e097170_n.jpg",
+      "author": "Luke Price",
+      "source": "https://www.flickr.com/photos/lukeprice88/8768645961/",
+      "session": "lukeprice88",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/8768645961_8f1e097170_n.jpg"
+    },
+    {
+      "file": "tulips/506350421_2ba59e568e_m.jpg",
+      "author": "Joe Shlabotnik",
+      "source": "https://www.flickr.com/photos/joeshlabotnik/506350421/",
+      "session": "joeshlabotnik",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/506350421_2ba59e568e_m.jpg"
+    },
+    {
+      "file": "tulips/2432389721_4d14971060_n.jpg",
+      "author": "Kenny Louie",
+      "source": "https://www.flickr.com/photos/kwl/2432389721/",
+      "session": "kwl",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/2432389721_4d14971060_n.jpg"
+    },
+    {
+      "file": "tulips/16138212287_643bf336e1_m.jpg",
+      "author": "Swallowtail Garden Seeds",
+      "source": "https://www.flickr.com/photos/swallowtailgardenseeds/16138212287/",
+      "session": "swallowtailgardenseeds",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/16138212287_643bf336e1_m.jpg"
+    },
+    {
+      "file": "tulips/480228053_513791d474.jpg",
+      "author": "zehhhra",
+      "source": "https://www.flickr.com/photos/zehhhra/480228053/",
+      "session": "zehhhra",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/480228053_513791d474.jpg"
+    },
+    {
+      "file": "tulips/65347450_53658c63bd_n.jpg",
+      "author": "emdot",
+      "source": "https://www.flickr.com/photos/emdot/65347450/",
+      "session": "emdot",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/65347450_53658c63bd_n.jpg"
+    },
+    {
+      "file": "tulips/6958243974_8851425ddb_n.jpg",
+      "author": "Sadi Junior",
+      "source": "https://www.flickr.com/photos/sadi-junior/6958243974/",
+      "session": "sadi-junior",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/6958243974_8851425ddb_n.jpg"
+    },
+    {
+      "file": "tulips/3558517884_0c7ca8b862_m.jpg",
+      "author": "Dawn Huczek",
+      "source": "https://www.flickr.com/photos/31064702@N05/3558517884/",
+      "session": "31064702@N05",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/3558517884_0c7ca8b862_m.jpg"
+    },
+    {
+      "file": "tulips/3213012716_b4c0f7db88.jpg",
+      "author": "tiegeltuf",
+      "source": "https://www.flickr.com/photos/11596438@N00/3213012716/",
+      "session": "11596438@N00",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/3213012716_b4c0f7db88.jpg"
+    },
+    {
+      "file": "tulips/16677199221_eab3f22378_n.jpg",
+      "author": "T.Kiya",
+      "source": "https://www.flickr.com/photos/cq-biker/16677199221/",
+      "session": "cq-biker",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/16677199221_eab3f22378_n.jpg"
+    },
+    {
+      "file": "tulips/4679869990_7c5f28f2fe_n.jpg",
+      "author": "jaliyaj",
+      "source": "https://www.flickr.com/photos/jaliyaj/4679869990/",
+      "session": "jaliyaj",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/4679869990_7c5f28f2fe_n.jpg"
+    },
+    {
+      "file": "tulips/574373182_2776669a79_n.jpg",
+      "author": "Sharon Mollerus",
+      "source": "https://www.flickr.com/photos/clairity/574373182/",
+      "session": "clairity",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/574373182_2776669a79_n.jpg"
+    },
+    {
+      "file": "tulips/4522130258_9ee44cf73f_m.jpg",
+      "author": "Maureen Didde",
+      "source": "https://www.flickr.com/photos/maureendidde/4522130258/",
+      "session": "maureendidde",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/4522130258_9ee44cf73f_m.jpg"
+    },
+    {
+      "file": "tulips/3614805920_7a6610aa4b_n.jpg",
+      "author": "Sasja  Milenkovic",
+      "source": "https://www.flickr.com/photos/sasjamilenkovic/3614805920/",
+      "session": "sasjamilenkovic",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/3614805920_7a6610aa4b_n.jpg"
+    },
+    {
+      "file": "tulips/14127532150_112823a8f6.jpg",
+      "author": "Hammerin Man",
+      "source": "https://www.flickr.com/photos/effjohn/14127532150/",
+      "session": "effjohn",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/14127532150_112823a8f6.jpg"
+    },
+    {
+      "file": "tulips/13910471347_30c8bf4de1_n.jpg",
+      "author": "Nahid V",
+      "source": "https://www.flickr.com/photos/nahidv/13910471347/",
+      "session": "nahidv",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/13910471347_30c8bf4de1_n.jpg"
+    },
+    {
+      "file": "tulips/6227136683_262c6be56b.jpg",
+      "author": "Kim Alaniz",
+      "source": "https://www.flickr.com/photos/kimberlyeternal/6227136683/",
+      "session": "kimberlyeternal",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/6227136683_262c6be56b.jpg"
+    },
+    {
+      "file": "tulips/9019694597_2d3bbedb17.jpg",
+      "author": "m01229",
+      "source": "https://www.flickr.com/photos/39908901@N06/9019694597/",
+      "session": "39908901@N06",
+      "label": "tulips",
+      "partition": "test",
+      "split": "test",
+      "negative": true,
+      "id": "tulips/9019694597_2d3bbedb17.jpg"
+    }
+  ],
+  "results": [
+    {
+      "model": "small",
+      "dimension": 1024,
+      "shots": 1,
+      "policy": {
+        "threshold": 0.35,
+        "margin": 0.15,
+        "method": "neighbors",
+        "calibrated": true,
+        "objective": 0.5625,
+        "falseAccept": 0
+      },
+      "latencyP50": 14.700000000186265,
+      "latencyP95": 26.600000000558794,
+      "totals": {
+        "known": 36,
+        "unknown": 18,
+        "recognized": 1,
+        "rejected": 17,
+        "baselineRecognized": 0,
+        "baselineRejected": 18,
+        "accepted": 3,
+        "correct": 18
+      },
+      "rows": [
+        {
+          "key": "c:daisy",
+          "label": "daisy",
+          "correct": 1,
+          "total": 12,
+          "predicted": 2
+        },
+        {
+          "key": null,
+          "label": null,
+          "correct": 17,
+          "total": 18,
+          "predicted": 51
+        },
+        {
+          "key": "c:roses",
+          "label": "roses",
+          "correct": 0,
+          "total": 12,
+          "predicted": 1
+        },
+        {
+          "key": "c:sunflowers",
+          "label": "sunflowers",
+          "correct": 0,
+          "total": 12,
+          "predicted": 0
+        }
+      ]
+    },
+    {
+      "model": "small",
+      "dimension": 1024,
+      "shots": 1,
+      "policy": {
+        "threshold": 0.25,
+        "margin": 0.15,
+        "method": "ridge",
+        "calibrated": true,
+        "objective": 0.5625,
+        "falseAccept": 0
+      },
+      "latencyP50": 14.700000000186265,
+      "latencyP95": 26.600000000558794,
+      "totals": {
+        "known": 36,
+        "unknown": 18,
+        "recognized": 1,
+        "rejected": 17,
+        "baselineRecognized": 0,
+        "baselineRejected": 18,
+        "accepted": 3,
+        "correct": 18
+      },
+      "rows": [
+        {
+          "key": "c:daisy",
+          "label": "daisy",
+          "correct": 1,
+          "total": 12,
+          "predicted": 2
+        },
+        {
+          "key": null,
+          "label": null,
+          "correct": 17,
+          "total": 18,
+          "predicted": 51
+        },
+        {
+          "key": "c:roses",
+          "label": "roses",
+          "correct": 0,
+          "total": 12,
+          "predicted": 1
+        },
+        {
+          "key": "c:sunflowers",
+          "label": "sunflowers",
+          "correct": 0,
+          "total": 12,
+          "predicted": 0
+        }
+      ]
+    },
+    {
+      "model": "small",
+      "dimension": 1024,
+      "shots": 3,
+      "policy": {
+        "threshold": 0.35,
+        "margin": 0.025,
+        "method": "neighbors",
+        "calibrated": true,
+        "objective": 0.6770833333333334,
+        "falseAccept": 1
+      },
+      "latencyP50": 14.700000000186265,
+      "latencyP95": 26.600000000558794,
+      "totals": {
+        "known": 36,
+        "unknown": 18,
+        "recognized": 8,
+        "rejected": 18,
+        "baselineRecognized": 0,
+        "baselineRejected": 18,
+        "accepted": 9,
+        "correct": 26
+      },
+      "rows": [
+        {
+          "key": "c:daisy",
+          "label": "daisy",
+          "correct": 5,
+          "total": 12,
+          "predicted": 6
+        },
+        {
+          "key": null,
+          "label": null,
+          "correct": 18,
+          "total": 18,
+          "predicted": 45
+        },
+        {
+          "key": "c:roses",
+          "label": "roses",
+          "correct": 1,
+          "total": 12,
+          "predicted": 1
+        },
+        {
+          "key": "c:sunflowers",
+          "label": "sunflowers",
+          "correct": 2,
+          "total": 12,
+          "predicted": 2
+        }
+      ]
+    },
+    {
+      "model": "small",
+      "dimension": 1024,
+      "shots": 3,
+      "policy": {
+        "threshold": 0.35,
+        "margin": 0.05,
+        "method": "ridge",
+        "calibrated": true,
+        "objective": 0.6458333333333334,
+        "falseAccept": 2
+      },
+      "latencyP50": 14.700000000186265,
+      "latencyP95": 26.600000000558794,
+      "totals": {
+        "known": 36,
+        "unknown": 18,
+        "recognized": 13,
+        "rejected": 17,
+        "baselineRecognized": 0,
+        "baselineRejected": 18,
+        "accepted": 17,
+        "correct": 30
+      },
+      "rows": [
+        {
+          "key": "c:daisy",
+          "label": "daisy",
+          "correct": 6,
+          "total": 12,
+          "predicted": 7
+        },
+        {
+          "key": "c:sunflowers",
+          "label": "sunflowers",
+          "correct": 3,
+          "total": 12,
+          "predicted": 4
+        },
+        {
+          "key": null,
+          "label": null,
+          "correct": 17,
+          "total": 18,
+          "predicted": 37
+        },
+        {
+          "key": "c:roses",
+          "label": "roses",
+          "correct": 4,
+          "total": 12,
+          "predicted": 6
+        }
+      ]
+    },
+    {
+      "model": "small",
+      "dimension": 1024,
+      "shots": 8,
+      "policy": {
+        "threshold": 0.35,
+        "margin": 0.025,
+        "method": "centroid",
+        "calibrated": true,
+        "objective": 0.7083333333333333,
+        "falseAccept": 2
+      },
+      "latencyP50": 14.700000000186265,
+      "latencyP95": 26.600000000558794,
+      "totals": {
+        "known": 36,
+        "unknown": 18,
+        "recognized": 16,
+        "rejected": 16,
+        "baselineRecognized": 0,
+        "baselineRejected": 18,
+        "accepted": 23,
+        "correct": 32
+      },
+      "rows": [
+        {
+          "key": "c:daisy",
+          "label": "daisy",
+          "correct": 9,
+          "total": 12,
+          "predicted": 14
+        },
+        {
+          "key": null,
+          "label": null,
+          "correct": 16,
+          "total": 18,
+          "predicted": 31
+        },
+        {
+          "key": "c:roses",
+          "label": "roses",
+          "correct": 3,
+          "total": 12,
+          "predicted": 5
+        },
+        {
+          "key": "c:sunflowers",
+          "label": "sunflowers",
+          "correct": 4,
+          "total": 12,
+          "predicted": 4
+        }
+      ]
+    },
+    {
+      "model": "small",
+      "dimension": 1024,
+      "shots": 8,
+      "policy": {
+        "threshold": 0.45,
+        "margin": 0.025,
+        "method": "ridge",
+        "calibrated": true,
+        "objective": 0.78125,
+        "falseAccept": 1
+      },
+      "latencyP50": 14.700000000186265,
+      "latencyP95": 26.600000000558794,
+      "totals": {
+        "known": 36,
+        "unknown": 18,
+        "recognized": 15,
+        "rejected": 16,
+        "baselineRecognized": 0,
+        "baselineRejected": 18,
+        "accepted": 22,
+        "correct": 31
+      },
+      "rows": [
+        {
+          "key": "c:daisy",
+          "label": "daisy",
+          "correct": 7,
+          "total": 12,
+          "predicted": 10
+        },
+        {
+          "key": "c:sunflowers",
+          "label": "sunflowers",
+          "correct": 3,
+          "total": 12,
+          "predicted": 4
+        },
+        {
+          "key": null,
+          "label": null,
+          "correct": 16,
+          "total": 18,
+          "predicted": 32
+        },
+        {
+          "key": "c:roses",
+          "label": "roses",
+          "correct": 5,
+          "total": 12,
+          "predicted": 8
+        }
+      ]
+    },
+    {
+      "model": "large",
+      "dimension": 1280,
+      "shots": 1,
+      "policy": {
+        "threshold": 0.25,
+        "margin": 0.15,
+        "method": "neighbors",
+        "calibrated": true,
+        "objective": 0.59375,
+        "falseAccept": 1
+      },
+      "latencyP50": 24.700000000186265,
+      "latencyP95": 33,
+      "totals": {
+        "known": 36,
+        "unknown": 18,
+        "recognized": 10,
+        "rejected": 14,
+        "baselineRecognized": 0,
+        "baselineRejected": 18,
+        "accepted": 17,
+        "correct": 24
+      },
+      "rows": [
+        {
+          "key": "c:daisy",
+          "label": "daisy",
+          "correct": 10,
+          "total": 12,
+          "predicted": 17
+        },
+        {
+          "key": null,
+          "label": null,
+          "correct": 14,
+          "total": 18,
+          "predicted": 37
+        },
+        {
+          "key": "c:roses",
+          "label": "roses",
+          "correct": 0,
+          "total": 12,
+          "predicted": 0
+        },
+        {
+          "key": "c:sunflowers",
+          "label": "sunflowers",
+          "correct": 0,
+          "total": 12,
+          "predicted": 0
+        }
+      ]
+    },
+    {
+      "model": "large",
+      "dimension": 1280,
+      "shots": 1,
+      "policy": {
+        "threshold": 0.45,
+        "margin": 0.15,
+        "method": "ridge",
+        "calibrated": true,
+        "objective": 0.5833333333333334,
+        "falseAccept": 0
+      },
+      "latencyP50": 24.700000000186265,
+      "latencyP95": 33,
+      "totals": {
+        "known": 36,
+        "unknown": 18,
+        "recognized": 4,
+        "rejected": 18,
+        "baselineRecognized": 0,
+        "baselineRejected": 18,
+        "accepted": 4,
+        "correct": 22
+      },
+      "rows": [
+        {
+          "key": "c:daisy",
+          "label": "daisy",
+          "correct": 4,
+          "total": 12,
+          "predicted": 4
+        },
+        {
+          "key": null,
+          "label": null,
+          "correct": 18,
+          "total": 18,
+          "predicted": 50
+        },
+        {
+          "key": "c:roses",
+          "label": "roses",
+          "correct": 0,
+          "total": 12,
+          "predicted": 0
+        },
+        {
+          "key": "c:sunflowers",
+          "label": "sunflowers",
+          "correct": 0,
+          "total": 12,
+          "predicted": 0
+        }
+      ]
+    },
+    {
+      "model": "large",
+      "dimension": 1280,
+      "shots": 3,
+      "policy": {
+        "threshold": 0.45,
+        "margin": 0.05,
+        "method": "neighbors",
+        "calibrated": true,
+        "objective": 0.6458333333333334,
+        "falseAccept": 0
+      },
+      "latencyP50": 24.700000000186265,
+      "latencyP95": 33,
+      "totals": {
+        "known": 36,
+        "unknown": 18,
+        "recognized": 6,
+        "rejected": 18,
+        "baselineRecognized": 0,
+        "baselineRejected": 18,
+        "accepted": 7,
+        "correct": 24
+      },
+      "rows": [
+        {
+          "key": "c:daisy",
+          "label": "daisy",
+          "correct": 6,
+          "total": 12,
+          "predicted": 7
+        },
+        {
+          "key": null,
+          "label": null,
+          "correct": 18,
+          "total": 18,
+          "predicted": 47
+        },
+        {
+          "key": "c:roses",
+          "label": "roses",
+          "correct": 0,
+          "total": 12,
+          "predicted": 0
+        },
+        {
+          "key": "c:sunflowers",
+          "label": "sunflowers",
+          "correct": 0,
+          "total": 12,
+          "predicted": 0
+        }
+      ]
+    },
+    {
+      "model": "large",
+      "dimension": 1280,
+      "shots": 3,
+      "policy": {
+        "threshold": 0.55,
+        "margin": 0.15,
+        "method": "ridge",
+        "calibrated": true,
+        "objective": 0.6041666666666666,
+        "falseAccept": 0
+      },
+      "latencyP50": 24.700000000186265,
+      "latencyP95": 33,
+      "totals": {
+        "known": 36,
+        "unknown": 18,
+        "recognized": 6,
+        "rejected": 18,
+        "baselineRecognized": 0,
+        "baselineRejected": 18,
+        "accepted": 6,
+        "correct": 24
+      },
+      "rows": [
+        {
+          "key": "c:daisy",
+          "label": "daisy",
+          "correct": 6,
+          "total": 12,
+          "predicted": 6
+        },
+        {
+          "key": null,
+          "label": null,
+          "correct": 18,
+          "total": 18,
+          "predicted": 48
+        },
+        {
+          "key": "c:roses",
+          "label": "roses",
+          "correct": 0,
+          "total": 12,
+          "predicted": 0
+        },
+        {
+          "key": "c:sunflowers",
+          "label": "sunflowers",
+          "correct": 0,
+          "total": 12,
+          "predicted": 0
+        }
+      ]
+    },
+    {
+      "model": "large",
+      "dimension": 1280,
+      "shots": 8,
+      "policy": {
+        "threshold": 0.35,
+        "margin": 0.05,
+        "method": "neighbors",
+        "calibrated": true,
+        "objective": 0.6458333333333334,
+        "falseAccept": 2
+      },
+      "latencyP50": 24.700000000186265,
+      "latencyP95": 33,
+      "totals": {
+        "known": 36,
+        "unknown": 18,
+        "recognized": 18,
+        "rejected": 14,
+        "baselineRecognized": 1,
+        "baselineRejected": 18,
+        "accepted": 25,
+        "correct": 32
+      },
+      "rows": [
+        {
+          "key": "c:daisy",
+          "label": "daisy",
+          "correct": 8,
+          "total": 12,
+          "predicted": 12
+        },
+        {
+          "key": null,
+          "label": null,
+          "correct": 14,
+          "total": 18,
+          "predicted": 29
+        },
+        {
+          "key": "c:roses",
+          "label": "roses",
+          "correct": 3,
+          "total": 12,
+          "predicted": 6
+        },
+        {
+          "key": "c:sunflowers",
+          "label": "sunflowers",
+          "correct": 7,
+          "total": 12,
+          "predicted": 7
+        }
+      ]
+    },
+    {
+      "model": "large",
+      "dimension": 1280,
+      "shots": 8,
+      "policy": {
+        "threshold": 0.35,
+        "margin": 0.1,
+        "method": "ridge",
+        "calibrated": true,
+        "objective": 0.6770833333333333,
+        "falseAccept": 5
+      },
+      "latencyP50": 24.700000000186265,
+      "latencyP95": 33,
+      "totals": {
+        "known": 36,
+        "unknown": 18,
+        "recognized": 23,
+        "rejected": 8,
+        "baselineRecognized": 1,
+        "baselineRejected": 18,
+        "accepted": 35,
+        "correct": 31
+      },
+      "rows": [
+        {
+          "key": "c:daisy",
+          "label": "daisy",
+          "correct": 10,
+          "total": 12,
+          "predicted": 13
+        },
+        {
+          "key": null,
+          "label": null,
+          "correct": 8,
+          "total": 18,
+          "predicted": 19
+        },
+        {
+          "key": "c:roses",
+          "label": "roses",
+          "correct": 8,
+          "total": 12,
+          "predicted": 16
+        },
+        {
+          "key": "c:sunflowers",
+          "label": "sunflowers",
+          "correct": 5,
+          "total": 12,
+          "predicted": 6
+        }
+      ]
+    }
+  ]
+}
