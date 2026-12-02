@@ -2,7 +2,7 @@ name: AXIOM
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, 'claude/**']
   workflow_dispatch:
 
 permissions:
@@ -22,11 +22,14 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: npm run typecheck
       - run: npm test
-      - run: node experiments/planar-motion.mjs
+      - run: node --test legacy/v03/test/*.test.js
       - run: npx playwright install --with-deps chromium webkit
+      # El servidor de pruebas compila la versión de producción (dist/) antes de las pruebas.
       - run: npm run test:e2e
-      - run: npm run build
+        env:
+          CI: '1'
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

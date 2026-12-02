@@ -1,5 +1,5 @@
 import type {ComponentChildren, RefObject} from 'preact';
-import {useEffect} from 'preact/hooks';
+import {useEffect, useRef} from 'preact/hooks';
 import {sheet, close} from '../app/state.ts';
 import {IconClose} from './icons.tsx';
 import {TeachSheet} from './TeachSheet.tsx';
@@ -9,14 +9,18 @@ import {SettingsSheet} from './SettingsSheet.tsx';
 import {LabSheet} from './LabSheet.tsx';
 
 export function Sheet({title, children, actions, onClose = close, compact = false}: {title: string; children: ComponentChildren; actions?: ComponentChildren; onClose?: () => void; compact?: boolean}) {
+  const ref = useRef<HTMLElement>(null);
   useEffect(() => {
+    // El foco entra en la hoja al abrirla y vuelve a donde estaba al cerrarla (teclado y VoiceOver).
+    const previous = document.activeElement as HTMLElement | null;
+    if (!compact) ref.current?.focus({preventScroll: true});
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     addEventListener('keydown', key);
-    return () => removeEventListener('keydown', key);
+    return () => { removeEventListener('keydown', key); if (previous?.isConnected) previous.focus({preventScroll: true}); };
   }, []);
   return <>
     {!compact && <div class="sheet-scrim" onClick={onClose} />}
-    <section class={'sheet' + (compact ? ' compact' : '')} role="dialog" aria-modal={!compact} aria-label={title}>
+    <section ref={ref} tabIndex={-1} class={'sheet' + (compact ? ' compact' : '')} role="dialog" aria-modal={!compact} aria-label={title}>
       <header><h2>{title}</h2><div class="row">{actions}<button class="icon-btn" aria-label="Cerrar" onClick={onClose}><IconClose /></button></div></header>
       <div class="body">{children}</div>
     </section>

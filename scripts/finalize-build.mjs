@@ -57,12 +57,12 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.endsWith('.onnx')) return;
   if (request.mode === 'navigate') {
     // Red primero (actualizaciones rápidas), con la app guardada como respaldo sin conexión.
-    event.respondWith(fetch(request).catch(async () => (await caches.match('./', {ignoreSearch: true})) ?? Response.error()));
+    event.respondWith(fetch(request).catch(async () => (await caches.match('./', {ignoreSearch: true, ignoreVary: true})) ?? Response.error()));
     return;
   }
   if (LAZY.test(url.pathname)) {
     event.respondWith(caches.open(VENDOR).then(async cache => {
-      const hit = await cache.match(request);
+      const hit = await cache.match(request, {ignoreVary: true});
       if (hit) return hit;
       const response = await fetch(request);
       if (response.ok) cache.put(request, response.clone());
@@ -70,7 +70,7 @@ self.addEventListener('fetch', event => {
     }));
     return;
   }
-  event.respondWith(caches.match(request).then(hit => hit ?? fetch(request)));
+  event.respondWith(caches.match(request, {ignoreVary: true}).then(hit => hit ?? fetch(request)));
 });
 `;
 await writeFile(join(dist, 'sw.js'), sw);

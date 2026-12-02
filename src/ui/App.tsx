@@ -231,7 +231,7 @@ function Intro({state, onCamera, onPhoto}: {state: string; onCamera: () => void;
         <button class="btn primary" onClick={onCamera} disabled={state === 'starting'}><IconCamera />{state === 'starting' ? 'Abriendo cámara…' : 'Abrir cámara'}</button>
         <button class="btn ghost" onClick={onPhoto}><IconImage />Usar una foto</button>
       </div>
-      <p class="meta num">{learnedCount.value ? learnedCount.value + ' conceptos en tu memoria' : 'Memoria vacía'} · v{import.meta.env.VITE_APP_VERSION ?? 'dev'}</p>
+      <p class="meta num">{learnedCount.value ? learnedCount.value + (learnedCount.value === 1 ? ' concepto' : ' conceptos') + ' en tu memoria' : 'Memoria vacía'} · v{import.meta.env.VITE_APP_VERSION ?? 'dev'}</p>
     </section>
   );
 }
