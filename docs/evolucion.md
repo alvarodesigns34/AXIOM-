@@ -1,4 +1,6 @@
-# AXIOM 0.3
+# Evolución hasta AXIOM 0.3 (histórico)
+
+> Documento de la versión 0.3. La arquitectura actual está en [arquitectura.md](arquitectura.md).
 
 AXIOM funciona sobre HTTPS con los pesos esenciales en Cache Storage. IndexedDB conserva la memoria y migra los datos del prototipo sin cambiar el espacio vectorial. El contenido original de fotos se descarta al cambiar de vista o cerrar la página, salvo recortes en JPEG que el usuario autorice al enseñar. La copia de memoria incluye esos recortes y relaciones. Un punto de restauración es otra copia local explícita, con su propio control de borrado. La sincronización envía etiquetas y vectores, y deja recortes, relaciones confirmadas y evaluaciones en el dispositivo.
 

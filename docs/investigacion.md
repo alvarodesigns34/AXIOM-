@@ -1,4 +1,4 @@
-# Investigación y arquitectura provisional
+# Investigación y arquitectura provisional (AXIOM 0.3, histórico)
 
 Fecha de revisión documental: 2 de diciembre de 2026. La disponibilidad publicada se distingue de la validación en los dispositivos objetivo. El primer hito comprueba detección, embeddings, memoria, evaluación y caché sobre un despliegue estático.
 

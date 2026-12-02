@@ -1,5 +1,16 @@
 # Componentes de terceros
 
+## Reconocimiento (AXIOM 1.0)
+
+| Archivo | Artefacto | Licencia | SHA-256 |
+| --- | --- | --- | --- |
+| `models/dinov2s-q8.onnx` | [DINOv2 ViT-S/14](https://github.com/facebookresearch/dinov2), exportación ONNX cuantizada [`onnx-community/dinov2-small`](https://huggingface.co/onnx-community/dinov2-small) (`onnx/model_quantized.onnx`) | Apache-2.0 | `c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb` |
+| `models/background-dinov2s-cls.bin` | 150 vectores DINOv2-S (CLS, float32) calculados por AXIOM a partir de fotogramas de [CORe50](https://vlomonaco.github.io/core50/) (sesiones 8, 9 y 11, un fotograma por objeto). Solo se usan para centrar los vectores. | CC BY 4.0 (CORe50, Lomonaco y Maltoni 2017) | `6bd9b5df04355deb3c38bfb3266a6cb2691d5cdde1ca5c35bb3994e14166095f` |
+
+[ONNX Runtime Web](https://github.com/microsoft/onnxruntime) 1.31.1 (MIT) ejecuta DINOv2 y la profundidad; su WASM lo empaqueta el build. Avisos en `depth/`.
+
+## Detección, segmentación y extractor de 0.3
+
 MediaPipe Tasks Vision 0.10.22-rc.20250304 se empaqueta desde npm con una envoltura para poder usar el bundle en un worker clásico y en la página. Distribuido bajo [Apache-2.0](./LICENSE-MediaPipe.txt). [Repositorio](https://github.com/google-ai-edge/mediapipe)
 
 | Archivo | Artefacto | SHA-256 |
