@@ -13,6 +13,7 @@ import auditar  # noqa: E402
 import decidir  # noqa: E402
 import estadistica as est  # noqa: E402
 import evaluar  # noqa: E402
+import paridad_paquete  # noqa: E402
 import s1  # noqa: E402
 import s2_openimages as s2  # noqa: E402
 import sellado  # noqa: E402
@@ -226,6 +227,47 @@ class S2OpenImages(unittest.TestCase):
         imagenes = {json.loads(l)['imagen'] for l in texto.splitlines()}
         sellados = {json.loads(l)['id'] for l in (Path(s2.__file__).parent / 'sellado' / 's2-openimages.jsonl').read_text().splitlines()}
         self.assertEqual(imagenes, sellados)
+
+class ParidadPaquete(unittest.TestCase):
+    """Paridad exacta de datos y envolvente numérica de vectores frente a la referencia A0."""
+
+    def paquete(self, d: Path, desplazamiento=0.0, alterar_sha=False):
+        import axiom3
+        ref = paridad_paquete.leer_manifiesto(paridad_paquete.RAIZ / 'fabrica/datos/core50/manifiesto.jsonl')
+        filas, vec = [], []
+        for f in ref:
+            r = f['resumen_vector']; c = np.array(r['primeros_4']) + desplazamiento
+            v = np.zeros(384); v[:4] = c; v[4] = np.sqrt(max(r['norma_l2'] ** 2 - (c ** 2).sum(), 0.0))
+            vec.append(v); filas.append(dict(f))
+        if alterar_sha:
+            filas[0]['sha256'] = '0' * 64
+        (d / 'manifiesto.jsonl').write_text(''.join(json.dumps(f, ensure_ascii=False) + '\n' for f in filas))
+        axiom3.escribir_vectores(d / 'vectores', np.array(vec, np.float32), [f['id'] for f in filas],
+                                 espacio='dinov2s-q8-cls-v1', modelo='dinov2s-q8@1.0.0', normalizada_l2=False,
+                                 conjuntos=['core50'], aumento='ninguno')
+        registro = json.loads((paridad_paquete.RAIZ / 'coordinacion/registro/modelos/base-dinov2s-q8.json').read_text())
+        (d / 'entrega.json').write_text(json.dumps({
+            'extractor_sha256': registro['artefactos'][0]['sha256'],
+            'manifiesto_sha256': axiom3.sha256_archivo(d / 'manifiesto.jsonl'),
+            'cabecera_sha256': axiom3.sha256_archivo(d / 'vectores.json')}))
+        return paridad_paquete.comparar(d, paridad_paquete.RAIZ / 'fabrica/datos/core50')
+
+    def test_paquete_coherente(self):
+        with tempfile.TemporaryDirectory() as t:
+            r = self.paquete(Path(t))
+        self.assertTrue(r['ok'], r['fallos']); self.assertTrue(r['datos_identicos'])
+        self.assertLess(r['vectores']['componente_max'], 1e-3)
+
+    def test_datos_alterados(self):
+        with tempfile.TemporaryDirectory() as t:
+            r = self.paquete(Path(t), alterar_sha=True)
+        self.assertFalse(r['ok']); self.assertFalse(r['datos_identicos'])
+
+    def test_vectores_fuera_de_envolvente(self):
+        with tempfile.TemporaryDirectory() as t:
+            r = self.paquete(Path(t), desplazamiento=2.0)
+        self.assertFalse(r['ok']); self.assertTrue(r['datos_identicos'])
+
 
 if __name__ == '__main__':
     unittest.main()
