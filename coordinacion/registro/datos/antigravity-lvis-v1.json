@@ -1,0 +1,41 @@
+{
+  "$schema": "../../contratos/conjunto.schema.json",
+  "id": "lvis-v1",
+  "nombre": "LVIS v1.0",
+  "version": "1.0",
+  "carril": "antigravity",
+  "url": "https://www.lvisdataset.org/",
+  "cita": "Gupta, Dollár y Girshick, LVIS: A Dataset for Large Vocabulary Instance Segmentation, CVPR 2019",
+  "fecha": "2026-12-03",
+  "licencia": {
+    "imagenes": "Imágenes de COCO (términos de uso de COCO y Flickr; licencia por imagen en metadatos)",
+    "anotaciones": "CC-BY-4.0",
+    "url": "https://www.lvisdataset.org/dataset",
+    "verificada": true,
+    "por": "antigravity",
+    "fecha": "2026-12-03",
+    "restricciones": "Texto literal de la fuente primaria (lvisdataset.org, página dataset): «The LVIS annotations along with this website are licensed under a Creative Commons Attribution 4.0 License. All LVIS dataset images come from the COCO dataset; please see http://cocodataset.org/#termsofuse for their terms of use.»"
+  },
+  "usos": {
+    "entrenamiento": "condicionado",
+    "evaluacion": "condicionado",
+    "comercial": null,
+    "redistribuir_imagenes": false,
+    "condiciones": "Las anotaciones y el vocabulario oficial (1203 categorías) son CC BY 4.0 con atribución. Las imágenes heredan las restricciones de COCO/Flickr: no redistribuir, filtrar por licencia Flickr compatible con uso comercial (sin NC/ND) y aplicar filtro de privacidad obligatorio."
+  },
+  "contenido": {
+    "tipo": "fotos",
+    "personas": "frecuente",
+    "filtros_privacidad": [
+      "Descartar todo recorte con solape >= 0,1 respecto a personas y partes del cuerpo humano.",
+      "No usar categorías de personas, matrículas, vehículos, armas, documentos ni seres vivos."
+    ],
+    "imagenes": 160000,
+    "tamano_gb": null
+  },
+  "particiones": {
+    "train": "≈ 100 000 imágenes de COCO con 1203 categorías (uso condicionado)",
+    "val": "≈ 20 000 imágenes (nota del sitio oficial: contiene imágenes procedentes de COCO train2017; identificar siempre por coco_url)"
+  },
+  "notas": "Licencia leída en la fuente primaria el 2026-12-03. El mapeo con la taxonomía se publica en fabrica/datos/lvis-v1/taxonomia.json (A4)."
+}

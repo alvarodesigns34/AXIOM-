@@ -1,0 +1,36 @@
+{
+  "$schema": "../../contratos/conjunto.schema.json",
+  "id": "google-scanned-objects",
+  "nombre": "Google Scanned Objects",
+  "version": "1.0 (1030 objetos)",
+  "carril": "antigravity",
+  "url": "https://app.gazebosim.org/GoogleResearch/fuel/collections/Scanned%20Objects%20by%20Google%20Research",
+  "cita": "Downs et al., Google Scanned Objects: A High-Quality Dataset of 3D Scanned Household Items, ICRA 2022",
+  "fecha": "2026-12-03",
+  "licencia": {
+    "imagenes": "CC-BY-4.0",
+    "anotaciones": "CC-BY-4.0",
+    "url": "https://fuel.gazebosim.org/1.0/GoogleResearch/collections",
+    "verificada": true,
+    "por": "antigravity",
+    "fecha": "2026-12-03",
+    "restricciones": "Texto literal de la fuente primaria oficial en Open Robotics Gazebo Fuel (colección «Scanned Objects by Google Research» de GoogleResearch, coherente con el blog oficial de Google Research): «The dataset is licensed under the CC-BY 4.0 License (https://creativecommons.org/licenses/by/4.0/), which gives you freedom in using these assets within your latest projects.» Cada modelo declara además «Creative Commons Attribution 4.0 International». Requiere atribución a Google Research."
+  },
+  "usos": {
+    "entrenamiento": "permitido",
+    "evaluacion": "permitido",
+    "comercial": true,
+    "redistribuir_imagenes": true,
+    "condiciones": "Atribución a Google Research (CC BY 4.0). Apto para renders sintéticos con etiqueta conocida por construcción sobre fondos autorizados sin personas."
+  },
+  "contenido": {
+    "tipo": "escaneos_3d",
+    "personas": "ninguna",
+    "filtros_privacidad": [
+      "Solo escaneos 3D aislados de objetos domésticos; sin personas ni fondos reales. Comprobar correspondencia con la taxonomía antes de renderizar (excluir juguetes con forma humana o marcas personales)."
+    ],
+    "imagenes": 1030,
+    "tamano_gb": 13
+  },
+  "notas": "Licencia verificada el 2026-12-03 tanto en la API oficial de Gazebo Fuel (colección y modelos de GoogleResearch) como en el anuncio oficial de Google Research (research.google/blog/scanned-objects-by-google-research-a-dataset-of-3d-scanned-common-household-items/)."
+}
