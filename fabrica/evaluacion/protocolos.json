@@ -54,14 +54,14 @@
       "tiempo_max_s": 1800
     },
     "s2-final": {
-      "version": "1.0",
+      "version": "1.1",
       "tipo": "recortes_abiertos",
       "conjunto": "openimages-v7",
       "sellado": true,
       "uso": "mejora",
-      "descripcion": "Recortes de la partición test de Open Images V7 elegidos por s2_openimages.py (semilla 20261203): hasta 40 por clase conocida y 600 desconocidos de clases ajenas a la taxonomía. Sellado el 2026-12-03 antes de cualquier entrenamiento.",
+      "descripcion": "Recortes de la partición test de Open Images V7 elegidos por s2_openimages.py (semilla 20261203): hasta 40 por clase conocida y 600 desconocidos de clases ajenas a la taxonomía. Sellado el 2026-12-03 antes de cualquier entrenamiento. v1.1 (2026-12-03): se retiran 31 desconocidos que son subclases de clases conocidas; quedan 2969 conocidos y 569 desconocidos.",
       "seleccion": "fabrica/evaluacion/s2/seleccion.json",
-      "recortes": "fabrica/evaluacion/s2/recortes.jsonl",
+      "recortes": "fabrica/evaluacion/s2/recortes-v1.1.jsonl",
       "metricas": {
         "principal": "exactitud equilibrada (aciertos en conocidos y rechazo de desconocidos)",
         "otras": [
@@ -76,7 +76,17 @@
         "semilla": 12345,
         "grupos": "imagen"
       },
-      "estado": "Sellado. Las imágenes se descargan solo en F3, para evaluar, con la receta y la licencia comprobada por imagen."
+      "estado": "Sellado. Las imágenes se descargan solo en F3, para evaluar, con la receta y la licencia comprobada por imagen.",
+      "correccion": "fabrica/evaluacion/s2/correccion-v1.1.json",
+      "historial": [
+        {
+          "version": "1.0",
+          "fecha": "2026-12-03",
+          "recortes": "fabrica/evaluacion/s2/recortes.jsonl",
+          "n": 3569,
+          "motivo_sustitucion": "31 desconocidos eran subclases de clases conocidas (jerarquía oficial o mapeo de entrenamiento A4). Corrección semántica sin resultados de modelos (s2_v11.py). Ningún candidato se había evaluado con v1.0."
+        }
+      ]
     },
     "s3-objectnet": {
       "version": "0",
