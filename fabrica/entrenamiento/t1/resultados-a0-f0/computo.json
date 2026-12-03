@@ -1,0 +1,119 @@
+{
+  "fase": "F0",
+  "usd": 0,
+  "gpu": false,
+  "entorno": {
+    "cpu": "Intel Xeon Platinum 8573C",
+    "arquitectura": "x86_64",
+    "cpus_visibles": 5,
+    "hilos_ort": 1,
+    "avx512_vnni": true,
+    "avx_vnni": true,
+    "python": "3.12.14",
+    "numpy": "2.2.6",
+    "onnxruntime": "1.24.4",
+    "pillow_a0": "11.2.1",
+    "onnx_t1": "1.20.1",
+    "jsonschema": "4.26.0",
+    "chromium": "156.0.8078.79",
+    "node": "24.22.3",
+    "ort_web": "1.31.1"
+  },
+  "metodo": "Reloj monotónico y Linux wait4/rusage del proceso hijo. RSS máxima del árbol según el sistema.",
+  "instalacion_previa_a0": {
+    "pared_s": 16.405,
+    "cpu_total_s": 13.474,
+    "rss_max_kib": null
+  },
+  "pasos": {
+    "a0-autorizado": {
+      "comando": [
+        "fabrica/entrenamiento/local/venv-a0/bin/python",
+        "/tmp/axiom-regenerar-a0-proxy.py",
+        "--salida",
+        "fabrica/entrenamiento/local/core50-f0",
+        "--imagenes",
+        "fabrica/entrenamiento/local/core50-imagenes"
+      ],
+      "codigo": 1,
+      "pared_s": 64.3754675300006,
+      "cpu_usuario_s": 32.449927,
+      "cpu_sistema_s": 1.832384,
+      "cpu_total_s": 34.282311,
+      "rss_max_kib": 388748,
+      "comando_registrado_en_git": "fabrica/entrenamiento/t1/regenerar_a0_cloud.py",
+      "desviacion_admitida_por_paridad": {
+        "mensaje": "Desviación de vectores sobre la referencia (norma=0.52770, comp=0.77180)",
+        "comprobacion": "paridad.json"
+      }
+    },
+    "paridad-a0": {
+      "comando": [
+        "python3",
+        "fabrica/evaluacion/paridad_paquete.py",
+        "fabrica/entrenamiento/local/core50-f0"
+      ],
+      "codigo": 0,
+      "pared_s": 0.3052016739966348,
+      "cpu_usuario_s": 0.15570399999999998,
+      "cpu_sistema_s": 0.138622,
+      "cpu_total_s": 0.294326,
+      "rss_max_kib": 28716
+    },
+    "t1-real": {
+      "comando": [
+        "bash",
+        "fabrica/entrenamiento/t1/ejecutar-f0.sh",
+        "--paquete",
+        "fabrica/entrenamiento/local/core50-f0",
+        "fabrica/entrenamiento/salida/t1-core50-f0"
+      ],
+      "codigo": 0,
+      "pared_s": 24.615032401998178,
+      "cpu_usuario_s": 8.020742,
+      "cpu_sistema_s": 3.021706,
+      "cpu_total_s": 11.042448,
+      "rss_max_kib": 274928
+    },
+    "t1-repeticion": {
+      "comando": [
+        "fabrica/entrenamiento/local/venv/bin/python",
+        "fabrica/entrenamiento/t1/entrenar.py",
+        "fabrica/entrenamiento/local/core50-f0",
+        "fabrica/entrenamiento/salida/t1-core50-f0-repeticion"
+      ],
+      "codigo": 0,
+      "pared_s": 6.042803535998246,
+      "cpu_usuario_s": 5.744167,
+      "cpu_sistema_s": 0.29123099999999996,
+      "cpu_total_s": 6.035398,
+      "rss_max_kib": 73116
+    },
+    "robustez-lotes": {
+      "comando": [
+        "fabrica/entrenamiento/local/venv-a0/bin/python",
+        "fabrica/entrenamiento/t1/robustez_a0.py",
+        "fabrica/entrenamiento/local/core50-f0",
+        "fabrica/entrenamiento/local/core50-imagenes",
+        "fabrica/entrenamiento/salida/t1-core50-f0/cabeza.json",
+        "fabrica/entrenamiento/salida/t1-core50-f0/robustez.json"
+      ],
+      "codigo": 0,
+      "pared_s": 18.441684759000054,
+      "cpu_usuario_s": 17.800662,
+      "cpu_sistema_s": 0.595834,
+      "cpu_total_s": 18.396496,
+      "rss_max_kib": 189812
+    }
+  },
+  "total_cpu_pasos_s": 70.050979,
+  "descarga_rangos_bytes": 32835609,
+  "imagenes_locales_bytes": 14157753,
+  "paquete_local_bytes": 822661,
+  "repeticion_identica": [
+    "cabeza.json",
+    "cabeza.onnx",
+    "politica.json",
+    "resultado.json"
+  ]
+}

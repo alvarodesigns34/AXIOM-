@@ -1,0 +1,19 @@
+{
+  "espacio": "dinov2s-q8-cls-v1",
+  "modelo": "dinov2s-q8@1.0.0",
+  "dimension": 384,
+  "filas": 400,
+  "normalizada_l2": false,
+  "aumento": "ninguno",
+  "conjuntos": [
+    "core50"
+  ],
+  "npy": {
+    "ruta": "vectores.npy",
+    "sha256": "8a762983c8cbd34b213a18188b009f66adac91ed196a8c0ec661eb5093aa4cb7"
+  },
+  "ids": {
+    "ruta": "vectores.jsonl",
+    "sha256": "73a27e127568830cda8154329ff9c96ca75a3c9f31225add2d320c953054265d"
+  }
+}
