@@ -1,0 +1,35 @@
+# C3 · Conocimiento previo de categorías con abstención
+
+Se ajusta una cabeza de prototipos sobre el CLS crudo de 384 dimensiones de `dinov2s-q8-cls-v1`. Antes de promediar, normaliza cada CLS. Una muestra por instancia y sesión evita ponderar más las grabaciones largas. Cada instancia pesa igual dentro de su clase. La cabeza vuelve a normalizar el CLS y emite una similitud por clase. El archivo `politica.json` fija el orden de clases, SHA-256 de la cabeza, umbral y coeficientes de calibración. La aplicación de esta política consiste en abstenerse si el umbral es nulo o el máximo queda por debajo de él.
+
+## Diseño de desarrollo
+
+| Partición | Sesiones | Instancias de cada clase | Uso |
+| --- | --- | --- | --- |
+| Ajuste | 1, 2, 4, 5, 6, 8, 9 | 1–3 | Un CLS por instancia y sesión en cada semilla |
+| Calibración | 3 | 4 | Umbral y sigmoide de acierto top-1 |
+| Desarrollo | 7 | 5 | Comprobación sin ajustar parámetros |
+
+Se reservan pelota y rotulador como desconocidas de este protocolo. Son clases de la taxonomía que el prototipo deja deliberadamente fuera de su vocabulario. Todos los conjuntos de ajuste, calibración y desarrollo se separan por captura e instancia. Se ejecutan las cinco semillas declaradas y se exporta la primera, elegida de antemano.
+
+El umbral maximiza la cobertura observada en calibración con precisión ≥0,95 e incluye de forma conjunta las puntuaciones empatadas. Si no hay umbral factible, la cabeza se abstiene siempre. Desarrollo comprueba si esa precisión se mantiene con el umbral fijo y publica tamaños de muestra, cobertura, precisión, AUROC, exactitud equilibrada, peor clase y ECE top-1. ECE mide el acierto top-1 frente a su probabilidad calibrada en diez intervalos de ancho fijo. El 0,95 en calibración es una regla de desarrollo, no un límite de confianza ni una autorización para generar etiquetas automáticas. Para comparar con producción y calcular IC emparejados, el evaluador necesita predicciones comparables para las mismas unidades y el protocolo independiente de la fase autorizada.
+
+## Entrada autorizada
+
+Se requiere un paquete de antigravity bajo `fabrica/entrenamiento/local/`. El entrenador usa `axiom3.exigir_uso` y verifica la licencia por fila, la procedencia de los vectores, sus hashes, el manifiesto, las particiones, duplicados exactos y el solape con personas. El carril de datos certifica la revisión de privacidad y la deduplicación frente a las particiones reservadas. La receta no abre las imágenes ni consulta sus particiones reservadas.
+
+- `entrega.json` contiene `conjunto: "core50"`, `carril: "antigravity"`, `extractor_sha256`, `manifiesto_sha256`, `cabecera_sha256`, `privacidad_revisada: true` y `deduplicado_frente_a_sellados: true`.
+- `manifiesto.jsonl` contiene `id`, `ruta` relativa en el paquete del carril de datos, `sha256` de la imagen, `licencia: "CC-BY-4.0"`, `sesion`, `instancia` dentro de su categoría, `clase_core50` con el nombre de origen de la taxonomía y `privacidad: {"apta": true, "solape_persona": 0.0}`. No se admiten sesiones 10–11 ni combinaciones fuera de la tabla. El límite es de 512 filas vectoriales.
+- `vectores.json`, `.npy` y `.jsonl` siguen el contrato común. El espacio es `dinov2s-q8-cls-v1`, el modelo es `dinov2s-q8@1.0.0`, `conjuntos: ["core50"]`, `normalizada_l2: false`, `aumento: "ninguno"`. Los IDs deben identificar exactamente las filas del manifiesto. El CLS se obtiene con el preprocesado de producción, sin centrado ni vista especular.
+
+Desde la raíz, con el entorno de la plantilla:
+
+```sh
+base=fabrica/entrenamiento
+. "$base/local/venv/bin/activate"
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python "$base/t1/humo.py" "$base/salida/t1-humo"
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python "$base/t1/entrenar.py" \
+  "$base/local/core50-f0" "$base/salida/t1-core50"
+```
+
+El primer comando prueba el contrato del paquete, comprobaciones de privacidad y partición, las cinco semillas, las métricas, el ONNX y la ficha con vectores artificiales. El segundo requiere la entrega autorizada real. Ambos escriben resultados de desarrollo con `sellado: false` y guardan sus binarios en la carpeta ignorada.
