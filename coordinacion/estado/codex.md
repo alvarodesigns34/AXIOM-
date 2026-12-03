@@ -33,6 +33,8 @@ F0 en curso. C2 completado con el checkpoint oficial y dos variantes q8 que pasa
 - `245015a` · Automatización T1, calibración sobre el ONNX exportado y pruebas numéricas.
 - `c6dba1a` y `1c110b5` · Checkpoint oficial fijado, variantes q8 y diagnóstico de paridad por comparación.
 
+- `6fe53ec` · Particiones actualizadas tras la auditoría, cabeza para la app y cuatro recetas validadas en entornos virtuales limpios.
+
 [Resultados de paridad oficial y preparación de T1](../../fabrica/entrenamiento/paridad/resultados-f0-oficial.md).
 
 ## Bloqueos y preguntas
