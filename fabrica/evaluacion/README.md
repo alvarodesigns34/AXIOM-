@@ -17,6 +17,8 @@ Quien entrena no evalúa y quien produce los datos no elige el conjunto final. E
 | `s1.py` | Protocolo S1 de CORe50: K=5 v1.2 (reutiliza `experiments/core50_eval.py`) y bucle de uso 2.0 (ejecuta `experiments/core50_loop.ts` con el código de producción). |
 | `estadistica.py` | Exactitud equilibrada, bootstrap emparejado por conglomerados objeto×sesión, Wilson, ECE y AUROC. |
 | `evaluar.py` | Orquesta una evaluación y publica un resultado (`resultado.schema.json`) con commit y entorno. Raciona los protocolos sellados y anota cada consulta en `consultas.jsonl`. |
+| `t1.py` | Métricas y criterios prerregistrados de T1 (cobertura correcta, precisión con Wilson y bootstrap por grupos, AUROC, ECE). `evaluar.py --cabeza` los aplica en `s2-final` y en `t1-core50-a0-desarrollo` (no sellado, IC por instancia física). |
+| `paridad_paquete.py` | Paridad de un paquete regenerado: datos exactos y envolvente de vectores frente a la referencia en git; con `--vectores-referencia`, coseno fila a fila y, con `--cabeza`, estabilidad de decisiones. |
 | `decidir.py` | Aplica G1–G10 a un candidato frente a la referencia y escribe la decisión. Un criterio sin evidencia queda «sin evaluar» y la decisión es `pedir_evidencia`. |
 | `s2_openimages.py` | Selección reproducible de S2 sobre Open Images V7 test: metadatos oficiales fijados por SHA-256, privacidad, licencia por imagen y semilla publicada. `--comprobar` verifica la selección publicada. |
 | `sellado.py` | Sella una selección con semilla publicada y detecta fugas (por id, prefijo o sha256) y casi duplicados (coseno ≥ 0,97) en un manifiesto de entrenamiento. |
@@ -32,6 +34,9 @@ python fabrica/evaluacion/evaluar.py --modelo codex-<id>@<v> --protocolo s1-core
   --imagenes <core50> --vectores <paquete> --referencia base-dinov2s-q8@1.0.0 --publicar claude-<id>-s1-k5
 python fabrica/evaluacion/decidir.py claude-<id>-s1-k5 base-dinov2s-q8-s1-core50-k5 --publicar
 python fabrica/evaluacion/sellado.py fugas <manifiesto.jsonl>
+# Cabeza T1 registrada (SHA-256 contra su ficha), congelada, sobre un paquete de vectores
+python fabrica/evaluacion/evaluar.py --protocolo t1-core50-a0-desarrollo --cabeza <cabeza.json> --vectores <paquete A0>
+python fabrica/evaluacion/decidir.py t1-<id>@<v> dinov2s-q8@1.0.0 --tarea t1
 ```
 
 Coste medido en este contenedor (CPU, sin GPU):

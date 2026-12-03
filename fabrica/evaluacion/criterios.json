@@ -23,7 +23,7 @@
     "max_latencia_relativa_p90": 1.25
   },
   "T1": {
-    "version": 1,
+    "version": 2,
     "fecha": "2026-12-03",
     "fuente": "docs/axiom3/plan-f1-f2.md §3.1; definiciones en fabrica/evaluacion/t1.py",
     "protocolos": [
@@ -35,6 +35,14 @@
     "min_auroc": 0.85,
     "max_ece": 0.05,
     "contenedores_ece": 10,
-    "nota": "Sustituyen a G4 y G6 cuando se decide con --tarea t1. Prerregistrados antes de cualquier resultado real de T1."
+    "nota": "Sustituyen a G4 y G6 cuando se decide con --tarea t1. Prerregistrados antes de cualquier resultado real de T1.",
+    "historial": [
+      {
+        "version": 1,
+        "fecha": "2026-12-03",
+        "cambio": "Límite inferior de precisión solo por Wilson."
+      }
+    ],
+    "motivo_v2": "2026-12-03, antes de evaluar ningún candidato en s2-final: Wilson trata cada recorte como independiente. S2 v1.1 tiene 393 recortes en imágenes con varios, y en CORe50 los fotogramas de una instancia no son independientes. El límite inferior de precisión pasa a ser el mínimo de Wilson y del bootstrap por grupos. Endurece el criterio; no lo relaja."
   }
 }

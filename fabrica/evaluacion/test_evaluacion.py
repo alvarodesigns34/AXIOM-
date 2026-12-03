@@ -269,6 +269,25 @@ class ParidadPaquete(unittest.TestCase):
             r = self.paquete(Path(t), desplazamiento=2.0)
         self.assertFalse(r['ok']); self.assertTrue(r['datos_identicos'])
 
+    def test_paridad_completa_detecta_lo_que_la_envolvente_no_ve(self):
+        # Mismas normas y mismos 4 primeros componentes, pero el resto del vector apunta a otro sitio.
+        import axiom3
+        rng = np.random.default_rng(0)
+        base = rng.normal(size=(20, 384)); ids = [f'i{k}' for k in range(20)]
+        otro = base.copy(); otro[:, 4:] = rng.normal(size=(20, 380))
+        otro[:, 4:] *= (np.linalg.norm(base[:, 4:], axis=1) / np.linalg.norm(otro[:, 4:], axis=1))[:, None]
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            for nombre, v in (('a', base), ('b', base), ('c', otro)):
+                (d / nombre).mkdir()
+                axiom3.escribir_vectores(d / nombre / 'vectores', v, ids, espacio='dinov2s-q8-cls-v1',
+                                         modelo='dinov2s-q8@1.0.0', normalizada_l2=False)
+            igual = paridad_paquete.comparar_completo(d / 'a', d / 'b')
+            distinto = paridad_paquete.comparar_completo(d / 'a', d / 'c')
+        self.assertTrue(igual['ok']); self.assertEqual(igual['identicas'], 20)
+        self.assertFalse(distinto['ok']); self.assertLess(distinto['coseno_mediana'], 0.5)
+        self.assertTrue(np.allclose(np.linalg.norm(base, axis=1), np.linalg.norm(otro, axis=1)))
+
 
 class CriteriosT1(unittest.TestCase):
     """Métricas y criterios prerregistrados de T1 (cobertura, precisión, AUROC y ECE)."""
@@ -305,6 +324,88 @@ class CriteriosT1(unittest.TestCase):
 
     def test_sin_evidencia(self):
         self.assertTrue(all(c['cumple'] is None for c in t1.criterios({}, self.U)))
+
+    def test_v2_precision_agrupada_mas_estricta_que_wilson(self):
+        # 10 grupos de 20 recortes: 9 grupos aciertan todo y 1 falla todo. Wilson ve 200 observaciones
+        # independientes; el bootstrap por grupos ve 10.
+        sug, et, gr = [], [], []
+        for g in range(10):
+            for _ in range(20):
+                sug.append({'clase': 'taza', 'mejor': 'taza', 'puntuacion': 0.9, 'confianza': 0.9})
+                et.append('taza' if g else 'lata'); gr.append(f'g{g}')
+        m = t1.metricas(sug, et, gr, ['taza', 'lata'], remuestreos=2000)
+        self.assertEqual(m['t1_precision_grupos']['grupos'], 10)
+        self.assertLess(m['t1_precision_grupos']['ic95'][0], m['t1_precision_wilson_li']['valor'])
+        self.assertEqual(self.U['version'], 2)
+        crit = {c['criterio']: c for c in t1.criterios(m, self.U)}
+        self.assertIn('bootstrap por grupos', crit['T1-precision']['umbral'])
+        with self.assertRaises(ValueError):
+            t1.criterios({k: v for k, v in m.items() if k != 't1_precision_grupos'}, self.U)
+
+
+class FlujoT1(unittest.TestCase):
+    """La cabeza T1 se evalúa por evaluar.py: registro, SHA-256, protocolo, vectores y métricas prerregistradas."""
+
+    def montar(self, d: Path, alterar_sha=False):
+        import axiom3
+        import cabeza
+        clases = ['taza', 'lata']
+        rng = np.random.default_rng(3)
+        protos = rng.normal(size=(3, 16)); protos /= np.linalg.norm(protos, axis=1, keepdims=True)
+        cab = cabeza.construir(id='t1-prueba', version='0.0.1', clases=clases, pesos=protos[:2], umbral=0.8,
+                               a=-5.0, b=10.0, procedencia={'prueba': True})
+        (d / 'cabeza.json').write_text(json.dumps(cab))
+        coord = d / 'coord'; (coord / 'registro' / 'modelos').mkdir(parents=True)
+        sha = 'f' * 64 if alterar_sha else axiom3.sha256_archivo(d / 'cabeza.json')
+        (coord / 'registro' / 'modelos' / 'x.json').write_text(json.dumps(
+            {'id': 't1-prueba', 'version': '0.0.1', 'artefactos': [{'ruta': 'salida/cabeza.json', 'sha256': sha}]}))
+        filas, vec = [], []
+        for i in range(30):  # 3 instancias por clase (taza, lata, pelota), 5 fotogramas cada una
+            k = i % 3; obj = i // 15
+            filas.append({'id': f'f{i}', 'clase': ['taza', 'lata', 'pelota'][k], 'objeto': obj, 'particion': 'desarrollo'})
+            vec.append(protos[k] + rng.normal(scale=0.01, size=16))
+        filas.append({'id': 'x', 'clase': 'taza', 'objeto': 9, 'particion': 'ajuste'})
+        (d / 'man.jsonl').write_text(''.join(json.dumps(f) + '\n' for f in filas))
+        (d / 'p').mkdir()
+        axiom3.escribir_vectores(d / 'p' / 'vectores', np.array(vec), [f['id'] for f in filas[:-1]],
+                                 espacio='dinov2s-q8-cls-v1', modelo='dinov2s-q8@1.0.0', normalizada_l2=False)
+        prot = {'version': '1.0', 'tipo': 'core50_a0_t1', 'conjunto': 'core50', 'sellado': False,
+                'manifiesto': str(d / 'man.jsonl'), 'particion': 'desarrollo', 'desconocidas': ['pelota']}
+        return coord, prot
+
+    def test_cabeza_registrada_y_metricas(self):
+        import axiom3
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); coord, prot = self.montar(d)
+            antes = axiom3.COORD; axiom3.COORD = coord
+            try:
+                m, modelo, det = evaluar.evaluar_cabeza(prot, d / 'cabeza.json', d / 'p')
+            finally:
+                axiom3.COORD = antes
+            self.assertEqual(modelo, 't1-prueba@0.0.1')
+            self.assertEqual(len(det['ids']), 30)
+            self.assertEqual(det['etiquetas'].count('desconocido'), 10)
+            self.assertEqual(m['t1_precision']['valor'], 1.0); self.assertEqual(m['t1_cobertura']['valor'], 1.0)
+            self.assertEqual(m['t1_mostrados_desconocidos']['valor'], 0)
+            self.assertEqual(m['t1_precision_grupos']['grupos'], 6)  # instancias físicas, no fotogramas
+
+    def test_sha_distinto_se_rechaza(self):
+        import axiom3
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); coord, prot = self.montar(d, alterar_sha=True)
+            antes = axiom3.COORD; axiom3.COORD = coord
+            try:
+                with self.assertRaises(SystemExit):
+                    evaluar.evaluar_cabeza(prot, d / 'cabeza.json', d / 'p')
+            finally:
+                axiom3.COORD = antes
+
+    def test_protocolos_t1_declarados(self):
+        p = json.loads((AQUI / 'protocolos.json').read_text())['protocolos']
+        self.assertEqual(p['s2-final']['tipo'], 'recortes_abiertos')
+        self.assertIn(p['s2-final']['tipo'], evaluar.TIPOS_CABEZA)
+        self.assertFalse(p['t1-core50-a0-desarrollo']['sellado'])
+        self.assertIn('core50_a0_t1', evaluar.TIPOS_CABEZA)
 
 
 class S2V11(unittest.TestCase):
