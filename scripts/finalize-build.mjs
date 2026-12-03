@@ -46,6 +46,8 @@ self.addEventListener('activate', event => {
     for (const key of await caches.keys()) {
       // Nunca se borra la caché de modelos verificados: una actualización de la app no obliga a descargarlos otra vez.
       if ((key.startsWith('axiom-app-') && key !== APP) || (key.startsWith('axiom-vendor-') && key !== VENDOR)) await caches.delete(key);
+      // Cachés de la 0.3 («axiom:<ámbito>:<versión>», con sus modelos): ya no se usan. La memoria está en IndexedDB.
+      else if (key.startsWith('axiom:' + self.registration.scope + ':')) await caches.delete(key);
     }
     await self.clients.claim();
   })());
