@@ -68,6 +68,7 @@ cada rama `claude/**`, `main` y PR, y solo publica en GitHub Pages desde `main` 
 - [Arquitectura](docs/arquitectura.md)
 - [Benchmark y resultados](docs/benchmark.md)
 - [Aprendizaje con el uso y mejora controlada](docs/mejora.md)
+- [Extractores candidatos y licencias](docs/extractores.md)
 - [Nube: Supabase, Mistral, seguridad y presupuesto](docs/nube.md)
 - [Validación en dispositivos y alojamiento](docs/validacion.md)
 - [Procedencia de modelos y licencias](public/TERCEROS.md)

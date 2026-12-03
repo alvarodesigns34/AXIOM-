@@ -1,7 +1,7 @@
 # Estado del trabajo (relevo entre sesiones)
 
-Rama de trabajo: `claude/kind-cannon-elaurr`. No hay PR abierto: se fusiona en `main` cuando el
-propietario lo decida, y solo entonces se publica en GitHub Pages.
+Rama de trabajo: `claude/kind-cannon-elaurr`. AXIOM 2.0 se publicó el 2026-12-03 en `main` (avance rápido,
+con la CI completa en verde y prueba de humo contra la web publicada), como pidió el propietario.
 
 ## Hecho y verificado
 
@@ -27,12 +27,14 @@ propietario lo decida, y solo entonces se publica en GitHub Pages.
    Supabase pide confirmación para borrar y la pregunta caducó sin respuesta).
 4. Prueba física en iPhone 13 con el protocolo de `docs/validacion.md`. Hasta entonces, la compatibilidad
    con iOS **no** está verificada.
-5. Fusionar la rama en `main` para publicar.
+5. Decidir si acepta la licencia DINOv3 (ver `docs/extractores.md`).
 
 ## Siguientes pasos técnicos (por valor)
 
-- Extractores con licencia abierta en evaluación (`experiments/embed.py`: dinov2reg_s, siglip2_b,
-  nomic_v15 con Apache-2.0; dinov3_s con licencia propia de Meta, que el propietario tendría que aceptar).
+- Extractores (`docs/extractores.md`): DINOv3-S q4 (15 MB) mejora mucho los objetos concretos (0,82 frente a
+  0,68; con el uso, 0,795 frente a 0,733) y empeora algo las categorías. Su licencia es propia de Meta:
+  **pendiente de que el propietario la acepte** antes de integrar un nivel híbrido (DINOv2 para categorías,
+  DINOv3 para objetos). Las versiones int8/uint8/q8 publicadas de DINOv2-reg y DINOv3 están rotas.
 - MobileCLIP-S0 fp16 ya está medido (`docs/benchmark.md`): mejor que DINOv2 en categorías, sobre todo con
   1-5 vistas, y con latencia parecida en Chromium. **Descartado para la app por licencia** (pesos de Apple
   solo para investigación no comercial). Siguiente paso posible: buscar un extractor con licencia abierta
