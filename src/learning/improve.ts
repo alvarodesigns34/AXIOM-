@@ -97,11 +97,18 @@ export function assess(config: EngineConfig, data: AssessData, split: Split | 'a
 
 export function summarize(items: Item[]): Assessment {
   const k = items.filter(i => i.known), u = items.filter(i => !i.known);
-  const knownAcc = k.length ? k.filter(i => i.ok).length / k.length : 0;
-  const unknownRej = u.length ? u.filter(i => i.ok).length / u.length : 0;
+  const rate = (list: Item[]) => list.filter(i => i.ok).length / list.length;
+  const knownAcc = k.length ? rate(k) : 0;
+  // Protocolo 2.1: los objetos ajenos NUEVOS (sondas «u») pesan la mitad del rechazo. Los desconocidos que el
+  // usuario ya marcó se aprenden como negativos y son fáciles; optimizar solo con ellos empeoraba el rechazo de
+  // objetos nunca vistos (visto en la prueba final 2.0, semilla 1).
+  const probes = u.filter(i => i.key.startsWith('u')), seen = u.filter(i => !i.key.startsWith('u'));
+  const unknownRej = probes.length && seen.length ? (rate(probes) + rate(seen)) / 2 : u.length ? rate(u) : 0;
   const utility = k.length && u.length ? (knownAcc + unknownRej) / 2 : k.length ? knownAcc : unknownRej;
   return {items, knownAcc, unknownRej, utility, known: k.length, unknown: u.length};
 }
+
+const probeRejection = (a: Assessment) => { const p = a.items.filter(i => i.key.startsWith('u')); return p.length ? p.filter(i => i.ok).length / p.length : null; };
 
 export interface Diagnosis {falseUnknown: Record<Kind, number>; known: Record<Kind, number>; falsePositive: number; unknown: number; confusion: number}
 
@@ -158,13 +165,20 @@ export function compare(current: Assessment, candidate: Assessment, seed = 1, mi
   let better = 0;
   for (let b = 0; b < rules.bootstrap; b++) {
     const sample = (list: typeof pair) => { let ca = 0, cb = 0; for (let i = 0; i < list.length; i++) { const [x, y] = list[Math.floor(rand() * list.length)]!; ca += +x.ok; cb += +y.ok; } return [ca / Math.max(1, list.length), cb / Math.max(1, list.length)]; };
-    const [ka, kb] = sample(known), [ua, ub] = sample(unknown);
-    const ua_ = known.length && unknown.length ? (ka! + ua!) / 2 : known.length ? ka! : ua!;
-    const ub_ = known.length && unknown.length ? (kb! + ub!) / 2 : known.length ? kb! : ub!;
+    const [ka, kb] = sample(known);
+    // Mismo peso que en summarize(): sondas nuevas y desconocidos ya vistos, por separado.
+    const probesU = unknown.filter(([a]) => a.key.startsWith('u')), seenU = unknown.filter(([a]) => !a.key.startsWith('u'));
+    let ua: number, ub: number;
+    if (probesU.length && seenU.length) { const [pa, pb] = sample(probesU), [sa, sb] = sample(seenU); ua = (pa! + sa!) / 2; ub = (pb! + sb!) / 2; }
+    else [ua, ub] = sample(unknown) as [number, number];
+    const ua_ = known.length && unknown.length ? (ka! + ua) / 2 : known.length ? ka! : ua;
+    const ub_ = known.length && unknown.length ? (kb! + ub) / 2 : known.length ? kb! : ub;
     if (ub_ > ua_) better++;
   }
   const confidence = better / rules.bootstrap;
-  const rejectionDrop = current.unknown ? current.unknownRej - candidate.unknownRej : 0;
+  const pc = probeRejection(current), pd = probeRejection(candidate);
+  // La caída de rechazo cuenta tanto en general como en los objetos ajenos nuevos por separado.
+  const rejectionDrop = Math.max(current.unknown ? current.unknownRej - candidate.unknownRej : 0, pc !== null && pd !== null ? pc - pd : 0);
   // Olvido: ningún concepto bien medido puede empeorar mucho.
   const per = (a: Assessment) => { const m = new Map<string, [number, number]>(); for (const it of a.items) if (it.known && it.concept) { const e = m.get(it.concept) ?? [0, 0]; e[0] += +it.ok; e[1]++; m.set(it.concept, e); } return m; };
   const pa = per(current), pb = per(candidate);

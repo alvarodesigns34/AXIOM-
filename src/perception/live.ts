@@ -9,11 +9,13 @@ import {draw, bitmap} from '../camera/camera.ts';
 import {detect, embed} from './workers.ts';
 import {Tracker, iou, type Track} from './tracking.ts';
 import {spanishLabel} from './labels.ts';
-import {recognize, modelVersion, liveConcepts} from '../memory/knowledge.ts';
+import {recognize, modelVersion, liveConcepts, conceptName} from '../memory/knowledge.ts';
 
 export interface Recognition {
   conceptId: string | null; name: string | null; bestName: string | null; score: number; margin: number; threshold: number;
   reason: string; stable: boolean; at: number; second: string | null; best: string | null;
+  /** Observaciones del mismo foco que apoyan la interpretación mostrada, de las últimas consideradas. */
+  votes?: number; observations?: number;
 }
 /** Lo que se observó para esa interpretación: permite aprender de la respuesta del usuario sin volver a capturar. */
 export interface Observed {vector: Float32Array; crop: HTMLCanvasElement; at: number}
@@ -40,7 +42,7 @@ let selectedTrack: number | null = null;
 let selectedBox: Box | null = null;
 let lastEmbed = 0;
 let detectAvg = 150, embedAvg = 250;
-let history: {key: string; conceptId: string | null}[] = [];
+let history: {key: string; conceptId: string | null; score: number}[] = [];
 let quietSince = 0;
 
 export function select(trackId: number | null, box: Box | null = null) {
@@ -137,11 +139,24 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
   perf.value = {...perf.value, embedMs: Math.round(embedAvg)};
   const d = recognize(vectors[0]!);
   lastObserved = {vector: vectors[0]!, crop, at: Date.now()};
-  history = [...history.filter(h => h.key === key), {key, conceptId: d.conceptId}].slice(-3);
-  // Estable: las dos últimas observaciones del mismo foco coinciden.
-  const stable = history.length >= 2 && history.at(-1)!.conceptId === history.at(-2)!.conceptId;
-  focus.value = {...target, recognition: {conceptId: d.conceptId, name: d.name, bestName: d.bestName, score: d.score, margin: d.margin,
-    threshold: d.threshold, reason: d.reason, stable, at: Date.now(), second: d.second, best: d.best}};
+  history = [...history.filter(h => h.key === key), {key, conceptId: d.conceptId, score: d.score}].slice(-5);
+  // Fusión temporal por voto: la interpretación mostrada es la mayoritaria en las últimas 5 observaciones del mismo
+  // foco. En CORe50 (experiments/core50_temporal.ts) votar 3-5 fotogramas sube el reconocimiento de lo conocido
+  // de 0,76 a 0,87-0,89 sin empeorar el rechazo; promediar vectores lo sube más pero hunde el rechazo.
+  const fused = vote(history);
+  const stable = fused.count >= 2 && fused.count * 2 > history.length;
+  const shown = fused.conceptId === d.conceptId ? d : {...d, conceptId: fused.conceptId, reason: fused.conceptId ? 'accepted' as const : d.reason,
+    score: fused.score, name: fused.conceptId ? conceptName(fused.conceptId) : null};
+  focus.value = {...target, recognition: {conceptId: shown.conceptId, name: shown.name, bestName: d.bestName, score: shown.score, margin: d.margin,
+    threshold: d.threshold, reason: shown.reason, stable, at: Date.now(), second: d.second, best: d.best, votes: fused.count, observations: history.length}};
+}
+
+/** Mayoría entre observaciones (null también vota: «no lo conozco»). Empate: la más reciente. */
+export function vote(list: {conceptId: string | null; score: number}[]) {
+  const tally = new Map<string | null, {count: number; score: number; last: number}>();
+  list.forEach((h, i) => { const t = tally.get(h.conceptId) ?? {count: 0, score: 0, last: 0}; t.count++; t.score += h.score; t.last = i; tally.set(h.conceptId, t); });
+  const [conceptId, t] = [...tally].sort((a, b) => b[1].count - a[1].count || b[1].last - a[1].last)[0] ?? [null, {count: 0, score: 0, last: 0}];
+  return {conceptId, count: t.count, score: t.count ? t.score / t.count : 0};
 }
 
 /** Imagen fija: detección única y reconocimiento del foco (se repite al tocar otra región). */
@@ -162,8 +177,8 @@ export async function refreshStill() {
 export function clearStill() { stillSource = null; }
 
 /** Vector del foco actual (o de una región) para enseñar: varias vistas con su espejo. */
-export async function embedRegion(source: HTMLVideoElement | HTMLCanvasElement, box: Box) {
+export async function embedRegion(source: HTMLVideoElement | HTMLCanvasElement, box: Box, flip = true) {
   const crop = draw(source, box, 256, true);
-  const {vectors} = await embed([await bitmap(crop)], true);
-  return {vector: vectors[0]!, flipped: vectors[1]!, crop};
+  const {vectors} = await embed([await bitmap(crop)], flip);
+  return {vector: vectors[0]!, flipped: vectors[1], crop};
 }

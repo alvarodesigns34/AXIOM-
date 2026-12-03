@@ -70,7 +70,8 @@ export function FocusSheet() {
         {thumb ? <img class="thumb" src={thumb} alt="" /> : <span class="thumb" />}
         <div class="grow">
           <div class="answer-title">{claimed ?? (suggestion ? '¿' + suggestion + '?' : 'No lo conozco')}</div>
-          <p class="faint num">{claimed ? `similitud ${rec.score.toFixed(2)} · umbral ${rec.threshold.toFixed(2)}` : rec.bestName ? `lo más parecido: ${rec.bestName} (${rec.score.toFixed(2)})` : 'sin nada parecido en memoria'}</p>
+          <p class="faint num">{claimed ? `similitud ${rec.score.toFixed(2)} · umbral ${rec.threshold.toFixed(2)}` : rec.bestName ? `lo más parecido: ${rec.bestName} (${rec.score.toFixed(2)})` : 'sin nada parecido en memoria'}
+            {rec.observations && rec.observations > 1 ? ` · ${rec.votes} de ${rec.observations} observaciones coinciden` : ''}</p>
         </div>
       </div>
 

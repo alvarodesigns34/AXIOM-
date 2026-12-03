@@ -8,6 +8,16 @@ import {readText} from '../perception/ocr.ts';
 import {modelStates, models, probe} from '../perception/models.ts';
 import {bitmap, draw} from '../camera/camera.ts';
 import {timing} from '../core/diagnostics.ts';
+import {explore, type Exploration} from '../perception/explore.ts';
+import {open} from '../app/state.ts';
+
+/** Posición legible de una caja normalizada en el encuadre. */
+const place = (b: {x: number; y: number; w: number; h: number}) => {
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const h = cx < 0.36 ? 'a la izquierda' : cx > 0.64 ? 'a la derecha' : 'en el centro';
+  const v = cy < 0.36 ? 'arriba' : cy > 0.64 ? 'abajo' : '';
+  return v ? `${h}, ${v}` : h;
+};
 
 const pad = (b: {x: number; y: number; w: number; h: number}, m: number) => {
   const x = Math.max(0, b.x - b.w * m), y = Math.max(0, b.y - b.h * m);
@@ -18,7 +28,9 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [depth, setDepth] = useState<{lines: string[]; objects: SceneObject[]; ms: number} | null>(null);
   const [text, setText] = useState<{text: string; confidence: number} | null>(null);
-  const [busy, setBusy] = useState<'' | 'depth' | 'ocr'>('');
+  const [busy, setBusy] = useState<'' | 'depth' | 'ocr' | 'explore'>('');
+  const [found, setFound] = useState<Exploration | null>(null);
+  const view = useRef<HTMLCanvasElement>(null);
   const source = () => still.value ?? videoRef.current;
   const depthModel = modelStates.value.depth;
   useEffect(() => { void probe('depth'); }, []);
@@ -37,7 +49,37 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
       const objects = tracks.value.map(t => ({name: t.name, box: t.box, closeness: closeness(near, map.width, map.height, t.box)}));
       const lines = describe(objects);
       setDepth({lines, objects, ms: map.ms});
-      sceneInfo.value = {relations: lines, text: sceneInfo.value?.text ?? '', at: Date.now()};
+      sceneInfo.value = {...sceneInfo.value, relations: lines, text: sceneInfo.value?.text ?? '', at: Date.now()};
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    } finally { setBusy(''); }
+  }
+
+  async function runExplore() {
+    const src = source();
+    if (!src) return;
+    setBusy('explore');
+    try {
+      const result = await explore(src, tracks.value.map(t => t.box));
+      timing('explore', result.ms);
+      setFound(result);
+      if (view.current) {
+        const frame = draw(src, null, 640), c = view.current, g = c.getContext('2d')!;
+        c.width = frame.width; c.height = frame.height;
+        g.drawImage(frame, 0, 0);
+        const accent = getComputedStyle(c).getPropertyValue('--accent').trim() || '#0a84ff';
+        g.lineWidth = Math.max(2, c.width / 200);
+        g.font = `600 ${Math.round(c.width / 32)}px system-ui, sans-serif`;
+        for (const f of result.found) {
+          const x = f.box.x * c.width, y = f.box.y * c.height, w = f.box.w * c.width, h = f.box.h * c.height;
+          g.strokeStyle = accent; g.strokeRect(x, y, w, h);
+          const label = f.name, tw = g.measureText(label).width + 12, th = Math.round(c.width / 24);
+          g.fillStyle = accent; g.fillRect(x, Math.max(0, y - th), tw, th);
+          g.fillStyle = '#fff'; g.fillText(label, x + 6, Math.max(0, y - th) + th * 0.75);
+        }
+      }
+      const known = result.found.map(f => `${f.name}: ${place(f.box)}`);
+      sceneInfo.value = {relations: sceneInfo.value?.relations ?? [], text: sceneInfo.value?.text ?? '', known, at: Date.now()};
     } catch (e) {
       toast((e as Error).message, 'error');
     } finally { setBusy(''); }
@@ -55,7 +97,7 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
       const result = await readText(crop);
       timing('ocr', result.ms);
       setText(result);
-      sceneInfo.value = {relations: sceneInfo.value?.relations ?? [], text: result.text, at: Date.now()};
+      sceneInfo.value = {...sceneInfo.value, relations: sceneInfo.value?.relations ?? [], text: result.text, at: Date.now()};
     } catch (e) {
       toast('No se pudo leer el texto: ' + (e as Error).message, 'error');
     } finally { setBusy(''); }
@@ -64,6 +106,21 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
   const ranked = depth?.objects.filter(o => o.closeness !== null).sort((a, b) => b.closeness! - a.closeness!) ?? [];
   return (
     <Sheet title="Escena">
+      <div class="section">
+        <h3>Buscar lo que conoce</h3>
+        <p class="muted">Recorre todo el encuadre a varias escalas buscando lo que le has enseñado, aunque el detector no lo vea.
+          Solo encuentra conceptos aprendidos; los recuadros son aproximados.</p>
+        <canvas ref={view} class="depth frame" hidden={!found} role="img" aria-label="Encuadre con los objetos conocidos encontrados" />
+        {found && <>
+          {found.found.length ? <ul class="found">{found.found.map(f => <li key={f.conceptId + f.box.x}>
+            <button class="btn ghost small" onClick={() => open('concept', f.conceptId)}>{f.name}</button>
+            <span class="faint">{place(f.box)}</span><span class="num faint">{f.score.toFixed(2)}</span></li>)}</ul>
+            : <p class="faint">No encuentro nada de lo que me has enseñado en esta imagen.</p>}
+          {found.unrecognized.length > 0 && <p class="faint">El detector ve {found.unrecognized.length === 1 ? 'un objeto' : `${found.unrecognized.length} objetos`} que no reconozco: tócalo en el visor para enseñármelo.</p>}
+          <p class="faint num">{found.windows} regiones en {Math.round(found.ms)} ms · en el dispositivo</p>
+        </>}
+        <button class="btn" disabled={busy !== ''} onClick={runExplore}>{busy === 'explore' ? 'Buscando…' : found ? 'Buscar otra vez' : 'Buscar lo que conoce'}</button>
+      </div>
       <div class="section">
         <h3>Profundidad relativa</h3>
         <p class="muted">Ordena lo que está delante y detrás. No mide distancias en metros.
