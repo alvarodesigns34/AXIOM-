@@ -1,6 +1,6 @@
 {
   "name": "axiom-visual",
-  "version": "1.0.0-dev",
+  "version": "2.0.0",
   "description": "Percepción visual y aprendizaje local en el navegador",
   "scripts": {
     "vendor": "node scripts/prepare-vendor.mjs",
