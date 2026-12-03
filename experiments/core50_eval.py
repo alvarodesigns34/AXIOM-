@@ -236,7 +236,7 @@ def main():
     results = []
     ONLY = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != 'todos' else None
     PICK = set(sys.argv[4].split(',')) if len(sys.argv) > 4 else None
-    for model in ['mnv3s', 'dinov2s', 'clipb32', 'mobileclip_s0', 'mobileclip_s0_fp32', 'mobileclip_s0_fp16']:
+    for model in ['mnv3s', 'dinov2s', 'clipb32', 'mobileclip_s0', 'mobileclip_s0_fp32', 'mobileclip_s0_fp16', 'dinov2reg_s', 'dinov2reg_s_fp32', 'dinov2reg_s_u8', 'dinov3_s', 'siglip2_b', 'nomic_v15']:
         if ONLY and model != ONLY: continue
         path = os.path.join(emb_dir, model + '.npy')
         if not os.path.exists(path): continue

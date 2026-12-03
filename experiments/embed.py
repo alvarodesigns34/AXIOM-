@@ -32,6 +32,9 @@ specs = {
     'mobileclip_s0_fp16': ('mobileclip_s0_vision_fp16.onnx', 256, [0, 0, 0], [1, 1, 1]),
     # AXIOM 2.0, candidatos con licencia permisiva (ver docs/extractores.md). Quinto campo: cómo se obtiene el vector.
     'dinov2reg_s': ('dinov2reg_s_int8.onnx', 224, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225], 'cls'),
+    # Control de cuantización: el mismo modelo sin cuantizar y con uint8 (como el DINOv2-S de la app).
+    'dinov2reg_s_fp32': ('dinov2reg_s_model.onnx', 224, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225], 'cls'),
+    'dinov2reg_s_u8': ('dinov2reg_s_model_quantized.onnx', 224, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225], 'cls'),
     'dinov3_s': ('dinov3_s_q8.onnx', 224, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225], 'pooler'),
     'siglip2_b': ('siglip2_b_vision_int8.onnx', 224, [0.5, 0.5, 0.5], [0.5, 0.5, 0.5], 'pooler'),
     'nomic_v15': ('nomic_v15_int8.onnx', 224, [0.48145466, 0.4578275, 0.40821073], [0.26862954, 0.26130258, 0.27577711], 'cls'),
