@@ -1,0 +1,1181 @@
+{
+  "descripcion": "Correspondencia del carril de datos (antigravity, A4) entre la taxonomía 1.0.0 y las 601 clases oficiales con cajas de Open Images V7 para entrenamiento en F1/F2. Independiente del mapeo del evaluador (S2).",
+  "conjunto": "openimages-v7",
+  "carril": "antigravity",
+  "fecha": "2026-12-03",
+  "taxonomia": "1.0.0",
+  "fuente_oficial": {
+    "archivo": "oidv7-class-descriptions-boxable.csv",
+    "url": "https://storage.googleapis.com/openimages/v7/oidv7-class-descriptions-boxable.csv",
+    "sha256": "1839e0e7e84130ae281f7f67413768601b031581c0c42e7fc17527b8e2a99aa9",
+    "jerarquia_url": "https://storage.googleapis.com/openimages/2018_04/bbox_labels_600_hierarchy.json",
+    "jerarquia_sha256": "a28f06e83c8378c4285d92d768ceda7568a48cac3c02994b6c346df804e7d612",
+    "total_clases_origen": 601
+  },
+  "resumen": {
+    "clases_taxonomia_activas": 121,
+    "clases_mapeadas": 97,
+    "clases_sin_equivalente": 24,
+    "clases_origen_asignadas": 125
+  },
+  "clases": {
+    "taza": [
+      "Mug",
+      "Coffee cup"
+    ],
+    "copa": [
+      "Wine glass"
+    ],
+    "cuenco": [
+      "Bowl",
+      "Mixing bowl"
+    ],
+    "plato": [
+      "Plate",
+      "Saucer"
+    ],
+    "tenedor": [
+      "Fork"
+    ],
+    "cuchara": [
+      "Spoon"
+    ],
+    "cuchillo_cocina": [
+      "Kitchen knife"
+    ],
+    "sarten": [
+      "Frying pan",
+      "Wok"
+    ],
+    "tetera": [
+      "Teapot"
+    ],
+    "jarra": [
+      "Jug",
+      "Pitcher (Container)"
+    ],
+    "tabla_cortar": [
+      "Cutting board"
+    ],
+    "microondas": [
+      "Microwave oven"
+    ],
+    "horno": [
+      "Oven"
+    ],
+    "tostadora": [
+      "Toaster"
+    ],
+    "frigorifico": [
+      "Refrigerator"
+    ],
+    "fregadero": [
+      "Sink"
+    ],
+    "hervidor": [
+      "Kettle"
+    ],
+    "cafetera": [
+      "Coffeemaker"
+    ],
+    "batidora": [
+      "Blender",
+      "Mixer"
+    ],
+    "lavadora": [
+      "Washing machine"
+    ],
+    "ventilador": [
+      "Mechanical fan",
+      "Ceiling fan"
+    ],
+    "secador": [
+      "Hair dryer"
+    ],
+    "platano": [
+      "Banana"
+    ],
+    "manzana": [
+      "Apple"
+    ],
+    "naranja": [
+      "Orange (fruit)"
+    ],
+    "limon": [
+      "Lemon (plant)"
+    ],
+    "tomate": [
+      "Tomato"
+    ],
+    "brocoli": [
+      "Broccoli"
+    ],
+    "zanahoria": [
+      "Carrot"
+    ],
+    "pan": [
+      "Bread"
+    ],
+    "huevo": [
+      "Egg"
+    ],
+    "sandwich": [
+      "Sandwich"
+    ],
+    "perrito_caliente": [
+      "Hot dog"
+    ],
+    "pizza": [
+      "Pizza"
+    ],
+    "donut": [
+      "Doughnut"
+    ],
+    "pastel": [
+      "Cake"
+    ],
+    "movil": [
+      "Mobile phone"
+    ],
+    "portatil": [
+      "Laptop"
+    ],
+    "teclado": [
+      "Computer keyboard"
+    ],
+    "raton": [
+      "Computer mouse"
+    ],
+    "mando": [
+      "Remote control"
+    ],
+    "televisor": [
+      "Television"
+    ],
+    "monitor": [
+      "Computer monitor"
+    ],
+    "tableta": [
+      "Tablet computer"
+    ],
+    "auriculares": [
+      "Headphones"
+    ],
+    "calculadora": [
+      "Calculator"
+    ],
+    "reloj": [
+      "Clock",
+      "Alarm clock",
+      "Digital clock",
+      "Wall clock"
+    ],
+    "libro": [
+      "Book"
+    ],
+    "boligrafo": [
+      "Pen"
+    ],
+    "tijeras": [
+      "Scissors"
+    ],
+    "grapadora": [
+      "Stapler"
+    ],
+    "cinta_adhesiva": [
+      "Adhesive tape"
+    ],
+    "regla": [
+      "Ruler"
+    ],
+    "silla": [
+      "Chair",
+      "Stool"
+    ],
+    "sofa": [
+      "Couch"
+    ],
+    "cama": [
+      "Bed"
+    ],
+    "mesa": [
+      "Table",
+      "Coffee table",
+      "Desk",
+      "Kitchen & dining room table"
+    ],
+    "banco": [
+      "Bench"
+    ],
+    "estanteria": [
+      "Shelf",
+      "Bookcase"
+    ],
+    "inodoro": [
+      "Toilet"
+    ],
+    "planta": [
+      "Houseplant"
+    ],
+    "jarron": [
+      "Vase"
+    ],
+    "cojin": [
+      "Pillow"
+    ],
+    "toalla": [
+      "Towel"
+    ],
+    "vela": [
+      "Candle"
+    ],
+    "cubo_basura": [
+      "Waste container"
+    ],
+    "cepillo_dientes": [
+      "Toothbrush"
+    ],
+    "papel_higienico": [
+      "Toilet paper"
+    ],
+    "martillo": [
+      "Hammer"
+    ],
+    "destornillador": [
+      "Screwdriver"
+    ],
+    "llave_inglesa": [
+      "Wrench"
+    ],
+    "taladro": [
+      "Drill (Tool)"
+    ],
+    "peluche": [
+      "Teddy bear"
+    ],
+    "pelota": [
+      "Ball (Object)",
+      "Tennis ball",
+      "Football",
+      "Golf ball",
+      "Cricket ball",
+      "Rugby ball",
+      "Volleyball (Ball)"
+    ],
+    "guitarra": [
+      "Guitar"
+    ],
+    "frisbi": [
+      "Flying disc"
+    ],
+    "cometa": [
+      "Kite"
+    ],
+    "raqueta": [
+      "Tennis racket",
+      "Table tennis racket",
+      "Racket"
+    ],
+    "monopatin": [
+      "Skateboard"
+    ],
+    "bate": [
+      "Baseball bat"
+    ],
+    "guante_beisbol": [
+      "Baseball glove"
+    ],
+    "esquis": [
+      "Ski"
+    ],
+    "snowboard": [
+      "Snowboard"
+    ],
+    "tabla_surf": [
+      "Surfboard"
+    ],
+    "mochila": [
+      "Backpack"
+    ],
+    "bolso": [
+      "Handbag",
+      "Briefcase"
+    ],
+    "maleta": [
+      "Suitcase"
+    ],
+    "paraguas": [
+      "Umbrella"
+    ],
+    "gafas": [
+      "Glasses",
+      "Sunglasses"
+    ],
+    "zapato": [
+      "Footwear",
+      "Boot",
+      "Sandal",
+      "High heels"
+    ],
+    "botella": [
+      "Bottle"
+    ],
+    "lata": [
+      "Tin can"
+    ],
+    "caja": [
+      "Box"
+    ],
+    "bolsa": [
+      "Plastic bag"
+    ],
+    "bombilla": [
+      "Light bulb"
+    ],
+    "lampara": [
+      "Lamp"
+    ],
+    "linterna": [
+      "Flashlight"
+    ]
+  },
+  "clases_detalle": {
+    "taza": [
+      {
+        "nombre": "Mug",
+        "mid": "/m/02jvh9"
+      },
+      {
+        "nombre": "Coffee cup",
+        "mid": "/m/02p5f1q"
+      }
+    ],
+    "copa": [
+      {
+        "nombre": "Wine glass",
+        "mid": "/m/09tvcd"
+      }
+    ],
+    "cuenco": [
+      {
+        "nombre": "Bowl",
+        "mid": "/m/04kkgm"
+      },
+      {
+        "nombre": "Mixing bowl",
+        "mid": "/m/03hj559"
+      }
+    ],
+    "plato": [
+      {
+        "nombre": "Plate",
+        "mid": "/m/050gv4"
+      },
+      {
+        "nombre": "Saucer",
+        "mid": "/m/03q5c7"
+      }
+    ],
+    "tenedor": [
+      {
+        "nombre": "Fork",
+        "mid": "/m/0dt3t"
+      }
+    ],
+    "cuchara": [
+      {
+        "nombre": "Spoon",
+        "mid": "/m/0cmx8"
+      }
+    ],
+    "cuchillo_cocina": [
+      {
+        "nombre": "Kitchen knife",
+        "mid": "/m/058qzx"
+      }
+    ],
+    "sarten": [
+      {
+        "nombre": "Frying pan",
+        "mid": "/m/04v6l4"
+      },
+      {
+        "nombre": "Wok",
+        "mid": "/m/084rd"
+      }
+    ],
+    "tetera": [
+      {
+        "nombre": "Teapot",
+        "mid": "/m/01fh4r"
+      }
+    ],
+    "jarra": [
+      {
+        "nombre": "Jug",
+        "mid": "/m/08hvt4"
+      },
+      {
+        "nombre": "Pitcher (Container)",
+        "mid": "/m/054fyh"
+      }
+    ],
+    "tabla_cortar": [
+      {
+        "nombre": "Cutting board",
+        "mid": "/m/02pdsw"
+      }
+    ],
+    "microondas": [
+      {
+        "nombre": "Microwave oven",
+        "mid": "/m/0fx9l"
+      }
+    ],
+    "horno": [
+      {
+        "nombre": "Oven",
+        "mid": "/m/029bxz"
+      }
+    ],
+    "tostadora": [
+      {
+        "nombre": "Toaster",
+        "mid": "/m/01k6s3"
+      }
+    ],
+    "frigorifico": [
+      {
+        "nombre": "Refrigerator",
+        "mid": "/m/040b_t"
+      }
+    ],
+    "fregadero": [
+      {
+        "nombre": "Sink",
+        "mid": "/m/0130jx"
+      }
+    ],
+    "hervidor": [
+      {
+        "nombre": "Kettle",
+        "mid": "/m/03s_tn"
+      }
+    ],
+    "cafetera": [
+      {
+        "nombre": "Coffeemaker",
+        "mid": "/m/07xyvk"
+      }
+    ],
+    "batidora": [
+      {
+        "nombre": "Blender",
+        "mid": "/m/02pjr4"
+      },
+      {
+        "nombre": "Mixer",
+        "mid": "/m/063rgb"
+      }
+    ],
+    "lavadora": [
+      {
+        "nombre": "Washing machine",
+        "mid": "/m/0174k2"
+      }
+    ],
+    "ventilador": [
+      {
+        "nombre": "Mechanical fan",
+        "mid": "/m/02x984l"
+      },
+      {
+        "nombre": "Ceiling fan",
+        "mid": "/m/03ldnb"
+      }
+    ],
+    "secador": [
+      {
+        "nombre": "Hair dryer",
+        "mid": "/m/03wvsk"
+      }
+    ],
+    "platano": [
+      {
+        "nombre": "Banana",
+        "mid": "/m/09qck"
+      }
+    ],
+    "manzana": [
+      {
+        "nombre": "Apple",
+        "mid": "/m/014j1m"
+      }
+    ],
+    "naranja": [
+      {
+        "nombre": "Orange (fruit)",
+        "mid": "/m/0cyhj_"
+      }
+    ],
+    "limon": [
+      {
+        "nombre": "Lemon (plant)",
+        "mid": "/m/09k_b"
+      }
+    ],
+    "tomate": [
+      {
+        "nombre": "Tomato",
+        "mid": "/m/07j87"
+      }
+    ],
+    "brocoli": [
+      {
+        "nombre": "Broccoli",
+        "mid": "/m/0hkxq"
+      }
+    ],
+    "zanahoria": [
+      {
+        "nombre": "Carrot",
+        "mid": "/m/0fj52s"
+      }
+    ],
+    "pan": [
+      {
+        "nombre": "Bread",
+        "mid": "/m/09728"
+      }
+    ],
+    "huevo": [
+      {
+        "nombre": "Egg",
+        "mid": "/m/033cnk"
+      }
+    ],
+    "sandwich": [
+      {
+        "nombre": "Sandwich",
+        "mid": "/m/0l515"
+      }
+    ],
+    "perrito_caliente": [
+      {
+        "nombre": "Hot dog",
+        "mid": "/m/01b9xk"
+      }
+    ],
+    "pizza": [
+      {
+        "nombre": "Pizza",
+        "mid": "/m/0663v"
+      }
+    ],
+    "donut": [
+      {
+        "nombre": "Doughnut",
+        "mid": "/m/0jy4k"
+      }
+    ],
+    "pastel": [
+      {
+        "nombre": "Cake",
+        "mid": "/m/0fszt"
+      }
+    ],
+    "movil": [
+      {
+        "nombre": "Mobile phone",
+        "mid": "/m/050k8"
+      }
+    ],
+    "portatil": [
+      {
+        "nombre": "Laptop",
+        "mid": "/m/01c648"
+      }
+    ],
+    "teclado": [
+      {
+        "nombre": "Computer keyboard",
+        "mid": "/m/01m2v"
+      }
+    ],
+    "raton": [
+      {
+        "nombre": "Computer mouse",
+        "mid": "/m/020lf"
+      }
+    ],
+    "mando": [
+      {
+        "nombre": "Remote control",
+        "mid": "/m/0qjjc"
+      }
+    ],
+    "televisor": [
+      {
+        "nombre": "Television",
+        "mid": "/m/07c52"
+      }
+    ],
+    "monitor": [
+      {
+        "nombre": "Computer monitor",
+        "mid": "/m/02522"
+      }
+    ],
+    "tableta": [
+      {
+        "nombre": "Tablet computer",
+        "mid": "/m/0bh9flk"
+      }
+    ],
+    "auriculares": [
+      {
+        "nombre": "Headphones",
+        "mid": "/m/01b7fy"
+      }
+    ],
+    "calculadora": [
+      {
+        "nombre": "Calculator",
+        "mid": "/m/024d2"
+      }
+    ],
+    "reloj": [
+      {
+        "nombre": "Clock",
+        "mid": "/m/01x3z"
+      },
+      {
+        "nombre": "Alarm clock",
+        "mid": "/m/046dlr"
+      },
+      {
+        "nombre": "Digital clock",
+        "mid": "/m/06_72j"
+      },
+      {
+        "nombre": "Wall clock",
+        "mid": "/m/0h8mzrc"
+      }
+    ],
+    "libro": [
+      {
+        "nombre": "Book",
+        "mid": "/m/0bt_c3"
+      }
+    ],
+    "boligrafo": [
+      {
+        "nombre": "Pen",
+        "mid": "/m/0k1tl"
+      }
+    ],
+    "tijeras": [
+      {
+        "nombre": "Scissors",
+        "mid": "/m/01lsmm"
+      }
+    ],
+    "grapadora": [
+      {
+        "nombre": "Stapler",
+        "mid": "/m/025fsf"
+      }
+    ],
+    "cinta_adhesiva": [
+      {
+        "nombre": "Adhesive tape",
+        "mid": "/m/03m3vtv"
+      }
+    ],
+    "regla": [
+      {
+        "nombre": "Ruler",
+        "mid": "/m/0hdln"
+      }
+    ],
+    "silla": [
+      {
+        "nombre": "Chair",
+        "mid": "/m/01mzpv"
+      },
+      {
+        "nombre": "Stool",
+        "mid": "/m/0fqt361"
+      }
+    ],
+    "sofa": [
+      {
+        "nombre": "Couch",
+        "mid": "/m/02crq1"
+      }
+    ],
+    "cama": [
+      {
+        "nombre": "Bed",
+        "mid": "/m/03ssj5"
+      }
+    ],
+    "mesa": [
+      {
+        "nombre": "Table",
+        "mid": "/m/04bcr3"
+      },
+      {
+        "nombre": "Coffee table",
+        "mid": "/m/078n6m"
+      },
+      {
+        "nombre": "Desk",
+        "mid": "/m/01y9k5"
+      },
+      {
+        "nombre": "Kitchen & dining room table",
+        "mid": "/m/0h8n5zk"
+      }
+    ],
+    "banco": [
+      {
+        "nombre": "Bench",
+        "mid": "/m/0cvnqh"
+      }
+    ],
+    "estanteria": [
+      {
+        "nombre": "Shelf",
+        "mid": "/m/0gjbg72"
+      },
+      {
+        "nombre": "Bookcase",
+        "mid": "/m/03__z0"
+      }
+    ],
+    "inodoro": [
+      {
+        "nombre": "Toilet",
+        "mid": "/m/09g1w"
+      }
+    ],
+    "planta": [
+      {
+        "nombre": "Houseplant",
+        "mid": "/m/03fp41"
+      }
+    ],
+    "jarron": [
+      {
+        "nombre": "Vase",
+        "mid": "/m/02s195"
+      }
+    ],
+    "cojin": [
+      {
+        "nombre": "Pillow",
+        "mid": "/m/034c16"
+      }
+    ],
+    "toalla": [
+      {
+        "nombre": "Towel",
+        "mid": "/m/0162_1"
+      }
+    ],
+    "vela": [
+      {
+        "nombre": "Candle",
+        "mid": "/m/0c06p"
+      }
+    ],
+    "cubo_basura": [
+      {
+        "nombre": "Waste container",
+        "mid": "/m/0bjyj5"
+      }
+    ],
+    "cepillo_dientes": [
+      {
+        "nombre": "Toothbrush",
+        "mid": "/m/012xff"
+      }
+    ],
+    "papel_higienico": [
+      {
+        "nombre": "Toilet paper",
+        "mid": "/m/09gtd"
+      }
+    ],
+    "martillo": [
+      {
+        "nombre": "Hammer",
+        "mid": "/m/03l9g"
+      }
+    ],
+    "destornillador": [
+      {
+        "nombre": "Screwdriver",
+        "mid": "/m/01bms0"
+      }
+    ],
+    "llave_inglesa": [
+      {
+        "nombre": "Wrench",
+        "mid": "/m/01j5ks"
+      }
+    ],
+    "taladro": [
+      {
+        "nombre": "Drill (Tool)",
+        "mid": "/m/01d380"
+      }
+    ],
+    "peluche": [
+      {
+        "nombre": "Teddy bear",
+        "mid": "/m/0kmg4"
+      }
+    ],
+    "pelota": [
+      {
+        "nombre": "Ball (Object)",
+        "mid": "/m/018xm"
+      },
+      {
+        "nombre": "Tennis ball",
+        "mid": "/m/05ctyq"
+      },
+      {
+        "nombre": "Football",
+        "mid": "/m/01226z"
+      },
+      {
+        "nombre": "Golf ball",
+        "mid": "/m/044r5d"
+      },
+      {
+        "nombre": "Cricket ball",
+        "mid": "/m/02ctlc"
+      },
+      {
+        "nombre": "Rugby ball",
+        "mid": "/m/0wdt60w"
+      },
+      {
+        "nombre": "Volleyball (Ball)",
+        "mid": "/m/02rgn06"
+      }
+    ],
+    "guitarra": [
+      {
+        "nombre": "Guitar",
+        "mid": "/m/0342h"
+      }
+    ],
+    "frisbi": [
+      {
+        "nombre": "Flying disc",
+        "mid": "/m/02wmf"
+      }
+    ],
+    "cometa": [
+      {
+        "nombre": "Kite",
+        "mid": "/m/02zt3"
+      }
+    ],
+    "raqueta": [
+      {
+        "nombre": "Tennis racket",
+        "mid": "/m/0h8my_4"
+      },
+      {
+        "nombre": "Table tennis racket",
+        "mid": "/m/05_5p_0"
+      },
+      {
+        "nombre": "Racket",
+        "mid": "/m/0dv9c"
+      }
+    ],
+    "monopatin": [
+      {
+        "nombre": "Skateboard",
+        "mid": "/m/06_fw"
+      }
+    ],
+    "bate": [
+      {
+        "nombre": "Baseball bat",
+        "mid": "/m/03g8mr"
+      }
+    ],
+    "guante_beisbol": [
+      {
+        "nombre": "Baseball glove",
+        "mid": "/m/03grzl"
+      }
+    ],
+    "esquis": [
+      {
+        "nombre": "Ski",
+        "mid": "/m/071p9"
+      }
+    ],
+    "snowboard": [
+      {
+        "nombre": "Snowboard",
+        "mid": "/m/06__v"
+      }
+    ],
+    "tabla_surf": [
+      {
+        "nombre": "Surfboard",
+        "mid": "/m/019w40"
+      }
+    ],
+    "mochila": [
+      {
+        "nombre": "Backpack",
+        "mid": "/m/01940j"
+      }
+    ],
+    "bolso": [
+      {
+        "nombre": "Handbag",
+        "mid": "/m/080hkjn"
+      },
+      {
+        "nombre": "Briefcase",
+        "mid": "/m/0584n8"
+      }
+    ],
+    "maleta": [
+      {
+        "nombre": "Suitcase",
+        "mid": "/m/01s55n"
+      }
+    ],
+    "paraguas": [
+      {
+        "nombre": "Umbrella",
+        "mid": "/m/0hnnb"
+      }
+    ],
+    "gafas": [
+      {
+        "nombre": "Glasses",
+        "mid": "/m/0jyfg"
+      },
+      {
+        "nombre": "Sunglasses",
+        "mid": "/m/017ftj"
+      }
+    ],
+    "zapato": [
+      {
+        "nombre": "Footwear",
+        "mid": "/m/09j5n"
+      },
+      {
+        "nombre": "Boot",
+        "mid": "/m/01b638"
+      },
+      {
+        "nombre": "Sandal",
+        "mid": "/m/03nfch"
+      },
+      {
+        "nombre": "High heels",
+        "mid": "/m/06k2mb"
+      }
+    ],
+    "botella": [
+      {
+        "nombre": "Bottle",
+        "mid": "/m/04dr76w"
+      }
+    ],
+    "lata": [
+      {
+        "nombre": "Tin can",
+        "mid": "/m/02jnhm"
+      }
+    ],
+    "caja": [
+      {
+        "nombre": "Box",
+        "mid": "/m/025dyy"
+      }
+    ],
+    "bolsa": [
+      {
+        "nombre": "Plastic bag",
+        "mid": "/m/05gqfk"
+      }
+    ],
+    "bombilla": [
+      {
+        "nombre": "Light bulb",
+        "mid": "/m/0h8l4fh"
+      }
+    ],
+    "lampara": [
+      {
+        "nombre": "Lamp",
+        "mid": "/m/0dtln"
+      }
+    ],
+    "linterna": [
+      {
+        "nombre": "Flashlight",
+        "mid": "/m/01kb5b"
+      }
+    ]
+  },
+  "sin_equivalente": [
+    "vaso",
+    "olla",
+    "aspiradora",
+    "plancha",
+    "altavoz",
+    "cuaderno",
+    "lapiz",
+    "rotulador",
+    "cesta",
+    "escoba",
+    "peine",
+    "jabon",
+    "alicates",
+    "cinta_metrica",
+    "bloques_juguete",
+    "llaves",
+    "cartera",
+    "gorra",
+    "tarro",
+    "pila",
+    "adaptador_enchufe",
+    "regleta",
+    "cargador",
+    "cable"
+  ],
+  "ambiguas_descartadas": {
+    "cesta": {
+      "candidatos_oi": [
+        "Picnic basket"
+      ],
+      "motivo": "Solo cubre cestas de picnic, demasiado estrecho para cesta doméstica general."
+    },
+    "gorra": {
+      "candidatos_oi": [
+        "Hat",
+        "Cowboy hat",
+        "Sun hat",
+        "Swim cap"
+      ],
+      "motivo": "Hat es demasiado amplio (incluye sombreros); no existe clase específica de gorra con visera."
+    },
+    "jabon": {
+      "candidatos_oi": [
+        "Soap dispenser"
+      ],
+      "motivo": "Etiqueta el dispensador, no la pastilla de jabón ni el jabón en general."
+    },
+    "adaptador_enchufe": {
+      "candidatos_oi": [
+        "Power plugs and sockets"
+      ],
+      "motivo": "Mezcla tomas de pared, enchufes, adaptadores y regletas."
+    },
+    "regleta": {
+      "candidatos_oi": [
+        "Power plugs and sockets"
+      ],
+      "motivo": "Mezcla tomas de pared, enchufes, adaptadores y regletas."
+    },
+    "olla": {
+      "candidatos_oi": [
+        "Flowerpot",
+        "Teapot"
+      ],
+      "motivo": "No existe clase oficial de olla/cazuela en las 601 clases con caja de OI V7."
+    },
+    "plancha": {
+      "candidatos_oi": [
+        "Waffle iron"
+      ],
+      "motivo": "Solo existe plancha de gofres, no plancha de ropa."
+    },
+    "lapiz": {
+      "candidatos_oi": [
+        "Pencil case",
+        "Pencil sharpener"
+      ],
+      "motivo": "Solo existen estuche y sacapuntas, no el lápiz en sí."
+    }
+  },
+  "sensibles": {
+    "descripcion": "Subárboles sensibles para el filtro de privacidad (solape >= 0,1 descarta el recorte).",
+    "subarboles": [
+      "Person",
+      "Human body",
+      "Human face",
+      "Human head",
+      "Human arm",
+      "Human hand",
+      "Human leg",
+      "Human foot",
+      "Human ear",
+      "Human eye",
+      "Human hair",
+      "Human mouth",
+      "Human nose",
+      "Beard",
+      "Vehicle registration plate"
+    ],
+    "mids": {
+      "Person": "/m/01g317",
+      "Human body": "/m/02p0tk3",
+      "Human face": "/m/0dzct",
+      "Human head": "/m/04hgtk",
+      "Human arm": "/m/0dzf4",
+      "Human hand": "/m/0k65p",
+      "Human leg": "/m/035r7c",
+      "Human foot": "/m/031n1",
+      "Human ear": "/m/039xj_",
+      "Human eye": "/m/014sv8",
+      "Human hair": "/m/03q69",
+      "Human mouth": "/m/0283dt1",
+      "Human nose": "/m/0k0pj",
+      "Beard": "/m/015h_t",
+      "Vehicle registration plate": "/m/01jfm_"
+    }
+  },
+  "excluidos_subarboles": {
+    "descripcion": "Subárboles excluidos de la taxonomía (personas, vehículos, armas, animales, ropa).",
+    "subarboles": [
+      "Vehicle",
+      "Weapon",
+      "Knife",
+      "Clothing",
+      "Fashion accessory",
+      "Animal",
+      "Person",
+      "Human body",
+      "Vehicle registration plate"
+    ],
+    "mids": {
+      "Vehicle": "/m/07yv9",
+      "Weapon": "/m/083kb",
+      "Knife": "/m/04ctx",
+      "Clothing": "/m/09j2d",
+      "Fashion accessory": "/m/0463sg",
+      "Animal": "/m/0jbk",
+      "Person": "/m/01g317",
+      "Human body": "/m/02p0tk3",
+      "Vehicle registration plate": "/m/01jfm_"
+    }
+  }
+}
