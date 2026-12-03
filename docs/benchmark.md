@@ -63,29 +63,36 @@ Lectura honesta:
 - La mayor parte de la mejora viene del extractor. Un prototipo sin centrado con umbral automático sobre
   DINOv2 (variante `proto-0.3` del script) ya obtiene 0,71 de equilibrada en categoría y en instancia con
   5 vistas; el centrado y el umbral por tipo añaden poco en promedio pero estabilizan el rechazo.
-- La desviación de la métrica *equilibrada* no se calcula en el script (aparece como 0); las de conocidos
-  y rechazo sí están en los JSON.
+- La desviación de *equilibrada* aparece como 0 en `core50-v1.2.json` por un error ya corregido del
+  script; las de conocidos y rechazo sí son correctas en todos los JSON.
 
 ## Extractores
 
-Misma tarea y método (protocolo 1.2), 5 vistas por concepto:
+Misma tarea y método (protocolo 1.2), 5 vistas por concepto (media de 5 semillas; ± desviación donde se calculó):
 
 | Extractor | Tamaño | Categoría: equilibrada · AUROC | Instancia: equilibrada · AUROC |
 | --- | --- | --- | --- |
-| **DINOv2-S CLS (elegido)** | 24 MB | 0,76 · 0,91 | 0,72 · 0,78 |
-| DINOv2-S CLS + media de parches | 24 MB | 0,73 · 0,90 | 0,71 · 0,78 |
-| CLIP ViT-B/32 (visión, q8) | 89 MB | 0,64 · 0,85 | 0,68 · 0,77 |
-| MobileNet-V3 (embedder de 0.3) | 4 MB | 0,16 · 0,55 | 0,38 · 0,67 |
-| MobileCLIP-S0 (visión, q8) | 12 MB | 0,08 · 0,41 | 0,08 · 0,48 |
+| **DINOv2-S CLS (en la app)** | 24 MB (q8) | 0,76 · 0,91 | 0,72 · 0,78 |
+| DINOv2-S CLS + media de parches | 24 MB (q8) | 0,73 · 0,90 | 0,71 · 0,78 |
+| MobileCLIP-S0 (visión, sin cuantizar) | 46 MB (fp32) | **0,80 ± 0,05 · 0,95** | 0,71 ± 0,02 · 0,78 |
+| CLIP ViT-B/32 (visión) | 89 MB (q8) | 0,64 · 0,85 | 0,68 · 0,77 |
+| MobileNet-V3 Small (extractor de 0.3) | 4 MB | 0,21 ± 0,01 · 0,50 | 0,67 ± 0,03 · 0,80 |
+| MobileCLIP-S0 (visión, q8) | 12 MB | 0,08 · 0,41 (roto) | 0,08 · 0,48 (roto) |
 
-- DINOv2-S gana en todas las columnas y es pequeño: es el que se distribuye.
-- **MobileNet-V3 y MobileCLIP-S0 dan resultados cercanos al azar.** Con MobileCLIP la similitud media entre
-  imágenes es anómala, lo que apunta a un fallo de mi exportación cuantizada o de su preprocesado, no a una
-  propiedad del modelo. Con MobileNet-V3 tampoco descarto un error de preprocesado en el script de Python.
-  No saco conclusiones de esas dos filas.
+- **DINOv2-S** es el más equilibrado entre tamaño y resultado, y es el que se distribuye.
+- **MobileCLIP-S0 sin cuantizar** es el mejor en categorías (con 20 vistas: 0,74 de equilibrada pero AUROC
+  0,97, y 0,81 de acierto cerrado frente a 0,75 de DINOv2) e igual en instancias. Es el candidato serio para
+  sustituir o acompañar a DINOv2. Antes hay que medir su versión fp16 (≈ 23 MB), su latencia en el navegador
+  y el iPhone, y recalibrar la aceptación por tipo, que se eligió con DINOv2.
+- La **versión q8 de MobileCLIP-S0** publicada da vectores casi aleatorios: es la cuantización, no el
+  modelo (la fp32, con el mismo preprocesado, funciona).
+- **MobileNet-V3** (la 0.3): una primera extracción en Python usaba una normalización equivocada y daba
+  resultados al azar; corregida y comprobada frente al navegador (coseno 0,98-0,99), distingue instancias
+  razonablemente pero no generaliza a objetos nuevos de una categoría. Con el método original de 0.3
+  (umbral fijo 0,75) **no reconoce nada** en sesiones nuevas (0 % de conocidos con 5 y 20 vistas).
 - Una regresión lineal (`lineal-call-q80`) puntúa parecido o algo mejor en instancia con 20 vistas
-  (0,78), pero en las pruebas con un fondo mezclado su rechazo se degradaba; se prefirió el prototipo,
-  más predecible.
+  (0,78 con DINOv2), pero en las pruebas con un fondo mezclado su rechazo se degradaba; se prefirió el
+  prototipo, más predecible.
 
 ## En el navegador
 

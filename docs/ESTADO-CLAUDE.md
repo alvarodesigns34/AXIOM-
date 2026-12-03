@@ -24,6 +24,8 @@ propietario lo decida, y solo entonces se publica en GitHub Pages.
 
 ## Siguientes pasos técnicos (por valor)
 
+- Evaluar MobileCLIP-S0 sin cuantizar (fp16 ≈ 23 MB) como extractor: en CORe50 supera a DINOv2 en
+  categorías (ver `docs/benchmark.md`). Falta latencia en navegador/iPhone y recalibrar la aceptación.
 - Con los resultados del iPhone: ajustar ritmos del planificador, tamaño de lotes y memoria del extractor.
 - Validar el laboratorio contra una referencia física externa antes de mostrar sus cifras como medidas.
 - Evaluación en la app con objetos reales del propietario (Memoria › Evaluar) y comparar con CORe50.

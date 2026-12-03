@@ -32,7 +32,7 @@ ni recogida de localizaciones.
 
 En CORe50 (sesiones nuevas, protocolo congelado), con 5 vistas por concepto: reconoce el 58 % de objetos
 *nuevos* de una categoría enseñada rechazando el 94 % de categorías desconocidas, y el 66 % de objetos
-concretos rechazando el 78 % de sus gemelos. El método de AXIOM 0.3, con el mismo extractor, reconocía el 1 % y el 26 %.
+concretos rechazando el 78 % de sus gemelos. El método de AXIOM 0.3, con el mismo extractor, reconocía el 1 % y el 26 %; la 0.3 tal cual (su extractor y su umbral) no reconocía nada en sesiones nuevas.
 Detalles, límites y avisos de optimismo en [docs/benchmark.md](docs/benchmark.md).
 
 ## Desarrollo
