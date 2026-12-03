@@ -21,7 +21,7 @@
     "tiempo_max_s": 60,
     "salida": "../salida/receta-privacidad-dedup/metricas.json",
     "metricas": {
-      "pruebas_ejecutadas": 9,
+      "pruebas_ejecutadas": 12,
       "fallos": 0,
       "umbral_solape_privacidad": 0.1,
       "umbral_coseno_dedup": 0.97,
