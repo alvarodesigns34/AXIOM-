@@ -2,7 +2,7 @@
   "$schema": "../../../coordinacion/contratos/receta.schema.json",
   "id": "antigravity-openimages-v7-humo",
   "carril": "antigravity",
-  "descripcion": "Receta de descarga selectiva y manifiesto de Open Images V7 train (humo F0 <= 200 imágenes, CC BY 2.0, privacidad A5, sin S2).",
+  "descripcion": "Receta endurecida A3.1 de Open Images V7 train y validación semántica A4.1 (humo F0 100 % sin red externa ni S3).",
   "python": "3.12",
   "requisitos": "requirements.txt",
   "datos": [
@@ -13,8 +13,7 @@
     20261203
   ],
   "red": [
-    "storage.googleapis.com",
-    "open-images-dataset.s3.amazonaws.com"
+    "storage.googleapis.com"
   ],
   "humo": {
     "comando": [
@@ -25,23 +24,21 @@
     "tiempo_max_s": 60,
     "salida": "../salida/receta-openimages-humo/metricas.json",
     "metricas": {
-      "reglas_sinteticas_ok": 1,
-      "imagenes_manifiesto_f0": 100,
-      "recortes_manifiesto_f0": 195,
-      "clases_manifiesto_f0": 91,
-      "fugas_sellados": 0
+      "pruebas_ejecutadas": 8,
+      "fallos": 0,
+      "clases_mapeadas_openimages": 97,
+      "clases_origen_openimages": 125,
+      "clases_mapeadas_lvis": 113,
+      "clases_origen_lvis": 159,
+      "s3_bloqueado_en_f0": 1
     },
     "tolerancia": 0.0
   },
   "produce": [
     {
-      "tipo": "manifiesto",
-      "ruta": "manifiesto-humo-f0.jsonl"
-    },
-    {
       "tipo": "informe",
       "ruta": "../salida/receta-openimages-humo/metricas.json"
     }
   ],
-  "notas": "La prueba de humo se ejecuta sin red y valida el bloqueo de la partición test, las reglas de licencia/privacidad/sellados sobre metadatos sintéticos y la integridad sin fugas del manifiesto real de 100 imágenes train publicado en manifiesto-humo-f0.jsonl. La descarga a escala corresponde a F1."
+  "notas": "En F0 solo storage.googleapis.com está autorizado y la prueba de humo corre íntegramente sin red externa (servidor local 127.0.0.1 + datos sintéticos). El servidor de imágenes S3 queda bloqueado hasta autorización expresa del propietario en F1."
 }
