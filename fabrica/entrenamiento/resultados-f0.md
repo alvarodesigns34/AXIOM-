@@ -1,5 +1,7 @@
 # Resultados de desarrollo F0 · 3 de diciembre de 2026
 
+Este informe conserva la primera ejecución de humo. [Seguimiento con pesos oficiales y preparación de T1](paridad/resultados-f0-oficial.md).
+
 Ejecución con código en `71284350ae757842cf8fae9393cc45609f08077f` y árbol limpio, Linux x86-64, CPU AMD EPYC 9V74, Python 3.12.14, Node 24.22.3 y Chromium 156.0.8078.79. Datos de prueba procedurales. `sellado: false`.
 
 - **C1** Inferencia de humo ONNX frente a NumPy, comprobación del esquema, ficha con hash y registro de entorno. Menos de un segundo de CPU.
