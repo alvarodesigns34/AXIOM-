@@ -1,5 +1,5 @@
 {
-  "descripcion": "Correspondencia del carril de datos (antigravity, A4) entre la taxonomía 1.0.0 y las 601 clases oficiales con cajas de Open Images V7 para entrenamiento en F1/F2. Independiente del mapeo del evaluador (S2).",
+  "descripcion": "Correspondencia del carril de datos (antigravity, A4.1) entre la taxonomía 1.0.0 y las 601 clases oficiales con cajas de Open Images V7 para entrenamiento en F1/F2. Conserva sin cambios las 125 clases OI asignadas en A4 para mantener la coherencia con S2 v1.1.",
   "conjunto": "openimages-v7",
   "carril": "antigravity",
   "fecha": "2026-12-03",
@@ -1117,7 +1117,7 @@
     }
   },
   "sensibles": {
-    "descripcion": "Subárboles sensibles para el filtro de privacidad (solape >= 0,1 descarta el recorte).",
+    "descripcion": "Subárboles sensibles para el filtro de privacidad A5: Human face, Human head y Vehicle registration plate descartan con cualquier intersección (> 0); el resto del subárbol humano usa solape >= 0,1.",
     "subarboles": [
       "Person",
       "Human body",
@@ -1133,6 +1133,11 @@
       "Human mouth",
       "Human nose",
       "Beard",
+      "Vehicle registration plate"
+    ],
+    "interseccion_cero": [
+      "Human face",
+      "Human head",
       "Vehicle registration plate"
     ],
     "mids": {
@@ -1153,8 +1158,8 @@
       "Vehicle registration plate": "/m/01jfm_"
     }
   },
-  "excluidos_subarboles": {
-    "descripcion": "Subárboles excluidos de la taxonomía (personas, vehículos, armas, animales, ropa).",
+  "subarboles_vetados_salvo_mapeo_explicito": {
+    "descripcion": "Subárboles vetados para clases no mapeadas o desconocidas (personas, vehículos, armas, ropa, animales). Las clases concretas de objetos cotidianos permitidas de estos subárboles (mochila, bolso, maleta, paraguas, gafas, zapato, guante_beisbol en Clothing/Fashion accessory y peluche en Animal) solo entran por mapeo explícito en 'clases'.",
     "subarboles": [
       "Vehicle",
       "Weapon",
@@ -1165,6 +1170,16 @@
       "Person",
       "Human body",
       "Vehicle registration plate"
+    ],
+    "excepciones_mapeadas_explicitamente": [
+      "mochila",
+      "bolso",
+      "maleta",
+      "paraguas",
+      "gafas",
+      "zapato",
+      "guante_beisbol",
+      "peluche"
     ],
     "mids": {
       "Vehicle": "/m/07yv9",
