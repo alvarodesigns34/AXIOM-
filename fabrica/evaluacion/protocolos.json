@@ -9,11 +9,28 @@
       "sellado": false,
       "uso": "regresion",
       "descripcion": "CORe50, 5 vistas por concepto, método de la app: categoría proto-call-q70 y objeto concreto (instancia) proto-call-q50. Sesiones de prueba 3, 7 y 10.",
-      "tareas": {"categoria": {"metodo": "proto-call-q70"}, "instancia": {"metodo": "proto-call-q50"}},
+      "tareas": {
+        "categoria": {
+          "metodo": "proto-call-q70"
+        },
+        "instancia": {
+          "metodo": "proto-call-q50"
+        }
+      },
       "vistas": 5,
-      "semillas": [0, 1, 2, 3, 4],
+      "semillas": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
       "interpolacion": "bicubica",
-      "bootstrap": {"remuestreos": 10000, "semilla": 12345, "grupos": "objeto×sesión"}
+      "bootstrap": {
+        "remuestreos": 10000,
+        "semilla": 12345,
+        "grupos": "objeto×sesión"
+      }
     },
     "s1-core50-bucle": {
       "version": "2.0",
@@ -23,17 +40,43 @@
       "uso": "regresion",
       "descripcion": "Simulador de uso 2.0 con el código de producción; estrategia «informativo»; final en las sesiones 10 y 11 (ya usadas en el diseño 2.1: solo no regresión).",
       "fase": "final",
-      "estrategias": ["informativo"],
-      "semillas": [0, 1, 2, 3, 4],
+      "estrategias": [
+        "informativo"
+      ],
+      "semillas": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
       "interpolacion": "bicubica",
       "tiempo_max_s": 1800
     },
     "s2-final": {
-      "version": "0",
-      "tipo": "pendiente",
+      "version": "1.0",
+      "tipo": "recortes_abiertos",
+      "conjunto": "openimages-v7",
       "sellado": true,
       "uso": "mejora",
-      "estado": "Sin sellar: depende de la verificación de licencia de Open Images V7 (encargo A1 de antigravity)."
+      "descripcion": "Recortes de la partición test de Open Images V7 elegidos por s2_openimages.py (semilla 20261203): hasta 40 por clase conocida y 600 desconocidos de clases ajenas a la taxonomía. Sellado el 2026-12-03 antes de cualquier entrenamiento.",
+      "seleccion": "fabrica/evaluacion/s2/seleccion.json",
+      "recortes": "fabrica/evaluacion/s2/recortes.jsonl",
+      "metricas": {
+        "principal": "exactitud equilibrada (aciertos en conocidos y rechazo de desconocidos)",
+        "otras": [
+          "AUROC conocido/desconocido",
+          "cobertura con precisión 0,95",
+          "ECE top-1",
+          "peor clase entre las que tienen n ≥ 20"
+        ]
+      },
+      "bootstrap": {
+        "remuestreos": 10000,
+        "semilla": 12345,
+        "grupos": "imagen"
+      },
+      "estado": "Sellado. Las imágenes se descargan solo en F3, para evaluar, con la receta y la licencia comprobada por imagen."
     },
     "s3-objectnet": {
       "version": "0",

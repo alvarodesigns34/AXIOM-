@@ -1,0 +1,43 @@
+{
+  "$schema": "../../contratos/conjunto.schema.json",
+  "id": "openimages-v7",
+  "nombre": "Open Images V7",
+  "version": "V7 (cajas de V5/V6; 601 clases con cajas)",
+  "carril": "claude",
+  "url": "https://storage.googleapis.com/openimages/web/index.html",
+  "cita": "Kuznetsova et al., The Open Images Dataset V4, IJCV 2020; Benenson y Ferrari, From couloir to colloquial, 2022 (V7)",
+  "fecha": "2026-12-03",
+  "licencia": {
+    "imagenes": "CC-BY-2.0 (declarada por imagen, sin garantía)",
+    "anotaciones": "CC-BY-4.0 (Google LLC)",
+    "url": "https://storage.googleapis.com/openimages/web/factsfigures_v7.html#licenses",
+    "verificada": true,
+    "por": "claude",
+    "fecha": "2026-12-03",
+    "restricciones": "Texto literal de la fuente primaria: «The annotations are licensed by Google LLC under CC BY 4.0 license. The images are listed as having a CC BY 2.0 license. Note: while we tried to identify images that are licensed under a Creative Commons Attribution license, we make no representations or warranties regarding the license status of each image and you should verify the license for each image yourself.» Por eso cada imagen usada debe tener License = CC BY 2.0 en los metadatos oficiales, y se conservan autor y URL para la atribución (fuera de git)."
+  },
+  "usos": {
+    "entrenamiento": "condicionado",
+    "evaluacion": "permitido",
+    "comercial": true,
+    "redistribuir_imagenes": false,
+    "condiciones": "Entrenar solo con la partición train y, para desarrollo y calibración, validation; la partición test queda reservada para S2 y nunca se entrena con ella. Licencia CC BY 2.0 comprobada imagen a imagen. Filtro de privacidad obligatorio (personas, partes del cuerpo, matrículas). No se redistribuyen imágenes: se identifican por ImageID y se descargan con la receta."
+  },
+  "contenido": {
+    "tipo": "fotos",
+    "personas": "frecuente",
+    "filtros_privacidad": [
+      "Se descarta todo recorte que solape ≥ 0,1 de su área con una caja de Person, sus subclases, partes del cuerpo humano o Vehicle registration plate.",
+      "No se usan como clases ni como desconocidos los subárboles Vehicle, Weapon, Knife, Clothing ni Fashion accessory."
+    ],
+    "imagenes": 125436,
+    "tamano_gb": null
+  },
+  "mapeo_taxonomia": "fabrica/evaluacion/s2/openimages-taxonomia.json",
+  "particiones": {
+    "train": "Entrenamiento condicionado (carril de datos, a partir de F1)",
+    "validation": "Desarrollo y calibración",
+    "test": "Reservada: S2 sellado (fabrica/evaluacion/sellado/s2-openimages.jsonl). Nunca para entrenar, calibrar ni elegir."
+  },
+  "notas": "Licencia leída por el integrador en la página oficial factsfigures_v7 el 2026-12-03 para desbloquear el sellado de S2 (K2). El mapeo de esta ficha es el del evaluador; el carril de datos hace el suyo (A4) para el entrenamiento. El recuento de imágenes es el de test-images-with-rotation.csv (partición de prueba)."
+}
