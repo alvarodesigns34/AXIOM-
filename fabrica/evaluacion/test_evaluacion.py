@@ -14,6 +14,7 @@ import decidir  # noqa: E402
 import estadistica as est  # noqa: E402
 import evaluar  # noqa: E402
 import paridad_paquete  # noqa: E402
+import t1  # noqa: E402
 import s1  # noqa: E402
 import s2_openimages as s2  # noqa: E402
 import sellado  # noqa: E402
@@ -267,6 +268,62 @@ class ParidadPaquete(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             r = self.paquete(Path(t), desplazamiento=2.0)
         self.assertFalse(r['ok']); self.assertTrue(r['datos_identicos'])
+
+
+class CriteriosT1(unittest.TestCase):
+    """Métricas y criterios prerregistrados de T1 (cobertura, precisión, AUROC y ECE)."""
+    U = json.loads((AQUI / 'criterios.json').read_text())['T1']
+
+    def caso(self, mostrar_desconocidos=False, abstener=False):
+        sug, et, gr = [], [], []
+        for i in range(200):
+            e = ['taza', 'lata'][i % 2]
+            sug.append({'clase': None if abstener else e, 'mejor': e, 'puntuacion': 0.9, 'confianza': 0.97})
+            et.append(e); gr.append(f'img{i // 2}')
+        for i in range(100):
+            sug.append({'clase': 'taza' if mostrar_desconocidos else None, 'mejor': 'taza', 'puntuacion': 0.2,
+                        'confianza': 0.03 if not mostrar_desconocidos else 0.97})
+            et.append('desconocido'); gr.append(f'u{i}')
+        return t1.metricas(sug, et, gr, ['taza', 'lata'], remuestreos=500)
+
+    def test_cabeza_perfecta(self):
+        m = self.caso()
+        self.assertEqual(m['t1_cobertura']['valor'], 1.0); self.assertEqual(m['t1_precision']['valor'], 1.0)
+        self.assertEqual(m['t1_auroc']['valor'], 1.0); self.assertLess(m['t1_ece']['valor'], 0.05)
+        self.assertTrue(all(c['cumple'] for c in t1.criterios(m, self.U)))
+
+    def test_nombrar_desconocidos_penaliza_precision(self):
+        m = self.caso(mostrar_desconocidos=True)
+        self.assertAlmostEqual(m['t1_precision']['valor'], 200 / 300)
+        self.assertEqual(m['t1_mostrados_desconocidos']['valor'], 100)
+        crit = {c['criterio']: c['cumple'] for c in t1.criterios(m, self.U)}
+        self.assertFalse(crit['T1-precision']); self.assertFalse(crit['T1-ece'])
+
+    def test_abstencion_total_no_aprueba(self):
+        crit = {c['criterio']: c['cumple'] for c in t1.criterios(self.caso(abstener=True), self.U)}
+        self.assertFalse(crit['T1-cobertura']); self.assertFalse(crit['T1-precision'])
+
+    def test_sin_evidencia(self):
+        self.assertTrue(all(c['cumple'] is None for c in t1.criterios({}, self.U)))
+
+
+class S2V11(unittest.TestCase):
+    """v1.1 = v1.0 menos los desconocidos retirados; ninguno de los que quedan pertenece a una clase excluida."""
+
+    def test_coherencia(self):
+        import s2_v11
+        d = AQUI / 's2'
+        v10 = [json.loads(l) for l in (d / 'recortes.jsonl').read_text().splitlines()]
+        v11 = [json.loads(l) for l in (d / 'recortes-v1.1.jsonl').read_text().splitlines()]
+        cor = json.loads((d / 'correccion-v1.1.json').read_text())
+        retirados = {(r['imagen'], r['oi'], tuple(r['caja'])) for r in cor['retirados']['detalle']}
+        esperado = [r for r in v10 if not (r['clase'] == 'desconocido' and (r['imagen'], r['oi'], tuple(r['caja'])) in retirados)]
+        self.assertEqual(v11, esperado)
+        self.assertEqual(len(v10) - len(v11), cor['retirados']['n'])
+        excluidas = set(cor['clases_oi_excluidas_de_desconocidos'])
+        self.assertFalse([r for r in v11 if r['clase'] == 'desconocido' and r['oi'] in excluidas])
+        self.assertTrue(set(s2_v11.EXCLUIDAS_A4) <= excluidas)
+        self.assertEqual(json.loads((AQUI / 'protocolos.json').read_text())['protocolos']['s2-final']['version'], '1.1')
 
 
 if __name__ == '__main__':

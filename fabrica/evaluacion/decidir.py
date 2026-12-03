@@ -42,7 +42,7 @@ def criterio(nombre, cumple, valor=None, umbral=None, nota=''):
 
 
 def evaluar_criterios(candidato: str, referencia: str, g9: bool | None = None, autorizacion: str | None = None,
-                      umbrales: dict | None = None) -> tuple[list[dict], list[str]]:
+                      umbrales: dict | None = None, tarea: str | None = None) -> tuple[list[dict], list[str]]:
     u = umbrales or json.loads((AQUI / 'criterios.json').read_text(encoding='utf-8'))
     f, ref = _ficha(candidato), _ficha(referencia)
     conjuntos = {c['id']: c for c in _todos('datos')}
@@ -133,13 +133,20 @@ def evaluar_criterios(candidato: str, referencia: str, g9: bool | None = None, a
     # G9 · compatibilidad con la app (e2e y memoria del usuario); lo comprueba el integrador al integrar
     out.append(criterio('G9', g9, nota='' if g9 is not None else 'Se comprueba al integrar en axiom3/claude (e2e y migración de la memoria).'))
 
+    # T1 · criterios propios (plan §3.1): sustituyen a G4 y G6 con métricas de una evaluación S2 sellada
+    if tarea == 't1':
+        import t1
+        s2 = [r for r in resultados if r['sellado'] and any(p in r['protocolo'] for p in u['T1']['protocolos'])]
+        out = [c for c in out if c['criterio'] not in ('G4', 'G6')]
+        out += t1.criterios(s2[-1]['metricas'] if s2 else {}, u['T1'])
+
     # G10 · autorización del propietario (solo para producción)
     out.append(criterio('G10', True if autorizacion else None, autorizacion, nota='' if autorizacion else 'Necesaria solo para pasar a producción.'))
     return out, [r['id'] for r in resultados]
 
 
 def decidir(candidato: str, referencia: str, **kw) -> dict:
-    crit, ids = evaluar_criterios(candidato, referencia, kw.get('g9'), kw.get('autorizacion'))
+    crit, ids = evaluar_criterios(candidato, referencia, kw.get('g9'), kw.get('autorizacion'), tarea=kw.get('tarea'))
     g1_9 = [c['cumple'] for c in crit if c['criterio'] != 'G10']
     if any(c is False for c in g1_9):
         decision = 'rechazar'
@@ -158,8 +165,10 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('candidato'); p.add_argument('referencia')
     p.add_argument('--g9', choices=['si', 'no']); p.add_argument('--autorizacion'); p.add_argument('--publicar')
+    p.add_argument('--tarea', choices=['t1'], help='aplica los criterios propios de la tarea en lugar de G4 y G6')
     a = p.parse_args()
-    d = decidir(a.candidato, a.referencia, g9={'si': True, 'no': False}.get(a.g9), autorizacion=a.autorizacion, publicar=a.publicar)
+    d = decidir(a.candidato, a.referencia, g9={'si': True, 'no': False}.get(a.g9), autorizacion=a.autorizacion, publicar=a.publicar,
+                tarea=a.tarea)
     for c in d['criterios']:
         estado = {True: 'cumple', False: 'NO cumple', None: 'sin evaluar'}[c['cumple']]
         print(f"{c['criterio']:4s} {estado:12s} {c.get('valor') or ''} {('· ' + c['nota']) if c.get('nota') else ''}")
