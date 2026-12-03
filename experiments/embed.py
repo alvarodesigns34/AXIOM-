@@ -27,7 +27,9 @@ specs = {
     'clipb32': ('clipb32_vision_q8.onnx', 224, [0.48145466, 0.4578275, 0.40821073], [0.26862954, 0.26130258, 0.27577711]),
     'mobileclip_s0': ('mobileclip_s0_vision_q8.onnx', 256, [0, 0, 0], [1, 1, 1]),
     # Sin cuantizar (Xenova/mobileclip_s0, onnx/vision_model.onnx): la versión q8 da vectores casi aleatorios.
+    # Licencia apple-amlr: solo investigación no comercial; se mide aquí pero no se distribuye con la app.
     'mobileclip_s0_fp32': ('mobileclip_s0_vision_fp32.onnx', 256, [0, 0, 0], [1, 1, 1]),
+    'mobileclip_s0_fp16': ('mobileclip_s0_vision_fp16.onnx', 256, [0, 0, 0], [1, 1, 1]),
 }
 only = sys.argv[4].split(',') if len(sys.argv) > 4 else None
 for key, (file, size, mean, std) in specs.items():
