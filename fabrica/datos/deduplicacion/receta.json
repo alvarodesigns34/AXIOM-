@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "antigravity-privacidad-dedup",
+  "carril": "antigravity",
+  "descripcion": "Pruebas unitarias sintéticas del filtro de privacidad (A5) y la deduplicación en tres capas (A6).",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [],
+  "modelos": [],
+  "semillas": [
+    101,
+    202
+  ],
+  "red": [],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py",
+      "../salida/receta-privacidad-dedup"
+    ],
+    "tiempo_max_s": 60,
+    "salida": "../salida/receta-privacidad-dedup/metricas.json",
+    "metricas": {
+      "pruebas_ejecutadas": 8,
+      "fallos": 0,
+      "umbral_solape_privacidad": 0.1,
+      "umbral_coseno_dedup": 0.97,
+      "umbral_hamming_dhash": 6
+    },
+    "tolerancia": 0.0
+  },
+  "produce": [
+    {
+      "tipo": "informe",
+      "ruta": "../salida/receta-privacidad-dedup/metricas.json"
+    }
+  ],
+  "notas": "Valida fabrica/datos/privacidad.py (A5) y fabrica/datos/deduplicacion/deduplicar.py (A6) sobre cajas, imágenes y vectores sintéticos, sin red ni imágenes reales."
+}
