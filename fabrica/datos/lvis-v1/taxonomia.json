@@ -1,0 +1,1659 @@
+{
+  "descripcion": "Correspondencia del carril de datos (antigravity, A4) entre la taxonomía 1.0.0 y las 1203 categorías oficiales de LVIS v1.0.",
+  "conjunto": "lvis-v1",
+  "carril": "antigravity",
+  "fecha": "2026-12-03",
+  "taxonomia": "1.0.0",
+  "fuente_oficial": {
+    "archivo": "lvis_v1_val.json.zip",
+    "url": "https://dl.fbaipublicfiles.com/LVIS/lvis_v1_val.json.zip",
+    "sha256": "5cae9a3c79aadb667550c2b5dcf7f4d86e059a41ec91ef690225b667e28e9ba5",
+    "total_clases_origen": 1203
+  },
+  "resumen": {
+    "clases_taxonomia_activas": 121,
+    "clases_mapeadas": 114,
+    "clases_sin_equivalente": 7,
+    "clases_origen_asignadas": 163
+  },
+  "clases": {
+    "taza": [
+      "mug",
+      "cup",
+      "teacup"
+    ],
+    "vaso": [
+      "glass_(drink_container)"
+    ],
+    "copa": [
+      "wineglass",
+      "flute_glass"
+    ],
+    "cuenco": [
+      "bowl"
+    ],
+    "plato": [
+      "plate"
+    ],
+    "tenedor": [
+      "fork"
+    ],
+    "cuchara": [
+      "spoon"
+    ],
+    "cuchillo_cocina": [
+      "knife",
+      "steak_knife"
+    ],
+    "sarten": [
+      "frying_pan"
+    ],
+    "olla": [
+      "pot",
+      "saucepan",
+      "crock_pot"
+    ],
+    "tetera": [
+      "teapot"
+    ],
+    "jarra": [
+      "pitcher_(vessel_for_liquid)",
+      "water_jug"
+    ],
+    "tabla_cortar": [
+      "chopping_board"
+    ],
+    "microondas": [
+      "microwave_oven"
+    ],
+    "horno": [
+      "oven"
+    ],
+    "tostadora": [
+      "toaster"
+    ],
+    "frigorifico": [
+      "refrigerator"
+    ],
+    "fregadero": [
+      "sink",
+      "kitchen_sink"
+    ],
+    "hervidor": [
+      "kettle"
+    ],
+    "cafetera": [
+      "coffee_maker",
+      "coffeepot"
+    ],
+    "batidora": [
+      "blender"
+    ],
+    "lavadora": [
+      "automatic_washer"
+    ],
+    "aspiradora": [
+      "vacuum_cleaner"
+    ],
+    "ventilador": [
+      "fan"
+    ],
+    "plancha": [
+      "iron_(for_clothing)"
+    ],
+    "secador": [
+      "hair_dryer"
+    ],
+    "platano": [
+      "banana"
+    ],
+    "manzana": [
+      "apple"
+    ],
+    "naranja": [
+      "orange_(fruit)",
+      "mandarin_orange"
+    ],
+    "limon": [
+      "lemon"
+    ],
+    "tomate": [
+      "tomato"
+    ],
+    "brocoli": [
+      "broccoli"
+    ],
+    "zanahoria": [
+      "carrot"
+    ],
+    "pan": [
+      "bread"
+    ],
+    "huevo": [
+      "egg"
+    ],
+    "sandwich": [
+      "sandwich"
+    ],
+    "pizza": [
+      "pizza"
+    ],
+    "donut": [
+      "doughnut"
+    ],
+    "pastel": [
+      "cake"
+    ],
+    "movil": [
+      "cellular_telephone"
+    ],
+    "portatil": [
+      "laptop_computer"
+    ],
+    "teclado": [
+      "computer_keyboard"
+    ],
+    "raton": [
+      "mouse_(computer_equipment)"
+    ],
+    "mando": [
+      "remote_control"
+    ],
+    "televisor": [
+      "television_set"
+    ],
+    "monitor": [
+      "monitor_(computer_equipment) computer_monitor"
+    ],
+    "auriculares": [
+      "earphone",
+      "headset"
+    ],
+    "altavoz": [
+      "speaker_(stero_equipment)"
+    ],
+    "calculadora": [
+      "calculator"
+    ],
+    "reloj": [
+      "clock",
+      "wall_clock",
+      "alarm_clock"
+    ],
+    "libro": [
+      "book"
+    ],
+    "cuaderno": [
+      "notebook",
+      "notepad"
+    ],
+    "boligrafo": [
+      "pen"
+    ],
+    "lapiz": [
+      "pencil"
+    ],
+    "rotulador": [
+      "marker"
+    ],
+    "tijeras": [
+      "scissors"
+    ],
+    "grapadora": [
+      "stapler_(stapling_machine)"
+    ],
+    "cinta_adhesiva": [
+      "duct_tape",
+      "tape_(sticky_cloth_or_paper)"
+    ],
+    "regla": [
+      "measuring_stick"
+    ],
+    "silla": [
+      "chair",
+      "armchair",
+      "folding_chair",
+      "rocking_chair",
+      "deck_chair",
+      "highchair"
+    ],
+    "sofa": [
+      "sofa",
+      "sofa_bed"
+    ],
+    "cama": [
+      "bed"
+    ],
+    "mesa": [
+      "table",
+      "dining_table",
+      "coffee_table",
+      "kitchen_table",
+      "desk"
+    ],
+    "banco": [
+      "bench"
+    ],
+    "estanteria": [
+      "bookcase"
+    ],
+    "inodoro": [
+      "toilet"
+    ],
+    "jarron": [
+      "vase"
+    ],
+    "cojin": [
+      "cushion",
+      "pillow"
+    ],
+    "toalla": [
+      "towel"
+    ],
+    "vela": [
+      "candle"
+    ],
+    "cesta": [
+      "basket"
+    ],
+    "cubo_basura": [
+      "trash_can"
+    ],
+    "escoba": [
+      "broom"
+    ],
+    "cepillo_dientes": [
+      "toothbrush"
+    ],
+    "peine": [
+      "hairbrush"
+    ],
+    "jabon": [
+      "soap"
+    ],
+    "papel_higienico": [
+      "toilet_tissue"
+    ],
+    "martillo": [
+      "hammer"
+    ],
+    "destornillador": [
+      "screwdriver"
+    ],
+    "alicates": [
+      "pliers"
+    ],
+    "llave_inglesa": [
+      "wrench"
+    ],
+    "cinta_metrica": [
+      "tape_measure"
+    ],
+    "taladro": [
+      "drill"
+    ],
+    "peluche": [
+      "teddy_bear"
+    ],
+    "pelota": [
+      "ball",
+      "soccer_ball",
+      "basketball",
+      "tennis_ball",
+      "volleyball",
+      "baseball",
+      "softball",
+      "bowling_ball",
+      "beachball",
+      "ping-pong_ball",
+      "football_(American)"
+    ],
+    "bloques_juguete": [
+      "Lego"
+    ],
+    "guitarra": [
+      "guitar"
+    ],
+    "frisbi": [
+      "frisbee"
+    ],
+    "cometa": [
+      "kite"
+    ],
+    "raqueta": [
+      "tennis_racket",
+      "racket"
+    ],
+    "monopatin": [
+      "skateboard"
+    ],
+    "bate": [
+      "baseball_bat"
+    ],
+    "guante_beisbol": [
+      "baseball_glove"
+    ],
+    "esquis": [
+      "ski"
+    ],
+    "snowboard": [
+      "snowboard"
+    ],
+    "tabla_surf": [
+      "surfboard"
+    ],
+    "mochila": [
+      "backpack"
+    ],
+    "bolso": [
+      "handbag",
+      "tote_bag",
+      "shoulder_bag",
+      "clutch_bag"
+    ],
+    "maleta": [
+      "suitcase"
+    ],
+    "paraguas": [
+      "umbrella"
+    ],
+    "gafas": [
+      "spectacles",
+      "sunglasses"
+    ],
+    "llaves": [
+      "key"
+    ],
+    "cartera": [
+      "wallet"
+    ],
+    "zapato": [
+      "shoe",
+      "boot",
+      "sandal_(type_of_shoe)",
+      "flip-flop_(sandal)"
+    ],
+    "gorra": [
+      "baseball_cap",
+      "cap_(headwear)"
+    ],
+    "botella": [
+      "bottle",
+      "water_bottle"
+    ],
+    "lata": [
+      "can"
+    ],
+    "caja": [
+      "box"
+    ],
+    "bolsa": [
+      "shopping_bag",
+      "plastic_bag",
+      "grocery_bag"
+    ],
+    "tarro": [
+      "jar"
+    ],
+    "bombilla": [
+      "lightbulb"
+    ],
+    "lampara": [
+      "lamp",
+      "table_lamp"
+    ],
+    "linterna": [
+      "flashlight"
+    ],
+    "pila": [
+      "battery"
+    ]
+  },
+  "clases_detalle": {
+    "taza": [
+      {
+        "id": 708,
+        "nombre": "mug",
+        "synset": "mug.n.04",
+        "frecuencia": "f"
+      },
+      {
+        "id": 344,
+        "nombre": "cup",
+        "synset": "cup.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 1068,
+        "nombre": "teacup",
+        "synset": "teacup.n.02",
+        "frecuencia": "c"
+      }
+    ],
+    "vaso": [
+      {
+        "id": 498,
+        "nombre": "glass_(drink_container)",
+        "synset": "glass.n.02",
+        "frecuencia": "f"
+      }
+    ],
+    "copa": [
+      {
+        "id": 1190,
+        "nombre": "wineglass",
+        "synset": "wineglass.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 462,
+        "nombre": "flute_glass",
+        "synset": "flute.n.02",
+        "frecuencia": "c"
+      }
+    ],
+    "cuenco": [
+      {
+        "id": 139,
+        "nombre": "bowl",
+        "synset": "bowl.n.03",
+        "frecuencia": "f"
+      }
+    ],
+    "plato": [
+      {
+        "id": 818,
+        "nombre": "plate",
+        "synset": "plate.n.04",
+        "frecuencia": "f"
+      }
+    ],
+    "tenedor": [
+      {
+        "id": 469,
+        "nombre": "fork",
+        "synset": "fork.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "cuchara": [
+      {
+        "id": 1000,
+        "nombre": "spoon",
+        "synset": "spoon.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "cuchillo_cocina": [
+      {
+        "id": 615,
+        "nombre": "knife",
+        "synset": "knife.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 1010,
+        "nombre": "steak_knife",
+        "synset": "steak_knife.n.01",
+        "frecuencia": "r"
+      }
+    ],
+    "sarten": [
+      {
+        "id": 477,
+        "nombre": "frying_pan",
+        "synset": "frying_pan.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "olla": [
+      {
+        "id": 836,
+        "nombre": "pot",
+        "synset": "pot.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 914,
+        "nombre": "saucepan",
+        "synset": "saucepan.n.01",
+        "frecuencia": "r"
+      },
+      {
+        "id": 329,
+        "nombre": "crock_pot",
+        "synset": "crock.n.03",
+        "frecuencia": "c"
+      }
+    ],
+    "tetera": [
+      {
+        "id": 1070,
+        "nombre": "teapot",
+        "synset": "teapot.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "jarra": [
+      {
+        "id": 814,
+        "nombre": "pitcher_(vessel_for_liquid)",
+        "synset": "pitcher.n.02",
+        "frecuencia": "f"
+      },
+      {
+        "id": 1166,
+        "nombre": "water_jug",
+        "synset": "water_jug.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "tabla_cortar": [
+      {
+        "id": 253,
+        "nombre": "chopping_board",
+        "synset": "chopping_board.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "microondas": [
+      {
+        "id": 687,
+        "nombre": "microwave_oven",
+        "synset": "microwave.n.02",
+        "frecuencia": "f"
+      }
+    ],
+    "horno": [
+      {
+        "id": 739,
+        "nombre": "oven",
+        "synset": "oven.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "tostadora": [
+      {
+        "id": 1095,
+        "nombre": "toaster",
+        "synset": "toaster.n.02",
+        "frecuencia": "f"
+      }
+    ],
+    "frigorifico": [
+      {
+        "id": 421,
+        "nombre": "refrigerator",
+        "synset": "electric_refrigerator.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "fregadero": [
+      {
+        "id": 961,
+        "nombre": "sink",
+        "synset": "sink.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 609,
+        "nombre": "kitchen_sink",
+        "synset": "kitchen_sink.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "hervidor": [
+      {
+        "id": 604,
+        "nombre": "kettle",
+        "synset": "kettle.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "cafetera": [
+      {
+        "id": 284,
+        "nombre": "coffee_maker",
+        "synset": "coffee_maker.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 286,
+        "nombre": "coffeepot",
+        "synset": "coffeepot.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "batidora": [
+      {
+        "id": 112,
+        "nombre": "blender",
+        "synset": "blender.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "lavadora": [
+      {
+        "id": 1160,
+        "nombre": "automatic_washer",
+        "synset": "washer.n.03",
+        "frecuencia": "c"
+      }
+    ],
+    "aspiradora": [
+      {
+        "id": 1138,
+        "nombre": "vacuum_cleaner",
+        "synset": "vacuum.n.04",
+        "frecuencia": "c"
+      }
+    ],
+    "ventilador": [
+      {
+        "id": 429,
+        "nombre": "fan",
+        "synset": "fan.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "plancha": [
+      {
+        "id": 587,
+        "nombre": "iron_(for_clothing)",
+        "synset": "iron.n.04",
+        "frecuencia": "c"
+      }
+    ],
+    "secador": [
+      {
+        "id": 534,
+        "nombre": "hair_dryer",
+        "synset": "hand_blower.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "platano": [
+      {
+        "id": 45,
+        "nombre": "banana",
+        "synset": "banana.n.02",
+        "frecuencia": "f"
+      }
+    ],
+    "manzana": [
+      {
+        "id": 12,
+        "nombre": "apple",
+        "synset": "apple.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "naranja": [
+      {
+        "id": 735,
+        "nombre": "orange_(fruit)",
+        "synset": "orange.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 666,
+        "nombre": "mandarin_orange",
+        "synset": "mandarin.n.05",
+        "frecuencia": "c"
+      }
+    ],
+    "limon": [
+      {
+        "id": 639,
+        "nombre": "lemon",
+        "synset": "lemon.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "tomate": [
+      {
+        "id": 1099,
+        "nombre": "tomato",
+        "synset": "tomato.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "brocoli": [
+      {
+        "id": 154,
+        "nombre": "broccoli",
+        "synset": "broccoli.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "zanahoria": [
+      {
+        "id": 217,
+        "nombre": "carrot",
+        "synset": "carrot.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "pan": [
+      {
+        "id": 150,
+        "nombre": "bread",
+        "synset": "bread.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "huevo": [
+      {
+        "id": 415,
+        "nombre": "egg",
+        "synset": "egg.n.02",
+        "frecuencia": "f"
+      }
+    ],
+    "sandwich": [
+      {
+        "id": 912,
+        "nombre": "sandwich",
+        "synset": "sandwich.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "pizza": [
+      {
+        "id": 816,
+        "nombre": "pizza",
+        "synset": "pizza.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "donut": [
+      {
+        "id": 387,
+        "nombre": "doughnut",
+        "synset": "doughnut.n.02",
+        "frecuencia": "f"
+      }
+    ],
+    "pastel": [
+      {
+        "id": 183,
+        "nombre": "cake",
+        "synset": "cake.n.03",
+        "frecuencia": "f"
+      }
+    ],
+    "movil": [
+      {
+        "id": 230,
+        "nombre": "cellular_telephone",
+        "synset": "cellular_telephone.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "portatil": [
+      {
+        "id": 631,
+        "nombre": "laptop_computer",
+        "synset": "laptop.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "teclado": [
+      {
+        "id": 296,
+        "nombre": "computer_keyboard",
+        "synset": "computer_keyboard.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "raton": [
+      {
+        "id": 705,
+        "nombre": "mouse_(computer_equipment)",
+        "synset": "mouse.n.04",
+        "frecuencia": "f"
+      }
+    ],
+    "mando": [
+      {
+        "id": 881,
+        "nombre": "remote_control",
+        "synset": "remote_control.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "televisor": [
+      {
+        "id": 1077,
+        "nombre": "television_set",
+        "synset": "television_receiver.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "monitor": [
+      {
+        "id": 698,
+        "nombre": "monitor_(computer_equipment) computer_monitor",
+        "synset": "monitor.n.04",
+        "frecuencia": "f"
+      }
+    ],
+    "auriculares": [
+      {
+        "id": 409,
+        "nombre": "earphone",
+        "synset": "earphone.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 551,
+        "nombre": "headset",
+        "synset": "headset.n.01",
+        "frecuencia": "r"
+      }
+    ],
+    "altavoz": [
+      {
+        "id": 655,
+        "nombre": "speaker_(stero_equipment)",
+        "synset": "loudspeaker.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "calculadora": [
+      {
+        "id": 184,
+        "nombre": "calculator",
+        "synset": "calculator.n.02",
+        "frecuencia": "c"
+      }
+    ],
+    "reloj": [
+      {
+        "id": 271,
+        "nombre": "clock",
+        "synset": "clock.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 1154,
+        "nombre": "wall_clock",
+        "synset": "wall_clock.n.01",
+        "frecuencia": "c"
+      },
+      {
+        "id": 4,
+        "nombre": "alarm_clock",
+        "synset": "alarm_clock.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "libro": [
+      {
+        "id": 127,
+        "nombre": "book",
+        "synset": "book.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "cuaderno": [
+      {
+        "id": 724,
+        "nombre": "notebook",
+        "synset": "notebook.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 725,
+        "nombre": "notepad",
+        "synset": "notepad.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "boligrafo": [
+      {
+        "id": 781,
+        "nombre": "pen",
+        "synset": "pen.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "lapiz": [
+      {
+        "id": 782,
+        "nombre": "pencil",
+        "synset": "pencil.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "rotulador": [
+      {
+        "id": 670,
+        "nombre": "marker",
+        "synset": "marker.n.03",
+        "frecuencia": "f"
+      }
+    ],
+    "tijeras": [
+      {
+        "id": 923,
+        "nombre": "scissors",
+        "synset": "scissors.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "grapadora": [
+      {
+        "id": 1006,
+        "nombre": "stapler_(stapling_machine)",
+        "synset": "stapler.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "cinta_adhesiva": [
+      {
+        "id": 403,
+        "nombre": "duct_tape",
+        "synset": "duct_tape.n.01",
+        "frecuencia": "c"
+      },
+      {
+        "id": 1061,
+        "nombre": "tape_(sticky_cloth_or_paper)",
+        "synset": "tape.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "regla": [
+      {
+        "id": 681,
+        "nombre": "measuring_stick",
+        "synset": "measuring_stick.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "silla": [
+      {
+        "id": 232,
+        "nombre": "chair",
+        "synset": "chair.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 19,
+        "nombre": "armchair",
+        "synset": "armchair.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 464,
+        "nombre": "folding_chair",
+        "synset": "folding_chair.n.01",
+        "frecuencia": "c"
+      },
+      {
+        "id": 889,
+        "nombre": "rocking_chair",
+        "synset": "rocking_chair.n.01",
+        "frecuencia": "c"
+      },
+      {
+        "id": 358,
+        "nombre": "deck_chair",
+        "synset": "deck_chair.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 558,
+        "nombre": "highchair",
+        "synset": "highchair.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "sofa": [
+      {
+        "id": 982,
+        "nombre": "sofa",
+        "synset": "sofa.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 301,
+        "nombre": "sofa_bed",
+        "synset": "convertible.n.03",
+        "frecuencia": "r"
+      }
+    ],
+    "cama": [
+      {
+        "id": 77,
+        "nombre": "bed",
+        "synset": "bed.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "mesa": [
+      {
+        "id": 1050,
+        "nombre": "table",
+        "synset": "table.n.02",
+        "frecuencia": "f"
+      },
+      {
+        "id": 367,
+        "nombre": "dining_table",
+        "synset": "dining_table.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 285,
+        "nombre": "coffee_table",
+        "synset": "coffee_table.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 610,
+        "nombre": "kitchen_table",
+        "synset": "kitchen_table.n.01",
+        "frecuencia": "r"
+      },
+      {
+        "id": 361,
+        "nombre": "desk",
+        "synset": "desk.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "banco": [
+      {
+        "id": 90,
+        "nombre": "bench",
+        "synset": "bench.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "estanteria": [
+      {
+        "id": 128,
+        "nombre": "bookcase",
+        "synset": "bookcase.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "inodoro": [
+      {
+        "id": 1097,
+        "nombre": "toilet",
+        "synset": "toilet.n.02",
+        "frecuencia": "f"
+      }
+    ],
+    "jarron": [
+      {
+        "id": 1139,
+        "nombre": "vase",
+        "synset": "vase.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "cojin": [
+      {
+        "id": 351,
+        "nombre": "cushion",
+        "synset": "cushion.n.03",
+        "frecuencia": "f"
+      },
+      {
+        "id": 804,
+        "nombre": "pillow",
+        "synset": "pillow.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "toalla": [
+      {
+        "id": 1108,
+        "nombre": "towel",
+        "synset": "towel.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "vela": [
+      {
+        "id": 194,
+        "nombre": "candle",
+        "synset": "candle.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "cesta": [
+      {
+        "id": 61,
+        "nombre": "basket",
+        "synset": "basket.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "cubo_basura": [
+      {
+        "id": 23,
+        "nombre": "trash_can",
+        "synset": "ashcan.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "escoba": [
+      {
+        "id": 156,
+        "nombre": "broom",
+        "synset": "broom.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "cepillo_dientes": [
+      {
+        "id": 1102,
+        "nombre": "toothbrush",
+        "synset": "toothbrush.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "peine": [
+      {
+        "id": 524,
+        "nombre": "hairbrush",
+        "synset": "hairbrush.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "jabon": [
+      {
+        "id": 979,
+        "nombre": "soap",
+        "synset": "soap.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "papel_higienico": [
+      {
+        "id": 1098,
+        "nombre": "toilet_tissue",
+        "synset": "toilet_tissue.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "martillo": [
+      {
+        "id": 530,
+        "nombre": "hammer",
+        "synset": "hammer.n.02",
+        "frecuencia": "c"
+      }
+    ],
+    "destornillador": [
+      {
+        "id": 926,
+        "nombre": "screwdriver",
+        "synset": "screwdriver.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "alicates": [
+      {
+        "id": 821,
+        "nombre": "pliers",
+        "synset": "pliers.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "llave_inglesa": [
+      {
+        "id": 1196,
+        "nombre": "wrench",
+        "synset": "wrench.n.03",
+        "frecuencia": "c"
+      }
+    ],
+    "cinta_metrica": [
+      {
+        "id": 1062,
+        "nombre": "tape_measure",
+        "synset": "tape.n.04",
+        "frecuencia": "c"
+      }
+    ],
+    "taladro": [
+      {
+        "id": 396,
+        "nombre": "drill",
+        "synset": "drill.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "peluche": [
+      {
+        "id": 1071,
+        "nombre": "teddy_bear",
+        "synset": "teddy.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "pelota": [
+      {
+        "id": 41,
+        "nombre": "ball",
+        "synset": "ball.n.06",
+        "frecuencia": "f"
+      },
+      {
+        "id": 980,
+        "nombre": "soccer_ball",
+        "synset": "soccer_ball.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 62,
+        "nombre": "basketball",
+        "synset": "basketball.n.02",
+        "frecuencia": "c"
+      },
+      {
+        "id": 1078,
+        "nombre": "tennis_ball",
+        "synset": "tennis_ball.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 1147,
+        "nombre": "volleyball",
+        "synset": "volleyball.n.02",
+        "frecuencia": "c"
+      },
+      {
+        "id": 57,
+        "nombre": "baseball",
+        "synset": "baseball.n.02",
+        "frecuencia": "f"
+      },
+      {
+        "id": 983,
+        "nombre": "softball",
+        "synset": "softball.n.01",
+        "frecuencia": "r"
+      },
+      {
+        "id": 142,
+        "nombre": "bowling_ball",
+        "synset": "bowling_ball.n.01",
+        "frecuencia": "r"
+      },
+      {
+        "id": 71,
+        "nombre": "beachball",
+        "synset": "beach_ball.n.01",
+        "frecuencia": "r"
+      },
+      {
+        "id": 808,
+        "nombre": "ping-pong_ball",
+        "synset": "ping-pong_ball.n.01",
+        "frecuencia": "r"
+      },
+      {
+        "id": 466,
+        "nombre": "football_(American)",
+        "synset": "football.n.02",
+        "frecuencia": "c"
+      }
+    ],
+    "bloques_juguete": [
+      {
+        "id": 637,
+        "nombre": "Lego",
+        "synset": "lego.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "guitarra": [
+      {
+        "id": 521,
+        "nombre": "guitar",
+        "synset": "guitar.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "frisbi": [
+      {
+        "id": 474,
+        "nombre": "frisbee",
+        "synset": "frisbee.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "cometa": [
+      {
+        "id": 611,
+        "nombre": "kite",
+        "synset": "kite.n.03",
+        "frecuencia": "f"
+      }
+    ],
+    "raqueta": [
+      {
+        "id": 1079,
+        "nombre": "tennis_racket",
+        "synset": "tennis_racket.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 863,
+        "nombre": "racket",
+        "synset": "racket.n.04",
+        "frecuencia": "c"
+      }
+    ],
+    "monopatin": [
+      {
+        "id": 962,
+        "nombre": "skateboard",
+        "synset": "skateboard.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "bate": [
+      {
+        "id": 58,
+        "nombre": "baseball_bat",
+        "synset": "baseball_bat.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "guante_beisbol": [
+      {
+        "id": 60,
+        "nombre": "baseball_glove",
+        "synset": "baseball_glove.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "esquis": [
+      {
+        "id": 964,
+        "nombre": "ski",
+        "synset": "ski.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "snowboard": [
+      {
+        "id": 976,
+        "nombre": "snowboard",
+        "synset": "snowboard.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "tabla_surf": [
+      {
+        "id": 1037,
+        "nombre": "surfboard",
+        "synset": "surfboard.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "mochila": [
+      {
+        "id": 34,
+        "nombre": "backpack",
+        "synset": "backpack.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "bolso": [
+      {
+        "id": 35,
+        "nombre": "handbag",
+        "synset": "bag.n.04",
+        "frecuencia": "f"
+      },
+      {
+        "id": 218,
+        "nombre": "tote_bag",
+        "synset": "carryall.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 953,
+        "nombre": "shoulder_bag",
+        "synset": "shoulder_bag.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 275,
+        "nombre": "clutch_bag",
+        "synset": "clutch_bag.n.01",
+        "frecuencia": "r"
+      }
+    ],
+    "maleta": [
+      {
+        "id": 36,
+        "nombre": "suitcase",
+        "synset": "bag.n.06",
+        "frecuencia": "f"
+      }
+    ],
+    "paraguas": [
+      {
+        "id": 1133,
+        "nombre": "umbrella",
+        "synset": "umbrella.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "gafas": [
+      {
+        "id": 995,
+        "nombre": "spectacles",
+        "synset": "spectacles.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 1035,
+        "nombre": "sunglasses",
+        "synset": "sunglasses.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "llaves": [
+      {
+        "id": 605,
+        "nombre": "key",
+        "synset": "key.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "cartera": [
+      {
+        "id": 1156,
+        "nombre": "wallet",
+        "synset": "wallet.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "zapato": [
+      {
+        "id": 948,
+        "nombre": "shoe",
+        "synset": "shoe.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 132,
+        "nombre": "boot",
+        "synset": "boot.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 911,
+        "nombre": "sandal_(type_of_shoe)",
+        "synset": "sandal.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 459,
+        "nombre": "flip-flop_(sandal)",
+        "synset": "flip-flop.n.02",
+        "frecuencia": "f"
+      }
+    ],
+    "gorra": [
+      {
+        "id": 59,
+        "nombre": "baseball_cap",
+        "synset": "baseball_cap.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 203,
+        "nombre": "cap_(headwear)",
+        "synset": "cap.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "botella": [
+      {
+        "id": 133,
+        "nombre": "bottle",
+        "synset": "bottle.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 1162,
+        "nombre": "water_bottle",
+        "synset": "water_bottle.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "lata": [
+      {
+        "id": 192,
+        "nombre": "can",
+        "synset": "can.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "caja": [
+      {
+        "id": 143,
+        "nombre": "box",
+        "synset": "box.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "bolsa": [
+      {
+        "id": 949,
+        "nombre": "shopping_bag",
+        "synset": "shopping_bag.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 898,
+        "nombre": "plastic_bag",
+        "synset": "sack.n.01",
+        "frecuencia": "f"
+      },
+      {
+        "id": 520,
+        "nombre": "grocery_bag",
+        "synset": "grocery_bag.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "tarro": [
+      {
+        "id": 591,
+        "nombre": "jar",
+        "synset": "jar.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "bombilla": [
+      {
+        "id": 645,
+        "nombre": "lightbulb",
+        "synset": "light_bulb.n.01",
+        "frecuencia": "f"
+      }
+    ],
+    "lampara": [
+      {
+        "id": 626,
+        "nombre": "lamp",
+        "synset": "lamp.n.02",
+        "frecuencia": "f"
+      },
+      {
+        "id": 1051,
+        "nombre": "table_lamp",
+        "synset": "table_lamp.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "linterna": [
+      {
+        "id": 457,
+        "nombre": "flashlight",
+        "synset": "flashlight.n.01",
+        "frecuencia": "c"
+      }
+    ],
+    "pila": [
+      {
+        "id": 70,
+        "nombre": "battery",
+        "synset": "battery.n.02",
+        "frecuencia": "c"
+      }
+    ]
+  },
+  "sin_equivalente": [
+    "perrito_caliente",
+    "tableta",
+    "planta",
+    "adaptador_enchufe",
+    "regleta",
+    "cargador",
+    "cable"
+  ],
+  "ambiguas_descartadas": {
+    "planta": {
+      "candidatos_lvis": [
+        "flowerpot",
+        "window_box_(for_plants)"
+      ],
+      "motivo": "Designan la maceta/jardinera, no la planta doméstica."
+    },
+    "perrito_caliente": {
+      "candidatos_lvis": [
+        "sausage"
+      ],
+      "motivo": "Solo existe salchicha general, no perrito caliente."
+    },
+    "adaptador_enchufe": {
+      "candidatos_lvis": [
+        "wall_socket"
+      ],
+      "motivo": "Solo existe enchufe de pared, no adaptador."
+    }
+  },
+  "sensibles_oficiales_detectadas": [
+    "gun",
+    "license_plate",
+    "machine_gun",
+    "passport",
+    "person",
+    "pistol",
+    "rifle"
+  ]
+}
