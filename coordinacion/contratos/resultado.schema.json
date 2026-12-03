@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "axiom3/resultado/1",
+  "title": "Resultado de una evaluación del registro de AXIOM 3.0",
+  "description": "Solo el carril evaluador (claude) publica resultados sobre conjuntos sellados. Los demás carriles pueden publicar resultados de desarrollo con sellado=false.",
+  "type": "object",
+  "required": ["id", "modelo", "protocolo", "carril", "sellado", "fecha", "metricas"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$"},
+    "modelo": {"type": "string", "description": "id@version del registro de modelos."},
+    "referencia": {"type": "string", "description": "id@version del modelo con el que se compara (normalmente el de producción)."},
+    "protocolo": {"type": "string", "description": "Id y versión del protocolo (docs/axiom3/especificacion.md §6)."},
+    "conjuntos": {"type": "array", "items": {"type": "string"}},
+    "carril": {"enum": ["claude", "antigravity", "codex"]},
+    "sellado": {"type": "boolean"},
+    "semillas": {"type": "array", "items": {"type": "integer"}},
+    "fecha": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "commit": {"type": "string"},
+    "entorno": {"type": "string"},
+    "metricas": {"type": "object", "additionalProperties": {"$ref": "#/$defs/metrica"}},
+    "detalle": {"type": "string", "description": "Ruta del JSON o registro completo."},
+    "notas": {"type": "string"}
+  },
+  "$defs": {
+    "metrica": {"type": "object", "required": ["valor"], "additionalProperties": false, "properties": {
+      "valor": {"type": "number"}, "ic95": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+      "desviacion": {"type": "number"}, "n": {"type": "integer"}, "delta_referencia": {"type": "number"}}}
+  }
+}

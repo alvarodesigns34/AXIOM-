@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "axiom3/vectores/1",
+  "title": "Cabecera de un paquete de vectores (embeddings)",
+  "description": "Un paquete = archivo .npy float32 (N, D) en orden C + archivo .jsonl con N filas (una por vector, mismo orden) + esta cabecera .json.",
+  "type": "object",
+  "required": ["espacio", "modelo", "dimension", "filas", "normalizada_l2", "npy", "ids"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "espacio": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$"},
+    "modelo": {"type": "string", "description": "id@version del registro de modelos."},
+    "dimension": {"type": "integer", "minimum": 1},
+    "filas": {"type": "integer", "minimum": 0},
+    "normalizada_l2": {"type": "boolean"},
+    "aumento": {"enum": ["ninguno", "espejo"]},
+    "npy": {"type": "object", "required": ["ruta", "sha256"], "properties": {"ruta": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
+    "ids": {"type": "object", "required": ["ruta", "sha256"], "properties": {"ruta": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
+    "conjuntos": {"type": "array", "items": {"type": "string"}}
+  }
+}

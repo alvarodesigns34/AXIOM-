@@ -1,0 +1,14 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "magictouch",
+  "version": "1.0.0",
+  "carril": "produccion",
+  "tarea": "segmentacion",
+  "estado": "produccion",
+  "fecha": "2026-12-03",
+  "arquitectura": "MediaPipe Interactive Segmenter MagicTouch v1",
+  "origen": {"padre": null, "url": "https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite"},
+  "licencias": {"pesos": {"nombre": "Apache-2.0", "url": "https://huggingface.co/litert-community/MediaPipe-InteractiveSegmenter-MagicTouch", "verificada": true, "por": "claude", "fecha": "2026-12-02", "uso_comercial": true}, "datos": []},
+  "artefactos": [{"ruta": "public/models/magic-touch.tflite", "formato": "tflite", "precision": "fp32", "bytes": 6227884, "sha256": "e24338a717c1b7ad8d159666677ef400babb7f33b8ad60c4d96db4ecf694cd25"}],
+  "compatibilidad": {"wasm_un_hilo": true, "probado_safari_ios": false, "probado_iphone13": false}
+}

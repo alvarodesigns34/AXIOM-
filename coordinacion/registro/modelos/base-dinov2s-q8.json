@@ -1,0 +1,26 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "dinov2s-q8",
+  "version": "1.0.0",
+  "carril": "produccion",
+  "tarea": "extractor",
+  "estado": "produccion",
+  "fecha": "2026-12-03",
+  "arquitectura": "DINOv2 ViT-S/14, token CLS",
+  "origen": {"padre": null, "url": "https://huggingface.co/onnx-community/dinov2-small (onnx/model_quantized.onnx)"},
+  "licencias": {
+    "pesos": {"nombre": "Apache-2.0", "url": "https://github.com/facebookresearch/dinov2", "verificada": true, "por": "claude", "fecha": "2026-12-02", "uso_comercial": true},
+    "datos": []
+  },
+  "artefactos": [{"ruta": "public/models/dinov2s-q8.onnx", "formato": "onnx", "precision": "q8", "bytes": 24446700, "sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb"}],
+  "interfaz": {
+    "entrada": {"nombre": "pixel_values", "forma": [1, 3, 224, 224], "tipo": "float32",
+      "preprocesado": {"redimensionado": "directo a 224×224 sin recorte central", "canales": "RGB", "escala": "1/255", "media": [0.485, 0.456, 0.406], "desviacion": [0.229, 0.224, 0.225]}},
+    "salida": {"nombre": "last_hidden_state", "tipo": "float32", "dimension": 384, "token": "CLS (índice 0)", "normalizada_l2": false},
+    "espacio": "dinov2s-q8-cls-v1"
+  },
+  "compatibilidad": {"ort_web": "1.31.1", "wasm_un_hilo": true, "probado_safari_ios": false, "probado_iphone13": false},
+  "coste": {"latencia_ms_p50": 374, "latencia_ms_p90": 500, "entorno_latencia": "Chromium Linux, WASM un hilo, CPU compartida (docs/extractores.md: 361–387 / 488–512 ms)"},
+  "resultados": ["base-dinov2s-q8-core50"],
+  "notas": "Extractor de AXIOM 2.0. La app normaliza el CLS y lo centra con background-dinov2s-cls.bin. El espacio dinov2s-q8-cls-v1 es la clave de Example.vectors en la memoria de los usuarios: no puede cambiar de significado."
+}

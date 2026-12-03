@@ -1,0 +1,14 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "mobileclip-s0",
+  "version": "0.1.0",
+  "carril": "claude",
+  "tarea": "extractor",
+  "estado": "rechazado",
+  "fecha": "2026-12-03",
+  "arquitectura": "MobileCLIP-S0, codificador de imagen",
+  "licencias": {"pesos": {"nombre": "apple-amlr (Apple Machine Learning Research Model License)", "verificada": true, "por": "claude", "fecha": "2026-12-02", "uso_comercial": false,
+    "restricciones": "Solo investigación no comercial; excluye el desarrollo de productos."}, "datos": []},
+  "artefactos": [],
+  "notas": "Medido en docs/benchmark.md y descartado por licencia. No se usa ni como maestro."
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "axiom3/etiqueta/1",
+  "title": "Una línea de un paquete de etiquetas (JSONL, gzip) de la fábrica de datos",
+  "description": "Las etiquetas automáticas son hipótesis con procedencia: nunca se mezclan sin marcar con las humanas de un conjunto publicado.",
+  "type": "object",
+  "required": ["imagen", "clase", "fuente", "procedencia"],
+  "additionalProperties": false,
+  "properties": {
+    "imagen": {"type": "object", "required": ["conjunto", "id"], "additionalProperties": false, "properties": {
+      "conjunto": {"type": "string"}, "id": {"type": "string"}, "sha256": {"type": "string"}, "ancho": {"type": "integer"}, "alto": {"type": "integer"}}},
+    "caja": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}, "description": "x, y, ancho, alto normalizados."},
+    "clase": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "instancia": {"type": "string", "description": "Identificador de objeto físico cuando el conjunto lo da (vídeo centrado en un objeto)."},
+    "fuente": {"enum": ["humana_conjunto", "consenso_maestros", "maestro_unico", "estructura_video", "sintetica"]},
+    "procedencia": {"type": "object", "additionalProperties": false, "properties": {
+      "maestros": {"type": "array", "items": {"type": "object", "required": ["modelo", "puntuacion"], "properties": {"modelo": {"type": "string"}, "puntuacion": {"type": "number"}}}},
+      "acuerdo": {"type": "number", "minimum": 0, "maximum": 1},
+      "receta": {"type": "string"},
+      "commit": {"type": "string"}
+    }},
+    "verificacion": {"enum": ["ninguna", "precision_estimada", "auditada_humana_conjunto"]},
+    "privacidad": {"type": "object", "additionalProperties": false, "properties": {
+      "solape_persona": {"type": "number", "minimum": 0, "maximum": 1}, "descartada": {"type": "boolean"}, "motivo": {"type": "string"}}}
+  }
+}

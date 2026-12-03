@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "descripcion": "Ramas y rutas exclusivas de cada agente. scripts/axiom3/validar.mjs --carril comprueba en la CI que cada rama de carril solo cambia sus rutas.",
+  "produccion": {
+    "rama": "main",
+    "nota": "AXIOM 2.0 publicado en GitHub Pages. Ningún agente empuja aquí. Solo el integrador, con autorización expresa del propietario."
+  },
+  "integracion": {
+    "rama": "axiom3/integracion",
+    "responsable": "claude",
+    "nota": "Recibe las entregas validadas de los carriles. Todos los carriles se actualizan desde aquí con merge, nunca con rebase ni push forzado."
+  },
+  "carriles": {
+    "claude": {
+      "agente": "Claude Code",
+      "rol": "Arquitecto, integrador y evaluador independiente",
+      "ramas": [
+        "axiom3/claude",
+        "axiom3/claude-*",
+        "claude/*"
+      ],
+      "responsabilidades": [
+        "Especificación, contratos, taxonomía, presupuesto y carriles",
+        "Evaluación independiente y conjuntos sellados",
+        "Decisiones de promoción y registro de resultados",
+        "Integración en la app (src/, public/, test/) y CI",
+        "Publicación en producción solo con autorización del propietario"
+      ],
+      "rutas": [
+        "*"
+      ],
+      "prohibidas": [
+        "fabrica/datos/",
+        "fabrica/entrenamiento/",
+        "coordinacion/registro/modelos/antigravity-",
+        "coordinacion/registro/datos/antigravity-",
+        "coordinacion/registro/modelos/codex-",
+        "coordinacion/estado/antigravity.md",
+        "coordinacion/estado/codex.md",
+        "coordinacion/solicitudes/antigravity-",
+        "coordinacion/solicitudes/codex-"
+      ]
+    },
+    "antigravity": {
+      "agente": "Google Antigravity",
+      "rol": "Fábrica de datos",
+      "ramas": [
+        "axiom3/antigravity",
+        "axiom3/antigravity-*",
+        "antigravity/*"
+      ],
+      "responsabilidades": [
+        "Verificar licencias de conjuntos en la fuente primaria y registrarlos",
+        "Recetas reproducibles de descarga con manifiestos y hashes",
+        "Correspondencias de cada conjunto con la taxonomía común",
+        "Filtros de privacidad: personas, rostros, matrículas, texto personal",
+        "Etiquetado automático con maestros locales y estimación de su precisión",
+        "Deduplicación frente a los conjuntos sellados",
+        "Fichas de los modelos maestros (tarea «maestro») con su licencia verificada"
+      ],
+      "rutas": [
+        "fabrica/datos/",
+        "coordinacion/registro/datos/antigravity-",
+        "coordinacion/registro/modelos/antigravity-",
+        "coordinacion/estado/antigravity.md",
+        "coordinacion/solicitudes/antigravity-"
+      ]
+    },
+    "codex": {
+      "agente": "ChatGPT Codex",
+      "rol": "Fábrica de modelos",
+      "ramas": [
+        "axiom3/codex",
+        "axiom3/codex-*",
+        "codex/*"
+      ],
+      "responsabilidades": [
+        "Recetas de entrenamiento, adaptación y destilación reproducibles",
+        "Exportación ONNX y cuantización medida en su versión exacta",
+        "Pruebas de compatibilidad con ONNX Runtime Web (WASM, un hilo) y latencia",
+        "Fichas de modelo candidatas en el registro",
+        "Resultados de desarrollo (nunca sobre conjuntos sellados)"
+      ],
+      "rutas": [
+        "fabrica/entrenamiento/",
+        "coordinacion/registro/modelos/codex-",
+        "coordinacion/estado/codex.md",
+        "coordinacion/solicitudes/codex-"
+      ]
+    }
+  },
+  "siempre_prohibido_en_carriles": [
+    "supabase/",
+    ".github/",
+    "src/",
+    "public/",
+    "package.json",
+    "package-lock.json",
+    "legacy/"
+  ],
+  "limites_archivo": {
+    "max_bytes": 20000000,
+    "extensiones_binarias_prohibidas": [
+      ".onnx",
+      ".tflite",
+      ".pt",
+      ".pth",
+      ".ckpt",
+      ".safetensors",
+      ".bin",
+      ".npy",
+      ".npz",
+      ".h5",
+      ".zip",
+      ".tar"
+    ],
+    "excepcion_fixtures": "fabrica/*/fixtures/ admite binarios de hasta 1 MB"
+  }
+}

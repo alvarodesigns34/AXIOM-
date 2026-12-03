@@ -3,6 +3,18 @@
 Rama de trabajo: `claude/kind-cannon-elaurr`. AXIOM 2.0 se publicó el 2026-12-03 en `main` (avance rápido,
 con la CI completa en verde y prueba de humo contra la web publicada), como pidió el propietario.
 
+## AXIOM 3.0 (desde el 2026-12-03)
+
+- Infraestructura de coordinación publicada:
+  - especificación en `docs/axiom3/especificacion.md`;
+  - contratos, taxonomía, carriles, presupuesto y registro en `coordinacion/`;
+  - validador en `scripts/axiom3/validar.mjs`;
+  - CI de carriles en `.github/workflows/axiom3.yml`.
+- Ramas: `axiom3/integracion` (Claude integra), `axiom3/claude`, `axiom3/antigravity` y `axiom3/codex`.
+  `main` sigue siendo 2.0 y no se toca sin autorización.
+- Fase autorizada: **F0** (preparación, coste cero). F1 y F2 necesitan autorización del propietario.
+- El estado vivo del carril está en `coordinacion/estado/claude.md`.
+
 ## Hecho y verificado
 
 - App 1.0 (Vite + TypeScript + Preact): cámara, seguimiento, reconocimiento local con DINOv2-S,

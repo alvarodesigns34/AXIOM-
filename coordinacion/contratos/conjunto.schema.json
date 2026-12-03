@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "axiom3/conjunto/1",
+  "title": "Ficha de conjunto de datos del registro de AXIOM 3.0",
+  "description": "Un archivo por conjunto en coordinacion/registro/datos/. Ningún carril descarga ni usa un conjunto cuya ficha no tenga la licencia verificada en la fuente primaria y el uso permitido.",
+  "type": "object",
+  "required": ["id", "nombre", "carril", "url", "licencia", "usos", "contenido", "fecha"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "nombre": {"type": "string"},
+    "version": {"type": "string"},
+    "carril": {"enum": ["claude", "antigravity", "codex"]},
+    "url": {"type": "string"},
+    "cita": {"type": "string"},
+    "fecha": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "licencia": {"type": "object", "required": ["imagenes", "anotaciones", "verificada"], "additionalProperties": false, "properties": {
+      "imagenes": {"type": "string"},
+      "anotaciones": {"type": "string"},
+      "url": {"type": "string"},
+      "verificada": {"type": "boolean", "description": "true solo si se leyó el texto en la fuente primaria (no en espejos ni resúmenes)."},
+      "por": {"type": "string"},
+      "fecha": {"type": "string"},
+      "restricciones": {"type": "string"}
+    }},
+    "usos": {"type": "object", "required": ["entrenamiento", "evaluacion"], "additionalProperties": false, "properties": {
+      "entrenamiento": {"enum": ["permitido", "prohibido", "condicionado", "pendiente"]},
+      "evaluacion": {"enum": ["permitido", "prohibido", "condicionado", "pendiente"]},
+      "comercial": {"type": ["boolean", "null"]},
+      "redistribuir_imagenes": {"type": "boolean"},
+      "condiciones": {"type": "string"}
+    }},
+    "contenido": {"type": "object", "required": ["tipo", "personas"], "additionalProperties": false, "properties": {
+      "tipo": {"enum": ["fotos", "video", "escaneos_3d", "sintetico"]},
+      "personas": {"enum": ["ninguna", "incidental", "frecuente"]},
+      "filtros_privacidad": {"type": "array", "items": {"type": "string"}},
+      "imagenes": {"type": ["integer", "null"]},
+      "tamano_gb": {"type": ["number", "null"]}
+    }},
+    "mapeo_taxonomia": {"type": "string", "description": "Ruta del archivo de correspondencias con coordinacion/taxonomia/objetos.json."},
+    "manifiesto": {"type": "object", "additionalProperties": false, "properties": {
+      "ruta": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "elementos": {"type": "integer"}
+    }},
+    "particiones": {"type": "object", "additionalProperties": {"type": "string"}},
+    "notas": {"type": "string"}
+  }
+}
