@@ -226,6 +226,13 @@ export function validarPresupuesto(p) {
     errores.push('presupuesto: un gasto distinto de 0 USD necesita economico.autorizacion_propietario con la referencia de la autorización');
   if (p.economico?.mistral?.uso_permitido_fabrica_usd !== 0) errores.push('presupuesto: la fábrica no puede usar créditos de Mistral');
   if (!p.fases?.[p.fase_actual]?.autorizada) errores.push(`presupuesto: la fase actual ${p.fase_actual} no está autorizada`);
+  // Solo el propietario autoriza fases: toda fase distinta de F0 marcada como autorizada debe citar su autorización.
+  for (const [id, f] of Object.entries(p.fases ?? {})) {
+    if (id === 'F0' || !f.autorizada) continue;
+    const a = f.autorizacion_propietario;
+    if (!a || !/^\d{4}-\d{2}-\d{2}$/.test(a.fecha ?? '') || !(a.referencia ?? '').trim())
+      errores.push(`presupuesto: ${id} está autorizada sin autorizacion_propietario {fecha, referencia}`);
+  }
   return errores;
 }
 

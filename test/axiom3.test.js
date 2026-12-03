@@ -71,3 +71,14 @@ test('sin binarios grandes ni secretos en las ramas de carril', () => {
   assert.match(e3.join(), /secreto/);
   assert.deepEqual(comprobarCarril('axiom3/antigravity', [{ruta: 'fabrica/datos/fixtures/mini.npy', bytes: 5000}], carriles), []);
 });
+
+test('ninguna fase posterior a F0 se autoriza sin la autorización del propietario', async () => {
+  const {validarPresupuesto} = await import('../scripts/axiom3/validar.mjs');
+  const base = JSON.parse(readFileSync(new URL('../coordinacion/presupuesto.json', import.meta.url), 'utf8'));
+  assert.deepEqual(validarPresupuesto(base), []);
+  const sinFirma = structuredClone(base);
+  sinFirma.fases.F1.autorizada = true; sinFirma.fase_actual = 'F1';
+  assert.match(validarPresupuesto(sinFirma).join('\n'), /F1 está autorizada sin autorizacion_propietario/);
+  sinFirma.fases.F1.autorizacion_propietario = {fecha: '2026-12-04', referencia: 'Autorizo F1 con los límites del plan'};
+  assert.deepEqual(validarPresupuesto(sinFirma), []);
+});

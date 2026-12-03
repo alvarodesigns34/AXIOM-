@@ -227,7 +227,7 @@ el carril de datos en F0.
 | Conjunto | Licencia | Lo comprobado | Uso propuesto | Estado |
 | --- | --- | --- | --- | --- |
 | **CORe50** | CC BY 4.0 | Repositorio oficial del autor | Entrenamiento (sesiones 1–9) y regresión S1 (10–11) | **Verificado** (`base-core50`) |
-| Open Images V7 | Anotaciones CC BY 4.0; imágenes declaradas CC BY 2.0, con licencia y autor por imagen | Blog y repositorio oficiales a través de un buscador; falta leer la página de licencia | Entrenamiento; partición de prueba como final S2 | Pendiente |
+| Open Images V7 | Anotaciones CC BY 4.0 (Google LLC); imágenes «listadas» como CC BY 2.0, que hay que verificar una a una | Página oficial `factsfigures_v7`, leída por el integrador el 2026-12-03 | Entrenamiento condicionado (train y validation); **test reservada para S2** | **Verificado** (`base-openimages-v7`) |
 | COCO 2017 | Anotaciones CC BY 4.0; las imágenes siguen los términos de Flickr y el consorcio no tiene sus derechos | Avisos secundarios; falta leer los términos de uso de cocodataset.org | Entrenamiento condicionado: sin redistribuir imágenes, y con muchas personas que hay que filtrar | Pendiente |
 | LVIS v1 | Anotaciones CC BY 4.0; imágenes de COCO | Fuentes secundarias | Vocabulario amplio para las correspondencias | Pendiente |
 | Google Scanned Objects | CC BY 4.0 | Blog de Google Research a través de un buscador | Renders sintéticos con etiqueta automática | Pendiente |
@@ -314,7 +314,7 @@ Reglas comunes de entrenamiento:
 | Id | Conjunto | Para qué | Quién lo fija |
 | --- | --- | --- | --- |
 | S1 | CORe50: protocolo K=5 v1.2 (prueba en las sesiones 3, 7 y 10) y bucle de uso 2.0 (sesiones 10–11). Selladas: 3, 7, 10 y 11 | **Solo no regresión.** Ya influyó en el diseño 2.1, así que no demuestra mejoras. | Existente |
-| S2 | Final 3.0: partición de prueba oficial de un conjunto con etiquetas humanas (candidato: Open Images V7), recortes de clases de la taxonomía sin personas, y desconocidos de clases excluidas o ajenas | **Demostrar la mejora** | Claude, sellado antes de entrenar |
+| S2 | Final 3.0: partición test de Open Images V7, con 3569 recortes de 95 clases de la taxonomía y 600 desconocidos de clases ajenas, sin personas ni matrículas (`fabrica/evaluacion/s2/`) | **Demostrar la mejora** | Claude. **Sellado el 2026-12-03** |
 | S3 | ObjectNet, en las clases que coinciden con la taxonomía | Robustez fuera de dominio (solo evaluación, por su licencia) | Claude |
 | S4 | iPhone 13 físico (`docs/validacion.md`, pruebas 1–20) | Latencia, memoria y comportamiento real | El propietario |
 
@@ -481,5 +481,6 @@ documento sin el integrador y, cuando afecte a esas garantías, sin el propietar
 
 ## 13. Siguiente paso (F0)
 
-Los encargos iniciales de cada carril están en `coordinacion/estado/<agente>.md`. **No se inicia ningún
+Los encargos iniciales de cada carril están en `coordinacion/estado/<agente>.md`. El plan de transición a F1
+y F2, con cómputo, datos, presupuesto y criterios de aceptación, está en `docs/axiom3/plan-f1-f2.md`. **No se inicia ningún
 entrenamiento masivo hasta que el propietario autorice F1 o F2** en `coordinacion/presupuesto.json`.
