@@ -1,0 +1,47 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "owlv2-base-patch16-ensemble",
+  "version": "1.0.0",
+  "carril": "antigravity",
+  "tarea": "maestro",
+  "estado": "experimento",
+  "fecha": "2026-12-03",
+  "arquitectura": "OWLv2 ViT-B/16 ensemble (detector de vocabulario abierto)",
+  "parametros": 153000000,
+  "origen": {
+    "padre": null,
+    "url": "https://huggingface.co/google/owlv2-base-patch16-ensemble",
+    "commit": "cfd3195ba4ea9592eec887ded089f4c08eff231d"
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "Apache-2.0",
+      "url": "https://huggingface.co/google/owlv2-base-patch16-ensemble/raw/main/README.md",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-03",
+      "uso_comercial": true,
+      "restricciones": "Declarada «license: apache-2.0» en la ficha oficial del autor (google/owlv2-base-patch16-ensemble). Requiere conservar el aviso de licencia Apache-2.0."
+    },
+    "codigo": {
+      "nombre": "Apache-2.0",
+      "url": "https://github.com/google-research/scenic/blob/main/LICENSE",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-03",
+      "uso_comercial": true,
+      "restricciones": "Archivo LICENSE oficial de google-research/scenic (Apache License, Version 2.0)."
+    },
+    "datos": []
+  },
+  "artefactos": [
+    {
+      "url": "https://huggingface.co/google/owlv2-base-patch16-ensemble/resolve/cfd3195ba4ea9592eec887ded089f4c08eff231d/model.safetensors",
+      "formato": "safetensors",
+      "precision": "fp32",
+      "bytes": 619918824,
+      "sha256": "e1e130b9e404cf91a75ad45644c1da9d7fa5284085eecc864266a6923efb99e7"
+    }
+  ],
+  "notas": "Maestro local propuesto para propuesta de cajas de vocabulario abierto en F1-D4 (consenso con SigLIP2-B). Los pesos no se descargan en F0; el tamaño y el SHA-256 proceden del registro LFS de la revisión fijada."
+}

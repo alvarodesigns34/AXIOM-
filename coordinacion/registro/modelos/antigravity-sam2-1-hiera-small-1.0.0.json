@@ -1,0 +1,47 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "sam2-1-hiera-small",
+  "version": "1.0.0",
+  "carril": "antigravity",
+  "tarea": "maestro",
+  "estado": "experimento",
+  "fecha": "2026-12-03",
+  "arquitectura": "SAM 2.1 Hiera-Small (segmentación por indicación para ajuste de recortes)",
+  "parametros": 46000000,
+  "origen": {
+    "padre": null,
+    "url": "https://huggingface.co/facebook/sam2.1-hiera-small",
+    "commit": "ee5bba1d82bb8749febdf90f45e84b687142ba03"
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "Apache-2.0",
+      "url": "https://github.com/facebookresearch/sam2/blob/main/README.md#license",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-03",
+      "uso_comercial": true,
+      "restricciones": "Texto literal del README oficial (facebookresearch/sam2): «The SAM 2 model checkpoints, SAM 2 demo code (front-end and back-end), and SAM 2 training code are licensed under Apache 2.0.» Confirmado también en facebook/sam2.1-hiera-small («license: apache-2.0»)."
+    },
+    "codigo": {
+      "nombre": "Apache-2.0",
+      "url": "https://github.com/facebookresearch/sam2/blob/main/LICENSE",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-03",
+      "uso_comercial": true,
+      "restricciones": "Archivo LICENSE oficial de facebookresearch/sam2 (Apache License, Version 2.0). Nota: el postprocesado opcional cc_torch lleva licencia separada y las fuentes de la demo web son OFL-1.1 (no se usan)."
+    },
+    "datos": []
+  },
+  "artefactos": [
+    {
+      "url": "https://huggingface.co/facebook/sam2.1-hiera-small/resolve/ee5bba1d82bb8749febdf90f45e84b687142ba03/model.safetensors",
+      "formato": "safetensors",
+      "precision": "fp32",
+      "bytes": 184305280,
+      "sha256": "0a4067b11ce1e23d5229203f11c718a823060d15a4b23fa2372a7d4b77cbbc60"
+    }
+  ],
+  "notas": "Maestro local opcional para máscaras y ajuste de recortes a partir de F1. Pesos sin descargar en F0; SHA-256 y tamaño tomados del registro LFS de la revisión fijada."
+}
