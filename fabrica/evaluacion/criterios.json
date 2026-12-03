@@ -1,9 +1,40 @@
 {
   "version": 1,
   "descripcion": "Umbrales de los criterios G1–G10 (docs/axiom3/especificacion.md §7.5). Cambiarlos es una decisión del integrador que se registra; nunca se ajustan a la vista del resultado de un candidato concreto.",
-  "G3": {"min_dif_equilibrada": -0.005, "min_dif_rechazo": -0.02},
-  "G4": {"protocolos": ["s2-final"], "exigir_limite_inferior_mayor_que": 0.0},
-  "G5": {"min_caida_clase": -0.05},
-  "G6": {"max_ece_extra": 0.02, "min_dif_rechazo": -0.02},
-  "G7": {"max_mb_descarga": 40, "max_latencia_relativa_p90": 1.25}
+  "G3": {
+    "min_dif_equilibrada": -0.005,
+    "min_dif_rechazo": -0.02
+  },
+  "G4": {
+    "protocolos": [
+      "s2-final"
+    ],
+    "exigir_limite_inferior_mayor_que": 0.0
+  },
+  "G5": {
+    "min_caida_clase": -0.05
+  },
+  "G6": {
+    "max_ece_extra": 0.02,
+    "min_dif_rechazo": -0.02
+  },
+  "G7": {
+    "max_mb_descarga": 40,
+    "max_latencia_relativa_p90": 1.25
+  },
+  "T1": {
+    "version": 1,
+    "fecha": "2026-12-03",
+    "fuente": "docs/axiom3/plan-f1-f2.md §3.1; definiciones en fabrica/evaluacion/t1.py",
+    "protocolos": [
+      "s2-final"
+    ],
+    "min_precision": 0.95,
+    "min_wilson_precision": 0.9,
+    "min_li_cobertura": 0.3,
+    "min_auroc": 0.85,
+    "max_ece": 0.05,
+    "contenedores_ece": 10,
+    "nota": "Sustituyen a G4 y G6 cuando se decide con --tarea t1. Prerregistrados antes de cualquier resultado real de T1."
+  }
 }

@@ -1,0 +1,566 @@
+{
+  "protocolo": "s2-final",
+  "version": "1.1",
+  "base": {
+    "version": "1.0",
+    "recortes": "fabrica/evaluacion/s2/recortes.jsonl",
+    "sha256": "18bf6a660a5dd4aa723762ca6352689d3a24aa980675e2fc55f16046faf6a32f",
+    "n": 3569
+  },
+  "regla": "Se retiran de los desconocidos los recortes cuya clase OI desciende de una clase mapeada o está asignada a una clase de la taxonomía por el mapeo de entrenamiento A4. No se reetiquetan ni se reponen.",
+  "clases_oi_excluidas_de_desconocidos": {
+    "Alarm clock": {
+      "regla": "ambas",
+      "clases": [
+        "reloj"
+      ]
+    },
+    "Bookcase": {
+      "regla": "mapeo_entrenamiento_a4",
+      "clases": [
+        "estanteria"
+      ]
+    },
+    "Boot": {
+      "regla": "ambas",
+      "clases": [
+        "zapato"
+      ]
+    },
+    "Briefcase": {
+      "regla": "mapeo_entrenamiento_a4",
+      "clases": [
+        "bolso"
+      ]
+    },
+    "Ceiling fan": {
+      "regla": "mapeo_entrenamiento_a4",
+      "clases": [
+        "ventilador"
+      ]
+    },
+    "Coffee table": {
+      "regla": "ambas",
+      "clases": [
+        "mesa"
+      ]
+    },
+    "Cricket ball": {
+      "regla": "ambas",
+      "clases": [
+        "pelota"
+      ]
+    },
+    "Desk": {
+      "regla": "mapeo_entrenamiento_a4",
+      "clases": [
+        "mesa"
+      ]
+    },
+    "Digital clock": {
+      "regla": "ambas",
+      "clases": [
+        "reloj"
+      ]
+    },
+    "Flying disc": {
+      "regla": "mapeo_entrenamiento_a4",
+      "clases": [
+        "frisbi"
+      ]
+    },
+    "Football": {
+      "regla": "ambas",
+      "clases": [
+        "pelota"
+      ]
+    },
+    "Golf ball": {
+      "regla": "mapeo_entrenamiento_a4",
+      "clases": [
+        "pelota"
+      ]
+    },
+    "Hamburger": {
+      "regla": "descendiente_de_clase_mapeada",
+      "clases": [
+        "sandwich"
+      ]
+    },
+    "High heels": {
+      "regla": "ambas",
+      "clases": [
+        "zapato"
+      ]
+    },
+    "Infant bed": {
+      "regla": "descendiente_de_clase_mapeada",
+      "clases": [
+        "cama"
+      ]
+    },
+    "Kitchen & dining room table": {
+      "regla": "ambas",
+      "clases": [
+        "mesa"
+      ]
+    },
+    "Loveseat": {
+      "regla": "descendiente_de_clase_mapeada",
+      "clases": [
+        "sofa"
+      ]
+    },
+    "Mixer": {
+      "regla": "mapeo_entrenamiento_a4",
+      "clases": [
+        "batidora"
+      ]
+    },
+    "Mixing bowl": {
+      "regla": "mapeo_entrenamiento_a4",
+      "clases": [
+        "cuenco"
+      ]
+    },
+    "Pitcher (Container)": {
+      "regla": "mapeo_entrenamiento_a4",
+      "clases": [
+        "jarra"
+      ]
+    },
+    "Racket": {
+      "regla": "mapeo_entrenamiento_a4",
+      "clases": [
+        "raqueta"
+      ]
+    },
+    "Roller skates": {
+      "regla": "descendiente_de_clase_mapeada",
+      "clases": [
+        "zapato"
+      ]
+    },
+    "Rugby ball": {
+      "regla": "ambas",
+      "clases": [
+        "pelota"
+      ]
+    },
+    "Sandal": {
+      "regla": "ambas",
+      "clases": [
+        "zapato"
+      ]
+    },
+    "Saucer": {
+      "regla": "mapeo_entrenamiento_a4",
+      "clases": [
+        "plato"
+      ]
+    },
+    "Sofa bed": {
+      "regla": "descendiente_de_clase_mapeada",
+      "clases": [
+        "sofa"
+      ]
+    },
+    "Stool": {
+      "regla": "mapeo_entrenamiento_a4",
+      "clases": [
+        "silla"
+      ]
+    },
+    "Studio couch": {
+      "regla": "descendiente_de_clase_mapeada",
+      "clases": [
+        "cama"
+      ]
+    },
+    "Submarine sandwich": {
+      "regla": "descendiente_de_clase_mapeada",
+      "clases": [
+        "sandwich"
+      ]
+    },
+    "Sunglasses": {
+      "regla": "mapeo_entrenamiento_a4",
+      "clases": [
+        "gafas"
+      ]
+    },
+    "Table tennis racket": {
+      "regla": "mapeo_entrenamiento_a4",
+      "clases": [
+        "raqueta"
+      ]
+    },
+    "Tennis ball": {
+      "regla": "ambas",
+      "clases": [
+        "pelota"
+      ]
+    },
+    "Volleyball (Ball)": {
+      "regla": "ambas",
+      "clases": [
+        "pelota"
+      ]
+    },
+    "Wall clock": {
+      "regla": "ambas",
+      "clases": [
+        "reloj"
+      ]
+    },
+    "Wok": {
+      "regla": "mapeo_entrenamiento_a4",
+      "clases": [
+        "sarten"
+      ]
+    }
+  },
+  "retirados": {
+    "n": 31,
+    "por_clase_oi": {
+      "Bookcase": 1,
+      "Coffee table": 2,
+      "Desk": 1,
+      "Digital clock": 2,
+      "Hamburger": 1,
+      "Infant bed": 1,
+      "Kitchen & dining room table": 2,
+      "Loveseat": 2,
+      "Mixer": 2,
+      "Mixing bowl": 1,
+      "Rugby ball": 1,
+      "Sofa bed": 2,
+      "Stool": 1,
+      "Studio couch": 3,
+      "Submarine sandwich": 3,
+      "Tennis ball": 3,
+      "Volleyball (Ball)": 1,
+      "Wall clock": 1,
+      "Wok": 1
+    },
+    "detalle": [
+      {
+        "imagen": "17d646373dccd14e",
+        "oi": "Digital clock",
+        "caja": [
+          0.0,
+          1.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "imagen": "3466391874bf8eaf",
+        "oi": "Tennis ball",
+        "caja": [
+          0.0,
+          0.996,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "imagen": "363f5d25c4f5df67",
+        "oi": "Mixing bowl",
+        "caja": [
+          0.448437,
+          0.698438,
+          0.81875,
+          0.960417
+        ]
+      },
+      {
+        "imagen": "364ed9f04fb1c3f0",
+        "oi": "Volleyball (Ball)",
+        "caja": [
+          0.012635,
+          0.980144,
+          0.0,
+          0.978339
+        ]
+      },
+      {
+        "imagen": "378dafec94712ac5",
+        "oi": "Mixer",
+        "caja": [
+          0.408555,
+          0.772861,
+          0.024336,
+          1.0
+        ]
+      },
+      {
+        "imagen": "40da7d2ae3dfe2c1",
+        "oi": "Kitchen & dining room table",
+        "caja": [
+          0.676056,
+          0.998435,
+          0.56875,
+          0.9
+        ]
+      },
+      {
+        "imagen": "42ac84dffe98c484",
+        "oi": "Wok",
+        "caja": [
+          0.101562,
+          0.925,
+          0.08125,
+          1.0
+        ]
+      },
+      {
+        "imagen": "4c3aaf7f202215c8",
+        "oi": "Kitchen & dining room table",
+        "caja": [
+          0.701909,
+          1.0,
+          0.677778,
+          1.0
+        ]
+      },
+      {
+        "imagen": "4e80992d0969178a",
+        "oi": "Desk",
+        "caja": [
+          0.288889,
+          0.786667,
+          0.0,
+          0.892805
+        ]
+      },
+      {
+        "imagen": "55299f2110bcb478",
+        "oi": "Bookcase",
+        "caja": [
+          0.0,
+          1.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "imagen": "5fc52815d4cd62c5",
+        "oi": "Studio couch",
+        "caja": [
+          0.014894,
+          0.976596,
+          0.159184,
+          1.0
+        ]
+      },
+      {
+        "imagen": "71807ed3f5084c12",
+        "oi": "Digital clock",
+        "caja": [
+          0.033875,
+          0.960705,
+          0.036058,
+          0.961538
+        ]
+      },
+      {
+        "imagen": "8b2f734993c80027",
+        "oi": "Loveseat",
+        "caja": [
+          0.0,
+          1.0,
+          0.19833,
+          0.860125
+        ]
+      },
+      {
+        "imagen": "9111d1c30bd0e891",
+        "oi": "Infant bed",
+        "caja": [
+          0.0,
+          1.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "imagen": "9ea8d6a93bcfc312",
+        "oi": "Coffee table",
+        "caja": [
+          0.0,
+          0.576562,
+          0.26875,
+          1.0
+        ]
+      },
+      {
+        "imagen": "9ee921ca3c6d3538",
+        "oi": "Mixer",
+        "caja": [
+          0.142187,
+          0.509375,
+          0.110417,
+          0.945833
+        ]
+      },
+      {
+        "imagen": "a8321673360b0e79",
+        "oi": "Sofa bed",
+        "caja": [
+          0.0,
+          0.998437,
+          0.03125,
+          0.997917
+        ]
+      },
+      {
+        "imagen": "a94188250ef87f76",
+        "oi": "Loveseat",
+        "caja": [
+          0.047198,
+          0.421829,
+          0.172566,
+          0.530973
+        ]
+      },
+      {
+        "imagen": "b249cdc271987228",
+        "oi": "Sofa bed",
+        "caja": [
+          0.705563,
+          1.0,
+          0.521635,
+          1.0
+        ]
+      },
+      {
+        "imagen": "b35a116c3652afb9",
+        "oi": "Studio couch",
+        "caja": [
+          0.0,
+          0.972924,
+          0.258123,
+          1.0
+        ]
+      },
+      {
+        "imagen": "b48e046d0bdfed1b",
+        "oi": "Tennis ball",
+        "caja": [
+          0.314244,
+          0.441997,
+          0.175556,
+          0.368889
+        ]
+      },
+      {
+        "imagen": "b4ccbc457a0c7d3d",
+        "oi": "Submarine sandwich",
+        "caja": [
+          0.0,
+          1.0,
+          0.254167,
+          0.71875
+        ]
+      },
+      {
+        "imagen": "ba2cc4b6030c1941",
+        "oi": "Submarine sandwich",
+        "caja": [
+          0.097489,
+          1.0,
+          0.189845,
+          0.905077
+        ]
+      },
+      {
+        "imagen": "d205fce0d7636014",
+        "oi": "Submarine sandwich",
+        "caja": [
+          0.035881,
+          0.956318,
+          0.083507,
+          1.0
+        ]
+      },
+      {
+        "imagen": "d41d16e74a76f9d5",
+        "oi": "Hamburger",
+        "caja": [
+          0.112094,
+          0.927729,
+          0.081858,
+          0.942478
+        ]
+      },
+      {
+        "imagen": "db30b9b38cae89c1",
+        "oi": "Wall clock",
+        "caja": [
+          0.07483,
+          0.909297,
+          0.0325,
+          0.9675
+        ]
+      },
+      {
+        "imagen": "dd8f95355e3a7d95",
+        "oi": "Coffee table",
+        "caja": [
+          0.28125,
+          0.610938,
+          0.89144,
+          0.997912
+        ]
+      },
+      {
+        "imagen": "f4200fadef07c329",
+        "oi": "Stool",
+        "caja": [
+          0.028125,
+          0.120313,
+          0.408333,
+          0.527083
+        ]
+      },
+      {
+        "imagen": "f444edb2e030bd98",
+        "oi": "Tennis ball",
+        "caja": [
+          0.0,
+          0.237814,
+          0.271523,
+          0.649007
+        ]
+      },
+      {
+        "imagen": "fdc6382d6ee96293",
+        "oi": "Rugby ball",
+        "caja": [
+          0.129542,
+          0.878357,
+          0.260331,
+          0.811983
+        ]
+      },
+      {
+        "imagen": "ff18b8a051b50aaa",
+        "oi": "Studio couch",
+        "caja": [
+          0.035398,
+          0.977876,
+          0.247788,
+          0.880531
+        ]
+      }
+    ]
+  },
+  "recuentos": {
+    "conocidos": 2969,
+    "desconocidos": 569,
+    "total": 3538
+  },
+  "sin_resultados_de_modelos": true,
+  "recortes_sha256": "167a275a804a5512271065c5cbd241b93c5092f2171323dfd3ff8f392cf8f04b"
+}
