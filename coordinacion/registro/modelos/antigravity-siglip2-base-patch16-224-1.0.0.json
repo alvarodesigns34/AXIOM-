@@ -1,0 +1,47 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "siglip2-base-patch16-224",
+  "version": "1.0.0",
+  "carril": "antigravity",
+  "tarea": "maestro",
+  "estado": "experimento",
+  "fecha": "2026-12-03",
+  "arquitectura": "SigLIP 2 ViT-B/16 (224×224, clasificación imagen-texto sin ejemplos)",
+  "parametros": 375000000,
+  "origen": {
+    "padre": null,
+    "url": "https://huggingface.co/google/siglip2-base-patch16-224",
+    "commit": "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2"
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "Apache-2.0",
+      "url": "https://huggingface.co/google/siglip2-base-patch16-224/raw/main/README.md",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-03",
+      "uso_comercial": true,
+      "restricciones": "Declarada «license: apache-2.0» en la ficha oficial del autor (google/siglip2-base-patch16-224). Requiere conservar el aviso de licencia Apache-2.0."
+    },
+    "codigo": {
+      "nombre": "Apache-2.0",
+      "url": "https://github.com/google-research/big_vision/blob/main/LICENSE",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-03",
+      "uso_comercial": true,
+      "restricciones": "Archivo LICENSE oficial de google-research/big_vision (Apache License, Version 2.0)."
+    },
+    "datos": []
+  },
+  "artefactos": [
+    {
+      "url": "https://huggingface.co/google/siglip2-base-patch16-224/resolve/75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2/model.safetensors",
+      "formato": "safetensors",
+      "precision": "fp32",
+      "bytes": 1500800904,
+      "sha256": "612923381c76ec5a9bed335d1c48827e3f2e506ac31b044b63b2031fadee6a0b"
+    }
+  ],
+  "notas": "Maestro local propuesto para clasificación por texto (prompts_en de la taxonomía) en el estudio de consenso F1-D4 junto a OWLv2. Pesos sin descargar en F0; SHA-256 y tamaño tomados del registro LFS de la revisión fijada."
+}

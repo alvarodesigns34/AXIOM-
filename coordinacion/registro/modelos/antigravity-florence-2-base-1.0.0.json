@@ -1,0 +1,47 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "florence-2-base",
+  "version": "1.0.0",
+  "carril": "antigravity",
+  "tarea": "maestro",
+  "estado": "experimento",
+  "fecha": "2026-12-03",
+  "arquitectura": "Florence-2-base (DaViT + encoder-decoder secuencia a secuencia, 0,23 B)",
+  "parametros": 230000000,
+  "origen": {
+    "padre": null,
+    "url": "https://huggingface.co/microsoft/Florence-2-base",
+    "commit": "5ca5edf5bd017b9919c05d08aebef5e4c7ac3bac"
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "MIT",
+      "url": "https://huggingface.co/microsoft/Florence-2-base/resolve/main/LICENSE",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-03",
+      "uso_comercial": true,
+      "restricciones": "Archivo LICENSE oficial leído íntegramente en microsoft/Florence-2-base: «MIT License, Copyright (c) Microsoft Corporation.» Requiere conservar el aviso de copyright y licencia."
+    },
+    "codigo": {
+      "nombre": "MIT",
+      "url": "https://huggingface.co/microsoft/Florence-2-base/resolve/main/LICENSE",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-03",
+      "uso_comercial": true,
+      "restricciones": "Mismo archivo LICENSE MIT del repositorio oficial de Microsoft."
+    },
+    "datos": []
+  },
+  "artefactos": [
+    {
+      "url": "https://huggingface.co/microsoft/Florence-2-base/resolve/5ca5edf5bd017b9919c05d08aebef5e4c7ac3bac/model.safetensors",
+      "formato": "safetensors",
+      "precision": "fp16",
+      "bytes": 463221266,
+      "sha256": "03075d2d2d2bbd3e180b9ba0afae4aa8563226e2d32911656966e05b2f2ee060"
+    }
+  ],
+  "notas": "Maestro local opcional como segunda opinión para cajas y descripción a partir de F1. Pesos sin descargar en F0; SHA-256 y tamaño tomados del registro LFS de la revisión fijada."
+}
