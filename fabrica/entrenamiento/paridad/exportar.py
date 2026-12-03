@@ -22,7 +22,7 @@ FUENTE = "7764ea0f912e53c92e82eb78a2a1631e92725fc8"
 SHA_FUENTE = "c27dcdaf50e9fb5bbdf2bb529da357716372e19c6afab17d5350f3f0094aed4b"
 ENTRADA = "pixel_values"
 SALIDA_ONNX = "last_hidden_state"
-CAPAS_Q8 = {"completa": 48, "sin-qkv": 36, "solo-mlp": 24, "ultimos-8": 32, "simetrica": 48}
+CAPAS_Q8 = {"completa": 48, "sin-qkv": 36, "solo-mlp": 24, "ultimos-8": 32, "simetrica": 48, "solo-pesos": 48}
 BLOQUES_FINALES = re.compile(r"/blocks\.(?:[4-9]|1[01])/")
 
 
@@ -113,14 +113,64 @@ def exportar(fuente, destino, pesos=None, digest=None, modo_q8="completa"):
         "checkpoint_sha256": digest,
         "opset": OPSET,
         "modo_q8": modo_q8,
-        "matmul_q8": capas_q8,
+        "matmul_con_pesos_q8": capas_q8,
         "coseno_cls_frente_a_pytorch": {"fp32": cos_fp32, "q8": cos_q8},
         "artefactos": [artefacto(fp32, "onnx", "fp32"), artefacto(q8, "onnx", "q8")],
         "entorno": entorno(("torch", "numpy", "onnx", "onnxruntime"), SEMILLAS[:1]),
     })
 
 
+def cuantizar_pesos(fp32, q8):
+    """Almacena pesos en int8 por canal y conserva activaciones fp32."""
+    modelo = onnx.load(fp32)
+    originales = {tensor.name: tensor for tensor in modelo.graph.initializer}
+    consumidores = {}
+    for nodo in modelo.graph.node:
+        for entrada in nodo.input:
+            consumidores[entrada] = consumidores.get(entrada, 0) + 1
+    reemplazados = set()
+    nodos = []
+    nuevos_pesos = []
+    for nodo in modelo.graph.node:
+        if nodo.op_type == "MatMul" and nodo.input[1] in originales:
+            nombre = nodo.input[1]
+            if consumidores[nombre] != 1:
+                raise ValueError(f"{nombre}: se esperaba un peso exclusivo de un MatMul")
+            pesos = onnx.numpy_helper.to_array(originales[nombre])
+            if pesos.ndim != 2 or pesos.dtype != np.float32:
+                raise ValueError(f"{nombre}: se esperaba una matriz fp32")
+            escalas = np.max(np.abs(pesos), axis=0) / np.float32(127)
+            escalas[escalas == 0] = 1
+            enteros = np.rint(pesos / escalas).clip(-127, 127).astype(np.int8)
+            cuantizado = nombre + "_q8"
+            escala = nombre + "_escala"
+            cero = nombre + "_cero"
+            nuevos_pesos.extend([
+                onnx.numpy_helper.from_array(enteros, cuantizado),
+                onnx.numpy_helper.from_array(escalas, escala),
+                onnx.numpy_helper.from_array(np.zeros_like(escalas, dtype=np.int8), cero),
+            ])
+            nodos.append(onnx.helper.make_node(
+                "DequantizeLinear", [cuantizado, escala, cero], [nombre],
+                name=nodo.name + "/DequantizeLinear", axis=1,
+            ))
+            reemplazados.add(nombre)
+        nodos.append(nodo)
+    if len(reemplazados) != CAPAS_Q8["solo-pesos"]:
+        raise ValueError("Q8 de solo pesos requiere las 48 proyecciones")
+    del modelo.graph.node[:]
+    modelo.graph.node.extend(nodos)
+    del modelo.graph.initializer[:]
+    modelo.graph.initializer.extend([
+        tensor for nombre, tensor in originales.items() if nombre not in reemplazados
+    ] + nuevos_pesos)
+    onnx.save_model(modelo, q8)
+    return len(reemplazados)
+
+
 def cuantizar(fp32, q8, modo="completa"):
+    if modo == "solo-pesos":
+        return cuantizar_pesos(fp32, q8)
     cuantizable = fp32.with_name("dinov2s-con-formas.onnx")
     try:
         # El optimizador de ORT suele fusionar LayerNorm y GELU. Aquí solo inferimos
