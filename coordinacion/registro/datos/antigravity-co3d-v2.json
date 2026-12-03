@@ -1,0 +1,36 @@
+{
+  "$schema": "../../contratos/conjunto.schema.json",
+  "id": "co3d-v2",
+  "nombre": "CO3D v2 (Common Objects in 3D)",
+  "version": "v2",
+  "carril": "antigravity",
+  "url": "https://github.com/facebookresearch/co3d",
+  "cita": "Reizenstein et al., Common Objects in 3D: Large-Scale Learning and Evaluation of Real-life 3D Category Reconstruction, ICCV 2021",
+  "fecha": "2026-12-03",
+  "licencia": {
+    "imagenes": "No confirmada de forma independiente en fuente primaria (repositorio oficial bajo CC-BY-NC-4.0)",
+    "anotaciones": "No confirmada de forma independiente en fuente primaria (repositorio oficial bajo CC-BY-NC-4.0)",
+    "url": "https://github.com/facebookresearch/co3d/blob/main/LICENSE",
+    "verificada": false,
+    "por": "antigravity",
+    "fecha": "2026-12-03",
+    "restricciones": "El archivo LICENSE del repositorio oficial facebookresearch/co3d es «Creative Commons Attribution-NonCommercial 4.0 International» (CC-BY-NC-4.0) y el README indica literalmente «The CO3D codebase is released under the CC BY-NC 4.0». No se ha encontrado una declaración primaria separada y permisiva para los archivos de vídeo/anotaciones (5,5 TB en dl.fbaipublicfiles.com/co3dv2_231130/). Por la cláusula no comercial (NC) del repositorio y la falta de confirmación explícita para los datos, queda excluido y pendiente."
+  },
+  "usos": {
+    "entrenamiento": "pendiente",
+    "evaluacion": "pendiente",
+    "comercial": false,
+    "redistribuir_imagenes": false,
+    "condiciones": "Excluido por defecto (§5.1 de la especificación): licencia NC en el repositorio oficial y licencia de los datos no confirmada en fuente primaria. No descargar ni usar sin aclaración primaria y autorización expresa del propietario."
+  },
+  "contenido": {
+    "tipo": "video",
+    "personas": "incidental",
+    "filtros_privacidad": [
+      "No autorizado: si en el futuro se aprobara, exigiría filtro de personas y exclusión de vehículos y seres vivos."
+    ],
+    "imagenes": null,
+    "tamano_gb": 5500
+  },
+  "notas": "Revisión realizada el 2026-12-03 sobre facebookresearch/co3d (LICENSE, README.md y co3d/download_dataset.py). Se abre la solicitud coordinacion/solicitudes/antigravity-20261203-licencias-a1.md al integrador."
+}

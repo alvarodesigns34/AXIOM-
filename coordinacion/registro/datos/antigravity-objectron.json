@@ -1,0 +1,37 @@
+{
+  "$schema": "../../contratos/conjunto.schema.json",
+  "id": "objectron",
+  "nombre": "Objectron",
+  "version": "v1 (9 categorías, 15K clips)",
+  "carril": "antigravity",
+  "url": "https://github.com/google-research-datasets/Objectron",
+  "cita": "Ahmadyan et al., Objectron: A Large Scale Dataset of Object-Centric Videos in the Wild with Pose Annotations, CVPR 2021",
+  "fecha": "2026-12-03",
+  "licencia": {
+    "imagenes": "C-UDA-1.0",
+    "anotaciones": "C-UDA-1.0",
+    "url": "https://github.com/google-research-datasets/Objectron/blob/master/LICENSE",
+    "verificada": true,
+    "por": "antigravity",
+    "fecha": "2026-12-03",
+    "restricciones": "Texto literal de la fuente primaria (LICENSE del repositorio oficial, Computational Use of Data Agreement v1.0): §1.1 «You may use, modify, and distribute the Data made available to you by the Data Provider under this C-UDA for Computational Use if you follow the C-UDA's terms.» §2.1 «You agree that you will use the Data solely for Computational Use.» §2.2 «The C-UDA does not impose any restriction with respect to the use, modification, or distribution of Results.» §3.1 obliga a conservar atribución y vincular a cualquier destinatario a C-UDA si se redistribuyen los Datos. §5.5 «Artificial intelligence models trained on Data (and which do not include more than a de minimis portion of Data) are Results.»"
+  },
+  "usos": {
+    "entrenamiento": "condicionado",
+    "evaluacion": "permitido",
+    "comercial": true,
+    "redistribuir_imagenes": false,
+    "condiciones": "C-UDA-1.0 permite uso computacional y libera de restricciones los modelos entrenados («Results», §2.2 y §5.5), pero no es CC BY y prohíbe usos no computacionales de los Datos (§2.1). No redistribuir vídeos ni fotogramas (§3.1). Filtrar personas y excluir la categoría 'bike' (vehículo). Uso en entrenamiento sujeto a confirmación del integrador (ver solicitud antigravity-20261203-licencias-a1.md)."
+  },
+  "contenido": {
+    "tipo": "video",
+    "personas": "incidental",
+    "filtros_privacidad": [
+      "Excluir la categoría 'bike' (vehículo excluido en la taxonomía).",
+      "Aplicar filtro de privacidad (solape < 0,1 con personas y matrículas) a los fotogramas extraídos."
+    ],
+    "imagenes": 4000000,
+    "tamano_gb": 1900
+  },
+  "notas": "Licencia C-UDA-1.0 leída íntegramente en el repositorio oficial el 2026-12-03. 8 de sus 9 categorías (book, bottle, camera, cereal_box, chair, cup, laptop, shoe) encajan con objetos cotidianos; 'bike' queda excluida."
+}
