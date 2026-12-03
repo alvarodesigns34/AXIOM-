@@ -1,0 +1,39 @@
+{
+  "$schema": "../../contratos/conjunto.schema.json",
+  "id": "objectnet",
+  "nombre": "ObjectNet 1.0",
+  "version": "1.0",
+  "carril": "antigravity",
+  "url": "https://objectnet.dev/",
+  "cita": "Barbu et al., ObjectNet: A large-scale bias-controlled dataset for pushing the limits of object recognition models, NeurIPS 2019",
+  "fecha": "2026-12-03",
+  "licencia": {
+    "imagenes": "Derivada de CC-BY-4.0 con dos cláusulas adicionales (prohibición de ajuste de modelos y borde rojo de 1 px)",
+    "anotaciones": "Derivada de CC-BY-4.0 con dos cláusulas adicionales",
+    "url": "https://objectnet.dev/download.html",
+    "verificada": true,
+    "por": "antigravity",
+    "fecha": "2026-12-03",
+    "restricciones": "Texto literal de la fuente primaria (objectnet.dev/download.html): «ObjectNet is free to use for both research and commercial applications. The authors own the source images and allow their use under a license derived from Creative Commons Attribution 4.0 with only two additional clauses. 1. ObjectNet may never be used to tune the parameters of any model. 2. Any individual images from ObjectNet may only be posted to the web including their 1 pixel red border.» Atribución obligatoria en cualquier derivado."
+  },
+  "usos": {
+    "entrenamiento": "prohibido",
+    "evaluacion": "permitido",
+    "comercial": true,
+    "redistribuir_imagenes": false,
+    "condiciones": "Solo evaluación de robustez fuera de dominio (protocolo S3, carril claude). Prohibido entrenar, calibrar o elegir hiperparámetros con ObjectNet. Retirar el borde rojo de 1 px únicamente en memoria antes de la inferencia; no publicar ni redistribuir imágenes."
+  },
+  "contenido": {
+    "tipo": "fotos",
+    "personas": "incidental",
+    "filtros_privacidad": [
+      "Solo se usa en evaluación sellada S3 (carril claude); filtrar clases ajenas a la taxonomía y cualquier imagen con contenido personal."
+    ],
+    "imagenes": 50000,
+    "tamano_gb": 184
+  },
+  "particiones": {
+    "test": "Conjunto completo solo para evaluación S3 (nunca entrenamiento ni ajuste de parámetros)."
+  },
+  "notas": "Licencia leída en la fuente primaria el 2026-12-03 para desbloquear S3. El zip oficial (184 GB) está protegido con la contraseña pública documentada en download.html («objectnetisatestset») como recordatorio de la prohibición de entrenamiento."
+}
