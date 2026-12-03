@@ -35,7 +35,15 @@ AXIOM cumple sus restricciones de uso, porque no tiene usos militares, de vigila
 publicarlo en GitHub Pages es «distribuir», y aceptar esos términos es una decisión del propietario, no
 técnica. **No se ha integrado en la app.**
 
-## Resultados (CORe50, 5 vistas por concepto, método de la app)
+## Resultados (CORe50, 5 vistas por concepto, umbral q70 en las dos tareas)
+
+> **Corrección (2026-12-03, evaluador independiente de AXIOM 3.0).** Esta tabla usa el umbral de categorías
+> (`proto-call-q70`) también para los objetos concretos. **La app usa q50 para objetos**: con su método real,
+> DINOv2-S obtiene **0,72** en objeto concreto (no 0,68) y DINOv3-S q4 obtiene **0,80** (no 0,82). La ventaja de
+> DINOv3 en objetos es **+0,082, con IC 95 % [+0,026, +0,143]**, no +0,14. Sigue siendo una mejora clara, pero
+> es más pequeña. En categorías empeora el rechazo de lo desconocido: −0,057, IC 95 % [−0,096, −0,023].
+> Cifras reproducibles con `fabrica/evaluacion/evaluar.py`; resultados en
+> `coordinacion/registro/resultados/base-*-s1-core50-*.json`.
 
 Exactitud equilibrada (± desviación entre semillas) y AUROC:
 

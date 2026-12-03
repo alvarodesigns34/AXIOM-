@@ -1,0 +1,151 @@
+"""Pruebas del evaluador independiente. Sin datos externos: usan datos sintéticos y el registro del repositorio."""
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+AQUI = Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI)); sys.path.insert(0, str(AQUI.parent / 'comun'))
+import decidir  # noqa: E402
+import estadistica as est  # noqa: E402
+import evaluar  # noqa: E402
+import s1  # noqa: E402
+import sellado  # noqa: E402
+
+
+class Estadistica(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(0)
+        self.g_k, self.g_u = np.repeat(np.arange(20), 10), np.repeat(np.arange(10), 10)
+        self.ref_k = (rng.random((5, 200)) < 0.6).astype(np.int8)
+        self.ref_u = (rng.random((5, 100)) < 0.8).astype(np.int8)
+
+    def test_modelos_identicos_dan_diferencia_nula(self):
+        d = est.bootstrap_emparejado(self.ref_k, self.ref_k, self.ref_u, self.ref_u, self.g_k, self.g_u, 2000)
+        self.assertEqual(d['delta'], 0.0)
+        self.assertEqual(d['ic95'], [0.0, 0.0])
+
+    def test_una_mejora_clara_tiene_ic_positivo(self):
+        mejor = np.maximum(self.ref_k, (np.random.default_rng(1).random(self.ref_k.shape) < 0.5).astype(np.int8))
+        d = est.bootstrap_emparejado(mejor, self.ref_k, self.ref_u, self.ref_u, self.g_k, self.g_u, 2000)
+        self.assertGreater(d['ic95'][0], 0)
+        self.assertAlmostEqual(d['delta'], float((mejor.mean() - self.ref_k.mean()) / 2), places=12)
+
+    def test_agrupar_ensancha_el_intervalo_cuando_los_grupos_estan_correlados(self):
+        # Diferencias idénticas dentro de cada grupo: el bootstrap por grupos debe ser más ancho que por elemento.
+        rng = np.random.default_rng(2)
+        efecto = np.repeat(rng.choice([0, 1], 20), 10)
+        cand = np.tile(efecto, (5, 1)).astype(np.int8); ref = np.zeros_like(cand)
+        u = np.zeros((5, 100), np.int8)
+        agrupado = est.bootstrap_emparejado(cand, ref, u, u, self.g_k, self.g_u, 4000)
+        suelto = est.bootstrap_emparejado(cand, ref, u, u, np.arange(200), np.arange(100), 4000)
+        self.assertGreater(agrupado['ic95'][1] - agrupado['ic95'][0], 2 * (suelto['ic95'][1] - suelto['ic95'][0]))
+
+    def test_distintas_formas_se_rechazan(self):
+        with self.assertRaises(ValueError):
+            est.bootstrap_emparejado(self.ref_k[:, :10], self.ref_k, self.ref_u, self.ref_u, self.g_k, self.g_u)
+
+    def test_wilson_auroc_ece(self):
+        lo, hi = est.wilson(95, 100)
+        self.assertAlmostEqual(lo, 0.8882, places=3); self.assertAlmostEqual(hi, 0.9785, places=3)
+        self.assertEqual(est.auroc(np.array([2, 3]), np.array([0, 1])), 1.0)
+        self.assertEqual(est.auroc(np.array([1, 1]), np.array([1, 1])), 0.5)
+        conf = np.full(10000, 0.7); acierto = (np.random.default_rng(3).random(10000) < 0.7)
+        self.assertLess(est.ece(conf, acierto), 0.02)
+        self.assertAlmostEqual(est.ece(np.full(100, 0.9), np.zeros(100)), 0.9)
+
+
+def core50_sintetico(ruido: float, semilla: int = 0):
+    """Estructura de CORe50 (11 sesiones × 50 objetos, 2 fotogramas) con vectores sintéticos con señal de clase."""
+    rng = np.random.default_rng(semilla)
+    base_cat, base_obj = rng.normal(size=(10, 32)), rng.normal(size=(50, 32))
+    nombres, X = [], []
+    for s in range(1, 12):
+        for o in range(1, 51):
+            for f in range(2):
+                nombres.append(f's{s}/o{o}/C_{s:02d}_{o:02d}_{f:03d}.png')
+                X.append(base_cat[(o - 1) // 5] + 0.6 * base_obj[o - 1] + ruido * rng.normal(size=32))
+    X = np.array(X, np.float32)
+    return X, X[:, ::-1].copy(), nombres
+
+
+class ProtocoloS1(unittest.TestCase):
+    prot = {'tareas': {'categoria': {'metodo': 'proto-call-q70'}, 'instancia': {'metodo': 'proto-call-q50'}}, 'vistas': 5,
+            'semillas': [0, 1], 'bootstrap': {'remuestreos': 500, 'semilla': 1}}
+
+    def test_k5_por_elemento_y_comparacion_emparejada(self):
+        a, b, n = core50_sintetico(0.5)
+        r = s1.k5(a, b, n, self.prot)
+        m = s1.metricas_k5(r)
+        self.assertGreater(m['k5_categoria_exactitud_equilibrada']['valor'], 0.5)
+        self.assertEqual(r['instancia']['aciertos'].shape[0], 2)
+        dif = evaluar.comparar_k5(r, r, self.prot)
+        self.assertEqual(dif['dif_k5_categoria_exactitud_equilibrada']['valor'], 0.0)
+        with tempfile.TemporaryDirectory() as d:
+            s1.guardar(r, Path(d) / 'x.npz')
+            r2 = s1.cargar(Path(d) / 'x.npz')
+            self.assertTrue(np.array_equal(r2['categoria']['aciertos'], r['categoria']['aciertos']))
+
+    def test_un_extractor_peor_se_detecta(self):
+        bueno, peor = s1.k5(*core50_sintetico(0.4), self.prot), s1.k5(*core50_sintetico(3.0), self.prot)
+        dif = evaluar.comparar_k5(peor, bueno, self.prot)
+        self.assertLess(dif['dif_k5_instancia_exactitud_equilibrada']['ic95'][1], 0)
+
+
+class Criterios(unittest.TestCase):
+    def test_dinov3_se_rechaza_por_licencia_y_regresion(self):
+        d = decidir.decidir('dinov3-s-q4@0.1.0', 'dinov2s-q8@1.0.0')
+        c = {x['criterio']: x['cumple'] for x in d['criterios']}
+        self.assertEqual(d['decision'], 'rechazar')
+        self.assertIs(c['G1'], False); self.assertIs(c['G3'], False)
+        self.assertIsNone(c['G4'])
+
+    def test_sin_evidencia_nunca_se_aprueba(self):
+        d = decidir.decidir('dinov2s-q8@1.0.0', 'efficientdet-lite0@1.0.0', g9=True)
+        self.assertNotIn(d['decision'], ('integrar_en_pruebas', 'proponer_produccion'))
+
+
+class Sellado(unittest.TestCase):
+    def test_seleccion_reproducible_y_fugas(self):
+        with tempfile.TemporaryDirectory() as d:
+            ids = [f'img{i:04d}' for i in range(500)]
+            c1 = sellado.sellar('s9', 'demo', ids, 50, 7, 'prueba', Path(d))
+            l1 = (Path(d) / 's9.jsonl').read_text()
+            c2 = sellado.sellar('s9', 'demo', list(reversed(ids)), 50, 7, 'prueba', Path(d))
+            self.assertEqual(l1, (Path(d) / 's9.jsonl').read_text())
+            self.assertEqual(c1['sha256_candidatos'], c2['sha256_candidatos'])
+            sel = sellado.entradas(Path(d))
+            elegido = sel[0]['id']
+        man = [{'conjunto': 'demo', 'id': elegido}, {'conjunto': 'demo', 'id': 'otra'},
+               {'conjunto': 'core50', 'id': 's10/o1/x.png'}, {'conjunto': 'core50', 'id': 's1/o1/x.png'}]
+        problemas = sellado.fugas(man, sel + sellado.entradas())
+        self.assertEqual(len(problemas), 2)
+        v = np.eye(4, 8, dtype=np.float32)
+        self.assertEqual([(i, j) for i, j, _ in sellado.casi_duplicados(v, v[[2]] * 3)], [(2, 0)])
+
+    def test_s1_sella_las_sesiones_de_prueba_de_core50(self):
+        prefijos = {e['prefijo'] for e in sellado.entradas() if e['conjunto'] == 'core50'}
+        self.assertTrue({'s3/', 's7/', 's10/', 's11/'} <= prefijos)
+
+
+class Racionamiento(unittest.TestCase):
+    def test_una_consulta_sellada_por_candidato(self):
+        with tempfile.TemporaryDirectory() as d:
+            original = evaluar.CONSULTAS
+            evaluar.CONSULTAS = Path(d) / 'consultas.jsonl'
+            try:
+                prot = {'sellado': True}
+                evaluar.racionar('s2-final', prot, 'x@1.0.0')
+                evaluar.CONSULTAS.write_text(json.dumps({'fase': 'F0', 'modelo': 'x@1.0.0', 'protocolo': 's2-final'}) + '\n')
+                with self.assertRaises(SystemExit):
+                    evaluar.racionar('s2-final', prot, 'x@1.0.0')
+                evaluar.racionar('s2-final', {'sellado': False}, 'x@1.0.0')
+            finally:
+                evaluar.CONSULTAS = original
+
+
+if __name__ == '__main__':
+    unittest.main()

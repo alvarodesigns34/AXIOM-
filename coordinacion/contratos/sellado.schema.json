@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "axiom3/sellado/1",
+  "title": "Una línea de fabrica/evaluacion/sellado/<protocolo>.jsonl",
+  "description": "Lo sellado no se usa para entrenar, calibrar ni elegir. Los ids de CORe50 son la ruta relativa «sNN/oNN/archivo.png»; los de otros conjuntos, el id oficial de la imagen. Cada línea lleva id o prefijo.",
+  "type": "object",
+  "required": ["conjunto"],
+  "additionalProperties": false,
+  "properties": {
+    "conjunto": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "id": {"type": "string", "minLength": 1},
+    "prefijo": {"type": "string", "minLength": 1},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "motivo": {"type": "string"}
+  }
+}

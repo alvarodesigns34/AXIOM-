@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "descripcion": "Protocolos del evaluador independiente (docs/axiom3/especificacion.md §7). Un protocolo no cambia una vez usado: cualquier cambio crea una versión nueva con otro id.",
+  "protocolos": {
+    "s1-core50-k5": {
+      "version": "1.2",
+      "tipo": "core50_k5",
+      "conjunto": "core50",
+      "sellado": false,
+      "uso": "regresion",
+      "descripcion": "CORe50, 5 vistas por concepto, método de la app: categoría proto-call-q70 y objeto concreto (instancia) proto-call-q50. Sesiones de prueba 3, 7 y 10.",
+      "tareas": {"categoria": {"metodo": "proto-call-q70"}, "instancia": {"metodo": "proto-call-q50"}},
+      "vistas": 5,
+      "semillas": [0, 1, 2, 3, 4],
+      "interpolacion": "bicubica",
+      "bootstrap": {"remuestreos": 10000, "semilla": 12345, "grupos": "objeto×sesión"}
+    },
+    "s1-core50-bucle": {
+      "version": "2.0",
+      "tipo": "core50_bucle",
+      "conjunto": "core50",
+      "sellado": false,
+      "uso": "regresion",
+      "descripcion": "Simulador de uso 2.0 con el código de producción; estrategia «informativo»; final en las sesiones 10 y 11 (ya usadas en el diseño 2.1: solo no regresión).",
+      "fase": "final",
+      "estrategias": ["informativo"],
+      "semillas": [0, 1, 2, 3, 4],
+      "interpolacion": "bicubica",
+      "tiempo_max_s": 1800
+    },
+    "s2-final": {
+      "version": "0",
+      "tipo": "pendiente",
+      "sellado": true,
+      "uso": "mejora",
+      "estado": "Sin sellar: depende de la verificación de licencia de Open Images V7 (encargo A1 de antigravity)."
+    },
+    "s3-objectnet": {
+      "version": "0",
+      "tipo": "pendiente",
+      "sellado": true,
+      "uso": "robustez",
+      "estado": "Pendiente de leer la licencia de ObjectNet en su fuente primaria (encargo A1)."
+    }
+  }
+}

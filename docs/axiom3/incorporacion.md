@@ -74,7 +74,7 @@ este repositorio y solo puedes modificar las rutas que te asigna AGENTS.md. Ante
 2) ejecuta: git fetch origin && git merge --no-edit origin/axiom3/integracion && node scripts/axiom3/validar.mjs
 Después trabaja en los encargos F0 (C1 a C5) en ese orden. Reglas clave: fase F0 (sin entrenamientos
 largos ni GPU; máximo 15 minutos de CPU por prueba), cero gasto, solo datos y modelos con licencia
-verificada en el registro, nunca las sesiones 10-11 de CORe50 ni nada sellado, sin binarios ni
+verificada en el registro, nunca las sesiones 3, 7, 10 y 11 de CORe50 ni nada sellado, sin binarios ni
 secretos en git, nunca push ni PR a main o axiom3/integracion. Anota tu progreso y tus entregas en
 coordinacion/estado/codex.md, valida con node scripts/axiom3/validar.mjs y haz push a axiom3/codex
 (o abre la PR hacia axiom3/codex). Responde en español.
