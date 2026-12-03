@@ -205,6 +205,18 @@ export function validarEvaluacion(raiz) {
     else for (const l of readFileSync(req, 'utf8').split('\n').map(x => x.split('#')[0].trim()).filter(Boolean))
       if (!l.startsWith('-') && !/==/.test(l)) errores.push(`${ruta}: «${l}» en ${d.requisitos} no fija versión (==)`);
   }
+  // Cabezas T1 para la app: contrato y clases activas de la taxonomía.
+  const clasesTax = new Set(leer(join(raiz, 'coordinacion/taxonomia/objetos.json')).clases.map(c => c.id));
+  const cabezas = [];
+  const fixture = join(raiz, 'test/fixtures/cabeza-paridad.json');
+  if (existsSync(fixture)) leer(fixture).cabezas.forEach((c, i) => cabezas.push([`test/fixtures/cabeza-paridad.json#${i}`, c]));
+  const dirCab = join(raiz, 'public/models/cabezas');
+  if (existsSync(dirCab)) for (const f of readdirSync(dirCab).filter(f => f.endsWith('.json'))) cabezas.push([`public/models/cabezas/${f}`, leer(join(dirCab, f))]);
+  for (const [ruta, c] of cabezas) {
+    errores.push(...validarEsquema(c, es.cabeza).map(m => `${ruta}: ${m}`));
+    for (const id of c.clases ?? []) if (!clasesTax.has(id)) errores.push(`${ruta}: la clase «${id}» no está en la taxonomía`);
+    if (c.tipo === 'lineal' && !c.sesgo) errores.push(`${ruta}: una cabeza lineal necesita sesgo`);
+  }
   return errores;
 }
 
