@@ -236,7 +236,7 @@ def main():
     results = []
     ONLY = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != 'todos' else None
     PICK = set(sys.argv[4].split(',')) if len(sys.argv) > 4 else None
-    for model in ['mnv3s', 'dinov2s', 'clipb32', 'mobileclip_s0']:
+    for model in ['mnv3s', 'dinov2s', 'clipb32', 'mobileclip_s0', 'mobileclip_s0_fp32']:
         if ONLY and model != ONLY: continue
         path = os.path.join(emb_dir, model + '.npy')
         if not os.path.exists(path): continue
@@ -265,7 +265,8 @@ def main():
                             rows.append(dict(known=(pk == task['label'][kq]).mean(), rejected=(pu == -1).mean(),
                                              closed=closed, auroc=auroc(sk, su)))
                         agg = {k: (float(np.mean([r[k] for r in rows])), float(np.std([r[k] for r in rows]))) for k in rows[0]}
-                        agg['balanced'] = (float(np.mean([(r['known'] + r['rejected']) / 2 for r in rows])), 0.0)
+                        bal = [(r['known'] + r['rejected']) / 2 for r in rows]
+                        agg['balanced'] = (float(np.mean(bal)), float(np.std(bal)))
                         results.append(dict(extractor=vname, task=task['name'], shots=shots, method=mname, **agg,
                                             n_known=int(task['test_known'].sum()), n_unknown=int(task['test_unknown'].sum())))
                         print(f"{vname:18s} {task['name']:9s} K={shots:2d} {mname:16s} conocidos {agg['known'][0]:.2f} rechazo {agg['rejected'][0]:.2f} "

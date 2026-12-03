@@ -26,6 +26,8 @@ specs = {
     'dinov2s': ('dinov2s_q8.onnx', 224, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
     'clipb32': ('clipb32_vision_q8.onnx', 224, [0.48145466, 0.4578275, 0.40821073], [0.26862954, 0.26130258, 0.27577711]),
     'mobileclip_s0': ('mobileclip_s0_vision_q8.onnx', 256, [0, 0, 0], [1, 1, 1]),
+    # Sin cuantizar (Xenova/mobileclip_s0, onnx/vision_model.onnx): la versión q8 da vectores casi aleatorios.
+    'mobileclip_s0_fp32': ('mobileclip_s0_vision_fp32.onnx', 256, [0, 0, 0], [1, 1, 1]),
 }
 only = sys.argv[4].split(',') if len(sys.argv) > 4 else None
 for key, (file, size, mean, std) in specs.items():
@@ -55,7 +57,9 @@ if not only or 'mnv3s' in only:
         a, f = load(p, 224)
         pair = []
         for v in (a, f):
-            it.set_tensor(inp, (v * 2 - 1)[None].astype(np.float32)); it.invoke()
+            # Entrada en [0, 1], como la normaliza MediaPipe en la app (comprobado: coseno 0,98-0,99 frente al
+            # navegador). La versión anterior usaba [-1, 1] y daba resultados casi al azar.
+            it.set_tensor(inp, v[None].astype(np.float32)); it.invoke()
             pair.append(it.get_tensor(outp)[0].copy())
         feats.append(pair)
     feats = np.array(feats, np.float32)
