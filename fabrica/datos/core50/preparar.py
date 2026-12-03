@@ -1,9 +1,15 @@
-"""Receta reproducible del paquete CORe50 para T1 (carril antigravity, A0).
+"""Receta reproducible del paquete CORe50 para T1 (carril antigravity, A0.1).
 
-Descarga por rangos HTTP únicamente los 400 fotogramas autorizados del zip oficial
-de CORe50 (128×128), comprueba su SHA-256 contra fabrica/comun/core50/fotogramas.jsonl,
-rechaza toda sesión o huella sellada y calcula los vectores CLS crudos (vista original,
-sin normalización L2) con el extractor de producción dinov2s-q8@1.0.0.
+Descarga por rangos HTTP/1.1 persistentes únicamente los 400 fotogramas autorizados del zip oficial
+de CORe50 (128×128, ~15 MB, tope estricto de 25 MB), comprueba su SHA-256 contra
+fabrica/comun/core50/fotogramas.jsonl, rechaza toda sesión o huella sellada y calcula los vectores
+CLS crudos en lote 1 (una inferencia por imagen, como el reconocimiento en vivo de la app) con el
+extractor de producción dinov2s-q8@1.0.0.
+
+La paridad frente a la referencia publicada se comprueba en dos niveles mediante
+fabrica/evaluacion/paridad_paquete.py:
+- Datos: coincidencia exacta y fatal.
+- Vectores: envolvente numérica entre CPUs/entornos para cuantización dinámica q8.
 
 Uso desde la raíz del repositorio:
     python3 fabrica/datos/core50/preparar.py --salida fabrica/entrenamiento/local/core50-f0
@@ -11,9 +17,11 @@ Uso desde la raíz del repositorio:
 from __future__ import annotations
 
 import argparse
+import http.client
 import io
 import json
 import os
+import platform
 import struct
 import subprocess
 import sys
@@ -22,6 +30,7 @@ import zipfile
 import zlib
 from collections import defaultdict
 from pathlib import Path
+from urllib.parse import urlparse
 
 import numpy as np
 from jsonschema import Draft202012Validator
@@ -31,6 +40,7 @@ RAIZ = CARPETA.parents[2]
 sys.path.insert(0, str(RAIZ / "fabrica" / "comun"))
 sys.path.insert(0, str(RAIZ / "fabrica" / "evaluacion"))
 import axiom3  # noqa: E402
+import paridad_paquete  # noqa: E402
 import sellado  # noqa: E402
 import vectorizar  # noqa: E402
 
@@ -39,13 +49,22 @@ EXTRACTOR = "dinov2s-q8@1.0.0"
 ESPACIO = "dinov2s-q8-cls-v1"
 ARTEFACTO_EXTRACTOR = RAIZ / "public" / "models" / "dinov2s-q8.onnx"
 FOTOGRAMAS_JSONL = RAIZ / "fabrica" / "comun" / "core50" / "fotogramas.jsonl"
+REVISION_PRIVACIDAD_JSON = CARPETA / "revision-privacidad.json"
+REFERENCIA_A0_JSON = CARPETA / "referencia-a0-lote16.json"
 
 SESIONES_AJUSTE = frozenset({1, 2, 4, 5, 6})
 SESIONES_SELLADAS = frozenset({3, 7, 10, 11})
 DESCONOCIDAS = frozenset({"pelota", "rotulador"})
 INDICES_AJUSTE = (2, 5)  # 2 fotogramas interiores equiespaciados por captura (8 clases × 3 inst × 5 ses × 2 = 240)
 MAX_FILAS = 512
-TOLERANCIA_RESUMEN = 1e-3
+MIN_MUESTRA_PRIVACIDAD = 50
+LOTE_DEFECTO = 1  # Una inferencia por imagen, igual que el reconocimiento en vivo (src/perception/live.ts).
+MAX_BYTES_DESCARGA_F0 = 25 * 1024 * 1024  # Tope duro F0 (~15 MB de 400 PNG + directorio central ZIP)
+MARGEN_MULTIPART_POR_RANGO = 2048  # Cabeceras MIME por parte en multipart/byteranges
+
+
+class ErrorHttpProtocolo(ValueError):
+    """Error fatal de protocolo o límite HTTP (no debe reintentarse)."""
 
 
 def mapa_clases_core50() -> dict[str, str]:
@@ -135,7 +154,6 @@ def seleccionar_fotogramas() -> tuple[list[dict], set[str]]:
 
     seleccion.sort(key=lambda r: r["id"])
 
-    # Comprobaciones de integridad, cupo y aislamiento respecto a sellados.
     if len(seleccion) > MAX_FILAS:
         raise ValueError(f"La selección ({len(seleccion)}) supera el límite F0 de {MAX_FILAS} filas")
 
@@ -157,25 +175,106 @@ def seleccionar_fotogramas() -> tuple[list[dict], set[str]]:
     return seleccion, hashes_sellados
 
 
+def evaluar_evidencia_privacidad(
+    seleccion: list[dict],
+    ruta_revision: Path = REVISION_PRIVACIDAD_JSON,
+    *,
+    min_muestra: int = MIN_MUESTRA_PRIVACIDAD,
+) -> tuple[bool, dict]:
+    """Deriva ``privacidad_revisada`` y su bloque de evidencia desde revision-privacidad.json."""
+    if not ruta_revision.is_file():
+        return False, {"error": f"No existe el archivo de evidencia de privacidad: {ruta_revision.name}"}
+
+    doc = json.loads(ruta_revision.read_text(encoding="utf-8"))
+    ids_seleccion = {item["id"] for item in seleccion}
+    revisados = doc.get("fotogramas_revisados")
+    if not isinstance(revisados, list):
+        return False, {"error": "fotogramas_revisados ausente o no es una lista"}
+    revisados_unicos = set(revisados)
+    fuera_seleccion = sorted(revisados_unicos - ids_seleccion)
+    total_declarado = doc.get("total_revisados")
+
+    hallazgos = {
+        "rostros_detectados": int(doc.get("rostros_detectados", -1)),
+        "matriculas_detectadas": int(doc.get("matriculas_detectadas", -1)),
+        "documentos_o_tarjetas_detectados": int(doc.get("documentos_o_tarjetas_detectados", -1)),
+        "pantallas_con_texto_personal": int(doc.get("pantallas_con_texto_personal", -1)),
+    }
+    sin_hallazgos = all(v == 0 for v in hallazgos.values())
+    muestra_suficiente = (
+        isinstance(total_declarado, int)
+        and total_declarado == len(revisados)
+        and len(revisados_unicos) == len(revisados)
+        and len(revisados_unicos) >= min_muestra
+    )
+    ok = muestra_suficiente and not fuera_seleccion and sin_hallazgos
+
+    evidencia = {
+        "muestra_revisada": len(revisados_unicos),
+        "total_declarado": total_declarado,
+        "todos_en_seleccion": not fuera_seleccion,
+        "fuera_de_seleccion": len(fuera_seleccion),
+        **hallazgos,
+        "metodo": doc.get("metodo", ""),
+        "fecha": doc.get("fecha", ""),
+        "archivo_muestra": ruta_revision.name,
+        "archivo_muestra_sha256": axiom3.sha256_archivo(ruta_revision),
+        "nota": doc.get("observaciones", ""),
+    }
+    return ok, evidencia
+
+
+def evaluar_evidencia_deduplicacion(
+    filas_manifiesto: list[dict],
+    hashes_sellados: set[str],
+) -> tuple[bool, dict]:
+    """Deriva ``deduplicado_frente_a_sellados`` exclusivamente de comprobaciones exactas ejecutadas."""
+    fugas = sellado.fugas(filas_manifiesto)
+    cruces_sha = [f["id"] for f in filas_manifiesto if f["sha256"] in hashes_sellados]
+    ids_unicos = len({f["id"] for f in filas_manifiesto})
+    shas_unicos = len({f["sha256"] for f in filas_manifiesto})
+    sin_duplicados_internos = ids_unicos == len(filas_manifiesto) and shas_unicos == len(filas_manifiesto)
+    ok = (len(fugas) == 0) and (len(cruces_sha) == 0) and sin_duplicados_internos and (len(hashes_sellados) > 0)
+
+    evidencia = {
+        "metodo": "sha256_e_id_exactos",
+        "ids_contrastados": len(filas_manifiesto),
+        "hashes_sellados_contrastados": len(hashes_sellados),
+        "fugas_sellados": len(fugas),
+        "cruces_sha256_sellados": len(cruces_sha),
+        "duplicados_internos": len(filas_manifiesto) - min(ids_unicos, shas_unicos),
+        "nota_casi_duplicados": (
+            "El carril antigravity no descarga sesiones selladas (3, 7, 10, 11); la comprobación de casi "
+            "duplicados corresponde al evaluador (auditoría A0: CLS coseno máx. 0,914; dHash dist. mín. 9)."
+        ),
+    }
+    return ok, evidencia
+
+
 class _ClienteHttpPersistente:
-    """Cliente HTTP/1.1 persistente (keep-alive) para lectura por rangos en bias.csr.unibo.it."""
+    """Cliente HTTP/1.1 persistente (keep-alive) con comprobaciones estrictas de rangos y tope de bytes."""
 
-    def __init__(self, url: str = URL_CORE50, timeout: int = 60) -> None:
-        from urllib.parse import urlparse
-        import http.client
-
+    def __init__(
+        self,
+        url: str = URL_CORE50,
+        timeout: int = 60,
+        max_bytes_total: int = MAX_BYTES_DESCARGA_F0,
+    ) -> None:
         partes = urlparse(url)
-        self._http = http.client
-        self.host = partes.hostname or ""
+        if partes.scheme not in ("http", "https") or not partes.hostname:
+            raise ErrorHttpProtocolo(f"URL inválida: {url!r}")
+        self.host = partes.hostname
         self.puerto = partes.port or (443 if partes.scheme == "https" else 80)
         self.ruta = partes.path + (f"?{partes.query}" if partes.query else "")
         self.esquema = partes.scheme
         self.timeout = timeout
+        self.max_bytes_total = max_bytes_total
+        self.bytes_descargados = 0
         self.conn = None
 
     def _conectar(self):
         if self.conn is None:
-            cls = self._http.HTTPSConnection if self.esquema == "https" else self._http.HTTPConnection
+            cls = http.client.HTTPSConnection if self.esquema == "https" else http.client.HTTPConnection
             self.conn = cls(self.host, self.puerto, timeout=self.timeout)
         return self.conn
 
@@ -187,17 +286,101 @@ class _ClienteHttpPersistente:
                 pass
             self.conn = None
 
-    def _peticion(self, metodo: str, cabeceras: dict[str, str]):
+    def _leer_acotado(self, resp: http.client.HTTPResponse, max_bytes: int) -> bytes:
+        restante_total = self.max_bytes_total - self.bytes_descargados
+        if restante_total <= 0:
+            raise ErrorHttpProtocolo(
+                f"Se alcanzó el tope total de descarga ({self.max_bytes_total} bytes) antes de leer la respuesta"
+            )
+        tope = min(max_bytes, restante_total)
+        trozos: list[bytes] = []
+        leidos = 0
+        while True:
+            pedir = min(65536, tope - leidos + 1)
+            bloque = resp.read(pedir)
+            if not bloque:
+                break
+            leidos += len(bloque)
+            if leidos > max_bytes:
+                raise ErrorHttpProtocolo(
+                    f"La respuesta HTTP superó el tamaño máximo permitido para el rango pedido ({max_bytes} bytes)"
+                )
+            if self.bytes_descargados + leidos > self.max_bytes_total:
+                raise ErrorHttpProtocolo(
+                    f"La descarga acumulada supera el tope F0 de {self.max_bytes_total} bytes"
+                )
+            trozos.append(bloque)
+        self.bytes_descargados += leidos
+        return b"".join(trozos)
+
+    def _peticion(
+        self,
+        metodo: str,
+        cabeceras: dict[str, str],
+        *,
+        espera_rango: bool = False,
+        max_bytes_respuesta: int = 0,
+    ) -> tuple[int, dict[str, str], bytes]:
         for intento in range(6):
             try:
                 conn = self._conectar()
                 conn.request(metodo, self.ruta, headers={"Connection": "keep-alive", **cabeceras})
                 resp = conn.getresponse()
-                cuerpo = resp.read()
-                if resp.status in (200, 206):
-                    return resp.status, dict(resp.getheaders()), cuerpo
-                raise RuntimeError(f"Estado HTTP inesperado {resp.status}")
-            except Exception:
+                hdrs = {k.lower(): v for k, v in resp.getheaders()}
+                status = resp.status
+
+                if espera_rango:
+                    if status == 200:
+                        self.cerrar()
+                        raise ErrorHttpProtocolo(
+                            "El servidor respondió HTTP 200 a una petición con Range (ignora rangos y devolvería el zip entero)"
+                        )
+                    if status != 206:
+                        if 400 <= status < 500:
+                            self.cerrar()
+                            raise ErrorHttpProtocolo(f"Error HTTP {status} en petición por rangos")
+                        raise RuntimeError(f"Estado HTTP temporal {status} en petición por rangos")
+                else:
+                    if status != 200:
+                        if 400 <= status < 500:
+                            self.cerrar()
+                            raise ErrorHttpProtocolo(f"Error HTTP {status} en petición {metodo}")
+                        raise RuntimeError(f"Estado HTTP temporal {status} en petición {metodo}")
+
+                cl_raw = hdrs.get("content-length")
+                if cl_raw is None:
+                    self.cerrar()
+                    raise ErrorHttpProtocolo(f"Falta la cabecera Content-Length en la respuesta HTTP {status}")
+                try:
+                    content_length = int(cl_raw)
+                except ValueError as exc:
+                    self.cerrar()
+                    raise ErrorHttpProtocolo(f"Content-Length inválido: {cl_raw!r}") from exc
+                if content_length < 0:
+                    self.cerrar()
+                    raise ErrorHttpProtocolo(f"Content-Length negativo: {content_length}")
+
+                if metodo == "HEAD":
+                    resp.read()
+                    return status, hdrs, b""
+
+                if content_length > max_bytes_respuesta:
+                    self.cerrar()
+                    raise ErrorHttpProtocolo(
+                        f"Content-Length ({content_length} bytes) supera el máximo esperado para el rango ({max_bytes_respuesta} bytes)"
+                    )
+                if self.bytes_descargados + content_length > self.max_bytes_total:
+                    self.cerrar()
+                    raise ErrorHttpProtocolo(
+                        f"La respuesta ({content_length} bytes) superaría el tope total de descarga ({self.max_bytes_total} bytes)"
+                    )
+
+                cuerpo = self._leer_acotado(resp, max_bytes_respuesta)
+                return status, hdrs, cuerpo
+            except ErrorHttpProtocolo:
+                self.cerrar()
+                raise
+            except (OSError, http.client.HTTPException, TimeoutError, RuntimeError):
                 self.cerrar()
                 if intento == 5:
                     raise
@@ -206,19 +389,38 @@ class _ClienteHttpPersistente:
 
     def tamano(self) -> int:
         _, cabeceras, _ = self._peticion("HEAD", {})
-        cl = {k.lower(): v for k, v in cabeceras.items()}["content-length"]
-        return int(cl)
+        return int(cabeceras["content-length"])
 
     def leer_rango(self, inicio: int, fin: int) -> bytes:
-        _, _, cuerpo = self._peticion("GET", {"Range": f"bytes={inicio}-{fin}"})
+        if inicio < 0 or fin < inicio:
+            raise ErrorHttpProtocolo(f"Rango HTTP inválido: {inicio}-{fin}")
+        esperado = fin - inicio + 1
+        _, _, cuerpo = self._peticion(
+            "GET",
+            {"Range": f"bytes={inicio}-{fin}"},
+            espera_rango=True,
+            max_bytes_respuesta=esperado,
+        )
+        if len(cuerpo) > esperado:
+            raise ErrorHttpProtocolo(f"Respuesta ({len(cuerpo)} bytes) mayor que el rango pedido ({esperado} bytes)")
         return cuerpo
 
     def leer_rangos(self, rangos: list[tuple[int, int]]) -> list[bytes]:
         if len(rangos) == 1:
             return [self.leer_rango(*rangos[0])]
+        for inicio, fin in rangos:
+            if inicio < 0 or fin < inicio:
+                raise ErrorHttpProtocolo(f"Rango HTTP inválido en lote: {inicio}-{fin}")
         espec = ",".join(f"{a}-{b}" for a, b in rangos)
-        status, cabeceras, cuerpo = self._peticion("GET", {"Range": f"bytes={espec}"})
-        ct = {k.lower(): v for k, v in cabeceras.items()}.get("content-type", "")
+        total_rangos = sum(b - a + 1 for a, b in rangos)
+        max_respuesta = total_rangos + len(rangos) * MARGEN_MULTIPART_POR_RANGO + 512
+        status, cabeceras, cuerpo = self._peticion(
+            "GET",
+            {"Range": f"bytes={espec}"},
+            espera_rango=True,
+            max_bytes_respuesta=max_respuesta,
+        )
+        ct = cabeceras.get("content-type", "")
         if status == 206 and "multipart/byteranges" in ct.lower() and "boundary=" in ct:
             frontera = ct.split("boundary=", 1)[1].split(";", 1)[0].strip().strip('"').encode("ascii")
             trozos = cuerpo.split(b"--" + frontera)
@@ -234,6 +436,11 @@ class _ClienteHttpPersistente:
                     datos = datos[:-2]
                 bloques.append(datos)
             if len(bloques) == len(rangos):
+                for (a, b), datos in zip(rangos, bloques, strict=True):
+                    if len(datos) > (b - a + 1):
+                        raise ErrorHttpProtocolo(
+                            f"Una parte multipart ({len(datos)} bytes) superó su rango pedido ({b - a + 1} bytes)"
+                        )
                 return bloques
         return [self.leer_rango(a, b) for a, b in rangos]
 
@@ -283,15 +490,22 @@ def _extraer_entrada_zip(info: zipfile.ZipInfo, bloque: bytes) -> bytes:
     return datos
 
 
-def descargar_seleccion(seleccion: list[dict], dir_imagenes: Path, *, usar_core50_fetch: bool = False) -> int:
+def descargar_seleccion(
+    seleccion: list[dict],
+    dir_imagenes: Path,
+    *,
+    usar_core50_fetch: bool = False,
+    url: str = URL_CORE50,
+    max_bytes_total: int = MAX_BYTES_DESCARGA_F0,
+) -> tuple[int, int]:
     """Garantiza que los 400 fotogramas existen en dir_imagenes y pasan la verificación SHA-256.
 
-    Descarga por rangos HTTP (keep-alive, lotes de 5) solo los fotogramas que falten
-    (nunca las sesiones selladas 3, 7, 10 ni 11), salvo que se indique --usar-core50-fetch.
+    Devuelve (archivos_descargados, bytes_http_descargados).
     """
     dir_imagenes.mkdir(parents=True, exist_ok=True)
     faltan = {item["id"]: item for item in seleccion if not (dir_imagenes / item["id"]).is_file()}
     descargados = 0
+    bytes_http = 0
 
     if faltan and usar_core50_fetch:
         subprocess.run(
@@ -302,7 +516,7 @@ def descargar_seleccion(seleccion: list[dict], dir_imagenes: Path, *, usar_core5
         faltan = {item["id"]: item for item in seleccion if not (dir_imagenes / item["id"]).is_file()}
 
     if faltan:
-        cliente = _ClienteHttpPersistente(URL_CORE50)
+        cliente = _ClienteHttpPersistente(url, max_bytes_total=max_bytes_total)
         try:
             z = zipfile.ZipFile(io.BufferedReader(_ArchivoHttp(cliente), buffer_size=1 << 22))
             por_rel: dict[str, zipfile.ZipInfo] = {}
@@ -341,10 +555,10 @@ def descargar_seleccion(seleccion: list[dict], dir_imagenes: Path, *, usar_core5
                         raise ValueError(f"SHA-256 inválido al descargar {rel} desde HTTP")
                     os.replace(parcial, destino)
                     descargados += 1
+            bytes_http = cliente.bytes_descargados
         finally:
             cliente.cerrar()
 
-    # Verificación obligatoria de todos los fotogramas contra las huellas publicadas.
     for item in seleccion:
         ruta = dir_imagenes / item["id"]
         if not ruta.is_file():
@@ -354,13 +568,15 @@ def descargar_seleccion(seleccion: list[dict], dir_imagenes: Path, *, usar_core5
             raise ValueError(
                 f"Integridad rota en {item['id']}: esperado {item['sha256']}, obtenido {sha_real}"
             )
-    return descargados
+    return descargados, bytes_http
 
 
-def vectorizar_originales(rutas: list[Path], *, lote: int = 16, hilos: int = 1) -> tuple[np.ndarray, dict]:
-    """Calcula CLS crudos (vista original, sin espejo ni normalización L2) con vectorizar.py."""
+def vectorizar_originales(rutas: list[Path], *, lote: int = LOTE_DEFECTO, hilos: int = 1) -> tuple[np.ndarray, dict]:
+    """Calcula CLS crudos (vista original, sin espejo ni normalización L2) en lote 1 por defecto."""
     import onnxruntime as ort
 
+    if lote < 1:
+        raise ValueError(f"El tamaño de lote debe ser >= 1, recibido {lote}")
     ficha_modelo = vectorizar.ficha(EXTRACTOR)
     vectorizar.comprobar_artefacto(ficha_modelo, ARTEFACTO_EXTRACTOR)
     cargar = vectorizar.preprocesador(ficha_modelo, "bicubica")
@@ -374,7 +590,6 @@ def vectorizar_originales(rutas: list[Path], *, lote: int = 16, hilos: int = 1) 
     bloques: list[np.ndarray] = []
     t0 = time.monotonic()
     for i in range(0, len(rutas), lote):
-        # preprocesador devuelve [original, espejo]; aquí solo se extrae la vista original (índice 0).
         lote_x = np.stack([cargar(r)[0] for r in rutas[i : i + lote]]).astype(np.float32)
         salida = vectorizar.extraer(ficha_modelo, sesion.run(None, {entrada: lote_x}))
         bloques.append(np.ascontiguousarray(salida, dtype="<f4"))
@@ -383,6 +598,7 @@ def vectorizar_originales(rutas: list[Path], *, lote: int = 16, hilos: int = 1) 
     if vectores.shape != (len(rutas), 384) or not np.isfinite(vectores).all():
         raise ValueError(f"Forma o valores inválidos en los vectores extraídos: {vectores.shape}")
     return vectores, {
+        "lote_inferencia": lote,
         "segundos_vectorizacion": round(segundos, 2),
         "ms_por_imagen": round(segundos / max(1, len(rutas)) * 1000, 1),
     }
@@ -395,49 +611,41 @@ def resumen_vector(vector: np.ndarray) -> dict:
     }
 
 
-def comprobar_contra_referencia(filas_manifiesto: list[dict], entrega_nueva: dict) -> dict:
-    """Compara el paquete regenerado contra manifiesto.jsonl y entrega.json publicados en git."""
-    ref_manifiesto = CARPETA / "manifiesto.jsonl"
-    ref_entrega = CARPETA / "entrega.json"
-    if not ref_manifiesto.is_file():
+def info_entorno() -> dict:
+    """Registra CPU, SIMD relevante, Python y versiones de paquetes del entorno de ejecución."""
+    import onnxruntime as ort
+    import PIL
+
+    modelo_cpu = platform.processor() or platform.machine()
+    flags: list[str] = []
+    cpuinfo = Path("/proc/cpuinfo")
+    if cpuinfo.is_file():
+        for linea in cpuinfo.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if linea.startswith("model name") and ":" in linea:
+                modelo_cpu = linea.split(":", 1)[1].strip()
+            elif linea.startswith("flags") and ":" in linea:
+                todas = set(linea.split(":", 1)[1].split())
+                flags = sorted(f for f in ("avx", "avx2", "avx512f", "avx512_vnni", "avx_vnni") if f in todas)
+                break
+    return {
+        "cpu": modelo_cpu,
+        "simd": flags,
+        "python": platform.python_version(),
+        "onnxruntime": ort.__version__,
+        "numpy": np.__version__,
+        "pillow": PIL.__version__,
+    }
+
+
+def comprobar_contra_referencia(salida: Path, referencia: Path = CARPETA) -> dict:
+    """Comprueba paridad en dos niveles (datos exactos + envolvente numérica de vectores) vía paridad_paquete."""
+    if not (referencia / "manifiesto.jsonl").is_file():
         return {"referencia_presente": False}
 
-    ref_filas = {
-        fila["id"]: fila
-        for fila in (json.loads(l) for l in ref_manifiesto.read_text(encoding="utf-8").splitlines() if l.strip())
-    }
-    if set(ref_filas) != {f["id"] for f in filas_manifiesto}:
-        raise ValueError("Los IDs regenerados no coinciden con la referencia de git")
-
-    max_diff_norma = 0.0
-    max_diff_comp = 0.0
-    for fila in filas_manifiesto:
-        ref = ref_filas[fila["id"]]
-        if fila["sha256"] != ref["sha256"]:
-            raise ValueError(f"SHA-256 distinto de la referencia en {fila['id']}")
-        r_nuevo = fila["resumen_vector"]
-        r_ref = ref["resumen_vector"]
-        diff_n = abs(r_nuevo["norma_l2"] - r_ref["norma_l2"])
-        diff_c = max(abs(a - b) for a, b in zip(r_nuevo["primeros_4"], r_ref["primeros_4"], strict=True))
-        max_diff_norma = max(max_diff_norma, diff_n)
-        max_diff_comp = max(max_diff_comp, diff_c)
-
-    if max_diff_norma > TOLERANCIA_RESUMEN or max_diff_comp > TOLERANCIA_RESUMEN:
-        raise ValueError(
-            f"Desviación de vectores sobre la referencia (norma={max_diff_norma:.5f}, comp={max_diff_comp:.5f})"
-        )
-
-    coincide_cabecera = None
-    if ref_entrega.is_file():
-        ent_ref = json.loads(ref_entrega.read_text(encoding="utf-8"))
-        coincide_cabecera = entrega_nueva["cabecera_sha256"] == ent_ref.get("cabecera_sha256")
-
-    return {
-        "referencia_presente": True,
-        "max_diff_norma_l2": round(max_diff_norma, 6),
-        "max_diff_primeros_4": round(max_diff_comp, 6),
-        "cabecera_sha256_identica": coincide_cabecera,
-    }
+    resultado = paridad_paquete.comparar(salida, referencia)
+    if not resultado["ok"]:
+        raise ValueError(f"Paridad fallida frente a la referencia: {resultado['fallos']}")
+    return {"referencia_presente": True, **resultado}
 
 
 def preparar(
@@ -447,13 +655,21 @@ def preparar(
     usar_core50_fetch: bool = False,
     actualizar_referencia: bool = False,
     hilos: int = 1,
+    lote: int = LOTE_DEFECTO,
+    ruta_revision: Path = REVISION_PRIVACIDAD_JSON,
 ) -> dict:
     seleccion, hashes_sellados = seleccionar_fotogramas()
-    descargados = descargar_seleccion(seleccion, dir_imagenes, usar_core50_fetch=usar_core50_fetch)
+    privacidad_ok, evidencia_priv = evaluar_evidencia_privacidad(seleccion, ruta_revision)
+    if not privacidad_ok:
+        raise ValueError(f"La evidencia de privacidad no cumple los requisitos: {evidencia_priv}")
+
+    descargados, bytes_http = descargar_seleccion(
+        seleccion, dir_imagenes, usar_core50_fetch=usar_core50_fetch
+    )
 
     rutas = [dir_imagenes / item["id"] for item in seleccion]
     ids = [item["id"] for item in seleccion]
-    vectores, tiempo_vec = vectorizar_originales(rutas, hilos=hilos)
+    vectores, tiempo_vec = vectorizar_originales(rutas, lote=lote, hilos=hilos)
 
     salida.mkdir(parents=True, exist_ok=True)
     cabecera = axiom3.escribir_vectores(
@@ -466,7 +682,9 @@ def preparar(
         conjuntos=["core50"],
         aumento="ninguno",
     )
-    esquema_vec = json.loads((RAIZ / "coordinacion" / "contratos" / "vectores.schema.json").read_text(encoding="utf-8"))
+    esquema_vec = json.loads(
+        (RAIZ / "coordinacion" / "contratos" / "vectores.schema.json").read_text(encoding="utf-8")
+    )
     Draft202012Validator(esquema_vec).validate(cabecera)
 
     filas_manifiesto = []
@@ -495,9 +713,9 @@ def preparar(
             }
         )
 
-    fugas = sellado.fugas(filas_manifiesto)
-    if fugas:
-        raise ValueError(f"Se detectaron fugas hacia sellados: {fugas[:5]}")
+    dedup_ok, evidencia_dedup = evaluar_evidencia_deduplicacion(filas_manifiesto, hashes_sellados)
+    if not dedup_ok:
+        raise ValueError(f"La comprobación exacta frente a sellados falló: {evidencia_dedup}")
 
     manifiesto_ruta = salida / "manifiesto.jsonl"
     manifiesto_texto = "".join(json.dumps(f, ensure_ascii=False) + "\n" for f in filas_manifiesto)
@@ -507,27 +725,41 @@ def preparar(
     cabecera_sha = axiom3.sha256_archivo(salida / "vectores.json")
     manifiesto_sha = axiom3.sha256_archivo(manifiesto_ruta)
 
+    trazabilidad_a0 = None
+    if REFERENCIA_A0_JSON.is_file():
+        ref_a0 = json.loads(REFERENCIA_A0_JSON.read_text(encoding="utf-8"))
+        trazabilidad_a0 = {
+            "version": ref_a0["version"],
+            "commit_antigravity": ref_a0["commit_antigravity"],
+            "commit_integracion": ref_a0["commit_integracion"],
+            "lote_inferencia": ref_a0["lote_inferencia"],
+            "manifiesto_sha256": ref_a0["manifiesto_sha256"],
+            "cabecera_sha256": ref_a0["cabecera_sha256"],
+            "archivo": REFERENCIA_A0_JSON.name,
+        }
+
     entrega = {
+        "version_paquete": "A0.1",
         "conjunto": "core50",
         "carril": "antigravity",
         "receta": "fabrica/datos/core50/receta.json",
         "extractor": EXTRACTOR,
         "extractor_sha256": extractor_sha,
+        "lote_inferencia": lote,
         "manifiesto_sha256": manifiesto_sha,
         "cabecera_sha256": cabecera_sha,
-        "privacidad_revisada": True,
-        "deduplicado_frente_a_sellados": True,
+        "privacidad_revisada": privacidad_ok,
+        "deduplicado_frente_a_sellados": dedup_ok,
         "filas": len(filas_manifiesto),
         "filas_por_particion": dict(sorted(conteo_particiones.items())),
-        "hashes_sellados_contrastados": len(hashes_sellados),
-        "revision_privacidad": {
-            "muestra_revisada": 60,
-            "rostros_detectados": 0,
-            "metodo": "inspeccion_visual_manual_y_ficha_conjunto",
-            "nota": "Manos del operador sujetando los objetos declaradas en base-core50; 0 rostros en la muestra manual de 60 fotogramas (10 clases, 7 sesiones no selladas y 5 instancias).",
-            "archivo_muestra": "revision-privacidad.json",
-        },
+        "hashes_sellados_contrastados": evidencia_dedup["hashes_sellados_contrastados"],
+        "evidencia_deduplicacion": evidencia_dedup,
+        "revision_privacidad": evidencia_priv,
+        "entorno_generacion": info_entorno(),
     }
+    if trazabilidad_a0:
+        entrega["version_anterior_a0"] = trazabilidad_a0
+
     entrega_texto = json.dumps(entrega, ensure_ascii=False, indent=2) + "\n"
     (salida / "entrega.json").write_text(entrega_texto, encoding="utf-8")
 
@@ -536,13 +768,15 @@ def preparar(
         (CARPETA / "entrega.json").write_text(entrega_texto, encoding="utf-8")
         paridad = {"referencia_actualizada": True}
     else:
-        paridad = comprobar_contra_referencia(filas_manifiesto, entrega)
+        paridad = comprobar_contra_referencia(salida)
 
     return {
+        "version_paquete": "A0.1",
         "filas": len(filas_manifiesto),
         "filas_por_particion": entrega["filas_por_particion"],
         "descargados": descargados,
-        "fugas_sellados": 0,
+        "bytes_http_descargados": bytes_http,
+        "fugas_sellados": evidencia_dedup["fugas_sellados"],
         "manifiesto_sha256": manifiesto_sha,
         "cabecera_sha256": cabecera_sha,
         **tiempo_vec,
@@ -575,6 +809,7 @@ def main() -> None:
         help="Copia manifiesto.jsonl y entrega.json en fabrica/datos/core50/ para publicar en git",
     )
     ap.add_argument("--hilos", type=int, default=1, help="Hilos intra-op de ONNX Runtime CPU (1 por defecto)")
+    ap.add_argument("--lote", type=int, default=LOTE_DEFECTO, help="Tamaño de lote de inferencia (1 por defecto)")
     args = ap.parse_args()
     resultado = preparar(
         args.salida.resolve(),
@@ -582,6 +817,7 @@ def main() -> None:
         usar_core50_fetch=args.usar_core50_fetch,
         actualizar_referencia=args.actualizar_referencia,
         hilos=args.hilos,
+        lote=args.lote,
     )
     print(json.dumps(resultado, ensure_ascii=False, indent=2))
 
