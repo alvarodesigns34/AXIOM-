@@ -59,3 +59,18 @@ test('migra la memoria de AXIOM 0.3 sin tocar la base original', async ({page}) 
   await page.getByRole('button', {name: 'Memoria'}).click();
   await expect(page.getByRole('dialog', {name: 'Memoria'}).getByText('Taza azul')).toHaveCount(1);
 });
+
+test.describe('service worker', () => {
+  test.use({serviceWorkers: 'allow'});
+  test('al actualizar desde la 0.3 libera sus cachés antiguas y conserva la memoria', async ({page}) => {
+    await page.goto('./TERCEROS.md');
+    const legacy = await page.evaluate(async () => {
+      const key = 'axiom:' + new URL('./', location.href).href + ':v03';
+      await (await caches.open(key)).put('./modelo-antiguo', new Response('x'.repeat(1000)));
+      return key;
+    });
+    await page.goto('./');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await expect.poll(() => page.evaluate(() => caches.keys()), {timeout: 30_000}).not.toContain(legacy);
+  });
+});
