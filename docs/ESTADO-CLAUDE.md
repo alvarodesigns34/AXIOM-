@@ -14,6 +14,15 @@ con la CI completa en verde y prueba de humo contra la web publicada), como pidi
   `main` sigue siendo 2.0 y no se toca sin autorización.
 - Fase autorizada: **F0** (preparación, coste cero). F1 y F2 necesitan autorización del propietario.
 - El estado vivo del carril está en `coordinacion/estado/claude.md`.
+- F0 del carril claude hecho, todo en `axiom3/integracion` (`e4ac1b1`):
+  - K3: evaluador `fabrica/evaluacion/`;
+  - K4: `docs/axiom3/integracion.md`, `cabeza.schema.json` y `src/perception/prior.ts` sin conectar;
+  - K5: `fabrica/evaluacion/auditar.py`.
+- Primera entrega de codex auditada e integrada. Antigravity aún no había entregado el 2026-12-03.
+- CORe50: las sesiones 3, 7, 10 y 11 están selladas.
+- Pendiente:
+  - K2: sellar S2 cuando antigravity verifique Open Images V7;
+  - auditar las próximas entregas con `auditar.py`.
 
 ## Hecho y verificado
 
