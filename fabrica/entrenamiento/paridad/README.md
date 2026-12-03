@@ -31,3 +31,9 @@ node "$base/latencia/medir.mjs" --chromium /usr/bin/chromium --paridad \
 ```
 
 El banco comprueba el SHA-256 de producción y usa las mismas seis imágenes procedurales y el mismo preprocesado Canvas para las tres sesiones ONNX. Umbrales de humo de desarrollo para el coseno mínimo de CLS: 0,90 fp32/producción, 0,85 q8/producción, 0,95 fp32/q8. Se guarda el informe aunque falle el umbral. Esta comparación diagnóstica se hace por pares de la misma imagen, sin reutilizar vectores entre espacios. Los ONNX exportados conservan espacios distintos del de producción y entre sí. Las cifras de humo con pesos inicializados solo permiten comprobar el camino de exportación y ejecución.
+
+## Variantes selectivas de F0
+
+El checkpoint original queda fijado por tamaño y SHA-256 en el registro. La descarga comprueba el digest antes de mover el archivo a su ruta definitiva y reutiliza un archivo existente solo si coincide. La receta comprueba de nuevo tamaño y digest antes de que PyTorch abra el archivo.
+
+El argumento `--q8` elige qué `MatMul` de pesos constantes se cuantizan: `completa` (48 proyecciones), `sin-qkv` (36 proyecciones) o `solo-mlp` (24 proyecciones). Los dos últimos son experimentos mixtos de pesos q8 y fp32. Repite el comando de exportación con una carpeta de salida distinta por variante y ejecuta el mismo banco con `--paridad`. Conserva los umbrales predeclarados y la referencia de producción de ese mismo ensayo. Las mediciones sobre los dibujos sirven para diagnosticar el exportador y el coste. La calidad de reconocimiento y la posibilidad de cambiar de modelo requieren la evaluación independiente.
