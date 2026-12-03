@@ -68,7 +68,10 @@ def extraer(f: dict, salidas: list[np.ndarray]) -> np.ndarray:
 
 
 def vectorizar(clave: str, artefacto: Path, imagenes: Path, salida: Path, interpolacion: str = 'bicubica',
-               limite: int | None = None, hilos: int = 4, lote: int = 16) -> dict:
+               limite: int | None = None, hilos: int = 4, lote: int = 16, individual: bool = False) -> dict:
+    """Con individual=True cada vista se infiere sola (lote 1), como el reconocimiento en vivo de la app
+    (src/perception/live.ts). El extractor q8 cuantiza dinámicamente por tensor: el vector depende de las
+    imágenes con las que comparte lote, de la versión de ORT y de la CPU (auditoría A0, 2026-12-03)."""
     import onnxruntime as ort
     f = ficha(clave)
     comprobar_artefacto(f, artefacto)
@@ -83,7 +86,11 @@ def vectorizar(clave: str, artefacto: Path, imagenes: Path, salida: Path, interp
     for i in range(0, len(rel), lote):
         par = [cargar(imagenes / r) for r in rel[i:i + lote]]
         x = np.stack([v for p in par for v in p]).astype(np.float32)
-        y = extraer(f, sesion.run(None, {entrada: x})).reshape(len(par), 2, -1)
+        if individual:
+            y = np.concatenate([extraer(f, sesion.run(None, {entrada: x[j:j + 1]})) for j in range(len(x))])
+        else:
+            y = extraer(f, sesion.run(None, {entrada: x}))
+        y = y.reshape(len(par), 2, -1)
         original.append(y[:, 0]); espejo.append(y[:, 1])
     ms = (time.time() - t0) / max(1, len(rel)) / 2 * 1000
     salida.mkdir(parents=True, exist_ok=True)
@@ -98,5 +105,7 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('modelo'); p.add_argument('artefacto', type=Path); p.add_argument('imagenes', type=Path); p.add_argument('salida', type=Path)
     p.add_argument('--limite', type=int); p.add_argument('--interpolacion', default='bicubica', choices=list(INTERPOLACION))
+    p.add_argument('--individual', action='store_true', help='una inferencia por vista (lote 1), como el reconocimiento en vivo')
     a = p.parse_args()
-    print(json.dumps(vectorizar(a.modelo, a.artefacto, a.imagenes, a.salida, a.interpolacion, a.limite), ensure_ascii=False))
+    print(json.dumps(vectorizar(a.modelo, a.artefacto, a.imagenes, a.salida, a.interpolacion, a.limite,
+                                individual=a.individual), ensure_ascii=False))
