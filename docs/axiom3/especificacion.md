@@ -304,7 +304,8 @@ Reglas comunes de entrenamiento:
 
 - Las semillas se declaran y se ejecutan **5 semillas** por configuración.
 - Los hiperparámetros se eligen **solo** con la partición de desarrollo.
-- Cada receta incluye una prueba de humo de menos de 15 minutos y registra `commit`, entorno y versiones.
+- Cada receta incluye una prueba de humo de menos de 15 minutos y registra `commit`, entorno y versiones. Se
+  declara en un `receta.json` (`receta.schema.json`) que la auditoría ejecuta en un entorno limpio.
 - Están prohibidas las imágenes selladas y sus duplicados casi exactos: el carril de datos los elimina con
   hash perceptual y similitud de vectores ≥ 0,97.
 
@@ -312,7 +313,7 @@ Reglas comunes de entrenamiento:
 
 | Id | Conjunto | Para qué | Quién lo fija |
 | --- | --- | --- | --- |
-| S1 | CORe50: protocolo K=5 v1.2 y bucle de uso 2.0 (sesiones 10–11) | **Solo no regresión.** Ya influyó en el diseño 2.1, así que no demuestra mejoras. | Existente |
+| S1 | CORe50: protocolo K=5 v1.2 (prueba en las sesiones 3, 7 y 10) y bucle de uso 2.0 (sesiones 10–11). Selladas: 3, 7, 10 y 11 | **Solo no regresión.** Ya influyó en el diseño 2.1, así que no demuestra mejoras. | Existente |
 | S2 | Final 3.0: partición de prueba oficial de un conjunto con etiquetas humanas (candidato: Open Images V7), recortes de clases de la taxonomía sin personas, y desconocidos de clases excluidas o ajenas | **Demostrar la mejora** | Claude, sellado antes de entrenar |
 | S3 | ObjectNet, en las clases que coinciden con la taxonomía | Robustez fuera de dominio (solo evaluación, por su licencia) | Claude |
 | S4 | iPhone 13 físico (`docs/validacion.md`, pruebas 1–20) | Latencia, memoria y comportamiento real | El propietario |
@@ -345,6 +346,11 @@ Reglas comunes de entrenamiento:
 - Los demás carriles solo ven las métricas agregadas de cada consulta, nunca las predicciones por imagen.
 - Si un conjunto sellado influye en una decisión de diseño, deja de ser final; ocurrió con CORe50 en 2.1.
   Se sustituye y se documenta.
+- **Implementación:** `fabrica/evaluacion/` (ver su README). Los protocolos están versionados en
+  `protocolos.json` y los umbrales de G3–G7 en `criterios.json`; `evaluar.py` publica los resultados con
+  commit y entorno, `decidir.py` aplica G1–G10, y `sellado.py` sella con semilla publicada y busca fugas y casi
+  duplicados. Las listas selladas siguen `sellado.schema.json` y cada consulta sellada queda en
+  `fabrica/evaluacion/consultas.jsonl`, que el validador contrasta con el presupuesto.
 
 ### 7.5 Criterios de promoción (G1–G10)
 

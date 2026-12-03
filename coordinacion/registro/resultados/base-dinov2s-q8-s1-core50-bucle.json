@@ -1,0 +1,42 @@
+{
+  "$schema": "../../contratos/resultado.schema.json",
+  "id": "base-dinov2s-q8-s1-core50-bucle",
+  "modelo": "dinov2s-q8@1.0.0",
+  "protocolo": "s1-core50-bucle v2.0",
+  "conjuntos": [
+    "core50"
+  ],
+  "carril": "claude",
+  "sellado": false,
+  "semillas": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "fecha": "2026-12-03",
+  "commit": "5ffb36acae4d",
+  "entorno": "Python 3.13.18, numpy 2.5.3, onnxruntime 1.29.0, x86_64",
+  "metricas": {
+    "bucle_objeto_informativo_equilibrada": {
+      "valor": 0.7331249999999999,
+      "desviacion": 0.011833810142975952,
+      "n": 5
+    },
+    "bucle_objeto_informativo_rechazo": {
+      "valor": 0.8774999999999998
+    },
+    "bucle_categoria_informativo_equilibrada": {
+      "valor": 0.8223214285714286,
+      "desviacion": 0.013875241310642892,
+      "n": 5
+    },
+    "bucle_categoria_informativo_rechazo": {
+      "valor": 0.9928571428571429
+    }
+  },
+  "detalle": "fabrica/evaluacion/local/dinov2s-q8_1.0.0/s1-core50-bucle.* (por elemento; fuera de git, reproducible)",
+  "notas": "Generado por fabrica/evaluacion/evaluar.py. Las diferencias «dif_» son candidato − referencia con IC 95 % por bootstrap emparejado de grupos objeto×sesión (en el bucle: mínimo y máximo entre semillas). Vectores recalculados por el evaluador desde public/models/dinov2s-q8.onnx (SHA-256 comprobado). Reproduce exactamente las cifras publicadas de AXIOM 2.0.",
+  "origen_vectores": "artefacto"
+}

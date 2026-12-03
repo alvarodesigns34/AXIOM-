@@ -2,11 +2,50 @@
 
 Quien entrena no evalúa y quien produce los datos no elige el conjunto final. Este carril:
 
-- define los protocolos (sección 6 de la especificación) y los conjuntos sellados **antes** de que se entrene
-  nada;
-- guarda en `sellado/` solo **identificadores y hashes** de las imágenes selladas, nunca las imágenes;
-- ejecuta las evaluaciones finales y publica los resultados en `coordinacion/registro/resultados/`;
+- define los protocolos (§7 de la especificación) y los conjuntos sellados **antes** de que se entrene nada;
+- guarda en `sellado/` solo **identificadores, prefijos y hashes**, nunca imágenes;
+- ejecuta las evaluaciones y publica los resultados en `coordinacion/registro/resultados/`;
 - decide la promoción con los criterios G1–G10 en `coordinacion/registro/decisiones/`.
 
-El protocolo CORe50 de AXIOM 2.0 (`experiments/core50_eval.py`, `experiments/core50_loop.ts`) sigue siendo la
-prueba de regresión S1.
+## Piezas
+
+| Archivo | Qué hace |
+| --- | --- |
+| `protocolos.json` | Protocolos versionados. Un protocolo usado no cambia: se crea otra versión. |
+| `criterios.json` | Umbrales numéricos de G3–G7 (los de §7.5 de la especificación). |
+| `vectorizar.py` | Comprueba el SHA-256 del artefacto contra su ficha, aplica el `preprocesado` declarado en la `interfaz` y escribe paquetes de vectores (`original` y `espejo`) con el contrato `vectores.schema.json`. |
+| `s1.py` | Protocolo S1 de CORe50: K=5 v1.2 (reutiliza `experiments/core50_eval.py`) y bucle de uso 2.0 (ejecuta `experiments/core50_loop.ts` con el código de producción). |
+| `estadistica.py` | Exactitud equilibrada, bootstrap emparejado por conglomerados objeto×sesión, Wilson, ECE y AUROC. |
+| `evaluar.py` | Orquesta una evaluación y publica un resultado (`resultado.schema.json`) con commit y entorno. Raciona los protocolos sellados y anota cada consulta en `consultas.jsonl`. |
+| `decidir.py` | Aplica G1–G10 a un candidato frente a la referencia y escribe la decisión. Un criterio sin evidencia queda «sin evaluar» y la decisión es `pedir_evidencia`. |
+| `sellado.py` | Sella una selección con semilla publicada y detecta fugas (por id, prefijo o sha256) y casi duplicados (coseno ≥ 0,97) en un manifiesto de entrenamiento. |
+
+## Uso
+
+```sh
+# Vectores en caché local (fabrica/evaluacion/local/, ignorada por git)
+python fabrica/evaluacion/evaluar.py --modelo base-dinov2s-q8@1.0.0 --protocolo s1-core50-k5 \
+  --imagenes <core50> --artefacto public/models/dinov2s-q8.onnx --publicar base-dinov2s-q8-s1-core50-k5
+# Candidato con paquete de vectores entregado y comparación emparejada con producción
+python fabrica/evaluacion/evaluar.py --modelo codex-<id>@<v> --protocolo s1-core50-k5 \
+  --imagenes <core50> --vectores <paquete> --referencia base-dinov2s-q8@1.0.0 --publicar claude-<id>-s1-k5
+python fabrica/evaluacion/decidir.py claude-<id>-s1-k5 base-dinov2s-q8-s1-core50-k5 --publicar
+python fabrica/evaluacion/sellado.py fugas <manifiesto.jsonl>
+```
+
+Coste medido en este contenedor (CPU, sin GPU):
+
+- vectorizar las 4400 imágenes de CORe50 con DINOv2-S q8: 7 min de reloj y ≈ 27 min de CPU (supera el límite F0
+  de 0,25 h por trabajo; ver `coordinacion/estado/claude.md`). Por eso los vectores se guardan en caché y un
+  candidato puede entregar su paquete de vectores (`origen_vectores: paquete`);
+- S1-K5 sobre vectores en caché: segundos; S1-bucle: ≈ 3 min de CPU.
+
+## Resultados de referencia (S1, reproducidos el 2026-12-03)
+
+| Modelo | K=5 categoría | K=5 objeto concreto | Bucle objeto | Bucle categoría |
+| --- | --- | --- | --- | --- |
+| `base-dinov2s-q8` (producción) | 0,758 (AUROC 0,914) | 0,718 (AUROC 0,782) | 0,733 | 0,822 |
+| `base-dinov3-s-q4` (investigación) | −0,012 [−0,042; +0,018] | +0,082 [+0,026; +0,143] | +0,081 | −0,025 |
+
+La decisión `claude-dinov3-s-q4-0.1.0` es **rechazar**: falla G1 (licencia), G2 (artefacto sin origen ni sha256
+registrados), G3 (rechazo de desconocidos en categoría −0,057), G5 (peor clase −0,167) y G6.
