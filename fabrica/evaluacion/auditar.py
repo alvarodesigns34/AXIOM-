@@ -190,6 +190,11 @@ def auditar(rama: str, base: str, datos: Path | None, instalar: bool, conservar:
         subprocess.run(['git', 'worktree', 'remove', '--force', str(arbol)], cwd=RAIZ, capture_output=True)
     carpeta.mkdir(parents=True, exist_ok=True)
     subprocess.check_call(['git', 'worktree', 'add', '--quiet', '--detach', str(arbol), commit], cwd=RAIZ)
+    # Con el mismo package-lock.json, reutiliza las dependencias de Node del integrador en lugar de descargarlas.
+    lock = 'package-lock.json'
+    if (RAIZ / 'node_modules').is_dir() and (arbol / lock).exists() \
+            and (arbol / lock).read_bytes() == (RAIZ / lock).read_bytes():
+        (arbol / 'node_modules').symlink_to(RAIZ / 'node_modules', target_is_directory=True)
     try:
         cambiados = subprocess.check_output(['git', 'diff', '--name-only', f'{base}...{commit}'],
                                             cwd=RAIZ, text=True).split()
