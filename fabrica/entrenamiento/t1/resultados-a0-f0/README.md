@@ -48,14 +48,14 @@ Con la cabeza JSON congelada, se recalcularon los 160 CLS autorizados de calibra
 
 | Paso | CPU (s) | Pared (s) | RSS máxima (KiB) |
 | --- | ---: | ---: | ---: |
-| Instalación inicial de A0, medición previa | 13,47 | 16,41 | Sin medición |
+| Creación del entorno e instalación limpia repetida de A0 | 16,81 | 19,90 | 119.080 |
 | Regeneración por rangos + vectorización lote 16 | 34,28 | 64,38 | 388.748 |
 | Paridad del integrador | 0,29 | 0,31 | 28.716 |
 | Cinco semillas y latencia | 11,04 | 24,62 | 274.928 |
 | Repetición del entrenamiento | 6,04 | 6,04 | 73.116 |
 | Robustez de la cabeza congelada | 18,40 | 18,44 | 189.812 |
 
-CPU Intel Xeon Platinum 8573C con AVX512-VNNI y AVX-VNNI. Python 3.12.14, NumPy 2.2.6, ONNX Runtime 1.24.4, Pillow 11.2.1 (A0), ONNX 1.20.1 y Chromium 156.0.8078.79 con ORT Web 1.31.1. Se recibieron 32.835.609 bytes por rangos y se guardaron 14.157.753 bytes de imágenes autorizadas. Cómputo de los pasos completos dentro del presupuesto de F0, solo CPU y 0 USD. RSS máxima medida con Linux `wait4`; se conserva el detalle por proceso. [Registro de ejecución](computo.json)
+CPU Intel Xeon Platinum 8573C con AVX512-VNNI y AVX-VNNI. Python 3.12.14, NumPy 2.2.6, ONNX Runtime 1.24.4, Pillow 11.2.1 (A0), ONNX 1.20.1 y Chromium 156.0.8078.79 con ORT Web 1.31.1. Se recibieron 32.835.609 bytes por rangos y se guardaron 14.157.753 bytes de imágenes autorizadas. El total medido de los pasos de C3 con la instalación limpia repetida fue 86,86 s de CPU, dentro del presupuesto de F0, con 0 USD. RSS máxima medida con Linux `wait4`; se conserva el detalle por proceso. [Registro de ejecución](computo.json)
 
 ## Reproducción independiente
 
