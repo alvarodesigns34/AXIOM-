@@ -52,7 +52,7 @@ export function AssistantSheet({videoRef}: {videoRef: VideoRef}) {
   const context = useMemo(() => buildContext({conceptId: rec?.conceptId ?? null, bestName: rec?.bestName ?? null, score: rec?.score ?? 0,
     accepted: Boolean(rec?.conceptId), detector: tracks.value.map(t => t.name), includeMemory: settings.value.shareMemoryContext,
     // Lo que el usuario calculó en Escena hace menos de 2 minutos (profundidad y texto leído en el dispositivo).
-    ocr: scene?.text || undefined, spatial: scope === 'scene' ? scene?.relations : undefined}),
+    ocr: scene?.text || undefined, spatial: scope === 'scene' && scene ? [...(settings.value.shareMemoryContext ? scene.known ?? [] : []), ...scene.relations] : undefined}),
   [rec?.at, settings.value.shareMemoryContext, scope, scene?.at]);
 
   const payload = {mode: scope === 'object' ? 'identify' as const : 'scene' as const, question, context};

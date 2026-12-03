@@ -7,14 +7,18 @@ import {still, captureGroup, toast, sheetArg, close} from '../app/state.ts';
 import {settings} from '../app/settings.ts';
 import {focus, embedRegion} from '../perception/live.ts';
 import {draw, dataUrl, sharpness} from '../camera/camera.ts';
-import {liveConcepts, teach, findConcept, type TeachResult} from '../memory/knowledge.ts';
+import {liveConcepts, liveExamples, teach, findConcept, extractor, type TeachResult} from '../memory/knowledge.ts';
+import {CaptureSelector, borderHistogram, captureTuning} from '../learning/capture.ts';
+import {embed} from '../perception/workers.ts';
+import {bitmap} from '../camera/camera.ts';
+import {decode} from '../learning/vec.ts';
 import {modelStates} from '../perception/models.ts';
 import {prepareExtractor} from '../perception/workers.ts';
 import {IconCheck} from './icons.tsx';
 import type {ConceptKind} from '../core/types.ts';
 import type {Vec} from '../learning/vec.ts';
 
-const target = 8;
+const target = captureTuning.target;
 
 export function TeachSheet({videoRef}: {videoRef: VideoRef}) {
   const f = focus.value;
@@ -23,6 +27,8 @@ export function TeachSheet({videoRef}: {videoRef: VideoRef}) {
   const [kind, setKind] = useState<ConceptKind>(findConcept(suggestion)?.kind ?? 'instance');
   const [negative, setNegative] = useState(false);
   const [views, setViews] = useState<{vector: Vec; flipped: Vec; thumb?: string; sharp: number}[]>([]);
+  const [progress, setProgress] = useState<ReturnType<CaptureSelector['status']> | null>(null);
+  const [pulse, setPulse] = useState(0);
   const [capturing, setCapturing] = useState(false);
   const [result, setResult] = useState<TeachResult | null>(null);
   const [error, setError] = useState('');
@@ -33,23 +39,43 @@ export function TeachSheet({videoRef}: {videoRef: VideoRef}) {
   useEffect(() => () => { stopRef.current = true; }, []);
   useEffect(() => { void prepareExtractor().catch(e => setError((e as Error).message)); }, []);
 
+  /**
+   * Captura guiada: analiza fotogramas en el dispositivo mientras el usuario gira el objeto y conserva solo las
+   * vistas nítidas y nuevas. No guarda vídeo: lo descartado no sale de la memoria del navegador.
+   */
   async function capture() {
     setError('');
     setCapturing(true);
     stopRef.current = false;
     const source = still.value ?? videoRef.current!;
     const collected: typeof views = [...views];
+    const known = findConcept(name);
+    const existing = known ? liveExamples.value.filter(e => e.conceptId === known.id && !e.negative && e.vectors[extractor]).map(e => decode(e.vectors[extractor]!)) : [];
+    const selector = new CaptureSelector([...existing, ...collected.map(v => v.vector)]);
+    const started = performance.now();
     try {
-      const count = isStill ? 1 : target;
-      for (let i = 0; i < count && !stopRef.current; i++) {
-        const box = focus.value?.box ?? f?.box;
+      do {
+        let box = focus.value?.box ?? f?.box;
+        // Justo al cargar una foto o arrancar la cámara el visor tarda un ciclo en fijar el foco: se espera un poco.
+        for (let i = 0; !box && i < 30 && !stopRef.current; i++) { await new Promise(res => setTimeout(res, 100)); box = focus.value?.box; }
         if (!box) throw new Error('No hay nada en el foco.');
-        const {vector, flipped, crop} = await embedRegion(source, box);
-        const thumb = settings.value.saveThumbs ? await dataUrl(draw(crop, null, 160), 0.78) : undefined;
-        collected.push({vector, flipped, sharp: sharpness(crop), ...(thumb ? {thumb} : {})});
-        setViews([...collected]);
-        if (!isStill) await new Promise(r => setTimeout(r, 320));
-      }
+        const {vector, crop} = await embedRegion(source, box, false);
+        const small = draw(crop, null, 48);
+        const border = borderHistogram(small.getContext('2d')!.getImageData(0, 0, small.width, small.height).data, small.width);
+        const sharp = sharpness(crop);
+        const r = isStill ? {verdict: 'accepted' as const, novel: false} : selector.consider({vector, sharpness: sharp, border});
+        if (r.verdict === 'accepted') {
+          // Solo las vistas elegidas se codifican también en espejo (el aumento con el que se midió el método).
+          const {vectors} = await embed([await bitmap(crop)], true);
+          const thumb = settings.value.saveThumbs ? await dataUrl(draw(crop, null, 160), 0.78) : undefined;
+          collected.push({vector, flipped: vectors[1]!, sharp, ...(thumb ? {thumb} : {})});
+          setViews([...collected]);
+          if (r.novel) setPulse(p => p + 1);
+        }
+        setProgress(selector.status());
+        if (isStill) break;
+        await new Promise(res => setTimeout(res, 120));
+      } while (!stopRef.current && !selector.status().enough && performance.now() - started < 30_000);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -60,13 +86,12 @@ export function TeachSheet({videoRef}: {videoRef: VideoRef}) {
   async function save() {
     setError('');
     try {
-      // Descarta vistas claramente movidas (menos de un tercio de la nitidez de la mejor).
-      const best = Math.max(...views.map(v => v.sharp));
-      const usable = views.filter(v => v.sharp >= best / 3);
-      const r = await teach(name, kind, usable.map(v => ({vector: v.vector, flipped: v.flipped, ...(v.thumb ? {thumb: v.thumb} : {})})),
+      // Las vistas ya vienen filtradas (nitidez, redundancia) por el selector de captura.
+      const r = await teach(name, kind, views.map(v => ({vector: v.vector, flipped: v.flipped, ...(v.thumb ? {thumb: v.thumb} : {})})),
         {group: captureGroup.value, negative});
       setResult(r);
       setViews([]);
+      setProgress(null);
       if (r.added) toast((negative ? 'Aprendido que esto no es «' : (r.added === 1 ? 'Aprendida 1 vista de «' : 'Aprendidas ' + r.added + ' vistas de «')) + r.concept.name + '»', 'success');
     } catch (e) {
       setError((e as Error).message);
@@ -100,7 +125,7 @@ export function TeachSheet({videoRef}: {videoRef: VideoRef}) {
         <div class="card" style={{justifyItems: 'center', textAlign: 'center'}}>
           <Ring value={views.length / (isStill ? 1 : target)} label={views.length + (isStill ? '' : ' / ' + target)} />
           <p class="muted">{!ready && model?.status === 'downloading' ? 'Descargando el motor de reconocimiento (' + Math.round(model.progress * 100) + ' %)…'
-            : capturing ? 'Gira despacio el objeto dentro del visor…'
+            : capturing ? (progress?.novel ? 'Nueva perspectiva. Sigue girándolo…' : 'Gira despacio el objeto dentro del visor…')
             : isStill ? 'Se usará la zona enfocada de la foto.' : 'Captura vistas desde varios ángulos. Mejor aún: repítelo otro día, con otra luz.'}</p>
           <div class="row">
             {capturing ? <button class="btn" onClick={() => { stopRef.current = true; }}>Detener</button>
@@ -108,6 +133,11 @@ export function TeachSheet({videoRef}: {videoRef: VideoRef}) {
             {views.length > 0 && !capturing && <button class="btn ghost small" onClick={() => setViews([])}>Descartar</button>}
           </div>
         </div>
+        {progress && !isStill && <div class="capture-stats num" aria-live="polite">
+          <span key={pulse} class={pulse ? 'novel-pulse' : ''}>{progress.chosen} elegidas · {progress.novel} perspectivas nuevas</span>
+          <span class="faint">{progress.redundant} repetidas · {progress.blurry} movidas · {progress.seen} analizadas</span>
+          {progress.advice.map((a, i) => <p key={i} class={i === progress.advice.length - 1 && progress.enough ? 'ok' : 'faint'}>{a}</p>)}
+        </div>}
         {views.some(v => v.thumb) && <div class="row" aria-label="Vistas capturadas">{views.map((v, i) => v.thumb && <img key={i} class="thumb" src={v.thumb} alt="" />)}</div>}
         {error && <p role="alert" style={{color: 'var(--danger)'}}>{error}</p>}
         <button class="btn primary" disabled={!name.trim() || !views.length || capturing} onClick={save}><IconCheck />Guardar en la memoria</button>

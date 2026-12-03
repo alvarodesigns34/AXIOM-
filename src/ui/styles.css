@@ -22,7 +22,7 @@
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
 
   --r-sm: 8px; --r-md: 14px; --r-lg: 22px; --r-sheet: 28px;
-  --dur-instant: 120ms; --dur-fast: 180ms; --dur-base: 240ms;
+  --dur-instant: 120ms; --dur-fast: 180ms; --dur-base: 240ms; --dur-slow: 480ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);
   --safe-top: env(safe-area-inset-top, 0px);
@@ -263,6 +263,9 @@ details > summary { cursor: pointer; font-size: 14px; font-weight: 500; color: v
 /* Escena */
 canvas.depth { width: 100%; height: auto; border-radius: var(--r-md); border: 1px solid var(--hairline); display: block; image-rendering: auto; }
 canvas.depth[hidden] { display: none; }
+.found { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.found li { display: flex; gap: 12px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--hairline); }
+.found li span:first-of-type { flex: 1; }
 .ranking { list-style: none; counter-reset: rank; margin: 0; padding: 0; display: grid; gap: 4px; }
 .ranking li { counter-increment: rank; display: flex; gap: 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--hairline); }
 .ranking li::before { content: counter(rank); font: 500 12px var(--mono); color: var(--accent); width: 16px; }
@@ -270,3 +273,11 @@ canvas.depth[hidden] { display: none; }
 pre.ocr { margin: 0; padding: 12px 14px; background: var(--surface-raised); border: 1px solid var(--hairline); border-radius: var(--r-md);
   font: 14px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 30vh; overflow: auto; }
 p.warn { color: var(--accent); font-size: 13px; line-height: 1.45; margin: 8px 0 0; }
+
+/* ---------- captura guiada ---------- */
+.capture-stats { display: grid; gap: 4px; font-size: 14px; }
+.capture-stats p { margin: 4px 0 0; }
+.capture-stats .ok { color: var(--accent); }
+.novel-pulse { animation: novel var(--dur-slow) var(--ease-out); }
+@keyframes novel { from { color: var(--accent); transform: translateY(-2px); } to { color: inherit; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .novel-pulse { animation: none; } }

@@ -10,14 +10,14 @@
 // Tarea «categoría»: conocidas 7 categorías; se enseña la instancia 0 y en el uso aparecen las 1 y 2 y la
 //   categoría desconocida «pelota» (0-2). Final: instancias 3 y 4 de las conocidas, pelota 3-4 y «rotulador»
 //   (nunca vista). Centrado: gafas en 8,9,11. Sondas: gafas en la sesión 2.
-// Uso: node --experimental-strip-types experiments/core50_loop.ts <emb.npy> <names.json> <salida.json> [dev|final]
+// Uso: node --experimental-strip-types experiments/core50_loop.ts <emb.npy> <names.json> <salida.json> [dev|final] [estrategias,separadas]
 import {readFileSync, writeFileSync} from 'node:fs';
 import {train, classify, defaultConfig, type EngineConfig, type Sample} from '../src/learning/engine.ts';
 import {planFeedback, type Verdict, type FeedbackContext} from '../src/learning/feedback.ts';
 import {improve, monitor, type Experience} from '../src/learning/improve.ts';
 import type {Vec} from '../src/learning/vec.ts';
 
-const [npyPath, namesPath, outPath, phase = 'dev'] = process.argv.slice(2) as [string, string, string, string?];
+const [npyPath, namesPath, outPath, phase = 'dev', only] = process.argv.slice(2) as [string, string, string, string?, string?];
 
 function loadNpy(path: string) {
   const buf = readFileSync(path);
@@ -62,10 +62,12 @@ function rng(seed: number) { let x = (seed * 2654435761) >>> 0 || 1; return () =
 function pick<T>(list: T[], k: number, r: () => number) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j]!, a[i]!]; } return a.slice(0, k); }
 
 type Strategy = 'congelado' | 'todo' | 'informativo' | 'aleatorio-igual' | 'activo' | 'informativo+mejora' | 'dañina+vigilancia';
-const strategies: Strategy[] = ['congelado', 'todo', 'informativo', 'aleatorio-igual', 'activo', 'informativo+mejora', 'dañina+vigilancia'];
+const allStrategies: Strategy[] = ['congelado', 'todo', 'informativo', 'aleatorio-igual', 'activo', 'informativo+mejora', 'dañina+vigilancia'];
+// Un subconjunto opcional (separado por comas). «aleatorio-igual» necesita «informativo» antes.
+const strategies = only ? allStrategies.filter(s => only.split(',').includes(s)) : allStrategies;
 
 const indices = Array.from({length: N}, (_, i) => i);
-const out: Record<string, unknown> = {protocol: '2.0', phase, teachSessions: TEACH, streamSessions: STREAM, testSessions: TEST, seeds: SEEDS, results: {}};
+const out: Record<string, unknown> = {protocol: only ? '2.1' : '2.0', strategies, phase, teachSessions: TEACH, streamSessions: STREAM, testSessions: TEST, seeds: SEEDS, results: {}};
 
 for (const task of tasks) {
   const centerVecs = indices.filter(task.center).map(i => vec(i, 0));
