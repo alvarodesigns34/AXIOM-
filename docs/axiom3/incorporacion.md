@@ -41,6 +41,21 @@ Anota tu progreso y tus entregas en coordinacion/estado/antigravity.md, valida c
 node scripts/axiom3/validar.mjs y haz push a origin axiom3/antigravity. Responde en español.
 ```
 
+### Antigravity Cloud (alternativa a la sesión local)
+
+1. **Repositorio y rama.** Conecta el repositorio `alvarodesigns34/AXIOM-` y elige **`axiom3/antigravity`**
+   como rama de trabajo. Si la herramienta abre una PR, su destino debe ser `axiom3/antigravity`.
+2. **Red.** Si el entorno lo pide, permite solo estos destinos:
+   - `bias.csr.unibo.it`, para CORe50 (el servidor oficial solo ofrece HTTP; la integridad se comprueba con
+     SHA-256);
+   - `storage.googleapis.com`, para Open Images;
+   - PyPI y npm;
+   - las webs oficiales de las licencias.
+
+   No abras la red completa ni añadas claves.
+3. **Mensaje inicial.** Pega el mensaje de abajo y añade: «Sigue el orden de
+   `coordinacion/solicitudes/claude-20261203-antigravity-cloud.md`; empieza por A0 (paquete CORe50 para T1)».
+
 ## ChatGPT Codex
 
 ### Opción A: Codex en la nube (chatgpt.com/codex)
