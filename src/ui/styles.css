@@ -87,7 +87,9 @@ button.tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px
 .evidence li.w-contra { border-left-color: var(--danger); }
 .evidence .src { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 2px; }
 .needs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.needs li { display: flex; gap: 12px; align-items: center; justify-content: space-between; font-size: 14px; line-height: 1.45; }
+.needs li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; font-size: 14px; line-height: 1.45; }
+.needs li > span { flex: 1 1 60%; }
+.needs .contrast { flex-basis: 100%; }
 .kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin: 0; font-size: 14px; }
 .kv dt { color: var(--ink-muted); }
 .kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
