@@ -6,6 +6,7 @@ import {still, open, toast, captureGroup} from '../app/state.ts';
 import {settings} from '../app/settings.ts';
 import {focus, tracks, embedRegion} from '../perception/live.ts';
 import {draw, dataUrl} from '../camera/camera.ts';
+import {recentScene} from '../perception/depth.ts';
 import {stripJpeg, buildContext, conversation, busy, send, resetConversation} from '../cloud/assistant.ts';
 import {cloudConfigured, currentUser, assistantStatus, type AssistantStatus, CloudError} from '../cloud/client.ts';
 import {teach, addFact, findConcept} from '../memory/knowledge.ts';
@@ -47,9 +48,12 @@ export function AssistantSheet({videoRef}: {videoRef: VideoRef}) {
     }, e => setError((e as Error).message));
   }, [scope]);
 
+  const scene = recentScene();
   const context = useMemo(() => buildContext({conceptId: rec?.conceptId ?? null, bestName: rec?.bestName ?? null, score: rec?.score ?? 0,
-    accepted: Boolean(rec?.conceptId), detector: tracks.value.map(t => t.name), includeMemory: settings.value.shareMemoryContext}),
-  [rec?.at, settings.value.shareMemoryContext]);
+    accepted: Boolean(rec?.conceptId), detector: tracks.value.map(t => t.name), includeMemory: settings.value.shareMemoryContext,
+    // Lo que el usuario calculó en Escena hace menos de 2 minutos (profundidad y texto leído en el dispositivo).
+    ocr: scene?.text || undefined, spatial: scope === 'scene' ? scene?.relations : undefined}),
+  [rec?.at, settings.value.shareMemoryContext, scope, scene?.at]);
 
   const payload = {mode: scope === 'object' ? 'identify' as const : 'scene' as const, question, context};
   const preview = JSON.stringify({...payload, image: image ? `JPEG ${image.w}×${image.h}, ${Math.round(image.bytes / 1024)} KB, sin metadatos (la imagen de arriba)${image.native < 336 ? `, ampliada desde ${image.native} px` : ''}` : null}, null, 2);

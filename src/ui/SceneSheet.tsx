@@ -3,7 +3,7 @@ import {useEffect, useRef, useState} from 'preact/hooks';
 import {Sheet, type VideoRef} from './Sheets.tsx';
 import {still, toast} from '../app/state.ts';
 import {tracks, focus, reticle} from '../perception/live.ts';
-import {estimateDepth, normalize, paint, closeness, describe, type SceneObject} from '../perception/depth.ts';
+import {estimateDepth, normalize, paint, closeness, describe, sceneInfo, type SceneObject} from '../perception/depth.ts';
 import {readText} from '../perception/ocr.ts';
 import {modelStates, models, probe} from '../perception/models.ts';
 import {bitmap, draw} from '../camera/camera.ts';
@@ -35,7 +35,9 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
       if (!near) throw new Error('La imagen no tiene variación de profundidad apreciable.');
       if (canvas.current) paint(canvas.current, map, near);
       const objects = tracks.value.map(t => ({name: t.name, box: t.box, closeness: closeness(near, map.width, map.height, t.box)}));
-      setDepth({lines: describe(objects), objects, ms: map.ms});
+      const lines = describe(objects);
+      setDepth({lines, objects, ms: map.ms});
+      sceneInfo.value = {relations: lines, text: sceneInfo.value?.text ?? '', at: Date.now()};
     } catch (e) {
       toast((e as Error).message, 'error');
     } finally { setBusy(''); }
@@ -53,6 +55,7 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
       const result = await readText(crop);
       timing('ocr', result.ms);
       setText(result);
+      sceneInfo.value = {relations: sceneInfo.value?.relations ?? [], text: result.text, at: Date.now()};
     } catch (e) {
       toast('No se pudo leer el texto: ' + (e as Error).message, 'error');
     } finally { setBusy(''); }
