@@ -69,7 +69,8 @@ Después lee:
    mensajes.
 8. **Conjuntos sellados.** Nunca uses para entrenar, calibrar o elegir las imágenes de
    `fabrica/evaluacion/sellado/`, ni sus duplicados. Las sesiones 3, 7, 10 y 11 de CORe50 tampoco: son la
-   prueba de regresión. Con CORe50 solo se entrena con las sesiones 1, 2, 4, 5, 6, 8 y 9.
+   prueba de regresión. Con CORe50 solo se entrena con las sesiones 1, 2, 4, 5, 6, 8 y 9. La partición test de Open Images V7
+   está reservada para S2: nunca se descarga para entrenar.
 9. **Honestidad.** No inventes métricas, licencias, cifras de iPhone ni resultados. Lo que no hayas medido o
    leído se marca como pendiente.
 10. **Reproducibilidad.** Cada receta debe cumplir:

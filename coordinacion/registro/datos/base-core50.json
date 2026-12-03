@@ -7,13 +7,39 @@
   "url": "https://vlomonaco.github.io/core50/",
   "cita": "Lomonaco y Maltoni, CORe50: a New Dataset and Benchmark for Continuous Object Recognition, CoRL 2017",
   "fecha": "2026-12-03",
-  "licencia": {"imagenes": "CC-BY-4.0", "anotaciones": "CC-BY-4.0", "url": "https://github.com/vlomonaco/core50", "verificada": true, "por": "claude", "fecha": "2026-12-03"},
-  "usos": {"entrenamiento": "permitido", "evaluacion": "permitido", "comercial": true, "redistribuir_imagenes": true, "condiciones": "Atribución. 150 vectores derivados ya se distribuyen con la app."},
-  "contenido": {"tipo": "video", "personas": "incidental", "filtros_privacidad": ["Las manos del operador aparecen sujetando los objetos: no se usan recortes de manos como clase."], "imagenes": 164866},
-  "particiones": {
-    "sesiones_1_2_4_5_6_8_9": "Enseñanza y uso simulado (protocolo 2.0)",
-    "sesiones_3_7": "Desarrollo",
-    "sesiones_10_11": "Final de AXIOM 2.0. Ya influyó en el diseño 2.1: en 3.0 solo sirve como prueba de regresión (S1), nunca para entrenar ni elegir."
+  "licencia": {
+    "imagenes": "CC-BY-4.0",
+    "anotaciones": "CC-BY-4.0",
+    "url": "https://github.com/vlomonaco/core50",
+    "verificada": true,
+    "por": "claude",
+    "fecha": "2026-12-03"
   },
-  "notas": "10 categorías × 5 objetos. Correspondencia con la taxonomía en el campo fuentes.core50 de cada clase."
+  "usos": {
+    "entrenamiento": "permitido",
+    "evaluacion": "permitido",
+    "comercial": true,
+    "redistribuir_imagenes": true,
+    "condiciones": "Atribución. 150 vectores derivados ya se distribuyen con la app."
+  },
+  "contenido": {
+    "tipo": "video",
+    "personas": "incidental",
+    "filtros_privacidad": [
+      "Las manos del operador aparecen sujetando los objetos: no se usan recortes de manos como clase."
+    ],
+    "imagenes": 164866
+  },
+  "particiones": {
+    "sesiones_1_2_4_5_6": "Entrenamiento (T1: instancias 1–3; T2 en F2: todas)",
+    "sesiones_8_9": "Calibración y desarrollo de T1 (s8 instancia 4, s9 instancia 5). S1-K5 también usa s8, s9 y s11 como fondo genérico: T2 no debe entrenar con esos fotogramas de fondo.",
+    "sesiones_3_7": "Selladas: prueba de S1-K5.",
+    "sesiones_10_11": "Selladas: final de AXIOM 2.0 y regresión S1. Nunca para entrenar ni elegir."
+  },
+  "notas": "10 categorías × 5 objetos. Correspondencia con la taxonomía en el campo fuentes.core50 de cada clase. Subconjunto de AXIOM: 8 fotogramas equiespaciados por objeto y sesión (experiments/core50_fetch.py, lectura por rangos del zip oficial 128×128, ≈ 160 MB). Las huellas SHA-256 de los 4400 fotogramas están en el manifiesto.",
+  "manifiesto": {
+    "ruta": "fabrica/comun/core50/fotogramas.jsonl",
+    "sha256": "18b72da214d0cd3c05e947d42c744efe020aab34671359bc82c527c658883d54",
+    "elementos": 4400
+  }
 }
