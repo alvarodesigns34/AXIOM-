@@ -33,6 +33,7 @@
     "imagenes": 160000,
     "tamano_gb": null
   },
+  "mapeo_taxonomia": "fabrica/datos/lvis-v1/taxonomia.json",
   "particiones": {
     "train": "≈ 100 000 imágenes de COCO con 1203 categorías (uso condicionado)",
     "val": "≈ 20 000 imágenes (nota del sitio oficial: contiene imágenes procedentes de COCO train2017; identificar siempre por coco_url)"
