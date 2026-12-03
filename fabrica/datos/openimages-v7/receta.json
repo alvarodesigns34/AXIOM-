@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "antigravity-openimages-v7-humo",
+  "carril": "antigravity",
+  "descripcion": "Receta de descarga selectiva y manifiesto de Open Images V7 train (humo F0 <= 200 imágenes, CC BY 2.0, privacidad A5, sin S2).",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [
+    "openimages-v7"
+  ],
+  "modelos": [],
+  "semillas": [
+    20261203
+  ],
+  "red": [
+    "storage.googleapis.com",
+    "open-images-dataset.s3.amazonaws.com"
+  ],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py",
+      "../salida/receta-openimages-humo"
+    ],
+    "tiempo_max_s": 60,
+    "salida": "../salida/receta-openimages-humo/metricas.json",
+    "metricas": {
+      "reglas_sinteticas_ok": 1,
+      "imagenes_manifiesto_f0": 100,
+      "recortes_manifiesto_f0": 195,
+      "clases_manifiesto_f0": 91,
+      "fugas_sellados": 0
+    },
+    "tolerancia": 0.0
+  },
+  "produce": [
+    {
+      "tipo": "manifiesto",
+      "ruta": "manifiesto-humo-f0.jsonl"
+    },
+    {
+      "tipo": "informe",
+      "ruta": "../salida/receta-openimages-humo/metricas.json"
+    }
+  ],
+  "notas": "La prueba de humo se ejecuta sin red y valida el bloqueo de la partición test, las reglas de licencia/privacidad/sellados sobre metadatos sintéticos y la integridad sin fugas del manifiesto real de 100 imágenes train publicado en manifiesto-humo-f0.jsonl. La descarga a escala corresponde a F1."
+}
