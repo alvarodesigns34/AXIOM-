@@ -181,6 +181,7 @@ Consultas selladas: como máximo 1 por candidato y 10 en la fase.
 | R5 · Imágenes de Open Images caducadas en Flickr | Se usan las copias oficiales del conjunto (miniaturas y su servidor de descargas), con la licencia por imagen de los metadatos. Se registra cuántas faltan. |
 | R6 · Pocos ejemplos por clase en S2 | 23 clases tienen menos de 20 recortes en S2. La peor clase (G5) se calcula solo con las de n ≥ 20, y las demás se agregan. |
 | R7 · CORe50 se sirve por HTTP | La integridad se comprueba con las huellas SHA-256 publicadas (`fabrica/comun/core50/fotogramas.jsonl`). |
+| R8 · Los vectores q8 no son reproducibles bit a bit | La cuantización dinámica hace que el CLS dependa de la CPU, de ORT y del lote (coseno 0,97–0,99, auditoría de A0). La paridad entre nubes es exacta en los datos y numérica en los vectores (`paridad_paquete.py`). El evaluador vectoriza con lote 1 (`--individual`), como el reconocimiento en vivo. La app también mezcla lotes 1, 2 y 8: no se cambia en F0, pero T1 debe demostrar que tolera esa variación. |
 
 ## 6. Decisiones del propietario
 
