@@ -207,12 +207,13 @@ function confidenceWord(rec: live.Recognition) {
 
 function Tag({rec, label}: {rec: live.Recognition | null; label: string | null}) {
   // Con una interpretación, la etiqueta es un botón: abre «qué cree, por qué» y permite confirmar o corregir al momento.
-  const interactive = (body: preact.ComponentChildren, aria: string) => <button class="tag" aria-label={aria}
-    onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); open('focus'); }}>{body}</button>;
-  if (rec?.conceptId) return interactive(<>{rec.stable ? rec.name : '¿' + rec.name + '?'}<small>{confidenceWord(rec)}</small></>, 'Interpretación: ' + rec.name + '. Confirmar o corregir');
-  if (rec?.reason === 'negative-match') return interactive(<>No es {rec.bestName}</>, 'Interpretación: no es ' + rec.bestName + '. Responder');
-  if (rec && rec.bestName && rec.score > rec.threshold - 0.08) return interactive(<>No lo conozco<small>¿{rec.bestName}?</small></>, '¿Es ' + rec.bestName + '? Responder');
-  if (rec) return interactive(<>No lo conozco</>, 'No lo conoce. Enseñarle qué es');
+  // El nombre accesible empieza por el texto visible (WCAG 2.5.3) y añade la acción.
+  const interactive = (main: string, hint: string | null, action: string) => <button class="tag" aria-label={[main, hint].filter(Boolean).join(' ') + ', ' + action}
+    onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); open('focus'); }}>{main}{hint && <> <small>{hint}</small></>}</button>;
+  if (rec?.conceptId) return interactive(rec.stable ? rec.name! : '¿' + rec.name + '?', confidenceWord(rec), 'confirmar o corregir');
+  if (rec?.reason === 'negative-match') return interactive('No es ' + rec.bestName, null, 'responder');
+  if (rec && rec.bestName && rec.score > rec.threshold - 0.08) return interactive('No lo conozco', '¿' + rec.bestName + '?', 'responder');
+  if (rec) return interactive('No lo conozco', null, 'enseñarle qué es');
   if (label) return <span class="tag">{label}<small>detector</small></span>;
   return null;
 }
