@@ -20,8 +20,8 @@ def fabricar():
     vectores = []
     for parte, sesiones, instancias in (
         ("entrenamiento", [1, 2, 4], [1, 2, 3]),
-        ("calibracion", [3], [4]),
-        ("desarrollo", [7], [5]),
+        ("calibracion", [8], [4]),
+        ("desarrollo", [9], [5]),
     ):
         for sesion in sesiones:
             for instancia in instancias:
@@ -77,7 +77,8 @@ def probar_entrada(vectores, filas):
         reordenados, metadatos, _ = cargar_paquete(paquete)
         np.testing.assert_array_equal(reordenados, vectores)
         assert metadatos == filas
-        for condiciones in ({"sesion": 10}, {"sesion": 11},
+        for condiciones in ({"sesion": 3}, {"sesion": 7}, {"sesion": 10}, {"sesion": 11},
+                            {"ruta": "s3/o1/fixture.png"},
                             {"privacidad": {"apta": True, "solape_persona": 0.1}},
                             {"sha256": filas_manifiesto[1]["sha256"]}, {"ruta": "../imagen.png"}):
             anterior = filas_manifiesto[0].copy()
@@ -105,8 +106,8 @@ def probar_metricas():
     assert metricas["auroc_conocida_desconocida"] == 0.875
     assert metricas["cobertura"] == 0.25
     assert metricas["precision_aceptadas"] == 1
-    assert particion(1, 1) == "entrenamiento" and particion(3, 4) == "calibracion"
-    assert particion(7, 5) == "desarrollo"
+    assert particion(1, 1) == "entrenamiento" and particion(8, 4) == "calibracion"
+    assert particion(9, 5) == "desarrollo"
 
 
 def comprobar_calibracion():
@@ -148,4 +149,9 @@ if __name__ == "__main__":
     resultados = ejecutar(vectores, filas, args.salida)
     assert [r["semilla"] for r in resultados] == list(SEMILLAS)
     assert all(r["desarrollo"]["exactitud_equilibrada"] >= 0.9 for r in resultados)
+    escribir_json(args.salida / "metricas.json", {"metricas": {
+        "semillas": len(resultados),
+        "exactitud_equilibrada_minima": min(r["desarrollo"]["exactitud_equilibrada"] for r in resultados),
+        "cobertura_mediana": float(np.median([r["desarrollo"]["cobertura"] for r in resultados])),
+    }})
     print("Humo T1: paquete, límites de privacidad, particiones, abstención, métricas y ONNX verificados")

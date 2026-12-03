@@ -114,6 +114,7 @@ def exportar(fuente, destino, pesos=None, digest=None, modo_q8="completa"):
         "opset": OPSET,
         "modo_q8": modo_q8,
         "matmul_con_pesos_q8": capas_q8,
+        "metricas": {"coseno_fp32": cos_fp32, "coseno_q8": cos_q8, "proyecciones_q8": capas_q8},
         "coseno_cls_frente_a_pytorch": {"fp32": cos_fp32, "q8": cos_q8},
         "artefactos": [artefacto(fp32, "onnx", "fp32"), artefacto(q8, "onnx", "q8")],
         "entorno": entorno(("torch", "numpy", "onnx", "onnxruntime"), SEMILLAS[:1]),

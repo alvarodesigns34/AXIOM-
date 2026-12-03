@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "codex-paridad",
+  "carril": "codex",
+  "descripcion": "Exportación reproducible de DINOv2-S/14 a ONNX fp32 y q8.",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [],
+  "modelos": [
+    "dinov2s-oficial@1.0.0",
+    "dinov2s-q8@1.0.0"
+  ],
+  "semillas": [
+    17
+  ],
+  "red": [
+    "codeload.github.com",
+    "dl.fbaipublicfiles.com"
+  ],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py"
+    ],
+    "tiempo_max_s": 180,
+    "salida": "../salida/receta-paridad/exportacion.json",
+    "metricas": {
+      "coseno_fp32": 1.0,
+      "coseno_q8": 0.999746,
+      "proyecciones_q8": 48
+    },
+    "tolerancia": 0.005
+  },
+  "produce": [
+    {
+      "tipo": "informe",
+      "ruta": "../salida/receta-paridad/exportacion.json"
+    }
+  ],
+  "notas": "El humo usa la revisión oficial con pesos inicializados. La paridad oficial está en resultados-f0-oficial.json."
+}

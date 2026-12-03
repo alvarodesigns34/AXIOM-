@@ -15,9 +15,9 @@ F0 en curso. C2 completado con el checkpoint oficial y dos variantes q8 que pasa
   y comparar por coseno con el de producción (`public/models/dinov2s-q8.onnx`, sha256 en
   `coordinacion/registro/modelos/base-dinov2s-q8.json`) usando el preprocesado exacto de §3.1. Demuestra que
   la fábrica produce modelos compatibles con la app. Los pesos quedan fuera de git.
-- [ ] **C3 · Prototipo T1 (conocimiento previo)** solo con CORe50 (único conjunto verificado), sesiones 1–9:
+- [ ] **C3 · Prototipo T1 (conocimiento previo)** solo con CORe50 (único conjunto verificado), sesiones 1, 2, 4, 5, 6, 8 y 9:
   cabeza de categorías sobre el espacio `dinov2s-q8-cls-v1` con abstención. Resultados de desarrollo
-  (`sellado: false`) en la carpeta del experimento. **No usar las sesiones 10–11.**
+  (`sellado: false`) en la carpeta del experimento. **Excluir las sesiones selladas 3, 7, 10 y 11.**
 - [x] **C4 · Banco de latencia** reproducible con onnxruntime-web 1.31.1 en WASM con un hilo, que mida p50/p90
   de la referencia y del candidato en la misma sesión.
 - [x] **C5 · Estudio de arquitecturas para T2 y T3**: candidatas con licencia permisiva leída en la fuente
@@ -37,4 +37,4 @@ F0 en curso. C2 completado con el checkpoint oficial y dos variantes q8 que pasa
 
 ## Bloqueos y preguntas
 
-- **C3** · Falta el paquete autorizado de CLS CORe50 de sesiones 1–9, con revisión de privacidad y deduplicación del carril de datos. [Solicitud sobre CORe50](../solicitudes/codex-20261203-core50-f0.md)
+- **C3** · Falta el paquete autorizado de CLS CORe50 de las sesiones permitidas, con revisión de privacidad y deduplicación del carril de datos. [Solicitud sobre CORe50](../solicitudes/codex-20261203-core50-f0.md)

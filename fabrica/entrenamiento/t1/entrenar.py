@@ -6,12 +6,14 @@ from datetime import date
 from pathlib import Path
 
 import numpy as np
+from jsonschema import Draft202012Validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "plantilla"))
 from receta import (
-    OPSET, SALIDA, SEMILLAS, artefacto, axiom3, entorno, escribir_ficha,
-    escribir_json, exigir_ruta,
+    OPSET, RAIZ, SALIDA, SEMILLAS, artefacto, axiom3, entorno, escribir_ficha,
+    escribir_json, exigir_ruta, leer_json,
 )
+import cabeza
 from calidad import calibrar_confianza, calibrar_umbral, decisiones, medir
 from datos import DESCONOCIDAS, ESPACIO, EXTRACTOR, cargar_paquete, normalizar, separar
 from exportar import exportar
@@ -33,10 +35,14 @@ def ajustar_prototipos(vectores, filas, entrenamiento, clases, semilla):
     return normalizar(medias)
 
 
-def registrar_ficha(destino, ruta_onnx, ruta_politica, clases, procedencia, humo):
+IDS = {True: "t1-humo", False: "t1-core50-prototipos"}
+VERSION = "0.1.0"
+
+
+def registrar_ficha(destino, ruta_onnx, ruta_politica, ruta_cabeza, clases, procedencia, humo):
     ficha = {
-        "id": "t1-humo" if humo else "t1-core50-prototipos",
-        "version": "0.1.0",
+        "id": IDS[humo],
+        "version": VERSION,
         "carril": "codex",
         "tarea": "clasificador",
         "estado": "experimento",
@@ -51,7 +57,7 @@ def registrar_ficha(destino, ruta_onnx, ruta_politica, clases, procedencia, humo
             "pesos": {"nombre": "Solo prueba interna" if humo else "CC-BY-4.0", "verificada": not humo},
             "datos": [] if humo else ["core50"],
         },
-        "artefactos": [artefacto(ruta_onnx, "onnx", "fp32"), artefacto(ruta_politica, "json")],
+        "artefactos": [artefacto(ruta_onnx, "onnx", "fp32"), artefacto(ruta_politica, "json"), artefacto(ruta_cabeza, "json")],
         "interfaz": {
             "espacio": ESPACIO, "clases": axiom3.taxonomia()["version"],
             "entrada": {"nombre": "cls", "tipo": "float32", "forma": [1, 384],
@@ -60,12 +66,29 @@ def registrar_ficha(destino, ruta_onnx, ruta_politica, clases, procedencia, humo
         },
         "compatibilidad": {"opset": OPSET},
         "notas": "La política JSON fija el orden de clases y el umbral. Artefacto de humo." if humo
-        else "Desarrollo en CORe50. Datos base de Lomonaco y Maltoni, CoRL 2017, CC BY 4.0.",
+        else "Pesos derivados del extractor DINOv2 Apache-2.0 y de CORe50 de Lomonaco y Maltoni, CoRL 2017, CC BY 4.0.",
     }
     if not humo:
         ficha["licencias"]["pesos"]["url"] = axiom3.conjunto("core50")["licencia"]["url"]
         ficha["licencias"]["pesos"]["por"] = "codex"
     escribir_ficha(ficha, publicar=False, directorio_local=destino)
+
+
+def guardar_cabeza(ruta, clases, prototipos, umbral, coeficientes, procedencia, humo, vectores, similitudes):
+    id_ = IDS[humo]
+    cabeza_app = cabeza.construir(
+        id=id_, version=VERSION, clases=clases, pesos=prototipos, umbral=umbral,
+        a=coeficientes[0], b=coeficientes[1], espacio=ESPACIO, extractor=EXTRACTOR,
+        taxonomia=axiom3.taxonomia()["version"],
+        procedencia={"ficha": f"{id_}@{VERSION}", "receta": "fabrica/entrenamiento/t1/receta.json",
+                    "commit": procedencia["commit"]},
+    )
+    esquema = leer_json(RAIZ / "coordinacion/contratos/cabeza.schema.json")
+    Draft202012Validator(esquema).validate(cabeza_app)
+    cargada = cabeza.cargar(cabeza_app)
+    aplicadas = [cabeza.aplicar(cargada, vector) for vector in vectores]
+    np.testing.assert_allclose([r["puntuaciones"] for r in aplicadas], similitudes, rtol=0, atol=1e-5)
+    escribir_json(ruta, cabeza_app)
 
 
 def ejecutar(vectores, filas, destino, *, huella=None):
@@ -108,7 +131,10 @@ def ejecutar(vectores, filas, destino, *, huella=None):
                 "artefacto_onnx_sha256": axiom3.sha256_archivo(ruta_onnx),
                 "humo_sintetico": huella is None,
             })
-            registrar_ficha(destino, ruta_onnx, ruta_politica, clases, procedencia, huella is None)
+            ruta_cabeza = destino / "cabeza.json"
+            guardar_cabeza(ruta_cabeza, clases, prototipos, umbral, coeficientes, procedencia, huella is None,
+                           vectores[filas_medicion], similitudes)
+            registrar_ficha(destino, ruta_onnx, ruta_politica, ruta_cabeza, clases, procedencia, huella is None)
 
     claves = ("exactitud_equilibrada", "exactitud_peor_clase", "auroc_conocida_desconocida",
               "ece_top1", "cobertura", "precision_aceptadas")
