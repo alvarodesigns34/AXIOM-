@@ -9,6 +9,7 @@ import numpy as np
 
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI)); sys.path.insert(0, str(AQUI.parent / 'comun'))
+import auditar  # noqa: E402
 import decidir  # noqa: E402
 import estadistica as est  # noqa: E402
 import evaluar  # noqa: E402
@@ -146,6 +147,49 @@ class Racionamiento(unittest.TestCase):
             finally:
                 evaluar.CONSULTAS = original
 
+
+
+class Auditoria(unittest.TestCase):
+    def test_requisitos_fijados(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'base.txt').write_text('numpy==2.2.6\nonnx>=1.0\n')
+            (Path(d) / 'r.txt').write_text('# comentario\n--extra-index-url https://x\n-r base.txt\ntorch==2.7.1+cpu\nscipy\n')
+            self.assertEqual(auditar.requisitos_sin_fijar(Path(d) / 'r.txt'), ['onnx>=1.0', 'scipy'])
+
+    def test_comparar_metricas(self):
+        filas = auditar.comparar_metricas({'a': 0.5, 'b': 0.7, 'c': 1.0}, {'a': 0.504, 'b': 0.71}, 0.005)
+        self.assertEqual([f['cumple'] for f in filas], [True, False, False])
+
+    def test_receta_humo(self):
+        with tempfile.TemporaryDirectory() as d:
+            raiz = Path(d)
+            dir_r = raiz / 'fabrica' / 'entrenamiento' / 'x'
+            dir_r.mkdir(parents=True)
+            (dir_r / 'requirements.txt').write_text('numpy==2.2.6\n')
+            (dir_r / 'humo.py').write_text(
+                'import json\njson.dump({"metricas": {"exactitud": 0.75}}, open("m.json", "w"))\n')
+            receta = {'id': 'x', 'carril': 'codex', 'descripcion': 'receta de prueba', 'python': '3.12',
+                      'requisitos': 'requirements.txt', 'datos': [],
+                      'produce': [{'tipo': 'manifiesto', 'ruta': 'man.jsonl'}],
+                      'humo': {'comando': ['python', 'humo.py'], 'tiempo_max_s': 60, 'salida': 'm.json',
+                               'metricas': {'exactitud': 0.75}}}
+            (dir_r / 'receta.json').write_text(json.dumps(receta))
+            (dir_r / 'man.jsonl').write_text('{"conjunto": "core50", "id": "s1/o1/a.png"}\n')
+            inf = auditar.auditar_receta(dir_r / 'receta.json', raiz, raiz, None, instalar=False)
+            self.assertEqual(inf['fallos'], [])
+            self.assertTrue(inf['metricas'][0]['cumple'])
+            (dir_r / 'man.jsonl').write_text('{"conjunto": "core50", "id": "s7/o1/a.png"}\n')
+            inf = auditar.auditar_receta(dir_r / 'receta.json', raiz, raiz, None, instalar=False)
+            self.assertTrue(any('selladas' in f for f in inf['fallos']))
+
+    def test_carpetas_sin_receta(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'fabrica/entrenamiento/t1').mkdir(parents=True)
+            (Path(d) / 'fabrica/entrenamiento/ok').mkdir(parents=True)
+            (Path(d) / 'fabrica/entrenamiento/ok/receta.json').write_text('{}')
+            cambiados = ['fabrica/entrenamiento/t1/a.py', 'fabrica/entrenamiento/ok/b.py',
+                         'fabrica/entrenamiento/t1/README.md', 'docs/x.py']
+            self.assertEqual(auditar.carpetas_sin_receta(Path(d), cambiados), ['fabrica/entrenamiento/t1'])
 
 if __name__ == '__main__':
     unittest.main()

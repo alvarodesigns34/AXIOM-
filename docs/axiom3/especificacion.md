@@ -417,7 +417,10 @@ Hay un archivo JSON por elemento. El prefijo del nombre del archivo indica qué 
      - Se abstiene igual que el reconocedor.
    - **Activación:** todo lo nuevo entra tras el ajuste «Modelos experimentales», desactivado por defecto,
      hasta que se cumpla G10.
-5. **Versionado de contratos.** Los esquemas llevan `$id …/<major>`. Un cambio incompatible crea un major
+5. **Diseño detallado y estado:** `docs/axiom3/integracion.md`. La cabeza T1 se entrega como JSON con
+   `cabeza.schema.json`, se aplica en `src/perception/prior.ts` y tiene paridad probada con
+   `fabrica/comun/cabeza.py`.
+6. **Versionado de contratos.** Los esquemas llevan `$id …/<major>`. Un cambio incompatible crea un major
    nuevo, mantiene el anterior durante una fase y trae un script de migración.
 
 ## 10. Presupuesto computacional y económico
