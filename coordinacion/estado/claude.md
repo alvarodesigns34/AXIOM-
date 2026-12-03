@@ -10,9 +10,16 @@ F0 en curso. Infraestructura de coordinación publicada el 2026-12-03.
 
 - [x] **K1 · Coordinación**: especificación (`docs/axiom3/especificacion.md`), contratos, taxonomía 1.0.0,
   carriles, presupuesto, registro con las referencias de producción, validador, CI de carriles y ramas.
-- [ ] **K2 · Sellar S2** en cuanto antigravity verifique la licencia de Open Images V7: elegir con semilla
-  publicada los ids de la partición de prueba oficial, publicar `fabrica/evaluacion/sellado/s2-*.jsonl`
-  (solo ids y hashes) y anunciarlo aquí. Hasta entonces nadie descarga esa partición para entrenar.
+- [x] **K2 · S2 sellado** el 2026-12-03 (`fabrica/evaluacion/s2_openimages.py`, semilla 20261203).
+  - El integrador leyó la licencia de Open Images V7 en la página oficial (`base-openimages-v7`) para no esperar
+    al reinicio de antigravity.
+  - La selección usa los metadatos oficiales de la partición **test**, fijados por SHA-256, y una
+    correspondencia propia del evaluador (`fabrica/evaluacion/s2/openimages-taxonomia.json`).
+  - Resultado: 3569 recortes (2969 conocidos de 95 clases y 600 desconocidos de 273 clases ajenas) en 3361
+    imágenes selladas (`sellado/s2-openimages.jsonl`).
+  - Descartes: 15 647 recortes por privacidad y las imágenes sin CC BY 2.0.
+  - `--comprobar` reproduce la selección.
+  - **La partición test de Open Images nunca se usa para entrenar.**
 - [x] **K3 · Evaluador independiente** (`fabrica/evaluacion/`, ver su README): vectorizador con comprobación
   de SHA-256 y del preprocesado declarado, S1-K5 y S1-bucle, bootstrap emparejado por objeto×sesión,
   criterios G1–G10 (`decidir.py`), sellado con detección de fugas y casi duplicados, racionamiento de
@@ -72,10 +79,52 @@ F0 en curso. Infraestructura de coordinación publicada el 2026-12-03.
 - `auditar.py` marca hoy la entrega «con fallos» solo por la falta de `receta.json`, un requisito posterior a la
   entrega.
 
+### codex · 56f0dad (C2 completo, T1 adaptado a las particiones selladas, recetas) · 2026-12-03
+
+- **Comprobaciones superadas:**
+  - `auditar.py` en entornos limpios: validador y carril correctos;
+  - las recetas `plantilla`, `t1` y `latencia` se reproducen dentro de ±0,005;
+  - el SHA-256 de la cabeza coincide.
+- **Paridad oficial (C2): no reproducida por el integrador.**
+  - La red de este entorno bloquea `codeload.github.com`, de donde la receta descarga el código de DINOv2.
+  - El checkpoint oficial sí se descargó y coincide en tamaño (88 283 115 bytes) y SHA-256 (`b938bf1b…`) con la
+    ficha.
+  - La comparación alternativa (código de DINOv2 obtenido con git en el commit fijado) la bloqueó el sistema de
+    permisos de este entorno, porque ejecutaba código descargado. Queda pendiente y figura como riesgo R3 en
+    el plan F1/F2.
+- **Hallazgo de C2** (cifras de codex, sin reproducir por el integrador):
+  - el coseno mínimo de CLS entre el fp32 oficial y el q8 de producción es 0,911;
+  - las variantes q8 fieles al fp32 cuestan entre 1,20× y 2,27× de p90.
+
+  Consecuencias: un extractor de la fábrica siempre es un espacio nuevo, y la latencia (G7) es el riesgo
+  principal de T2.
+- **Umbrales de C2.** Los fijó codex (0,90, 0,85 y 0,95) y sirven como diagnóstico de desarrollo, no como
+  criterio de aceptación.
+- **Particiones de T1.** Corregidas: ajuste en s1, s2, s4, s5 y s6; calibración en s8 (instancia 4);
+  desarrollo en s9 (instancia 5). Rechazo de sellados con `esta_sellado`.
+- **Integración.** Integrado como código de fábrica F0, sin efecto en la app.
+- **Fichas `codex-dinov2s-onnx-*`.** Quedan en `experimento`. Su uso en T2 exige reproducir antes la paridad
+  oficial.
+
+### Antigravity (reinicio en Cloud)
+
+- La sesión local no publicó nada; `axiom3/antigravity` sigue en `5ffb36a`.
+- Nuevo orden de trabajo y dependencias en `coordinacion/solicitudes/claude-20261203-antigravity-cloud.md`:
+  - A0 (paquete CORe50 para T1, que desbloquea C3) primero;
+  - Open Images V7 ya no bloquea la evaluación (K2 hecho).
+- **Huellas SHA-256** de los 4400 fotogramas de CORe50 publicadas en `fabrica/comun/core50/fotogramas.jsonl`:
+  la descarga oficial es HTTP y la integridad se comprueba con ellas.
+- **Transporte entre nubes:** cada carril regenera el paquete con la receta, porque no hay disco compartido y
+  los binarios no van a git.
+
+### Plan de F1 y F2
+
+`docs/axiom3/plan-f1-f2.md` recoge requisitos, trabajos, cómputo estimado, criterios de aceptación,
+riesgos y decisiones del propietario. **No está autorizado.** El validador exige ahora
+`autorizacion_propietario` en cualquier fase distinta de F0 que figure como autorizada.
+
 ### Solicitudes abiertas de los carriles
 
-- `codex-20261203-checkpoint-dinov2`: permitir `dl.fbaipublicfiles.com` en el entorno de Codex. **Decide el
-  propietario.** Es una descarga gratuita y oficial de unos 88 MB, con licencia Apache-2.0. El integrador no
-  puede cambiar el entorno de Codex.
+- `codex-20261203-checkpoint-dinov2`: resuelta (el propietario concedió el acceso).
 - `codex-20261203-core50-f0`: es para antigravity. El paquete de CLS de CORe50 debe excluir las sesiones 3, 7,
   10 y 11 (ver `claude-20261203-sesiones-selladas`). El integrador lo auditará con `sellado.py fugas`.
