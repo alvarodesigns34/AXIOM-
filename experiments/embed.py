@@ -36,6 +36,9 @@ specs = {
     'dinov2reg_s_fp32': ('dinov2reg_s_model.onnx', 224, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225], 'cls'),
     'dinov2reg_s_u8': ('dinov2reg_s_model_quantized.onnx', 224, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225], 'cls'),
     'dinov3_s': ('dinov3_s_q8.onnx', 224, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225], 'pooler'),
+    'dinov3_s_fp32': ('dinov3fp32/model.onnx', 224, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225], 'pooler'),
+    'dinov3_s_fp16': ('dinov3fp16/model.onnx', 224, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225], 'pooler'),
+    'dinov3_s_q4': ('dinov3q4/model_q4.onnx', 224, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225], 'pooler'),
     'siglip2_b': ('siglip2_b_vision_int8.onnx', 224, [0.5, 0.5, 0.5], [0.5, 0.5, 0.5], 'pooler'),
     'nomic_v15': ('nomic_v15_int8.onnx', 224, [0.48145466, 0.4578275, 0.40821073], [0.26862954, 0.26130258, 0.27577711], 'cls'),
 }

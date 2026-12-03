@@ -1,0 +1,852 @@
+{
+ "protocol": "Benchmark CORe50 de AXIOM 1.0 (protocolo congelado antes de ajustar métodos).\n\nTareas\n- categoria: reconocer CATEGORÍAS conocidas en OBJETOS NUEVOS (instancia nunca vista) y SESIONES nuevas\n  (fondos, iluminación y exteriores distintos), rechazando categorías desconocidas.\n- instancia: reconocer OBJETOS CONCRETOS en sesiones nuevas y rechazar otros objetos de la MISMA categoría\n  (los casos visualmente parecidos).\n\nParticiones (por objeto físico y por sesión: nunca comparten fotogramas casi idénticos)\n- sesiones de enseñanza: 1,2,4,5,6 · sesiones de prueba: 3,7,10 (las de prueba estándar de CORe50, incluyen exteriores)\n- categoria: instancias 1-3 de cada categoría conocida para enseñar; instancia 5 para evaluar.\n  Conocidas: adaptador, móvil, tijeras, bombilla, lata, taza, mando. Desconocidas de evaluación: pelota, rotulador.\n  Fondo genérico (sustituto del conjunto de fondo que se distribuye con la app): gafas, sesiones 8,9,11.\n- instancia: objetos conocidos = instancia 1 de cada una de las 10 categorías. Desconocidos de evaluación = instancia 2\n  de cada categoría (parecidos). Fondo: instancia 4 de cada categoría en sesiones 8,9,11.\n\nNingún método ve datos de evaluación ni ejemplos de calibración por clase: el umbral se fija automáticamente\ncon los ejemplos enseñados (validación cruzada por sesión) y el fondo genérico, igual que en la app.\nProtocolo 1.1 (declarado tras ver los resultados 1.0; las particiones de evaluación NO cambian):\n- se añaden variantes de centrado sobre la media de todo lo enseñado más el fondo (en lugar del fondo solo)\n  y umbrales calibrados por tasa de aceptación de positivos en validación cruzada por sesión.\n- La selección del método se hace sobre estos mismos resultados: las cifras del método elegido son algo\n  optimistas. La medida definitiva es la evaluación con datos propios del usuario dentro de la app.\nProtocolo 1.2 (declarado igual que 1.1): aceptación por tipo de concepto, q70 en categoría y q50 en instancia,\n  elegida a la vista de los resultados 1.1; mismas particiones. Mismo aviso de optimismo.\nUso: python3 -I experiments/core50_eval.py <emb_dir> <salida.json> [extractor|todos] [métodos,separados,por,comas]\n",
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "results": [
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "categoria",
+   "shots": 1,
+   "method": "lineal-call-q80",
+   "known": [
+    0.5809523809523809,
+    0.04335033680007888
+   ],
+   "rejected": [
+    0.030833333333333334,
+    0.04262237284181474
+   ],
+   "closed": [
+    0.5976190476190476,
+    0.03462628469583088
+   ],
+   "auroc": [
+    0.6880208333333333,
+    0.06484205076781979
+   ],
+   "balanced": [
+    0.30589285714285713,
+    0.00881756389863866
+   ],
+   "n_known": 168,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "categoria",
+   "shots": 1,
+   "method": "proto-call-q70",
+   "known": [
+    0.5095238095238095,
+    0.06906814144933472
+   ],
+   "rejected": [
+    0.5691666666666666,
+    0.20732422273659518
+   ],
+   "closed": [
+    0.6,
+    0.031134992453861983
+   ],
+   "auroc": [
+    0.738953373015873,
+    0.07276210301472429
+   ],
+   "balanced": [
+    0.5393452380952382,
+    0.08163108345996682
+   ],
+   "n_known": 168,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "categoria",
+   "shots": 1,
+   "method": "proto-call-q50",
+   "known": [
+    0.5095238095238095,
+    0.06906814144933472
+   ],
+   "rejected": [
+    0.5691666666666666,
+    0.20732422273659518
+   ],
+   "closed": [
+    0.6,
+    0.031134992453861983
+   ],
+   "auroc": [
+    0.738953373015873,
+    0.07276210301472429
+   ],
+   "balanced": [
+    0.5393452380952382,
+    0.08163108345996682
+   ],
+   "n_known": 168,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "categoria",
+   "shots": 3,
+   "method": "lineal-call-q80",
+   "known": [
+    0.5845238095238094,
+    0.0487077917749495
+   ],
+   "rejected": [
+    0.5591666666666666,
+    0.2528366842230156
+   ],
+   "closed": [
+    0.6821428571428572,
+    0.036226485844530816
+   ],
+   "auroc": [
+    0.7964732142857143,
+    0.021626901075637826
+   ],
+   "balanced": [
+    0.5718452380952381,
+    0.10948022554133006
+   ],
+   "n_known": 168,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "categoria",
+   "shots": 3,
+   "method": "proto-call-q70",
+   "known": [
+    0.5785714285714286,
+    0.03247186118329966
+   ],
+   "rejected": [
+    0.7108333333333332,
+    0.18090436392991985
+   ],
+   "closed": [
+    0.6678571428571428,
+    0.037533054215320126
+   ],
+   "auroc": [
+    0.8407837301587302,
+    0.02059384146524554
+   ],
+   "balanced": [
+    0.644702380952381,
+    0.08162696001265164
+   ],
+   "n_known": 168,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "categoria",
+   "shots": 3,
+   "method": "proto-call-q50",
+   "known": [
+    0.42857142857142855,
+    0.052704627669472995
+   ],
+   "rejected": [
+    0.9233333333333335,
+    0.06035772987410605
+   ],
+   "closed": [
+    0.6678571428571428,
+    0.037533054215320126
+   ],
+   "auroc": [
+    0.8407837301587302,
+    0.02059384146524554
+   ],
+   "balanced": [
+    0.6759523809523811,
+    0.025647372154134967
+   ],
+   "n_known": 168,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "categoria",
+   "shots": 5,
+   "method": "lineal-call-q80",
+   "known": [
+    0.6226190476190476,
+    0.03700064349504776
+   ],
+   "rejected": [
+    0.7816666666666667,
+    0.17014291378459204
+   ],
+   "closed": [
+    0.7511904761904763,
+    0.0404411613130072
+   ],
+   "auroc": [
+    0.8457093253968253,
+    0.03300321417809612
+   ],
+   "balanced": [
+    0.7021428571428571,
+    0.07189712392419761
+   ],
+   "n_known": 168,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "categoria",
+   "shots": 5,
+   "method": "proto-call-q70",
+   "known": [
+    0.6107142857142858,
+    0.027561516435214838
+   ],
+   "rejected": [
+    0.8808333333333334,
+    0.038604116073001564
+   ],
+   "closed": [
+    0.7452380952380953,
+    0.02480079363809485
+   ],
+   "auroc": [
+    0.8746031746031747,
+    0.021376142642794204
+   ],
+   "balanced": [
+    0.7457738095238096,
+    0.022304676253342922
+   ],
+   "n_known": 168,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "categoria",
+   "shots": 5,
+   "method": "proto-call-q50",
+   "known": [
+    0.4166666666666667,
+    0.07529232524210429
+   ],
+   "rejected": [
+    0.9816666666666667,
+    0.015046225071056485
+   ],
+   "closed": [
+    0.7452380952380953,
+    0.02480079363809485
+   ],
+   "auroc": [
+    0.8746031746031747,
+    0.021376142642794204
+   ],
+   "balanced": [
+    0.6991666666666665,
+    0.031897987020558495
+   ],
+   "n_known": 168,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "categoria",
+   "shots": 10,
+   "method": "lineal-call-q80",
+   "known": [
+    0.4916666666666666,
+    0.04650482139196335
+   ],
+   "rejected": [
+    0.9808333333333333,
+    0.007264831572567784
+   ],
+   "closed": [
+    0.761904761904762,
+    0.02525381361380526
+   ],
+   "auroc": [
+    0.8561359126984127,
+    0.023530318747033284
+   ],
+   "balanced": [
+    0.73625,
+    0.023681501051738517
+   ],
+   "n_known": 168,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "categoria",
+   "shots": 10,
+   "method": "proto-call-q70",
+   "known": [
+    0.5214285714285714,
+    0.061927651445904536
+   ],
+   "rejected": [
+    0.9825000000000002,
+    0.009646530752325196
+   ],
+   "closed": [
+    0.7464285714285714,
+    0.021162367660275214
+   ],
+   "auroc": [
+    0.8970337301587301,
+    0.020987305408268816
+   ],
+   "balanced": [
+    0.7519642857142858,
+    0.0275734691653781
+   ],
+   "n_known": 168,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "categoria",
+   "shots": 10,
+   "method": "proto-call-q50",
+   "known": [
+    0.3392857142857143,
+    0.06531365106831048
+   ],
+   "rejected": [
+    0.9991666666666668,
+    0.0016666666666666607
+   ],
+   "closed": [
+    0.7464285714285714,
+    0.021162367660275214
+   ],
+   "auroc": [
+    0.8970337301587301,
+    0.020987305408268816
+   ],
+   "balanced": [
+    0.6692261904761905,
+    0.032015621187164243
+   ],
+   "n_known": 168,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "categoria",
+   "shots": 20,
+   "method": "lineal-call-q80",
+   "known": [
+    0.47142857142857153,
+    0.027510047638788913
+   ],
+   "rejected": [
+    0.975,
+    0.010540925533894586
+   ],
+   "closed": [
+    0.7785714285714286,
+    0.018210783977117107
+   ],
+   "auroc": [
+    0.8599255952380952,
+    0.012223780274584055
+   ],
+   "balanced": [
+    0.7232142857142857,
+    0.010737408910597507
+   ],
+   "n_known": 168,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "categoria",
+   "shots": 20,
+   "method": "proto-call-q70",
+   "known": [
+    0.5095238095238095,
+    0.04917113435253187
+   ],
+   "rejected": [
+    0.9858333333333335,
+    0.00424918292799402
+   ],
+   "closed": [
+    0.763095238095238,
+    0.010910894511799633
+   ],
+   "auroc": [
+    0.9132688492063492,
+    0.010209123868383121
+   ],
+   "balanced": [
+    0.7476785714285714,
+    0.022588795559021203
+   ],
+   "n_known": 168,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "categoria",
+   "shots": 20,
+   "method": "proto-call-q50",
+   "known": [
+    0.33928571428571425,
+    0.03707717024380343
+   ],
+   "rejected": [
+    1.0,
+    0.0
+   ],
+   "closed": [
+    0.763095238095238,
+    0.010910894511799633
+   ],
+   "auroc": [
+    0.9132688492063492,
+    0.010209123868383121
+   ],
+   "balanced": [
+    0.6696428571428571,
+    0.01853858512190169
+   ],
+   "n_known": 168,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "instancia",
+   "shots": 1,
+   "method": "lineal-call-q80",
+   "known": [
+    0.6033333333333333,
+    0.057457713919794005
+   ],
+   "rejected": [
+    0.8150000000000001,
+    0.04245913067618999
+   ],
+   "closed": [
+    0.86,
+    0.033911649915626355
+   ],
+   "auroc": [
+    0.7840972222222222,
+    0.023677324946625358
+   ],
+   "balanced": [
+    0.7091666666666667,
+    0.025873624493766716
+   ],
+   "n_known": 240,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "instancia",
+   "shots": 1,
+   "method": "proto-call-q70",
+   "known": [
+    0.5091666666666667,
+    0.08910823630718864
+   ],
+   "rejected": [
+    0.9075,
+    0.022577028640240096
+   ],
+   "closed": [
+    0.8574999999999999,
+    0.03177612660822934
+   ],
+   "auroc": [
+    0.7851388888888888,
+    0.03217421703928549
+   ],
+   "balanced": [
+    0.7083333333333333,
+    0.04143686630150608
+   ],
+   "n_known": 240,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "instancia",
+   "shots": 1,
+   "method": "proto-call-q50",
+   "known": [
+    0.5091666666666667,
+    0.08910823630718864
+   ],
+   "rejected": [
+    0.9075,
+    0.022577028640240096
+   ],
+   "closed": [
+    0.8574999999999999,
+    0.03177612660822934
+   ],
+   "auroc": [
+    0.7851388888888888,
+    0.03217421703928549
+   ],
+   "balanced": [
+    0.7083333333333333,
+    0.04143686630150608
+   ],
+   "n_known": 240,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "instancia",
+   "shots": 3,
+   "method": "lineal-call-q80",
+   "known": [
+    0.79,
+    0.08285697181153663
+   ],
+   "rejected": [
+    0.7224999999999999,
+    0.14652455236049844
+   ],
+   "closed": [
+    0.9183333333333333,
+    0.03146867931416536
+   ],
+   "auroc": [
+    0.8612256944444445,
+    0.016269962661059904
+   ],
+   "balanced": [
+    0.7562500000000001,
+    0.03761556267764126
+   ],
+   "n_known": 240,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "instancia",
+   "shots": 3,
+   "method": "proto-call-q70",
+   "known": [
+    0.8324999999999999,
+    0.053709610147740075
+   ],
+   "rejected": [
+    0.6383333333333333,
+    0.15606711519229297
+   ],
+   "closed": [
+    0.9233333333333335,
+    0.02380476142847617
+   ],
+   "auroc": [
+    0.8648055555555555,
+    0.014456856479434768
+   ],
+   "balanced": [
+    0.7354166666666667,
+    0.05275401511838804
+   ],
+   "n_known": 240,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "instancia",
+   "shots": 3,
+   "method": "proto-call-q50",
+   "known": [
+    0.71,
+    0.11680349119592084
+   ],
+   "rejected": [
+    0.8308333333333333,
+    0.0906228448019593
+   ],
+   "closed": [
+    0.9233333333333335,
+    0.02380476142847617
+   ],
+   "auroc": [
+    0.8648055555555555,
+    0.014456856479434768
+   ],
+   "balanced": [
+    0.7704166666666666,
+    0.02097452158108873
+   ],
+   "n_known": 240,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "instancia",
+   "shots": 5,
+   "method": "lineal-call-q80",
+   "known": [
+    0.765,
+    0.05525194818083591
+   ],
+   "rejected": [
+    0.8633333333333333,
+    0.055926539118541715
+   ],
+   "closed": [
+    0.9441666666666666,
+    0.014337208778404376
+   ],
+   "auroc": [
+    0.8815069444444446,
+    0.012161457218058488
+   ],
+   "balanced": [
+    0.8141666666666666,
+    0.016530695354064488
+   ],
+   "n_known": 240,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "instancia",
+   "shots": 5,
+   "method": "proto-call-q70",
+   "known": [
+    0.8300000000000001,
+    0.03876567783204337
+   ],
+   "rejected": [
+    0.8008333333333333,
+    0.0610327780786685
+   ],
+   "closed": [
+    0.945,
+    0.009646530752325206
+   ],
+   "auroc": [
+    0.8825937500000001,
+    0.009535063621791129
+   ],
+   "balanced": [
+    0.8154166666666667,
+    0.018892973414591094
+   ],
+   "n_known": 240,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "instancia",
+   "shots": 5,
+   "method": "proto-call-q50",
+   "known": [
+    0.6766666666666666,
+    0.054619898693913115
+   ],
+   "rejected": [
+    0.9233333333333332,
+    0.026167197446845963
+   ],
+   "closed": [
+    0.945,
+    0.009646530752325206
+   ],
+   "auroc": [
+    0.8825937500000001,
+    0.009535063621791129
+   ],
+   "balanced": [
+    0.8,
+    0.018209811152843477
+   ],
+   "n_known": 240,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "instancia",
+   "shots": 10,
+   "method": "lineal-call-q80",
+   "known": [
+    0.7691666666666667,
+    0.030115518332654398
+   ],
+   "rejected": [
+    0.885,
+    0.026431252545256162
+   ],
+   "closed": [
+    0.9516666666666665,
+    0.0062360956446232615
+   ],
+   "auroc": [
+    0.8921249999999998,
+    0.0058788793174652815
+   ],
+   "balanced": [
+    0.8270833333333334,
+    0.01110242716206185
+   ],
+   "n_known": 240,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "instancia",
+   "shots": 10,
+   "method": "proto-call-q70",
+   "known": [
+    0.8216666666666667,
+    0.008897565210026109
+   ],
+   "rejected": [
+    0.8458333333333334,
+    0.027386127875258313
+   ],
+   "closed": [
+    0.9525,
+    0.00424918292799402
+   ],
+   "auroc": [
+    0.890795138888889,
+    0.004343962324946614
+   ],
+   "balanced": [
+    0.83375,
+    0.011441275181454985
+   ],
+   "n_known": 240,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "instancia",
+   "shots": 10,
+   "method": "proto-call-q50",
+   "known": [
+    0.7016666666666667,
+    0.03590109871423001
+   ],
+   "rejected": [
+    0.9266666666666665,
+    0.010408329997330677
+   ],
+   "closed": [
+    0.9525,
+    0.00424918292799402
+   ],
+   "auroc": [
+    0.890795138888889,
+    0.004343962324946614
+   ],
+   "balanced": [
+    0.8141666666666666,
+    0.0151038074669932
+   ],
+   "n_known": 240,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "instancia",
+   "shots": 20,
+   "method": "lineal-call-q80",
+   "known": [
+    0.7966666666666666,
+    0.010341394704992388
+   ],
+   "rejected": [
+    0.8941666666666667,
+    0.006770032003863312
+   ],
+   "closed": [
+    0.9608333333333334,
+    0.007264831572567797
+   ],
+   "auroc": [
+    0.8995000000000001,
+    0.004958880396991492
+   ],
+   "balanced": [
+    0.8454166666666666,
+    0.0067700320038632765
+   ],
+   "n_known": 240,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "instancia",
+   "shots": 20,
+   "method": "proto-call-q70",
+   "known": [
+    0.8333333333333333,
+    0.01290994448735806
+   ],
+   "rejected": [
+    0.8591666666666665,
+    0.008897565210026109
+   ],
+   "closed": [
+    0.9591666666666667,
+    0.004859126579037734
+   ],
+   "auroc": [
+    0.8951666666666667,
+    0.004596107514235022
+   ],
+   "balanced": [
+    0.8462500000000001,
+    0.005000000000000037
+   ],
+   "n_known": 240,
+   "n_unknown": 240
+  },
+  {
+   "extractor": "dinov3_s_q4",
+   "task": "instancia",
+   "shots": 20,
+   "method": "proto-call-q50",
+   "known": [
+    0.7241666666666666,
+    0.010671873729054709
+   ],
+   "rejected": [
+    0.9225,
+    0.007264831572567812
+   ],
+   "closed": [
+    0.9591666666666667,
+    0.004859126579037734
+   ],
+   "auroc": [
+    0.8951666666666667,
+    0.004596107514235022
+   ],
+   "balanced": [
+    0.8233333333333333,
+    0.005803495115493329
+   ],
+   "n_known": 240,
+   "n_unknown": 240
+  }
+ ]
+}
