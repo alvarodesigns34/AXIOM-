@@ -2,7 +2,7 @@
   "$schema": "../../../coordinacion/contratos/receta.schema.json",
   "id": "antigravity-core50-t1",
   "carril": "antigravity",
-  "descripcion": "Paquete reproducible de 400 vectores CLS crudos de CORe50 (extractor dinov2s-q8@1.0.0) para T1, sin sesiones selladas.",
+  "descripcion": "Paquete reproducible A0.1 de 400 vectores CLS crudos de CORe50 en lote 1 (extractor dinov2s-q8@1.0.0) para T1, sin sesiones selladas.",
   "python": "3.12",
   "requisitos": "requirements.txt",
   "datos": [
@@ -31,9 +31,13 @@
       "filas_calibracion": 80,
       "filas_desarrollo": 80,
       "fugas_sellados": 0,
+      "lote_inferencia": 1,
       "sinteticas_vectorizadas": 4,
       "dimension_vector": 384,
-      "norma_l2_sintetica_0": 50.7342
+      "vectores_finitos_y_no_nulos": 1,
+      "coseno_repetibilidad_minimo": 1.0,
+      "pruebas_regresion": 7,
+      "fallos_regresion": 0
     },
     "tolerancia": 0.005
   },
@@ -47,5 +51,5 @@
       "ruta": "../salida/receta-core50-humo/metricas.json"
     }
   ],
-  "notas": "La prueba de humo se ejecuta sin red y valida selección, integridad del manifiesto publicado, ausencia de sellados e inferencia ONNX determinista. Para regenerar el paquete completo de 400 vectores reales de CORe50: python3 fabrica/datos/core50/preparar.py --salida fabrica/entrenamiento/local/core50-f0."
+  "notas": "Prueba de humo portable entre CPUs y sin red: sustituye norma_l2_sintetica_0 por dimensión, finitud/no nulidad, repetibilidad coseno >= 0,999 en lote 1 y 7 pruebas de regresión HTTP/evidencias/paridad. La regeneración real usa paridad_paquete.py (datos exactos + envolvente numérica q8)."
 }
