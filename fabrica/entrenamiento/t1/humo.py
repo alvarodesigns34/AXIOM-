@@ -40,7 +40,7 @@ def probar_entrada(vectores, filas):
     LOCAL.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=LOCAL) as temporal:
         paquete = Path(temporal)
-        ids = [f"humo-{indice}" for indice in range(len(filas))]
+        ids = [f"humo-{indice:03d}" for indice in range(len(filas))]
         manifiesto = paquete / "manifiesto.jsonl"
         entrega_ruta = paquete / "entrega.json"
         cabecera = paquete / "vectores.json"
@@ -67,6 +67,15 @@ def probar_entrada(vectores, filas):
         guardar_manifiesto()
         cargados, metadatos, _ = cargar_paquete(paquete)
         np.testing.assert_array_equal(cargados, vectores)
+        assert metadatos == filas
+        axiom3.escribir_vectores(
+            paquete / "vectores", vectores[::-1], ids[::-1], espacio=ESPACIO, modelo=EXTRACTOR,
+            normalizada_l2=False, conjuntos=["core50"],
+        )
+        filas_manifiesto.reverse()
+        guardar_manifiesto()
+        reordenados, metadatos, _ = cargar_paquete(paquete)
+        np.testing.assert_array_equal(reordenados, vectores)
         assert metadatos == filas
         for condiciones in ({"sesion": 10}, {"sesion": 11},
                             {"privacidad": {"apta": True, "solape_persona": 0.1}},
@@ -100,6 +109,34 @@ def probar_metricas():
     assert particion(7, 5) == "desarrollo"
 
 
+def comprobar_calibracion():
+    """Contrasta la regla acumulativa con búsqueda exhaustiva en 200 casos."""
+    generador = np.random.default_rng(SEMILLAS[0])
+    for n in range(1, 201):
+        puntuaciones = generador.integers(-8, 9, size=n).astype(np.float32) / 8
+        aciertos = generador.random(n) < (0.50 + 0.46 * puntuaciones)
+        umbral = calibrar_umbral(puntuaciones, aciertos)
+        cobertura_esperada = 0
+        for valor in np.unique(puntuaciones):
+            grupo = puntuaciones >= valor
+            if aciertos[grupo].mean() >= 0.95:
+                cobertura_esperada = int(grupo.sum())
+                break
+        aceptadas = puntuaciones.astype(np.float64) >= umbral if umbral is not None else []
+        assert np.count_nonzero(aceptadas) == cobertura_esperada
+
+    # No debe redondear a float32 el umbral intermedio al aplicar la decisión.
+    maximo = np.float32(0.75)
+    inferior = np.nextafter(maximo, np.float32(0))
+    puntuaciones = np.array([inferior, maximo])
+    umbral = calibrar_umbral(puntuaciones, np.array([False, True]))
+    assert float(inferior) < umbral < float(maximo)
+    metricas = medir(
+        puntuaciones, np.array(["taza", "taza"]), np.array(["pelota", "taza"]), ["taza"], umbral, (0, 0)
+    )
+    assert metricas["exactitud_equilibrada"] == 1
+
+
 if __name__ == "__main__":
     analizador = argparse.ArgumentParser(description=__doc__)
     analizador.add_argument("salida", type=lambda ruta: exigir_ruta(ruta, SALIDA))
@@ -107,6 +144,7 @@ if __name__ == "__main__":
     vectores, filas = fabricar()
     probar_entrada(vectores, filas)
     probar_metricas()
+    comprobar_calibracion()
     resultados = ejecutar(vectores, filas, args.salida)
     assert [r["semilla"] for r in resultados] == list(SEMILLAS)
     assert all(r["desarrollo"]["exactitud_equilibrada"] >= 0.9 for r in resultados)

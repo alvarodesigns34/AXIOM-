@@ -80,21 +80,27 @@ def ejecutar(vectores, filas, destino, *, huella=None):
     resultados = []
     destino.mkdir(parents=True, exist_ok=True)
 
+    filas_medicion = calibracion + desarrollo
+    ruta_onnx = destino / "cabeza.onnx"
     for semilla in SEMILLAS:
         prototipos = ajustar_prototipos(unitarios, filas, partes["entrenamiento"], clases, semilla)
-        puntuaciones_cal, pred_cal = decisiones(unitarios[calibracion] @ prototipos.T, clases)
+        semilla_exportada = semilla == SEMILLAS[0]
+        if semilla_exportada:
+            # La política se ajusta con los valores del grafo que se entrega.
+            similitudes = exportar(ruta_onnx, prototipos, vectores[filas_medicion])
+        else:
+            similitudes = unitarios[filas_medicion] @ prototipos.T
+        puntuaciones_cal, pred_cal = decisiones(similitudes[:len(calibracion)], clases)
         umbral = calibrar_umbral(puntuaciones_cal, pred_cal == etiquetas[calibracion])
         coeficientes = calibrar_confianza(puntuaciones_cal, pred_cal == etiquetas[calibracion])
-        puntuaciones_dev, pred_dev = decisiones(unitarios[desarrollo] @ prototipos.T, clases)
+        puntuaciones_dev, pred_dev = decisiones(similitudes[len(calibracion):], clases)
         resultados.append({
             "semilla": semilla, "umbral_coseno": umbral,
+            "motor": "onnxruntime-cpu" if semilla_exportada else "numpy",
             "calibracion": medir(puntuaciones_cal, pred_cal, etiquetas[calibracion], clases, umbral, coeficientes),
             "desarrollo": medir(puntuaciones_dev, pred_dev, etiquetas[desarrollo], clases, umbral, coeficientes),
         })
-        if semilla == SEMILLAS[0]:
-            # Elección previa a ver resultados. Las otras semillas miden estabilidad.
-            ruta_onnx = destino / "cabeza.onnx"
-            exportar(ruta_onnx, prototipos, vectores[desarrollo])
+        if semilla_exportada:
             ruta_politica = destino / "politica.json"
             escribir_json(ruta_politica, {
                 "espacio": ESPACIO, "clases": clases, "umbral_coseno": umbral,
@@ -104,14 +110,23 @@ def ejecutar(vectores, filas, destino, *, huella=None):
             })
             registrar_ficha(destino, ruta_onnx, ruta_politica, clases, procedencia, huella is None)
 
-    claves = ("exactitud_equilibrada", "auroc_conocida_desconocida", "ece_top1", "cobertura")
-    medias = {clave: float(np.mean([r["desarrollo"][clave] for r in resultados])) for clave in claves}
+    claves = ("exactitud_equilibrada", "exactitud_peor_clase", "auroc_conocida_desconocida",
+              "ece_top1", "cobertura", "precision_aceptadas")
+    estabilidad = {}
+    for clave in claves:
+        valores = [r["desarrollo"][clave] for r in resultados if r["desarrollo"][clave] is not None]
+        estabilidad[clave] = {
+            "semillas_con_medicion": len(valores),
+            "minimo": min(valores) if valores else None,
+            "mediana": float(np.median(valores)) if valores else None,
+            "maximo": max(valores) if valores else None,
+        }
     escribir_json(destino / "resultado.json", {
         "sellado": False, "humo_sintetico": huella is None, "entrega_sha256": huella,
         "entorno": procedencia, "extractor": EXTRACTOR, "clases_conocidas": clases,
         "clases_desconocidas_del_protocolo": sorted(DESCONOCIDAS),
         "filas_por_particion": {parte: len(indices) for parte, indices in partes.items()},
-        "semilla_exportada": SEMILLAS[0], "medias_entre_semillas": medias, "ejecuciones": resultados,
+        "semilla_exportada": SEMILLAS[0], "estabilidad_entre_semillas": estabilidad, "ejecuciones": resultados,
     })
     return resultados
 

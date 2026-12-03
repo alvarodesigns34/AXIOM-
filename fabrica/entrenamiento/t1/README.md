@@ -33,3 +33,17 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python "$base/t1/entrenar.py" \
 ```
 
 El primer comando prueba el contrato del paquete, comprobaciones de privacidad y partición, las cinco semillas, las métricas, el ONNX y la ficha con vectores artificiales. El segundo requiere la entrega autorizada real. Ambos escriben resultados de desarrollo con `sellado: false` y guardan sus binarios en la carpeta ignorada.
+
+## Ejecución completa de F0
+
+Desde la raíz, tras instalar el entorno, el lanzador valida la coordinación, ejecuta las cinco semillas y mide el artefacto exacto exportado en Chromium frente al extractor de referencia:
+
+```sh
+base=fabrica/entrenamiento
+bash "$base/t1/ejecutar-f0.sh" --humo "$base/salida/t1-f0-humo"
+bash "$base/t1/ejecutar-f0.sh" --paquete "$base/local/core50-f0" "$base/salida/t1-core50-f0"
+```
+
+Usa un directorio nuevo por ejecución. `latencia.json` solo se publica en ese directorio cuando Chromium termina correctamente. `CHROMIUM_AXIOM` permite seleccionar otro ejecutable de Chromium. Un paquete ausente o inválido detiene el flujo antes de exportar un modelo real.
+
+Los paquetes se ordenan por ID, de modo que un cambio en el orden de transporte no cambie las muestras elegidas por semilla. El umbral agrupa empates con una ordenación y una suma acumulada. En la semilla exportada, la calibración y las métricas usan las puntuaciones del ONNX ejecutado en ORT CPU y verificadas contra NumPy. Las demás semillas cuantifican estabilidad con NumPy. El informe incluye mínimo, mediana, máximo y el número de semillas con valor para cada métrica. Estos rangos describen semillas sobre el mismo desarrollo. La prueba de humo compara la regla de calibración con una búsqueda exhaustiva en 200 entradas sintéticas y comprueba el caso de puntuaciones float32 adyacentes.

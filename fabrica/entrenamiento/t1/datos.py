@@ -104,7 +104,8 @@ def cargar_paquete(paquete):
     vectores, ids_en_orden, _ = axiom3.leer_vectores(cabecera_ruta, ESPACIO)
     if len(set(ids_en_orden)) != len(filas) or set(ids_en_orden) != filas.keys():
         raise ValueError("El manifiesto y los IDs de los vectores deben coincidir exactamente")
-    return vectores, [filas[id_] for id_ in ids_en_orden], axiom3.sha256_archivo(entrega_ruta)
+    orden = sorted(range(len(ids_en_orden)), key=ids_en_orden.__getitem__)
+    return vectores[orden], [filas[ids_en_orden[i]] for i in orden], axiom3.sha256_archivo(entrega_ruta)
 
 
 def separar(filas):
