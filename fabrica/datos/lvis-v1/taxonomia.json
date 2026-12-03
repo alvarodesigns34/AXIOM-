@@ -1,5 +1,5 @@
 {
-  "descripcion": "Correspondencia del carril de datos (antigravity, A4) entre la taxonomía 1.0.0 y las 1203 categorías oficiales de LVIS v1.0.",
+  "descripcion": "Correspondencia del carril de datos (antigravity, A4.1) entre la taxonomía 1.0.0 y las 1203 categorías oficiales de LVIS v1.0, tras corregir peine/hairbrush y retirar los casos dudosos crock_pot, pillow y knife genérico.",
   "conjunto": "lvis-v1",
   "carril": "antigravity",
   "fecha": "2026-12-03",
@@ -12,9 +12,9 @@
   },
   "resumen": {
     "clases_taxonomia_activas": 121,
-    "clases_mapeadas": 114,
-    "clases_sin_equivalente": 7,
-    "clases_origen_asignadas": 163
+    "clases_mapeadas": 113,
+    "clases_sin_equivalente": 8,
+    "clases_origen_asignadas": 159
   },
   "clases": {
     "taza": [
@@ -42,7 +42,6 @@
       "spoon"
     ],
     "cuchillo_cocina": [
-      "knife",
       "steak_knife"
     ],
     "sarten": [
@@ -50,8 +49,7 @@
     ],
     "olla": [
       "pot",
-      "saucepan",
-      "crock_pot"
+      "saucepan"
     ],
     "tetera": [
       "teapot"
@@ -244,8 +242,7 @@
       "vase"
     ],
     "cojin": [
-      "cushion",
-      "pillow"
+      "cushion"
     ],
     "toalla": [
       "towel"
@@ -264,9 +261,6 @@
     ],
     "cepillo_dientes": [
       "toothbrush"
-    ],
-    "peine": [
-      "hairbrush"
     ],
     "jabon": [
       "soap"
@@ -486,12 +480,6 @@
     ],
     "cuchillo_cocina": [
       {
-        "id": 615,
-        "nombre": "knife",
-        "synset": "knife.n.01",
-        "frecuencia": "f"
-      },
-      {
         "id": 1010,
         "nombre": "steak_knife",
         "synset": "steak_knife.n.01",
@@ -518,12 +506,6 @@
         "nombre": "saucepan",
         "synset": "saucepan.n.01",
         "frecuencia": "r"
-      },
-      {
-        "id": 329,
-        "nombre": "crock_pot",
-        "synset": "crock.n.03",
-        "frecuencia": "c"
       }
     ],
     "tetera": [
@@ -1102,12 +1084,6 @@
         "nombre": "cushion",
         "synset": "cushion.n.03",
         "frecuencia": "f"
-      },
-      {
-        "id": 804,
-        "nombre": "pillow",
-        "synset": "pillow.n.01",
-        "frecuencia": "f"
       }
     ],
     "toalla": [
@@ -1155,14 +1131,6 @@
         "id": 1102,
         "nombre": "toothbrush",
         "synset": "toothbrush.n.01",
-        "frecuencia": "f"
-      }
-    ],
-    "peine": [
-      {
-        "id": 524,
-        "nombre": "hairbrush",
-        "synset": "hairbrush.n.01",
         "frecuencia": "f"
       }
     ],
@@ -1621,6 +1589,7 @@
     "perrito_caliente",
     "tableta",
     "planta",
+    "peine",
     "adaptador_enchufe",
     "regleta",
     "cargador",
@@ -1645,6 +1614,31 @@
         "wall_socket"
       ],
       "motivo": "Solo existe enchufe de pared, no adaptador."
+    },
+    "peine": {
+      "candidatos_lvis": [
+        "hairbrush"
+      ],
+      "motivo": "Error semántico corregido en A4.1: hairbrush es un cepillo para el pelo, no un peine; LVIS v1.0 no incluye peine."
+    },
+    "olla": {
+      "candidatos_lvis": [
+        "crock_pot"
+      ],
+      "motivo": "Retirado en A4.1: crock_pot es una olla eléctrica de cocción lenta (electrodoméstico), no una olla/cazuela de cocina."
+    },
+    "cojin": {
+      "candidatos_lvis": [
+        "pillow"
+      ],
+      "motivo": "Retirado en A4.1: pillow es almohada de cama; LVIS v1.0 ya distingue explícitamente cushion para cojín."
+    },
+    "cuchillo_cocina": {
+      "candidatos_lvis": [
+        "knife",
+        "pocketknife"
+      ],
+      "motivo": "Retirado knife genérico en A4.1 por coherencia con la exclusión de Knife genérico en Open Images y la regla de no armas (§3.5); se conserva solo steak_knife."
     }
   },
   "sensibles_oficiales_detectadas": [
