@@ -30,6 +30,13 @@
     },
     "datos": []
   },
-  "artefactos": [],
-  "notas": "Ficha de autorización de la fuente oficial. El exportador registra hashes de los pesos de entrada y de cada ONNX que realmente genere."
+  "artefactos": [{
+    "ruta": "fabrica/entrenamiento/local/dinov2_vits14_pretrain.pth",
+    "url": "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth",
+    "formato": "otro",
+    "precision": "fp32",
+    "bytes": 88283115,
+    "sha256": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9"
+  }],
+  "notas": "Checkpoint obtenido por HTTPS de la fuente oficial y fijado por SHA-256. El exportador registra hashes de los pesos de entrada y de cada ONNX que realmente genere."
 }

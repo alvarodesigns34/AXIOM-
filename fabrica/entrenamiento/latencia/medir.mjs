@@ -135,13 +135,20 @@ async function medir() {
       equipo: {plataforma: platform(), version: release(), cpu: cpus()[0]?.model, cpus_disponibles: availableParallelism()},
       repeticiones, calentamientos, variantes, ...medicion,
     };
+    if (opciones.paridad) {
+      const comprobaciones = [
+        ['fp32-produccion', 0.90, medicion.metricas['extractor-1'].coseno_minimo],
+        ['q8-produccion', 0.85, medicion.metricas['extractor-2'].coseno_minimo],
+        ['fp32-q8', 0.95, medicion.coseno_fp32_q8_minimo],
+      ];
+      resumen.paridad = comprobaciones.map(([comparacion, umbral, observado]) => ({
+        comparacion, umbral, observado, cumple: observado >= umbral,
+      }));
+    }
     console.log(JSON.stringify(resumen, null, 2));
-    if (opciones.paridad && (
-      medicion.metricas['extractor-1'].coseno_minimo < 0.90 ||
-      medicion.metricas['extractor-2'].coseno_minimo < 0.85 ||
-      medicion.coseno_fp32_q8_minimo < 0.95
-    )) {
-      throw new Error('La paridad de desarrollo de los CLS quedó por debajo de los límites declarados');
+    const fallos = resumen.paridad?.filter(({cumple}) => !cumple) ?? [];
+    if (fallos.length) {
+      throw new Error(`La paridad de desarrollo de los CLS falló en ${fallos.map(fallo => fallo.comparacion).join(', ')}`);
     }
   } finally {
     try {

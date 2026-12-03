@@ -1,0 +1,48 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "codex-t1",
+  "carril": "codex",
+  "descripcion": "Cabeza de categorías con abstención a partir de CLS de producción.",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [
+    "core50"
+  ],
+  "modelos": [
+    "dinov2s-q8@1.0.0"
+  ],
+  "semillas": [
+    17,
+    29,
+    43,
+    61,
+    89
+  ],
+  "red": [],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py",
+      "../salida/receta-t1"
+    ],
+    "tiempo_max_s": 60,
+    "salida": "../salida/receta-t1/metricas.json",
+    "metricas": {
+      "semillas": 5,
+      "exactitud_equilibrada_minima": 1.0,
+      "cobertura_mediana": 0.5
+    },
+    "tolerancia": 0.005
+  },
+  "produce": [
+    {
+      "tipo": "informe",
+      "ruta": "../salida/receta-t1/metricas.json"
+    },
+    {
+      "tipo": "cabeza",
+      "ruta": "../salida/receta-t1/cabeza.json"
+    }
+  ],
+  "notas": "La prueba de humo usa vectores artificiales. CORe50 solo se abre con una entrega autorizada."
+}
