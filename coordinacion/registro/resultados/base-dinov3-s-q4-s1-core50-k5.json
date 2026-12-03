@@ -1,0 +1,105 @@
+{
+  "$schema": "../../contratos/resultado.schema.json",
+  "id": "base-dinov3-s-q4-s1-core50-k5",
+  "modelo": "dinov3-s-q4@0.1.0",
+  "referencia": "dinov2s-q8@1.0.0",
+  "protocolo": "s1-core50-k5 v1.2",
+  "conjuntos": [
+    "core50"
+  ],
+  "carril": "claude",
+  "sellado": false,
+  "semillas": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "fecha": "2026-12-03",
+  "commit": "5ffb36acae4d",
+  "entorno": "Python 3.13.18, numpy 2.5.3, onnxruntime 1.29.0, x86_64",
+  "metricas": {
+    "k5_categoria_exactitud_equilibrada": {
+      "valor": 0.7457738095238096,
+      "desviacion": 0.022304676253342922,
+      "n": 408
+    },
+    "k5_categoria_auroc": {
+      "valor": 0.8746031746031747,
+      "desviacion": 0.021376142642794204
+    },
+    "k5_categoria_aciertos_conocidos": {
+      "valor": 0.6107142857142858
+    },
+    "k5_categoria_rechazo_desconocidos": {
+      "valor": 0.8808333333333334
+    },
+    "k5_categoria_cerrada": {
+      "valor": 0.7452380952380953
+    },
+    "k5_categoria_peor_clase": {
+      "valor": 0.175
+    },
+    "k5_instancia_exactitud_equilibrada": {
+      "valor": 0.8,
+      "desviacion": 0.018209811152843477,
+      "n": 480
+    },
+    "k5_instancia_auroc": {
+      "valor": 0.8825937500000001,
+      "desviacion": 0.009535063621791129
+    },
+    "k5_instancia_aciertos_conocidos": {
+      "valor": 0.6766666666666666
+    },
+    "k5_instancia_rechazo_desconocidos": {
+      "valor": 0.9233333333333332
+    },
+    "k5_instancia_cerrada": {
+      "valor": 0.945
+    },
+    "k5_instancia_peor_clase": {
+      "valor": 0.44166666666666665
+    },
+    "dif_k5_categoria_exactitud_equilibrada": {
+      "valor": -0.012261904761904759,
+      "ic95": [
+        -0.04226339285714284,
+        0.017678571428571425
+      ],
+      "n": 408
+    },
+    "dif_k5_categoria_rechazo_desconocidos": {
+      "valor": -0.056666666666666664,
+      "ic95": [
+        -0.09583333333333331,
+        -0.022500000000000003
+      ]
+    },
+    "dif_k5_categoria_peor_caida_clase": {
+      "valor": -0.05833333333333324
+    },
+    "dif_k5_instancia_exactitud_equilibrada": {
+      "valor": 0.08208333333333334,
+      "ic95": [
+        0.025833333333333333,
+        0.14291666666666666
+      ],
+      "n": 480
+    },
+    "dif_k5_instancia_rechazo_desconocidos": {
+      "valor": 0.14416666666666667,
+      "ic95": [
+        0.05000000000000002,
+        0.2458333333333333
+      ]
+    },
+    "dif_k5_instancia_peor_caida_clase": {
+      "valor": -0.16666666666666663
+    }
+  },
+  "detalle": "fabrica/evaluacion/local/dinov3-s-q4_0.1.0/s1-core50-k5.* (por elemento; fuera de git, reproducible)",
+  "notas": "Generado por fabrica/evaluacion/evaluar.py. Las diferencias «dif_» son candidato − referencia con IC 95 % por bootstrap emparejado de grupos objeto×sesión (en el bucle: mínimo y máximo entre semillas). Vectores tomados del caché de los experimentos de 2.0 (experiments/embed.py con el ONNX q4 publicado): el artefacto no está registrado con SHA-256, así que este resultado no vale como evidencia G2.",
+  "origen_vectores": "paquete"
+}

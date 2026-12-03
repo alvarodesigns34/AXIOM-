@@ -7,13 +7,39 @@
   "estado": "bloqueado_licencia",
   "fecha": "2026-12-03",
   "arquitectura": "DINOv3 ViT-S/16, salida pooler_output, pesos MatMulNBits de 4 bits",
-  "origen": {"padre": null, "receta": "experiments/embed.py"},
-  "licencias": {"pesos": {"nombre": "DINOv3 License (Meta), propia", "verificada": true, "por": "claude", "fecha": "2026-12-03", "uso_comercial": true,
-    "restricciones": "Exige incluir el acuerdo, control de exportaciones, prohibición de ingeniería inversa, indemnización a Meta y cambios unilaterales. Pendiente de que el propietario la acepte (docs/extractores.md)."}, "datos": []},
+  "origen": {
+    "padre": null,
+    "receta": "experiments/embed.py"
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "DINOv3 License (Meta), propia",
+      "verificada": true,
+      "por": "claude",
+      "fecha": "2026-12-03",
+      "uso_comercial": true,
+      "restricciones": "Exige incluir el acuerdo, control de exportaciones, prohibición de ingeniería inversa, indemnización a Meta y cambios unilaterales. Pendiente de que el propietario la acepte (docs/extractores.md)."
+    },
+    "datos": []
+  },
   "artefactos": [],
-  "interfaz": {"espacio": "dinov3s-q4-cls-v1"},
-  "compatibilidad": {"ort_web": "1.31.1", "wasm_un_hilo": true, "probado_safari_ios": false, "probado_iphone13": false},
-  "coste": {"latencia_ms_p50": 446, "latencia_ms_p90": 550, "entorno_latencia": "Chromium Linux, WASM un hilo, CPU compartida"},
-  "resultados": ["base-dinov3-s-q4-core50"],
+  "interfaz": {
+    "espacio": "dinov3s-q4-cls-v1"
+  },
+  "compatibilidad": {
+    "ort_web": "1.31.1",
+    "wasm_un_hilo": true,
+    "probado_safari_ios": false,
+    "probado_iphone13": false
+  },
+  "coste": {
+    "latencia_ms_p50": 446,
+    "latencia_ms_p90": 550,
+    "entorno_latencia": "Chromium Linux, WASM un hilo, CPU compartida"
+  },
+  "resultados": [
+    "base-dinov3-s-q4-s1-core50-k5",
+    "base-dinov3-s-q4-s1-core50-bucle"
+  ],
   "notas": "Unos 15 MB. El origen exacto del ONNX q4 y su SHA-256 deben registrarse antes de cualquier integración. Mejora objetos concretos y empeora categorías. No se integra ni se usa como maestro de la fábrica mientras la licencia no esté aceptada."
 }

@@ -69,16 +69,32 @@ def sha256_archivo(ruta: str | Path, bloque: int = 1 << 20) -> str:
     return h.hexdigest()
 
 
-def sellados() -> set[tuple[str, str]]:
-    """(conjunto, id) de todas las imágenes selladas. Ningún carril de entrenamiento puede usarlas."""
-    salida = set()
+def _entradas_selladas() -> list[dict]:
+    entradas = []
     for ruta in sorted((RAIZ / 'fabrica' / 'evaluacion' / 'sellado').glob('*.jsonl')):
         with open(ruta, encoding='utf-8') as f:
-            for linea in f:
-                if linea.strip():
-                    d = json.loads(linea)
-                    salida.add((d['conjunto'], d['id']))
-    return salida
+            entradas.extend(json.loads(linea) for linea in f if linea.strip())
+    return entradas
+
+
+def sellados() -> set[tuple[str, str]]:
+    """(conjunto, id) de las imágenes selladas por id. Los prefijos están en prefijos_sellados()."""
+    return {(d['conjunto'], d['id']) for d in _entradas_selladas() if 'id' in d}
+
+
+def prefijos_sellados() -> set[tuple[str, str]]:
+    """(conjunto, prefijo) sellados en bloque, p. ej. una sesión entera de CORe50."""
+    return {(d['conjunto'], d['prefijo']) for d in _entradas_selladas() if 'prefijo' in d}
+
+
+def esta_sellado(conjunto: str, ident: str, sha256: str | None = None) -> bool:
+    """True si la imagen está sellada por id, por prefijo de su id o por su SHA-256. Úsalo antes de entrenar."""
+    for d in _entradas_selladas():
+        if sha256 and d.get('sha256') == sha256:
+            return True
+        if d['conjunto'] == conjunto and (d.get('id') == ident or ident.startswith(d.get('prefijo') or '\0')):
+            return True
+    return False
 
 
 def escribir_vectores(base: str | Path, vectores, ids: list[str], *, espacio: str, modelo: str,

@@ -49,3 +49,4 @@ jobs:
           node scripts/axiom3/validar.mjs --carril "$RAMA" --base origin/axiom3/integracion
       - run: node --test test/axiom3.test.js
       - run: python -m unittest discover -s fabrica/comun -v
+      - run: python -m unittest discover -s fabrica/evaluacion -v

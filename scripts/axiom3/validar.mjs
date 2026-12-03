@@ -149,6 +149,77 @@ export function validarRegistro(raiz) {
   return errores;
 }
 
+/** Listas selladas, registro de consultas y recetas de la fábrica. */
+export function validarEvaluacion(raiz) {
+  const errores = [], es = esquemas(raiz);
+  const dirSellado = join(raiz, 'fabrica/evaluacion/sellado');
+  if (existsSync(dirSellado)) for (const f of readdirSync(dirSellado).filter(f => f.endsWith('.jsonl'))) {
+    readFileSync(join(dirSellado, f), 'utf8').split('\n').forEach((l, n) => {
+      if (!l.trim()) return;
+      const ruta = `fabrica/evaluacion/sellado/${f}:${n + 1}`;
+      let d; try { d = JSON.parse(l); } catch { errores.push(`${ruta}: JSON inválido`); return; }
+      errores.push(...validarEsquema(d, es.sellado).map(m => `${ruta}: ${m}`));
+      if (!('id' in d) && !('prefijo' in d)) errores.push(`${ruta}: necesita id o prefijo`);
+    });
+  }
+  const consultas = join(raiz, 'fabrica/evaluacion/consultas.jsonl');
+  if (existsSync(consultas)) {
+    const presupuesto = leer(join(raiz, 'coordinacion/presupuesto.json'));
+    const lineas = readFileSync(consultas, 'utf8').split('\n').filter(l => l.trim()).map(l => JSON.parse(l));
+    const vistos = new Set(), porFase = {};
+    for (const c of lineas) {
+      const clave = `${c.modelo}|${c.protocolo}`;
+      if (vistos.has(clave)) errores.push(`consultas.jsonl: ${c.modelo} consultó ${c.protocolo} más de una vez`);
+      vistos.add(clave); porFase[c.fase] = (porFase[c.fase] ?? 0) + 1;
+      const r = join(raiz, 'coordinacion/registro/resultados', `${c.resultado}.json`);
+      if (!existsSync(r)) errores.push(`consultas.jsonl: el resultado «${c.resultado}» no existe`);
+      else if (!leer(r).sellado) errores.push(`consultas.jsonl: «${c.resultado}» no es un resultado sellado`);
+    }
+    for (const [fase, n] of Object.entries(porFase)) if (n > presupuesto.conjunto_final.evaluaciones_por_fase) errores.push(`consultas.jsonl: ${n} consultas selladas en ${fase}`);
+  }
+  // Toda decisión que integra o propone producción debe estar respaldada por sus criterios.
+  const dirDec = join(raiz, 'coordinacion/registro/decisiones');
+  if (existsSync(dirDec)) for (const f of readdirSync(dirDec).filter(f => f.endsWith('.json'))) {
+    const d = leer(join(dirDec, f)), c = Object.fromEntries(d.criterios.map(x => [x.criterio, x.cumple]));
+    const g19 = ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9'];
+    if (['integrar_en_pruebas', 'proponer_produccion'].includes(d.decision) && !g19.every(g => c[g] === true))
+      errores.push(`coordinacion/registro/decisiones/${f}: «${d.decision}» exige G1–G9 cumplidos`);
+    if (d.decision === 'proponer_produccion' && (c.G10 !== true || d.autorizacion_propietario.concedida !== true))
+      errores.push(`coordinacion/registro/decisiones/${f}: producción sin autorización del propietario`);
+  }
+  // Recetas de la fábrica.
+  const recetas = [];
+  const buscar = d => { for (const e of readdirSync(d, {withFileTypes: true})) {
+    if (e.isDirectory() && !['local', 'salida', 'node_modules', '__pycache__'].includes(e.name)) buscar(join(d, e.name));
+    else if (e.name === 'receta.json') recetas.push(join(d, e.name));
+  } };
+  if (existsSync(join(raiz, 'fabrica'))) buscar(join(raiz, 'fabrica'));
+  const conjuntos = new Set(existsSync(join(raiz, 'coordinacion/registro/datos')) ? readdirSync(join(raiz, 'coordinacion/registro/datos')).filter(f => f.endsWith('.json')).map(f => leer(join(raiz, 'coordinacion/registro/datos', f)).id) : []);
+  for (const r of recetas) {
+    const ruta = relative(raiz, r).split(sep).join('/');
+    let d; try { d = leer(r); } catch (e) { errores.push(`${ruta}: JSON inválido`); continue; }
+    errores.push(...validarEsquema(d, es.receta).map(m => `${ruta}: ${m}`));
+    for (const c of d.datos ?? []) if (!conjuntos.has(c)) errores.push(`${ruta}: el conjunto «${c}» no está registrado`);
+    const req = join(r, '..', d.requisitos ?? '');
+    if (!d.requisitos || !existsSync(req)) errores.push(`${ruta}: falta ${d.requisitos}`);
+    else for (const l of readFileSync(req, 'utf8').split('\n').map(x => x.split('#')[0].trim()).filter(Boolean))
+      if (!l.startsWith('-') && !/==/.test(l)) errores.push(`${ruta}: «${l}» en ${d.requisitos} no fija versión (==)`);
+  }
+  // Cabezas T1 para la app: contrato y clases activas de la taxonomía.
+  const clasesTax = new Set(leer(join(raiz, 'coordinacion/taxonomia/objetos.json')).clases.map(c => c.id));
+  const cabezas = [];
+  const fixture = join(raiz, 'test/fixtures/cabeza-paridad.json');
+  if (existsSync(fixture)) leer(fixture).cabezas.forEach((c, i) => cabezas.push([`test/fixtures/cabeza-paridad.json#${i}`, c]));
+  const dirCab = join(raiz, 'public/models/cabezas');
+  if (existsSync(dirCab)) for (const f of readdirSync(dirCab).filter(f => f.endsWith('.json'))) cabezas.push([`public/models/cabezas/${f}`, leer(join(dirCab, f))]);
+  for (const [ruta, c] of cabezas) {
+    errores.push(...validarEsquema(c, es.cabeza).map(m => `${ruta}: ${m}`));
+    for (const id of c.clases ?? []) if (!clasesTax.has(id)) errores.push(`${ruta}: la clase «${id}» no está en la taxonomía`);
+    if (c.tipo === 'lineal' && !c.sesgo) errores.push(`${ruta}: una cabeza lineal necesita sesgo`);
+  }
+  return errores;
+}
+
 export function validarPresupuesto(p) {
   const errores = [];
   if (p.economico?.usd_autorizados_axiom3 !== 0 && !p.economico?.autorizacion_propietario)
@@ -209,7 +280,8 @@ export function validarTodo(raiz) {
     ...validarEsquema(tax, es.taxonomia).map(m => `taxonomía: ${m}`),
     ...validarTaxonomia(tax),
     ...validarPresupuesto(presupuesto),
-    ...validarRegistro(raiz)
+    ...validarRegistro(raiz),
+    ...validarEvaluacion(raiz)
   ];
   for (const [id, c] of Object.entries(carriles.carriles)) if (!c.ramas?.length || !c.rutas?.length) errores.push(`carriles: «${id}» sin ramas o rutas`);
   return errores;

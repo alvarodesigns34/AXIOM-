@@ -29,7 +29,8 @@ function loadNpy(path: string) {
 }
 const {shape, data} = loadNpy(npyPath);
 const [N, , D] = shape as [number, number, number];
-const DIM = 384; // CLS de DINOv2-S, como en la app
+// CLS de DINOv2-S, como en la app; el evaluador de AXIOM 3.0 indica otra dimensión con AXIOM_DIM.
+const DIM = Number(process.env['AXIOM_DIM'] ?? 384);
 const vec = (i: number, flip: 0 | 1) => data.slice((i * 2 + flip) * D, (i * 2 + flip) * D + DIM);
 const names: string[] = JSON.parse(readFileSync(namesPath, 'utf8'));
 const meta = names.map(n => { const [s, o] = n.split('/'); const so = Number(s!.slice(1)), oo = Number(o!.slice(1)); return {s: so, o: oo, cat: Math.floor((oo - 1) / 5), inst: (oo - 1) % 5}; });
