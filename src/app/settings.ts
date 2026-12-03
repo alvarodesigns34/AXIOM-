@@ -2,6 +2,7 @@
 import {signal, effect} from '@preact/signals';
 import {getMeta, setMeta} from '../memory/db.ts';
 import {saver} from '../perception/live.ts';
+import {setAutoAdoptPolicy} from '../memory/knowledge.ts';
 
 export interface Settings {
   /** Guardar una miniatura (≤ 160 px) de cada vista enseñada: permite cambiar de motor sin volver a enseñar. */
@@ -11,9 +12,11 @@ export interface Settings {
   saver: boolean;
   showPerf: boolean;
   autoSync: boolean;
+  /** Adoptar sin preguntar las políticas que superen la evaluación (por defecto, solo se proponen). */
+  autoPolicy: boolean;
 }
 
-const defaults: Settings = {saveThumbs: true, shareMemoryContext: true, saver: false, showPerf: false, autoSync: true};
+const defaults: Settings = {saveThumbs: true, shareMemoryContext: true, saver: false, showPerf: false, autoSync: true, autoPolicy: false};
 export const settings = signal<Settings>(defaults);
 let ready = false;
 
@@ -29,5 +32,6 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
 effect(() => {
   const value = settings.value;
   saver.value = value.saver;
+  setAutoAdoptPolicy(value.autoPolicy);
   if (ready) void setMeta('settings', value).catch(() => {});
 });

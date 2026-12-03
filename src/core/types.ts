@@ -149,7 +149,8 @@ export interface ExperienceRecord {
 export interface PolicyEvent {
   id: string;
   at: number;
-  kind: 'adopted' | 'rejected' | 'rollback' | 'restored';
+  /** «proposed»: superó los criterios, pero espera la confirmación del usuario (no cambia la política). */
+  kind: 'adopted' | 'rejected' | 'rollback' | 'restored' | 'proposed';
   /** Política vigente tras el evento. */
   config: {method: 'proto' | 'multiproto'; accept: {category: number; instance: number}; fallbackThreshold: number; negativeMargin?: number};
   previous?: PolicyEvent['config'];

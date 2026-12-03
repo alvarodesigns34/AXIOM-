@@ -31,6 +31,7 @@ export function SettingsSheet() {
           {syncState.value.conflicts > 0 && <p class="faint">{syncState.value.conflicts} conflictos resueltos automáticamente (gana el cambio más reciente; el otro se guarda en este dispositivo y sale en Memoria › Exportar).</p>}
           {syncState.value.error && <p style={{color: 'var(--danger)'}}>{syncState.value.error}</p>}
           <Toggle k="autoSync" label="Sincronizar automáticamente" />
+          <Toggle k="autoPolicy" label="Adoptar mejoras de política sin preguntar" />
           <button class="btn" disabled={syncState.value.running} onClick={async () => { try { const r = await runSync(true); if (r) toast(`Subidos ${r.pushed}, recibidos ${r.pulled}.`, 'success'); } catch (e) { toast((e as Error).message, 'error'); } }}>Sincronizar ahora</button>
         </div>
       </div>}

@@ -1,0 +1,5485 @@
+{
+ "protocol": "2.0",
+ "phase": "final",
+ "teachSessions": [
+  1
+ ],
+ "streamSessions": [
+  2,
+  4,
+  5,
+  6,
+  8,
+  9
+ ],
+ "testSessions": [
+  10,
+  11
+ ],
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "results": {
+  "objeto": {
+   "congelado": [
+    {
+     "seed": 0,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.6375,
+       "unknownRej": 0.575,
+       "balanced": 0.60625,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.6375,
+       "unknownRej": 0.575,
+       "balanced": 0.60625,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.0625
+      },
+      {
+       "day": 2,
+       "known": 0.6375,
+       "unknownRej": 0.575,
+       "balanced": 0.60625,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.2375
+      },
+      {
+       "day": 3,
+       "known": 0.6375,
+       "unknownRej": 0.575,
+       "balanced": 0.60625,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.125
+      },
+      {
+       "day": 4,
+       "known": 0.6375,
+       "unknownRej": 0.575,
+       "balanced": 0.60625,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.475
+      },
+      {
+       "day": 5,
+       "known": 0.6375,
+       "unknownRej": 0.575,
+       "balanced": 0.60625,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.05
+      },
+      {
+       "day": 6,
+       "known": 0.6375,
+       "unknownRej": 0.575,
+       "balanced": 0.60625,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.1375
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.68125,
+       "unknownRej": 0.49375,
+       "balanced": 0.5875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.68125,
+       "unknownRej": 0.49375,
+       "balanced": 0.5875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.0625
+      },
+      {
+       "day": 2,
+       "known": 0.68125,
+       "unknownRej": 0.49375,
+       "balanced": 0.5875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.25
+      },
+      {
+       "day": 3,
+       "known": 0.68125,
+       "unknownRej": 0.49375,
+       "balanced": 0.5875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.075
+      },
+      {
+       "day": 4,
+       "known": 0.68125,
+       "unknownRej": 0.49375,
+       "balanced": 0.5875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.425
+      },
+      {
+       "day": 5,
+       "known": 0.68125,
+       "unknownRej": 0.49375,
+       "balanced": 0.5875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.05
+      },
+      {
+       "day": 6,
+       "known": 0.68125,
+       "unknownRej": 0.49375,
+       "balanced": 0.5875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.15
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.659375,
+       "unknownRej": 0.5375,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.659375,
+       "unknownRej": 0.5375,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.1
+      },
+      {
+       "day": 2,
+       "known": 0.659375,
+       "unknownRej": 0.5375,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.2375
+      },
+      {
+       "day": 3,
+       "known": 0.659375,
+       "unknownRej": 0.5375,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.075
+      },
+      {
+       "day": 4,
+       "known": 0.659375,
+       "unknownRej": 0.5375,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.5125
+      },
+      {
+       "day": 5,
+       "known": 0.659375,
+       "unknownRej": 0.5375,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.0375
+      },
+      {
+       "day": 6,
+       "known": 0.659375,
+       "unknownRej": 0.5375,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.075
+      }
+     ]
+    },
+    {
+     "seed": 3,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.6625,
+       "unknownRej": 0.53125,
+       "balanced": 0.596875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.6625,
+       "unknownRej": 0.53125,
+       "balanced": 0.596875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.125
+      },
+      {
+       "day": 2,
+       "known": 0.6625,
+       "unknownRej": 0.53125,
+       "balanced": 0.596875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.25
+      },
+      {
+       "day": 3,
+       "known": 0.6625,
+       "unknownRej": 0.53125,
+       "balanced": 0.596875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.1
+      },
+      {
+       "day": 4,
+       "known": 0.6625,
+       "unknownRej": 0.53125,
+       "balanced": 0.596875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.4
+      },
+      {
+       "day": 5,
+       "known": 0.6625,
+       "unknownRej": 0.53125,
+       "balanced": 0.596875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.0375
+      },
+      {
+       "day": 6,
+       "known": 0.6625,
+       "unknownRej": 0.53125,
+       "balanced": 0.596875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.125
+      }
+     ]
+    },
+    {
+     "seed": 4,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.640625,
+       "unknownRej": 0.55625,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.640625,
+       "unknownRej": 0.55625,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.075
+      },
+      {
+       "day": 2,
+       "known": 0.640625,
+       "unknownRej": 0.55625,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.2125
+      },
+      {
+       "day": 3,
+       "known": 0.640625,
+       "unknownRej": 0.55625,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.075
+      },
+      {
+       "day": 4,
+       "known": 0.640625,
+       "unknownRej": 0.55625,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.4375
+      },
+      {
+       "day": 5,
+       "known": 0.640625,
+       "unknownRej": 0.55625,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.05
+      },
+      {
+       "day": 6,
+       "known": 0.640625,
+       "unknownRej": 0.55625,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0.1375
+      }
+     ]
+    }
+   ],
+   "todo": [
+    {
+     "seed": 0,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.6375,
+       "unknownRej": 0.575,
+       "balanced": 0.60625,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.503125,
+       "unknownRej": 0.85,
+       "balanced": 0.6765625,
+       "stored": 305,
+       "questions": 120,
+       "abstainKnown": 0.2125
+      },
+      {
+       "day": 2,
+       "known": 0.653125,
+       "unknownRej": 0.73125,
+       "balanced": 0.6921875,
+       "stored": 478,
+       "questions": 240,
+       "abstainKnown": 0.3875
+      },
+      {
+       "day": 3,
+       "known": 0.6,
+       "unknownRej": 0.86875,
+       "balanced": 0.734375,
+       "stored": 647,
+       "questions": 360,
+       "abstainKnown": 0.325
+      },
+      {
+       "day": 4,
+       "known": 0.5875,
+       "unknownRej": 0.86875,
+       "balanced": 0.728125,
+       "stored": 810,
+       "questions": 480,
+       "abstainKnown": 0.5875
+      },
+      {
+       "day": 5,
+       "known": 0.540625,
+       "unknownRej": 0.9125,
+       "balanced": 0.7265625,
+       "stored": 975,
+       "questions": 600,
+       "abstainKnown": 0.3125
+      },
+      {
+       "day": 6,
+       "known": 0.525,
+       "unknownRej": 0.93125,
+       "balanced": 0.728125,
+       "stored": 1140,
+       "questions": 720,
+       "abstainKnown": 0.475
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.68125,
+       "unknownRej": 0.49375,
+       "balanced": 0.5875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.478125,
+       "unknownRej": 0.86875,
+       "balanced": 0.6734375,
+       "stored": 296,
+       "questions": 120,
+       "abstainKnown": 0.3875
+      },
+      {
+       "day": 2,
+       "known": 0.65,
+       "unknownRej": 0.7625,
+       "balanced": 0.70625,
+       "stored": 469,
+       "questions": 240,
+       "abstainKnown": 0.4375
+      },
+      {
+       "day": 3,
+       "known": 0.578125,
+       "unknownRej": 0.875,
+       "balanced": 0.7265625,
+       "stored": 641,
+       "questions": 360,
+       "abstainKnown": 0.3
+      },
+      {
+       "day": 4,
+       "known": 0.584375,
+       "unknownRej": 0.86875,
+       "balanced": 0.7265625,
+       "stored": 807,
+       "questions": 480,
+       "abstainKnown": 0.625
+      },
+      {
+       "day": 5,
+       "known": 0.55625,
+       "unknownRej": 0.89375,
+       "balanced": 0.7250000000000001,
+       "stored": 973,
+       "questions": 600,
+       "abstainKnown": 0.275
+      },
+      {
+       "day": 6,
+       "known": 0.525,
+       "unknownRej": 0.9125,
+       "balanced": 0.71875,
+       "stored": 1141,
+       "questions": 720,
+       "abstainKnown": 0.475
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.659375,
+       "unknownRej": 0.5375,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.48125,
+       "unknownRej": 0.85,
+       "balanced": 0.665625,
+       "stored": 304,
+       "questions": 120,
+       "abstainKnown": 0.3
+      },
+      {
+       "day": 2,
+       "known": 0.678125,
+       "unknownRej": 0.75625,
+       "balanced": 0.7171875,
+       "stored": 476,
+       "questions": 240,
+       "abstainKnown": 0.45
+      },
+      {
+       "day": 3,
+       "known": 0.596875,
+       "unknownRej": 0.85625,
+       "balanced": 0.7265625,
+       "stored": 647,
+       "questions": 360,
+       "abstainKnown": 0.3
+      },
+      {
+       "day": 4,
+       "known": 0.6,
+       "unknownRej": 0.85625,
+       "balanced": 0.7281249999999999,
+       "stored": 814,
+       "questions": 480,
+       "abstainKnown": 0.6625
+      },
+      {
+       "day": 5,
+       "known": 0.55,
+       "unknownRej": 0.91875,
+       "balanced": 0.734375,
+       "stored": 982,
+       "questions": 600,
+       "abstainKnown": 0.25
+      },
+      {
+       "day": 6,
+       "known": 0.540625,
+       "unknownRej": 0.91875,
+       "balanced": 0.7296875,
+       "stored": 1150,
+       "questions": 720,
+       "abstainKnown": 0.4
+      }
+     ]
+    },
+    {
+     "seed": 3,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.6625,
+       "unknownRej": 0.53125,
+       "balanced": 0.596875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.4875,
+       "unknownRej": 0.84375,
+       "balanced": 0.665625,
+       "stored": 297,
+       "questions": 120,
+       "abstainKnown": 0.325
+      },
+      {
+       "day": 2,
+       "known": 0.6375,
+       "unknownRej": 0.75625,
+       "balanced": 0.6968749999999999,
+       "stored": 469,
+       "questions": 240,
+       "abstainKnown": 0.4125
+      },
+      {
+       "day": 3,
+       "known": 0.584375,
+       "unknownRej": 0.875,
+       "balanced": 0.7296875,
+       "stored": 637,
+       "questions": 360,
+       "abstainKnown": 0.2375
+      },
+      {
+       "day": 4,
+       "known": 0.571875,
+       "unknownRej": 0.875,
+       "balanced": 0.7234375,
+       "stored": 804,
+       "questions": 480,
+       "abstainKnown": 0.5875
+      },
+      {
+       "day": 5,
+       "known": 0.5375,
+       "unknownRej": 0.91875,
+       "balanced": 0.7281249999999999,
+       "stored": 969,
+       "questions": 600,
+       "abstainKnown": 0.3125
+      },
+      {
+       "day": 6,
+       "known": 0.509375,
+       "unknownRej": 0.925,
+       "balanced": 0.7171875000000001,
+       "stored": 1133,
+       "questions": 720,
+       "abstainKnown": 0.425
+      }
+     ]
+    },
+    {
+     "seed": 4,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.640625,
+       "unknownRej": 0.55625,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.55625,
+       "unknownRej": 0.8125,
+       "balanced": 0.684375,
+       "stored": 304,
+       "questions": 120,
+       "abstainKnown": 0.3375
+      },
+      {
+       "day": 2,
+       "known": 0.665625,
+       "unknownRej": 0.7625,
+       "balanced": 0.7140625,
+       "stored": 478,
+       "questions": 240,
+       "abstainKnown": 0.4
+      },
+      {
+       "day": 3,
+       "known": 0.578125,
+       "unknownRej": 0.8875,
+       "balanced": 0.7328125,
+       "stored": 649,
+       "questions": 360,
+       "abstainKnown": 0.25
+      },
+      {
+       "day": 4,
+       "known": 0.575,
+       "unknownRej": 0.875,
+       "balanced": 0.725,
+       "stored": 816,
+       "questions": 480,
+       "abstainKnown": 0.675
+      },
+      {
+       "day": 5,
+       "known": 0.5375,
+       "unknownRej": 0.91875,
+       "balanced": 0.7281249999999999,
+       "stored": 985,
+       "questions": 600,
+       "abstainKnown": 0.3
+      },
+      {
+       "day": 6,
+       "known": 0.509375,
+       "unknownRej": 0.94375,
+       "balanced": 0.7265625,
+       "stored": 1151,
+       "questions": 720,
+       "abstainKnown": 0.4375
+      }
+     ]
+    }
+   ],
+   "informativo": [
+    {
+     "seed": 0,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.6375,
+       "unknownRej": 0.575,
+       "balanced": 0.60625,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.553125,
+       "unknownRej": 0.825,
+       "balanced": 0.6890624999999999,
+       "stored": 260,
+       "questions": 120,
+       "abstainKnown": 0.2
+      },
+      {
+       "day": 2,
+       "known": 0.678125,
+       "unknownRej": 0.75,
+       "balanced": 0.7140625,
+       "stored": 388,
+       "questions": 240,
+       "abstainKnown": 0.35
+      },
+      {
+       "day": 3,
+       "known": 0.659375,
+       "unknownRej": 0.81875,
+       "balanced": 0.7390625,
+       "stored": 515,
+       "questions": 360,
+       "abstainKnown": 0.275
+      },
+      {
+       "day": 4,
+       "known": 0.65,
+       "unknownRej": 0.81875,
+       "balanced": 0.734375,
+       "stored": 650,
+       "questions": 480,
+       "abstainKnown": 0.525
+      },
+      {
+       "day": 5,
+       "known": 0.628125,
+       "unknownRej": 0.8625,
+       "balanced": 0.7453125,
+       "stored": 762,
+       "questions": 600,
+       "abstainKnown": 0.1875
+      },
+      {
+       "day": 6,
+       "known": 0.5875,
+       "unknownRej": 0.9,
+       "balanced": 0.74375,
+       "stored": 896,
+       "questions": 720,
+       "abstainKnown": 0.4
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.68125,
+       "unknownRej": 0.49375,
+       "balanced": 0.5875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.559375,
+       "unknownRej": 0.8375,
+       "balanced": 0.6984375,
+       "stored": 263,
+       "questions": 120,
+       "abstainKnown": 0.2625
+      },
+      {
+       "day": 2,
+       "known": 0.665625,
+       "unknownRej": 0.725,
+       "balanced": 0.6953125,
+       "stored": 397,
+       "questions": 240,
+       "abstainKnown": 0.3625
+      },
+      {
+       "day": 3,
+       "known": 0.653125,
+       "unknownRej": 0.81875,
+       "balanced": 0.7359374999999999,
+       "stored": 515,
+       "questions": 360,
+       "abstainKnown": 0.3
+      },
+      {
+       "day": 4,
+       "known": 0.6375,
+       "unknownRej": 0.81875,
+       "balanced": 0.7281249999999999,
+       "stored": 658,
+       "questions": 480,
+       "abstainKnown": 0.525
+      },
+      {
+       "day": 5,
+       "known": 0.615625,
+       "unknownRej": 0.83125,
+       "balanced": 0.7234375,
+       "stored": 763,
+       "questions": 600,
+       "abstainKnown": 0.2
+      },
+      {
+       "day": 6,
+       "known": 0.6,
+       "unknownRej": 0.86875,
+       "balanced": 0.734375,
+       "stored": 895,
+       "questions": 720,
+       "abstainKnown": 0.425
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.659375,
+       "unknownRej": 0.5375,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.578125,
+       "unknownRej": 0.78125,
+       "balanced": 0.6796875,
+       "stored": 267,
+       "questions": 120,
+       "abstainKnown": 0.25
+      },
+      {
+       "day": 2,
+       "known": 0.7125,
+       "unknownRej": 0.75625,
+       "balanced": 0.734375,
+       "stored": 400,
+       "questions": 240,
+       "abstainKnown": 0.4125
+      },
+      {
+       "day": 3,
+       "known": 0.65625,
+       "unknownRej": 0.83125,
+       "balanced": 0.74375,
+       "stored": 528,
+       "questions": 360,
+       "abstainKnown": 0.25
+      },
+      {
+       "day": 4,
+       "known": 0.671875,
+       "unknownRej": 0.8375,
+       "balanced": 0.7546875,
+       "stored": 678,
+       "questions": 480,
+       "abstainKnown": 0.6125
+      },
+      {
+       "day": 5,
+       "known": 0.646875,
+       "unknownRej": 0.85625,
+       "balanced": 0.7515624999999999,
+       "stored": 784,
+       "questions": 600,
+       "abstainKnown": 0.2
+      },
+      {
+       "day": 6,
+       "known": 0.61875,
+       "unknownRej": 0.86875,
+       "balanced": 0.74375,
+       "stored": 914,
+       "questions": 720,
+       "abstainKnown": 0.35
+      }
+     ]
+    },
+    {
+     "seed": 3,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.6625,
+       "unknownRej": 0.53125,
+       "balanced": 0.596875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.51875,
+       "unknownRej": 0.825,
+       "balanced": 0.671875,
+       "stored": 270,
+       "questions": 120,
+       "abstainKnown": 0.3125
+      },
+      {
+       "day": 2,
+       "known": 0.653125,
+       "unknownRej": 0.71875,
+       "balanced": 0.6859375,
+       "stored": 397,
+       "questions": 240,
+       "abstainKnown": 0.375
+      },
+      {
+       "day": 3,
+       "known": 0.634375,
+       "unknownRej": 0.80625,
+       "balanced": 0.7203125,
+       "stored": 516,
+       "questions": 360,
+       "abstainKnown": 0.15
+      },
+      {
+       "day": 4,
+       "known": 0.640625,
+       "unknownRej": 0.8375,
+       "balanced": 0.7390625,
+       "stored": 655,
+       "questions": 480,
+       "abstainKnown": 0.4875
+      },
+      {
+       "day": 5,
+       "known": 0.609375,
+       "unknownRej": 0.8625,
+       "balanced": 0.7359375,
+       "stored": 761,
+       "questions": 600,
+       "abstainKnown": 0.25
+      },
+      {
+       "day": 6,
+       "known": 0.56875,
+       "unknownRej": 0.85625,
+       "balanced": 0.7124999999999999,
+       "stored": 891,
+       "questions": 720,
+       "abstainKnown": 0.3625
+      }
+     ]
+    },
+    {
+     "seed": 4,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.640625,
+       "unknownRej": 0.55625,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.590625,
+       "unknownRej": 0.775,
+       "balanced": 0.6828125,
+       "stored": 269,
+       "questions": 120,
+       "abstainKnown": 0.3
+      },
+      {
+       "day": 2,
+       "known": 0.66875,
+       "unknownRej": 0.75625,
+       "balanced": 0.7124999999999999,
+       "stored": 401,
+       "questions": 240,
+       "abstainKnown": 0.3875
+      },
+      {
+       "day": 3,
+       "known": 0.6125,
+       "unknownRej": 0.8375,
+       "balanced": 0.7250000000000001,
+       "stored": 525,
+       "questions": 360,
+       "abstainKnown": 0.25
+      },
+      {
+       "day": 4,
+       "known": 0.659375,
+       "unknownRej": 0.76875,
+       "balanced": 0.7140625,
+       "stored": 670,
+       "questions": 480,
+       "abstainKnown": 0.575
+      },
+      {
+       "day": 5,
+       "known": 0.621875,
+       "unknownRej": 0.84375,
+       "balanced": 0.7328125,
+       "stored": 777,
+       "questions": 600,
+       "abstainKnown": 0.225
+      },
+      {
+       "day": 6,
+       "known": 0.584375,
+       "unknownRej": 0.875,
+       "balanced": 0.7296875,
+       "stored": 900,
+       "questions": 720,
+       "abstainKnown": 0.375
+      }
+     ]
+    }
+   ],
+   "aleatorio-igual": [
+    {
+     "seed": 0,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.6375,
+       "unknownRej": 0.575,
+       "balanced": 0.60625,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.5,
+       "unknownRej": 0.8625,
+       "balanced": 0.68125,
+       "stored": 248,
+       "questions": 120,
+       "abstainKnown": 0.0625
+      },
+      {
+       "day": 2,
+       "known": 0.646875,
+       "unknownRej": 0.76875,
+       "balanced": 0.7078125,
+       "stored": 352,
+       "questions": 240,
+       "abstainKnown": 0.3875
+      },
+      {
+       "day": 3,
+       "known": 0.546875,
+       "unknownRej": 0.88125,
+       "balanced": 0.7140625,
+       "stored": 445,
+       "questions": 360,
+       "abstainKnown": 0.25
+      },
+      {
+       "day": 4,
+       "known": 0.6125,
+       "unknownRej": 0.85,
+       "balanced": 0.73125,
+       "stored": 544,
+       "questions": 480,
+       "abstainKnown": 0.6625
+      },
+      {
+       "day": 5,
+       "known": 0.54375,
+       "unknownRej": 0.89375,
+       "balanced": 0.71875,
+       "stored": 632,
+       "questions": 600,
+       "abstainKnown": 0.2
+      },
+      {
+       "day": 6,
+       "known": 0.515625,
+       "unknownRej": 0.91875,
+       "balanced": 0.7171875,
+       "stored": 734,
+       "questions": 720,
+       "abstainKnown": 0.4625
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.68125,
+       "unknownRej": 0.49375,
+       "balanced": 0.5875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.46875,
+       "unknownRej": 0.81875,
+       "balanced": 0.64375,
+       "stored": 250,
+       "questions": 120,
+       "abstainKnown": 0.0625
+      },
+      {
+       "day": 2,
+       "known": 0.60625,
+       "unknownRej": 0.725,
+       "balanced": 0.6656249999999999,
+       "stored": 360,
+       "questions": 240,
+       "abstainKnown": 0.5125
+      },
+      {
+       "day": 3,
+       "known": 0.56875,
+       "unknownRej": 0.81875,
+       "balanced": 0.69375,
+       "stored": 460,
+       "questions": 360,
+       "abstainKnown": 0.3125
+      },
+      {
+       "day": 4,
+       "known": 0.565625,
+       "unknownRej": 0.8125,
+       "balanced": 0.6890625,
+       "stored": 564,
+       "questions": 480,
+       "abstainKnown": 0.675
+      },
+      {
+       "day": 5,
+       "known": 0.496875,
+       "unknownRej": 0.9125,
+       "balanced": 0.7046875,
+       "stored": 651,
+       "questions": 600,
+       "abstainKnown": 0.2625
+      },
+      {
+       "day": 6,
+       "known": 0.5,
+       "unknownRej": 0.925,
+       "balanced": 0.7125,
+       "stored": 761,
+       "questions": 720,
+       "abstainKnown": 0.45
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.659375,
+       "unknownRej": 0.5375,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.5,
+       "unknownRej": 0.8375,
+       "balanced": 0.66875,
+       "stored": 253,
+       "questions": 120,
+       "abstainKnown": 0.1
+      },
+      {
+       "day": 2,
+       "known": 0.621875,
+       "unknownRej": 0.725,
+       "balanced": 0.6734374999999999,
+       "stored": 353,
+       "questions": 240,
+       "abstainKnown": 0.45
+      },
+      {
+       "day": 3,
+       "known": 0.5125,
+       "unknownRej": 0.8625,
+       "balanced": 0.6875,
+       "stored": 451,
+       "questions": 360,
+       "abstainKnown": 0.225
+      },
+      {
+       "day": 4,
+       "known": 0.6125,
+       "unknownRej": 0.76875,
+       "balanced": 0.690625,
+       "stored": 563,
+       "questions": 480,
+       "abstainKnown": 0.7125
+      },
+      {
+       "day": 5,
+       "known": 0.56875,
+       "unknownRej": 0.8125,
+       "balanced": 0.690625,
+       "stored": 639,
+       "questions": 600,
+       "abstainKnown": 0.1125
+      },
+      {
+       "day": 6,
+       "known": 0.54375,
+       "unknownRej": 0.825,
+       "balanced": 0.684375,
+       "stored": 732,
+       "questions": 720,
+       "abstainKnown": 0.45
+      }
+     ]
+    },
+    {
+     "seed": 3,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.6625,
+       "unknownRej": 0.53125,
+       "balanced": 0.596875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.471875,
+       "unknownRej": 0.8625,
+       "balanced": 0.6671875,
+       "stored": 262,
+       "questions": 120,
+       "abstainKnown": 0.125
+      },
+      {
+       "day": 2,
+       "known": 0.60625,
+       "unknownRej": 0.76875,
+       "balanced": 0.6875,
+       "stored": 366,
+       "questions": 240,
+       "abstainKnown": 0.4875
+      },
+      {
+       "day": 3,
+       "known": 0.546875,
+       "unknownRej": 0.825,
+       "balanced": 0.6859375,
+       "stored": 455,
+       "questions": 360,
+       "abstainKnown": 0.225
+      },
+      {
+       "day": 4,
+       "known": 0.55625,
+       "unknownRej": 0.85,
+       "balanced": 0.703125,
+       "stored": 562,
+       "questions": 480,
+       "abstainKnown": 0.5875
+      },
+      {
+       "day": 5,
+       "known": 0.546875,
+       "unknownRej": 0.8625,
+       "balanced": 0.7046875,
+       "stored": 646,
+       "questions": 600,
+       "abstainKnown": 0.2
+      },
+      {
+       "day": 6,
+       "known": 0.528125,
+       "unknownRej": 0.89375,
+       "balanced": 0.7109375,
+       "stored": 732,
+       "questions": 720,
+       "abstainKnown": 0.4
+      }
+     ]
+    },
+    {
+     "seed": 4,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.640625,
+       "unknownRej": 0.55625,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.528125,
+       "unknownRej": 0.8375,
+       "balanced": 0.6828125,
+       "stored": 264,
+       "questions": 120,
+       "abstainKnown": 0.075
+      },
+      {
+       "day": 2,
+       "known": 0.596875,
+       "unknownRej": 0.7875,
+       "balanced": 0.6921875,
+       "stored": 374,
+       "questions": 240,
+       "abstainKnown": 0.35
+      },
+      {
+       "day": 3,
+       "known": 0.515625,
+       "unknownRej": 0.88125,
+       "balanced": 0.6984375,
+       "stored": 465,
+       "questions": 360,
+       "abstainKnown": 0.2125
+      },
+      {
+       "day": 4,
+       "known": 0.55625,
+       "unknownRej": 0.85,
+       "balanced": 0.703125,
+       "stored": 579,
+       "questions": 480,
+       "abstainKnown": 0.6875
+      },
+      {
+       "day": 5,
+       "known": 0.503125,
+       "unknownRej": 0.9,
+       "balanced": 0.7015625000000001,
+       "stored": 658,
+       "questions": 600,
+       "abstainKnown": 0.2375
+      },
+      {
+       "day": 6,
+       "known": 0.475,
+       "unknownRej": 0.90625,
+       "balanced": 0.690625,
+       "stored": 742,
+       "questions": 720,
+       "abstainKnown": 0.4625
+      }
+     ]
+    }
+   ],
+   "activo": [
+    {
+     "seed": 0,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.6375,
+       "unknownRej": 0.575,
+       "balanced": 0.60625,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.65625,
+       "unknownRej": 0.7125,
+       "balanced": 0.684375,
+       "stored": 212,
+       "questions": 75,
+       "abstainKnown": 0.15
+      },
+      {
+       "day": 2,
+       "known": 0.6625,
+       "unknownRej": 0.6625,
+       "balanced": 0.6625,
+       "stored": 297,
+       "questions": 145,
+       "abstainKnown": 0.325
+      },
+      {
+       "day": 3,
+       "known": 0.621875,
+       "unknownRej": 0.7875,
+       "balanced": 0.7046874999999999,
+       "stored": 382,
+       "questions": 219,
+       "abstainKnown": 0.2875
+      },
+      {
+       "day": 4,
+       "known": 0.61875,
+       "unknownRej": 0.775,
+       "balanced": 0.696875,
+       "stored": 457,
+       "questions": 279,
+       "abstainKnown": 0.525
+      },
+      {
+       "day": 5,
+       "known": 0.61875,
+       "unknownRej": 0.8375,
+       "balanced": 0.728125,
+       "stored": 524,
+       "questions": 343,
+       "abstainKnown": 0.2125
+      },
+      {
+       "day": 6,
+       "known": 0.559375,
+       "unknownRej": 0.85,
+       "balanced": 0.7046874999999999,
+       "stored": 600,
+       "questions": 408,
+       "abstainKnown": 0.4
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.68125,
+       "unknownRej": 0.49375,
+       "balanced": 0.5875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.575,
+       "unknownRej": 0.825,
+       "balanced": 0.7,
+       "stored": 225,
+       "questions": 81,
+       "abstainKnown": 0.2875
+      },
+      {
+       "day": 2,
+       "known": 0.675,
+       "unknownRej": 0.6625,
+       "balanced": 0.66875,
+       "stored": 316,
+       "questions": 151,
+       "abstainKnown": 0.4125
+      },
+      {
+       "day": 3,
+       "known": 0.665625,
+       "unknownRej": 0.71875,
+       "balanced": 0.6921875,
+       "stored": 393,
+       "questions": 217,
+       "abstainKnown": 0.1625
+      },
+      {
+       "day": 4,
+       "known": 0.640625,
+       "unknownRej": 0.79375,
+       "balanced": 0.7171875,
+       "stored": 475,
+       "questions": 280,
+       "abstainKnown": 0.5875
+      },
+      {
+       "day": 5,
+       "known": 0.6125,
+       "unknownRej": 0.84375,
+       "balanced": 0.728125,
+       "stored": 537,
+       "questions": 341,
+       "abstainKnown": 0.2
+      },
+      {
+       "day": 6,
+       "known": 0.59375,
+       "unknownRej": 0.9,
+       "balanced": 0.746875,
+       "stored": 612,
+       "questions": 402,
+       "abstainKnown": 0.4125
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.659375,
+       "unknownRej": 0.5375,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.63125,
+       "unknownRej": 0.75,
+       "balanced": 0.690625,
+       "stored": 224,
+       "questions": 76,
+       "abstainKnown": 0.1625
+      },
+      {
+       "day": 2,
+       "known": 0.66875,
+       "unknownRej": 0.76875,
+       "balanced": 0.71875,
+       "stored": 312,
+       "questions": 144,
+       "abstainKnown": 0.475
+      },
+      {
+       "day": 3,
+       "known": 0.65625,
+       "unknownRej": 0.80625,
+       "balanced": 0.73125,
+       "stored": 398,
+       "questions": 214,
+       "abstainKnown": 0.2875
+      },
+      {
+       "day": 4,
+       "known": 0.65625,
+       "unknownRej": 0.8375,
+       "balanced": 0.746875,
+       "stored": 466,
+       "questions": 269,
+       "abstainKnown": 0.6375
+      },
+      {
+       "day": 5,
+       "known": 0.603125,
+       "unknownRej": 0.88125,
+       "balanced": 0.7421875,
+       "stored": 549,
+       "questions": 339,
+       "abstainKnown": 0.2125
+      },
+      {
+       "day": 6,
+       "known": 0.58125,
+       "unknownRej": 0.90625,
+       "balanced": 0.74375,
+       "stored": 639,
+       "questions": 412,
+       "abstainKnown": 0.35
+      }
+     ]
+    },
+    {
+     "seed": 3,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.6625,
+       "unknownRej": 0.53125,
+       "balanced": 0.596875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.615625,
+       "unknownRej": 0.75625,
+       "balanced": 0.6859375,
+       "stored": 217,
+       "questions": 78,
+       "abstainKnown": 0.3375
+      },
+      {
+       "day": 2,
+       "known": 0.671875,
+       "unknownRej": 0.7375,
+       "balanced": 0.7046875,
+       "stored": 301,
+       "questions": 147,
+       "abstainKnown": 0.425
+      },
+      {
+       "day": 3,
+       "known": 0.621875,
+       "unknownRej": 0.81875,
+       "balanced": 0.7203124999999999,
+       "stored": 373,
+       "questions": 209,
+       "abstainKnown": 0.175
+      },
+      {
+       "day": 4,
+       "known": 0.64375,
+       "unknownRej": 0.81875,
+       "balanced": 0.73125,
+       "stored": 449,
+       "questions": 266,
+       "abstainKnown": 0.55
+      },
+      {
+       "day": 5,
+       "known": 0.60625,
+       "unknownRej": 0.85,
+       "balanced": 0.7281249999999999,
+       "stored": 509,
+       "questions": 324,
+       "abstainKnown": 0.2
+      },
+      {
+       "day": 6,
+       "known": 0.5625,
+       "unknownRej": 0.8875,
+       "balanced": 0.725,
+       "stored": 592,
+       "questions": 389,
+       "abstainKnown": 0.325
+      }
+     ]
+    },
+    {
+     "seed": 4,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.640625,
+       "unknownRej": 0.55625,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.675,
+       "unknownRej": 0.64375,
+       "balanced": 0.659375,
+       "stored": 222,
+       "questions": 76,
+       "abstainKnown": 0.2625
+      },
+      {
+       "day": 2,
+       "known": 0.65625,
+       "unknownRej": 0.725,
+       "balanced": 0.690625,
+       "stored": 318,
+       "questions": 154,
+       "abstainKnown": 0.4125
+      },
+      {
+       "day": 3,
+       "known": 0.621875,
+       "unknownRej": 0.79375,
+       "balanced": 0.7078125,
+       "stored": 407,
+       "questions": 229,
+       "abstainKnown": 0.2375
+      },
+      {
+       "day": 4,
+       "known": 0.6375,
+       "unknownRej": 0.8,
+       "balanced": 0.71875,
+       "stored": 474,
+       "questions": 284,
+       "abstainKnown": 0.6125
+      },
+      {
+       "day": 5,
+       "known": 0.596875,
+       "unknownRej": 0.875,
+       "balanced": 0.7359375,
+       "stored": 546,
+       "questions": 349,
+       "abstainKnown": 0.225
+      },
+      {
+       "day": 6,
+       "known": 0.540625,
+       "unknownRej": 0.925,
+       "balanced": 0.7328125000000001,
+       "stored": 622,
+       "questions": 410,
+       "abstainKnown": 0.3625
+      }
+     ]
+    }
+   ],
+   "informativo+mejora": [
+    {
+     "seed": 0,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.6375,
+       "unknownRej": 0.575,
+       "balanced": 0.60625,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.490625,
+       "unknownRej": 0.88125,
+       "balanced": 0.6859375,
+       "stored": 260,
+       "questions": 120,
+       "abstainKnown": 0.2,
+       "event": "adoptada: Acepta el 65 % de lo desconocido: ser más prudente con objetos (selección 0.547→0.572; auditoría 0.450→0.500)"
+      },
+      {
+       "day": 2,
+       "known": 0.659375,
+       "unknownRej": 0.79375,
+       "balanced": 0.7265625,
+       "stored": 392,
+       "questions": 240,
+       "abstainKnown": 0.4,
+       "event": "1 candidatos rechazados"
+      },
+      {
+       "day": 3,
+       "known": 0.6,
+       "unknownRej": 0.8875,
+       "balanced": 0.7437499999999999,
+       "stored": 520,
+       "questions": 360,
+       "abstainKnown": 0.3625,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.575,
+       "unknownRej": 0.88125,
+       "balanced": 0.7281249999999999,
+       "stored": 655,
+       "questions": 480,
+       "abstainKnown": 0.5625,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 5,
+       "known": 0.61875,
+       "unknownRej": 0.8625,
+       "balanced": 0.7406250000000001,
+       "stored": 770,
+       "questions": 600,
+       "abstainKnown": 0.3,
+       "event": "vuelta atrás (160 pruebas: 0.73 frente a 0.76); 4 candidatos rechazados"
+      },
+      {
+       "day": 6,
+       "known": 0.5875,
+       "unknownRej": 0.9,
+       "balanced": 0.74375,
+       "stored": 906,
+       "questions": 720,
+       "abstainKnown": 0.4,
+       "event": "4 candidatos rechazados"
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.7
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.68125,
+       "unknownRej": 0.49375,
+       "balanced": 0.5875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.559375,
+       "unknownRej": 0.8375,
+       "balanced": 0.6984375,
+       "stored": 263,
+       "questions": 120,
+       "abstainKnown": 0.2625,
+       "event": "1 candidatos rechazados"
+      },
+      {
+       "day": 2,
+       "known": 0.665625,
+       "unknownRej": 0.725,
+       "balanced": 0.6953125,
+       "stored": 397,
+       "questions": 240,
+       "abstainKnown": 0.3625,
+       "event": "1 candidatos rechazados"
+      },
+      {
+       "day": 3,
+       "known": 0.653125,
+       "unknownRej": 0.81875,
+       "balanced": 0.7359374999999999,
+       "stored": 515,
+       "questions": 360,
+       "abstainKnown": 0.3,
+       "event": "3 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.69375,
+       "unknownRej": 0.75,
+       "balanced": 0.721875,
+       "stored": 658,
+       "questions": 480,
+       "abstainKnown": 0.525,
+       "event": "adoptada: Rechaza el 42 % de lo conocido (objetos): aceptar más (selección 0.664→0.686; auditoría 0.639→0.660)"
+      },
+      {
+       "day": 5,
+       "known": 0.671875,
+       "unknownRej": 0.78125,
+       "balanced": 0.7265625,
+       "stored": 759,
+       "questions": 600,
+       "abstainKnown": 0.1625,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 6,
+       "known": 0.69375,
+       "unknownRej": 0.6875,
+       "balanced": 0.690625,
+       "stored": 891,
+       "questions": 720,
+       "abstainKnown": 0.3375,
+       "event": "adoptada: Rechaza el 39 % de lo conocido (objetos): aceptar más (selección 0.700→0.728; auditoría 0.764→0.774)"
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.659375,
+       "unknownRej": 0.5375,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.578125,
+       "unknownRej": 0.78125,
+       "balanced": 0.6796875,
+       "stored": 267,
+       "questions": 120,
+       "abstainKnown": 0.25,
+       "event": "1 candidatos rechazados"
+      },
+      {
+       "day": 2,
+       "known": 0.7125,
+       "unknownRej": 0.75625,
+       "balanced": 0.734375,
+       "stored": 400,
+       "questions": 240,
+       "abstainKnown": 0.4125,
+       "event": "3 candidatos rechazados"
+      },
+      {
+       "day": 3,
+       "known": 0.65625,
+       "unknownRej": 0.83125,
+       "balanced": 0.74375,
+       "stored": 528,
+       "questions": 360,
+       "abstainKnown": 0.25,
+       "event": "1 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.671875,
+       "unknownRej": 0.8375,
+       "balanced": 0.7546875,
+       "stored": 678,
+       "questions": 480,
+       "abstainKnown": 0.6125,
+       "event": "2 candidatos rechazados"
+      },
+      {
+       "day": 5,
+       "known": 0.646875,
+       "unknownRej": 0.85625,
+       "balanced": 0.7515624999999999,
+       "stored": 784,
+       "questions": 600,
+       "abstainKnown": 0.2,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 6,
+       "known": 0.61875,
+       "unknownRej": 0.86875,
+       "balanced": 0.74375,
+       "stored": 914,
+       "questions": 720,
+       "abstainKnown": 0.35,
+       "event": "4 candidatos rechazados"
+      }
+     ]
+    },
+    {
+     "seed": 3,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.6
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.6625,
+       "unknownRej": 0.53125,
+       "balanced": 0.596875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.428125,
+       "unknownRej": 0.86875,
+       "balanced": 0.6484375,
+       "stored": 270,
+       "questions": 120,
+       "abstainKnown": 0.3125,
+       "event": "adoptada: Acepta el 68 % de lo desconocido: ser más prudente con objetos (selección 0.502→0.527; auditoría 0.500→0.550)"
+      },
+      {
+       "day": 2,
+       "known": 0.66875,
+       "unknownRej": 0.69375,
+       "balanced": 0.6812499999999999,
+       "stored": 396,
+       "questions": 240,
+       "abstainKnown": 0.4375,
+       "event": "vuelta atrás (120 pruebas: 0.68 frente a 0.71); 1 candidatos rechazados"
+      },
+      {
+       "day": 3,
+       "known": 0.646875,
+       "unknownRej": 0.80625,
+       "balanced": 0.7265625,
+       "stored": 515,
+       "questions": 360,
+       "abstainKnown": 0.15,
+       "event": "1 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.659375,
+       "unknownRej": 0.83125,
+       "balanced": 0.7453125,
+       "stored": 654,
+       "questions": 480,
+       "abstainKnown": 0.4875,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 5,
+       "known": 0.628125,
+       "unknownRej": 0.8625,
+       "balanced": 0.7453125,
+       "stored": 762,
+       "questions": 600,
+       "abstainKnown": 0.2625,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 6,
+       "known": 0.65,
+       "unknownRej": 0.80625,
+       "balanced": 0.728125,
+       "stored": 892,
+       "questions": 720,
+       "abstainKnown": 0.3625,
+       "event": "adoptada: Rechaza el 45 % de lo conocido (objetos): aceptar más (selección 0.685→0.709; auditoría 0.754→0.752)"
+      }
+     ]
+    },
+    {
+     "seed": 4,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3,
+      "negativeMargin": -0.05
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.640625,
+       "unknownRej": 0.55625,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.5,
+       "unknownRej": 0.875,
+       "balanced": 0.6875,
+       "stored": 269,
+       "questions": 120,
+       "abstainKnown": 0.3,
+       "event": "adoptada: Acepta el 66 % de lo desconocido: ser más prudente con objetos (selección 0.507→0.537; auditoría 0.550→0.600)"
+      },
+      {
+       "day": 2,
+       "known": 0.609375,
+       "unknownRej": 0.8,
+       "balanced": 0.7046875,
+       "stored": 401,
+       "questions": 240,
+       "abstainKnown": 0.425,
+       "event": "3 candidatos rechazados"
+      },
+      {
+       "day": 3,
+       "known": 0.55625,
+       "unknownRej": 0.88125,
+       "balanced": 0.71875,
+       "stored": 526,
+       "questions": 360,
+       "abstainKnown": 0.3125,
+       "event": "2 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.553125,
+       "unknownRej": 0.93125,
+       "balanced": 0.7421875,
+       "stored": 669,
+       "questions": 480,
+       "abstainKnown": 0.6625,
+       "event": "adoptada: Confusiones: dar más peso a los ejemplos «no es» (selección 0.613→0.639; auditoría 0.698→0.715)"
+      },
+      {
+       "day": 5,
+       "known": 0.5,
+       "unknownRej": 0.9625,
+       "balanced": 0.73125,
+       "stored": 781,
+       "questions": 600,
+       "abstainKnown": 0.3375,
+       "event": "3 candidatos rechazados"
+      },
+      {
+       "day": 6,
+       "known": 0.528125,
+       "unknownRej": 0.95,
+       "balanced": 0.7390625,
+       "stored": 905,
+       "questions": 720,
+       "abstainKnown": 0.45,
+       "event": "adoptada: Rechaza el 58 % de lo conocido (objetos): aceptar más (selección 0.667→0.691; auditoría 0.720→0.750)"
+      }
+     ]
+    }
+   ],
+   "dañina+vigilancia": [
+    {
+     "seed": 0,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.4
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.6375,
+       "unknownRej": 0.575,
+       "balanced": 0.60625,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.490625,
+       "unknownRej": 0.88125,
+       "balanced": 0.6859375,
+       "stored": 260,
+       "questions": 120,
+       "abstainKnown": 0.2,
+       "event": "adoptada: Acepta el 65 % de lo desconocido: ser más prudente con objetos (selección 0.547→0.572; auditoría 0.450→0.500)"
+      },
+      {
+       "day": 2,
+       "known": 0.659375,
+       "unknownRej": 0.79375,
+       "balanced": 0.7265625,
+       "stored": 392,
+       "questions": 240,
+       "abstainKnown": 0.4
+      },
+      {
+       "day": 3,
+       "known": 0.59375,
+       "unknownRej": 0.8875,
+       "balanced": 0.740625,
+       "stored": 523,
+       "questions": 360,
+       "abstainKnown": 0.15,
+       "event": "actualización dañina forzada; vuelta atrás (120 pruebas: 0.64 frente a 0.78); 4 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.578125,
+       "unknownRej": 0.8875,
+       "balanced": 0.7328125,
+       "stored": 658,
+       "questions": 480,
+       "abstainKnown": 0.5625,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 5,
+       "known": 0.534375,
+       "unknownRej": 0.925,
+       "balanced": 0.7296875,
+       "stored": 769,
+       "questions": 600,
+       "abstainKnown": 0.2875,
+       "event": "2 candidatos rechazados"
+      },
+      {
+       "day": 6,
+       "known": 0.525,
+       "unknownRej": 0.9375,
+       "balanced": 0.73125,
+       "stored": 908,
+       "questions": 720,
+       "abstainKnown": 0.45,
+       "event": "4 candidatos rechazados"
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.6
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.68125,
+       "unknownRej": 0.49375,
+       "balanced": 0.5875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.559375,
+       "unknownRej": 0.8375,
+       "balanced": 0.6984375,
+       "stored": 263,
+       "questions": 120,
+       "abstainKnown": 0.2625,
+       "event": "1 candidatos rechazados"
+      },
+      {
+       "day": 2,
+       "known": 0.665625,
+       "unknownRej": 0.725,
+       "balanced": 0.6953125,
+       "stored": 397,
+       "questions": 240,
+       "abstainKnown": 0.3625,
+       "event": "1 candidatos rechazados"
+      },
+      {
+       "day": 3,
+       "known": 0.653125,
+       "unknownRej": 0.80625,
+       "balanced": 0.7296875,
+       "stored": 522,
+       "questions": 360,
+       "abstainKnown": 0.1625,
+       "event": "actualización dañina forzada; vuelta atrás (120 pruebas: 0.61 frente a 0.71); 3 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.69375,
+       "unknownRej": 0.75,
+       "balanced": 0.721875,
+       "stored": 664,
+       "questions": 480,
+       "abstainKnown": 0.5,
+       "event": "adoptada: Rechaza el 42 % de lo conocido (objetos): aceptar más (selección 0.665→0.686; auditoría 0.643→0.660)"
+      },
+      {
+       "day": 5,
+       "known": 0.671875,
+       "unknownRej": 0.78125,
+       "balanced": 0.7265625,
+       "stored": 764,
+       "questions": 600,
+       "abstainKnown": 0.1625
+      },
+      {
+       "day": 6,
+       "known": 0.646875,
+       "unknownRej": 0.7875,
+       "balanced": 0.7171875,
+       "stored": 896,
+       "questions": 720,
+       "abstainKnown": 0.325
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.659375,
+       "unknownRej": 0.5375,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.578125,
+       "unknownRej": 0.78125,
+       "balanced": 0.6796875,
+       "stored": 267,
+       "questions": 120,
+       "abstainKnown": 0.25,
+       "event": "1 candidatos rechazados"
+      },
+      {
+       "day": 2,
+       "known": 0.7125,
+       "unknownRej": 0.75625,
+       "balanced": 0.734375,
+       "stored": 400,
+       "questions": 240,
+       "abstainKnown": 0.4125,
+       "event": "3 candidatos rechazados"
+      },
+      {
+       "day": 3,
+       "known": 0.6625,
+       "unknownRej": 0.825,
+       "balanced": 0.7437499999999999,
+       "stored": 526,
+       "questions": 360,
+       "abstainKnown": 0.1375,
+       "event": "actualización dañina forzada; vuelta atrás (120 pruebas: 0.61 frente a 0.73); 1 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.6875,
+       "unknownRej": 0.825,
+       "balanced": 0.75625,
+       "stored": 674,
+       "questions": 480,
+       "abstainKnown": 0.6125,
+       "event": "2 candidatos rechazados"
+      },
+      {
+       "day": 5,
+       "known": 0.640625,
+       "unknownRej": 0.875,
+       "balanced": 0.7578125,
+       "stored": 783,
+       "questions": 600,
+       "abstainKnown": 0.225,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 6,
+       "known": 0.60625,
+       "unknownRej": 0.8875,
+       "balanced": 0.746875,
+       "stored": 916,
+       "questions": 720,
+       "abstainKnown": 0.375,
+       "event": "4 candidatos rechazados"
+      }
+     ]
+    },
+    {
+     "seed": 3,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.6
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.6625,
+       "unknownRej": 0.53125,
+       "balanced": 0.596875,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.428125,
+       "unknownRej": 0.86875,
+       "balanced": 0.6484375,
+       "stored": 270,
+       "questions": 120,
+       "abstainKnown": 0.3125,
+       "event": "adoptada: Acepta el 68 % de lo desconocido: ser más prudente con objetos (selección 0.502→0.527; auditoría 0.500→0.550)"
+      },
+      {
+       "day": 2,
+       "known": 0.66875,
+       "unknownRej": 0.69375,
+       "balanced": 0.6812499999999999,
+       "stored": 396,
+       "questions": 240,
+       "abstainKnown": 0.4375,
+       "event": "vuelta atrás (120 pruebas: 0.68 frente a 0.71); 1 candidatos rechazados"
+      },
+      {
+       "day": 3,
+       "known": 0.646875,
+       "unknownRej": 0.8,
+       "balanced": 0.7234375,
+       "stored": 525,
+       "questions": 360,
+       "abstainKnown": 0.0875,
+       "event": "actualización dañina forzada; vuelta atrás (120 pruebas: 0.69 frente a 0.80); 1 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.6625,
+       "unknownRej": 0.825,
+       "balanced": 0.7437499999999999,
+       "stored": 663,
+       "questions": 480,
+       "abstainKnown": 0.4875,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 5,
+       "known": 0.625,
+       "unknownRej": 0.8625,
+       "balanced": 0.74375,
+       "stored": 772,
+       "questions": 600,
+       "abstainKnown": 0.2375,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 6,
+       "known": 0.65,
+       "unknownRej": 0.80625,
+       "balanced": 0.728125,
+       "stored": 903,
+       "questions": 720,
+       "abstainKnown": 0.35,
+       "event": "adoptada: Rechaza el 46 % de lo conocido (objetos): aceptar más (selección 0.683→0.708; auditoría 0.752→0.752)"
+      }
+     ]
+    },
+    {
+     "seed": 4,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.4
+      },
+      "fallbackThreshold": 0.3,
+      "negativeMargin": -0.05
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.640625,
+       "unknownRej": 0.55625,
+       "balanced": 0.5984375,
+       "stored": 120,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.5,
+       "unknownRej": 0.875,
+       "balanced": 0.6875,
+       "stored": 269,
+       "questions": 120,
+       "abstainKnown": 0.3,
+       "event": "adoptada: Acepta el 66 % de lo desconocido: ser más prudente con objetos (selección 0.507→0.537; auditoría 0.550→0.600)"
+      },
+      {
+       "day": 2,
+       "known": 0.609375,
+       "unknownRej": 0.8,
+       "balanced": 0.7046875,
+       "stored": 401,
+       "questions": 240,
+       "abstainKnown": 0.425
+      },
+      {
+       "day": 3,
+       "known": 0.55,
+       "unknownRej": 0.88125,
+       "balanced": 0.715625,
+       "stored": 531,
+       "questions": 360,
+       "abstainKnown": 0.1125,
+       "event": "actualización dañina forzada; vuelta atrás (120 pruebas: 0.64 frente a 0.78); 2 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.559375,
+       "unknownRej": 0.93125,
+       "balanced": 0.7453125,
+       "stored": 674,
+       "questions": 480,
+       "abstainKnown": 0.65,
+       "event": "adoptada: Confusiones: dar más peso a los ejemplos «no es» (selección 0.612→0.644; auditoría 0.694→0.712)"
+      },
+      {
+       "day": 5,
+       "known": 0.496875,
+       "unknownRej": 0.9625,
+       "balanced": 0.7296875,
+       "stored": 786,
+       "questions": 600,
+       "abstainKnown": 0.3375
+      },
+      {
+       "day": 6,
+       "known": 0.446875,
+       "unknownRej": 0.975,
+       "balanced": 0.7109375,
+       "stored": 910,
+       "questions": 720,
+       "abstainKnown": 0.45
+      }
+     ]
+    }
+   ]
+  },
+  "categoria": {
+   "congelado": [
+    {
+     "seed": 0,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.48660714285714285,
+       "unknownRej": 0.8928571428571429,
+       "balanced": 0.6897321428571429,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.48660714285714285,
+       "unknownRej": 0.8928571428571429,
+       "balanced": 0.6897321428571429,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.10714285714285714
+      },
+      {
+       "day": 2,
+       "known": 0.48660714285714285,
+       "unknownRej": 0.8928571428571429,
+       "balanced": 0.6897321428571429,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.4107142857142857
+      },
+      {
+       "day": 3,
+       "known": 0.48660714285714285,
+       "unknownRej": 0.8928571428571429,
+       "balanced": 0.6897321428571429,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.25
+      },
+      {
+       "day": 4,
+       "known": 0.48660714285714285,
+       "unknownRej": 0.8928571428571429,
+       "balanced": 0.6897321428571429,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.5178571428571429
+      },
+      {
+       "day": 5,
+       "known": 0.48660714285714285,
+       "unknownRej": 0.8928571428571429,
+       "balanced": 0.6897321428571429,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.16071428571428573
+      },
+      {
+       "day": 6,
+       "known": 0.48660714285714285,
+       "unknownRej": 0.8928571428571429,
+       "balanced": 0.6897321428571429,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.10714285714285714
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.4419642857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.6763392857142857,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.4419642857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.6763392857142857,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.21428571428571427
+      },
+      {
+       "day": 2,
+       "known": 0.4419642857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.6763392857142857,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.39285714285714285
+      },
+      {
+       "day": 3,
+       "known": 0.4419642857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.6763392857142857,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.26785714285714285
+      },
+      {
+       "day": 4,
+       "known": 0.4419642857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.6763392857142857,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.5178571428571429
+      },
+      {
+       "day": 5,
+       "known": 0.4419642857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.6763392857142857,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.14285714285714285
+      },
+      {
+       "day": 6,
+       "known": 0.4419642857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.6763392857142857,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.14285714285714285
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.5089285714285714,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.7098214285714286,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.5089285714285714,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.7098214285714286,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.14285714285714285
+      },
+      {
+       "day": 2,
+       "known": 0.5089285714285714,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.7098214285714286,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.375
+      },
+      {
+       "day": 3,
+       "known": 0.5089285714285714,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.7098214285714286,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.3392857142857143
+      },
+      {
+       "day": 4,
+       "known": 0.5089285714285714,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.7098214285714286,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.5
+      },
+      {
+       "day": 5,
+       "known": 0.5089285714285714,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.7098214285714286,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.125
+      },
+      {
+       "day": 6,
+       "known": 0.5089285714285714,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.7098214285714286,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.125
+      }
+     ]
+    },
+    {
+     "seed": 3,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.5803571428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.7589285714285714,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.5803571428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.7589285714285714,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.10714285714285714
+      },
+      {
+       "day": 2,
+       "known": 0.5803571428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.7589285714285714,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.23214285714285715
+      },
+      {
+       "day": 3,
+       "known": 0.5803571428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.7589285714285714,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.2857142857142857
+      },
+      {
+       "day": 4,
+       "known": 0.5803571428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.7589285714285714,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.48214285714285715
+      },
+      {
+       "day": 5,
+       "known": 0.5803571428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.7589285714285714,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.16071428571428573
+      },
+      {
+       "day": 6,
+       "known": 0.5803571428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.7589285714285714,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.14285714285714285
+      }
+     ]
+    },
+    {
+     "seed": 4,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.45982142857142855,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.671875,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.45982142857142855,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.671875,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.14285714285714285
+      },
+      {
+       "day": 2,
+       "known": 0.45982142857142855,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.671875,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.375
+      },
+      {
+       "day": 3,
+       "known": 0.45982142857142855,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.671875,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.3392857142857143
+      },
+      {
+       "day": 4,
+       "known": 0.45982142857142855,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.671875,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.6071428571428571
+      },
+      {
+       "day": 5,
+       "known": 0.45982142857142855,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.671875,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.14285714285714285
+      },
+      {
+       "day": 6,
+       "known": 0.45982142857142855,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.671875,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0.19642857142857142
+      }
+     ]
+    }
+   ],
+   "todo": [
+    {
+     "seed": 0,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.48660714285714285,
+       "unknownRej": 0.8928571428571429,
+       "balanced": 0.6897321428571429,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7232142857142857,
+       "unknownRej": 0.9553571428571429,
+       "balanced": 0.8392857142857143,
+       "stored": 159,
+       "questions": 68,
+       "abstainKnown": 0.07142857142857142
+      },
+      {
+       "day": 2,
+       "known": 0.7767857142857143,
+       "unknownRej": 0.9196428571428571,
+       "balanced": 0.8482142857142857,
+       "stored": 272,
+       "questions": 136,
+       "abstainKnown": 0.10714285714285714
+      },
+      {
+       "day": 3,
+       "known": 0.6339285714285714,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8125,
+       "stored": 384,
+       "questions": 204,
+       "abstainKnown": 0.05357142857142857
+      },
+      {
+       "day": 4,
+       "known": 0.6205357142857143,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8058035714285714,
+       "stored": 497,
+       "questions": 272,
+       "abstainKnown": 0.25
+      },
+      {
+       "day": 5,
+       "known": 0.5625,
+       "unknownRej": 1,
+       "balanced": 0.78125,
+       "stored": 609,
+       "questions": 340,
+       "abstainKnown": 0.10714285714285714
+      },
+      {
+       "day": 6,
+       "known": 0.5178571428571429,
+       "unknownRej": 1,
+       "balanced": 0.7589285714285714,
+       "stored": 721,
+       "questions": 408,
+       "abstainKnown": 0.16071428571428573
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.4419642857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.6763392857142857,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7366071428571429,
+       "unknownRej": 0.875,
+       "balanced": 0.8058035714285714,
+       "stored": 159,
+       "questions": 68,
+       "abstainKnown": 0.08928571428571429
+      },
+      {
+       "day": 2,
+       "known": 0.8035714285714286,
+       "unknownRej": 0.875,
+       "balanced": 0.8392857142857143,
+       "stored": 273,
+       "questions": 136,
+       "abstainKnown": 0.125
+      },
+      {
+       "day": 3,
+       "known": 0.6964285714285714,
+       "unknownRej": 0.9821428571428571,
+       "balanced": 0.8392857142857142,
+       "stored": 385,
+       "questions": 204,
+       "abstainKnown": 0.07142857142857142
+      },
+      {
+       "day": 4,
+       "known": 0.6339285714285714,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8125,
+       "stored": 498,
+       "questions": 272,
+       "abstainKnown": 0.25
+      },
+      {
+       "day": 5,
+       "known": 0.5848214285714286,
+       "unknownRej": 1,
+       "balanced": 0.7924107142857143,
+       "stored": 610,
+       "questions": 340,
+       "abstainKnown": 0.07142857142857142
+      },
+      {
+       "day": 6,
+       "known": 0.5401785714285714,
+       "unknownRej": 1,
+       "balanced": 0.7700892857142857,
+       "stored": 722,
+       "questions": 408,
+       "abstainKnown": 0.14285714285714285
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.5089285714285714,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.7098214285714286,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7142857142857143,
+       "unknownRej": 0.9196428571428571,
+       "balanced": 0.8169642857142857,
+       "stored": 160,
+       "questions": 68,
+       "abstainKnown": 0.07142857142857142
+      },
+      {
+       "day": 2,
+       "known": 0.7633928571428571,
+       "unknownRej": 0.9553571428571429,
+       "balanced": 0.859375,
+       "stored": 273,
+       "questions": 136,
+       "abstainKnown": 0.16071428571428573
+      },
+      {
+       "day": 3,
+       "known": 0.6205357142857143,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8058035714285714,
+       "stored": 385,
+       "questions": 204,
+       "abstainKnown": 0.05357142857142857
+      },
+      {
+       "day": 4,
+       "known": 0.6160714285714286,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8035714285714286,
+       "stored": 497,
+       "questions": 272,
+       "abstainKnown": 0.30357142857142855
+      },
+      {
+       "day": 5,
+       "known": 0.5625,
+       "unknownRej": 1,
+       "balanced": 0.78125,
+       "stored": 609,
+       "questions": 340,
+       "abstainKnown": 0.07142857142857142
+      },
+      {
+       "day": 6,
+       "known": 0.5133928571428571,
+       "unknownRej": 1,
+       "balanced": 0.7566964285714286,
+       "stored": 721,
+       "questions": 408,
+       "abstainKnown": 0.16071428571428573
+      }
+     ]
+    },
+    {
+     "seed": 3,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.5803571428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.7589285714285714,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.6651785714285714,
+       "unknownRej": 0.9553571428571429,
+       "balanced": 0.8102678571428572,
+       "stored": 160,
+       "questions": 68,
+       "abstainKnown": 0.017857142857142856
+      },
+      {
+       "day": 2,
+       "known": 0.7232142857142857,
+       "unknownRej": 0.9642857142857143,
+       "balanced": 0.84375,
+       "stored": 273,
+       "questions": 136,
+       "abstainKnown": 0.07142857142857142
+      },
+      {
+       "day": 3,
+       "known": 0.6116071428571429,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8013392857142858,
+       "stored": 385,
+       "questions": 204,
+       "abstainKnown": 0.07142857142857142
+      },
+      {
+       "day": 4,
+       "known": 0.6071428571428571,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.7991071428571428,
+       "stored": 497,
+       "questions": 272,
+       "abstainKnown": 0.19642857142857142
+      },
+      {
+       "day": 5,
+       "known": 0.5491071428571429,
+       "unknownRej": 1,
+       "balanced": 0.7745535714285714,
+       "stored": 610,
+       "questions": 340,
+       "abstainKnown": 0.08928571428571429
+      },
+      {
+       "day": 6,
+       "known": 0.5089285714285714,
+       "unknownRej": 1,
+       "balanced": 0.7544642857142857,
+       "stored": 722,
+       "questions": 408,
+       "abstainKnown": 0.19642857142857142
+      }
+     ]
+    },
+    {
+     "seed": 4,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.45982142857142855,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.671875,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7589285714285714,
+       "unknownRej": 0.8571428571428571,
+       "balanced": 0.8080357142857142,
+       "stored": 161,
+       "questions": 68,
+       "abstainKnown": 0.125
+      },
+      {
+       "day": 2,
+       "known": 0.7857142857142857,
+       "unknownRej": 0.875,
+       "balanced": 0.8303571428571428,
+       "stored": 275,
+       "questions": 136,
+       "abstainKnown": 0.017857142857142856
+      },
+      {
+       "day": 3,
+       "known": 0.6785714285714286,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8348214285714286,
+       "stored": 388,
+       "questions": 204,
+       "abstainKnown": 0.10714285714285714
+      },
+      {
+       "day": 4,
+       "known": 0.6696428571428571,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8303571428571428,
+       "stored": 502,
+       "questions": 272,
+       "abstainKnown": 0.26785714285714285
+      },
+      {
+       "day": 5,
+       "known": 0.6160714285714286,
+       "unknownRej": 1,
+       "balanced": 0.8080357142857143,
+       "stored": 615,
+       "questions": 340,
+       "abstainKnown": 0.05357142857142857
+      },
+      {
+       "day": 6,
+       "known": 0.5401785714285714,
+       "unknownRej": 1,
+       "balanced": 0.7700892857142857,
+       "stored": 727,
+       "questions": 408,
+       "abstainKnown": 0.14285714285714285
+      }
+     ]
+    }
+   ],
+   "informativo": [
+    {
+     "seed": 0,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.48660714285714285,
+       "unknownRej": 0.8928571428571429,
+       "balanced": 0.6897321428571429,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7232142857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.8169642857142857,
+       "stored": 127,
+       "questions": 68,
+       "abstainKnown": 0.07142857142857142
+      },
+      {
+       "day": 2,
+       "known": 0.8571428571428571,
+       "unknownRej": 0.6696428571428571,
+       "balanced": 0.7633928571428571,
+       "stored": 188,
+       "questions": 136,
+       "abstainKnown": 0.10714285714285714
+      },
+      {
+       "day": 3,
+       "known": 0.7901785714285714,
+       "unknownRej": 0.9553571428571429,
+       "balanced": 0.8727678571428572,
+       "stored": 257,
+       "questions": 204,
+       "abstainKnown": 0.07142857142857142
+      },
+      {
+       "day": 4,
+       "known": 0.7857142857142857,
+       "unknownRej": 0.9553571428571429,
+       "balanced": 0.8705357142857143,
+       "stored": 329,
+       "questions": 272,
+       "abstainKnown": 0.08928571428571429
+      },
+      {
+       "day": 5,
+       "known": 0.7276785714285714,
+       "unknownRej": 0.9821428571428571,
+       "balanced": 0.8549107142857142,
+       "stored": 381,
+       "questions": 340,
+       "abstainKnown": 0.03571428571428571
+      },
+      {
+       "day": 6,
+       "known": 0.6473214285714286,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8191964285714286,
+       "stored": 453,
+       "questions": 408,
+       "abstainKnown": 0.03571428571428571
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.4419642857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.6763392857142857,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7633928571428571,
+       "unknownRej": 0.8214285714285714,
+       "balanced": 0.7924107142857142,
+       "stored": 135,
+       "questions": 68,
+       "abstainKnown": 0.08928571428571429
+      },
+      {
+       "day": 2,
+       "known": 0.8258928571428571,
+       "unknownRej": 0.7589285714285714,
+       "balanced": 0.7924107142857142,
+       "stored": 202,
+       "questions": 136,
+       "abstainKnown": 0.10714285714285714
+      },
+      {
+       "day": 3,
+       "known": 0.7991071428571429,
+       "unknownRej": 0.9553571428571429,
+       "balanced": 0.8772321428571429,
+       "stored": 281,
+       "questions": 204,
+       "abstainKnown": 0.05357142857142857
+      },
+      {
+       "day": 4,
+       "known": 0.7678571428571429,
+       "unknownRej": 0.9642857142857143,
+       "balanced": 0.8660714285714286,
+       "stored": 352,
+       "questions": 272,
+       "abstainKnown": 0.17857142857142858
+      },
+      {
+       "day": 5,
+       "known": 0.6875,
+       "unknownRej": 0.9821428571428571,
+       "balanced": 0.8348214285714286,
+       "stored": 406,
+       "questions": 340,
+       "abstainKnown": 0.017857142857142856
+      },
+      {
+       "day": 6,
+       "known": 0.6339285714285714,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8125,
+       "stored": 486,
+       "questions": 408,
+       "abstainKnown": 0.05357142857142857
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.5089285714285714,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.7098214285714286,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7544642857142857,
+       "unknownRej": 0.875,
+       "balanced": 0.8147321428571428,
+       "stored": 130,
+       "questions": 68,
+       "abstainKnown": 0.08928571428571429
+      },
+      {
+       "day": 2,
+       "known": 0.8482142857142857,
+       "unknownRej": 0.6517857142857143,
+       "balanced": 0.75,
+       "stored": 195,
+       "questions": 136,
+       "abstainKnown": 0.10714285714285714
+      },
+      {
+       "day": 3,
+       "known": 0.7901785714285714,
+       "unknownRej": 0.9732142857142857,
+       "balanced": 0.8816964285714286,
+       "stored": 263,
+       "questions": 204,
+       "abstainKnown": 0.03571428571428571
+      },
+      {
+       "day": 4,
+       "known": 0.7946428571428571,
+       "unknownRej": 0.9464285714285714,
+       "balanced": 0.8705357142857142,
+       "stored": 340,
+       "questions": 272,
+       "abstainKnown": 0.125
+      },
+      {
+       "day": 5,
+       "known": 0.7633928571428571,
+       "unknownRej": 0.9821428571428571,
+       "balanced": 0.8727678571428571,
+       "stored": 396,
+       "questions": 340,
+       "abstainKnown": 0.017857142857142856
+      },
+      {
+       "day": 6,
+       "known": 0.6830357142857143,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8370535714285714,
+       "stored": 460,
+       "questions": 408,
+       "abstainKnown": 0.05357142857142857
+      }
+     ]
+    },
+    {
+     "seed": 3,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.5803571428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.7589285714285714,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7053571428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.8214285714285714,
+       "stored": 132,
+       "questions": 68,
+       "abstainKnown": 0.017857142857142856
+      },
+      {
+       "day": 2,
+       "known": 0.7946428571428571,
+       "unknownRej": 0.75,
+       "balanced": 0.7723214285714286,
+       "stored": 194,
+       "questions": 136,
+       "abstainKnown": 0.05357142857142857
+      },
+      {
+       "day": 3,
+       "known": 0.7410714285714286,
+       "unknownRej": 0.9464285714285714,
+       "balanced": 0.84375,
+       "stored": 261,
+       "questions": 204,
+       "abstainKnown": 0.03571428571428571
+      },
+      {
+       "day": 4,
+       "known": 0.7142857142857143,
+       "unknownRej": 0.9553571428571429,
+       "balanced": 0.8348214285714286,
+       "stored": 332,
+       "questions": 272,
+       "abstainKnown": 0.08928571428571429
+      },
+      {
+       "day": 5,
+       "known": 0.6607142857142857,
+       "unknownRej": 0.9821428571428571,
+       "balanced": 0.8214285714285714,
+       "stored": 396,
+       "questions": 340,
+       "abstainKnown": 0.017857142857142856
+      },
+      {
+       "day": 6,
+       "known": 0.6160714285714286,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8035714285714286,
+       "stored": 472,
+       "questions": 408,
+       "abstainKnown": 0.10714285714285714
+      }
+     ]
+    },
+    {
+     "seed": 4,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.45982142857142855,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.671875,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.8125,
+       "unknownRej": 0.7946428571428571,
+       "balanced": 0.8035714285714286,
+       "stored": 129,
+       "questions": 68,
+       "abstainKnown": 0.125
+      },
+      {
+       "day": 2,
+       "known": 0.8660714285714286,
+       "unknownRej": 0.7946428571428571,
+       "balanced": 0.8303571428571428,
+       "stored": 182,
+       "questions": 136,
+       "abstainKnown": 0.07142857142857142
+      },
+      {
+       "day": 3,
+       "known": 0.8214285714285714,
+       "unknownRej": 0.9464285714285714,
+       "balanced": 0.8839285714285714,
+       "stored": 255,
+       "questions": 204,
+       "abstainKnown": 0.03571428571428571
+      },
+      {
+       "day": 4,
+       "known": 0.8303571428571429,
+       "unknownRej": 0.9017857142857143,
+       "balanced": 0.8660714285714286,
+       "stored": 326,
+       "questions": 272,
+       "abstainKnown": 0.16071428571428573
+      },
+      {
+       "day": 5,
+       "known": 0.7633928571428571,
+       "unknownRej": 0.9732142857142857,
+       "balanced": 0.8683035714285714,
+       "stored": 382,
+       "questions": 340,
+       "abstainKnown": 0
+      },
+      {
+       "day": 6,
+       "known": 0.6785714285714286,
+       "unknownRej": 1,
+       "balanced": 0.8392857142857143,
+       "stored": 460,
+       "questions": 408,
+       "abstainKnown": 0
+      }
+     ]
+    }
+   ],
+   "aleatorio-igual": [
+    {
+     "seed": 0,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.48660714285714285,
+       "unknownRej": 0.8928571428571429,
+       "balanced": 0.6897321428571429,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.6517857142857143,
+       "unknownRej": 0.9821428571428571,
+       "balanced": 0.8169642857142857,
+       "stored": 122,
+       "questions": 68,
+       "abstainKnown": 0.10714285714285714
+      },
+      {
+       "day": 2,
+       "known": 0.6919642857142857,
+       "unknownRej": 0.9196428571428571,
+       "balanced": 0.8058035714285714,
+       "stored": 170,
+       "questions": 136,
+       "abstainKnown": 0.23214285714285715
+      },
+      {
+       "day": 3,
+       "known": 0.6339285714285714,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8125,
+       "stored": 228,
+       "questions": 204,
+       "abstainKnown": 0.05357142857142857
+      },
+      {
+       "day": 4,
+       "known": 0.6741071428571429,
+       "unknownRej": 0.9732142857142857,
+       "balanced": 0.8236607142857143,
+       "stored": 284,
+       "questions": 272,
+       "abstainKnown": 0.32142857142857145
+      },
+      {
+       "day": 5,
+       "known": 0.6428571428571429,
+       "unknownRej": 1,
+       "balanced": 0.8214285714285714,
+       "stored": 328,
+       "questions": 340,
+       "abstainKnown": 0.10714285714285714
+      },
+      {
+       "day": 6,
+       "known": 0.59375,
+       "unknownRej": 1,
+       "balanced": 0.796875,
+       "stored": 384,
+       "questions": 408,
+       "abstainKnown": 0.10714285714285714
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.4419642857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.6763392857142857,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.6071428571428571,
+       "unknownRej": 0.9732142857142857,
+       "balanced": 0.7901785714285714,
+       "stored": 119,
+       "questions": 68,
+       "abstainKnown": 0.21428571428571427
+      },
+      {
+       "day": 2,
+       "known": 0.6607142857142857,
+       "unknownRej": 0.9732142857142857,
+       "balanced": 0.8169642857142857,
+       "stored": 177,
+       "questions": 136,
+       "abstainKnown": 0.26785714285714285
+      },
+      {
+       "day": 3,
+       "known": 0.6160714285714286,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8035714285714286,
+       "stored": 245,
+       "questions": 204,
+       "abstainKnown": 0.125
+      },
+      {
+       "day": 4,
+       "known": 0.625,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8080357142857143,
+       "stored": 303,
+       "questions": 272,
+       "abstainKnown": 0.4107142857142857
+      },
+      {
+       "day": 5,
+       "known": 0.5401785714285714,
+       "unknownRej": 1,
+       "balanced": 0.7700892857142857,
+       "stored": 353,
+       "questions": 340,
+       "abstainKnown": 0.05357142857142857
+      },
+      {
+       "day": 6,
+       "known": 0.5133928571428571,
+       "unknownRej": 1,
+       "balanced": 0.7566964285714286,
+       "stored": 419,
+       "questions": 408,
+       "abstainKnown": 0.14285714285714285
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.5089285714285714,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.7098214285714286,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.6428571428571429,
+       "unknownRej": 0.9821428571428571,
+       "balanced": 0.8125,
+       "stored": 117,
+       "questions": 68,
+       "abstainKnown": 0.14285714285714285
+      },
+      {
+       "day": 2,
+       "known": 0.6830357142857143,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8370535714285714,
+       "stored": 173,
+       "questions": 136,
+       "abstainKnown": 0.23214285714285715
+      },
+      {
+       "day": 3,
+       "known": 0.5848214285714286,
+       "unknownRej": 1,
+       "balanced": 0.7924107142857143,
+       "stored": 225,
+       "questions": 204,
+       "abstainKnown": 0.08928571428571429
+      },
+      {
+       "day": 4,
+       "known": 0.6116071428571429,
+       "unknownRej": 1,
+       "balanced": 0.8058035714285714,
+       "stored": 289,
+       "questions": 272,
+       "abstainKnown": 0.4107142857142857
+      },
+      {
+       "day": 5,
+       "known": 0.5401785714285714,
+       "unknownRej": 1,
+       "balanced": 0.7700892857142857,
+       "stored": 341,
+       "questions": 340,
+       "abstainKnown": 0.07142857142857142
+      },
+      {
+       "day": 6,
+       "known": 0.5,
+       "unknownRej": 1,
+       "balanced": 0.75,
+       "stored": 395,
+       "questions": 408,
+       "abstainKnown": 0.14285714285714285
+      }
+     ]
+    },
+    {
+     "seed": 3,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.5803571428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.7589285714285714,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.6964285714285714,
+       "unknownRej": 0.9464285714285714,
+       "balanced": 0.8214285714285714,
+       "stored": 123,
+       "questions": 68,
+       "abstainKnown": 0.10714285714285714
+      },
+      {
+       "day": 2,
+       "known": 0.7053571428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.8214285714285714,
+       "stored": 179,
+       "questions": 136,
+       "abstainKnown": 0.14285714285714285
+      },
+      {
+       "day": 3,
+       "known": 0.6428571428571429,
+       "unknownRej": 0.9821428571428571,
+       "balanced": 0.8125,
+       "stored": 231,
+       "questions": 204,
+       "abstainKnown": 0.05357142857142857
+      },
+      {
+       "day": 4,
+       "known": 0.6428571428571429,
+       "unknownRej": 0.9821428571428571,
+       "balanced": 0.8125,
+       "stored": 289,
+       "questions": 272,
+       "abstainKnown": 0.17857142857142858
+      },
+      {
+       "day": 5,
+       "known": 0.6205357142857143,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8058035714285714,
+       "stored": 337,
+       "questions": 340,
+       "abstainKnown": 0.10714285714285714
+      },
+      {
+       "day": 6,
+       "known": 0.6071428571428571,
+       "unknownRej": 1,
+       "balanced": 0.8035714285714286,
+       "stored": 397,
+       "questions": 408,
+       "abstainKnown": 0.10714285714285714
+      }
+     ]
+    },
+    {
+     "seed": 4,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.45982142857142855,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.671875,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7232142857142857,
+       "unknownRej": 0.8392857142857143,
+       "balanced": 0.78125,
+       "stored": 127,
+       "questions": 68,
+       "abstainKnown": 0.14285714285714285
+      },
+      {
+       "day": 2,
+       "known": 0.75,
+       "unknownRej": 0.8214285714285714,
+       "balanced": 0.7857142857142857,
+       "stored": 178,
+       "questions": 136,
+       "abstainKnown": 0.017857142857142856
+      },
+      {
+       "day": 3,
+       "known": 0.7321428571428571,
+       "unknownRej": 0.9732142857142857,
+       "balanced": 0.8526785714285714,
+       "stored": 240,
+       "questions": 204,
+       "abstainKnown": 0.10714285714285714
+      },
+      {
+       "day": 4,
+       "known": 0.7455357142857143,
+       "unknownRej": 0.9642857142857143,
+       "balanced": 0.8549107142857143,
+       "stored": 296,
+       "questions": 272,
+       "abstainKnown": 0.25
+      },
+      {
+       "day": 5,
+       "known": 0.6428571428571429,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8169642857142858,
+       "stored": 340,
+       "questions": 340,
+       "abstainKnown": 0.08928571428571429
+      },
+      {
+       "day": 6,
+       "known": 0.5848214285714286,
+       "unknownRej": 1,
+       "balanced": 0.7924107142857143,
+       "stored": 402,
+       "questions": 408,
+       "abstainKnown": 0.10714285714285714
+      }
+     ]
+    }
+   ],
+   "activo": [
+    {
+     "seed": 0,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.48660714285714285,
+       "unknownRej": 0.8928571428571429,
+       "balanced": 0.6897321428571429,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7410714285714286,
+       "unknownRej": 0.8214285714285714,
+       "balanced": 0.78125,
+       "stored": 85,
+       "questions": 31,
+       "abstainKnown": 0.07142857142857142
+      },
+      {
+       "day": 2,
+       "known": 0.8883928571428571,
+       "unknownRej": 0.5446428571428571,
+       "balanced": 0.7165178571428571,
+       "stored": 123,
+       "questions": 61,
+       "abstainKnown": 0.07142857142857142
+      },
+      {
+       "day": 3,
+       "known": 0.8616071428571429,
+       "unknownRej": 0.6517857142857143,
+       "balanced": 0.7566964285714286,
+       "stored": 150,
+       "questions": 88,
+       "abstainKnown": 0.05357142857142857
+      },
+      {
+       "day": 4,
+       "known": 0.84375,
+       "unknownRej": 0.5892857142857143,
+       "balanced": 0.7165178571428572,
+       "stored": 197,
+       "questions": 123,
+       "abstainKnown": 0.21428571428571427
+      },
+      {
+       "day": 5,
+       "known": 0.84375,
+       "unknownRej": 0.6607142857142857,
+       "balanced": 0.7522321428571428,
+       "stored": 216,
+       "questions": 146,
+       "abstainKnown": 0
+      },
+      {
+       "day": 6,
+       "known": 0.8392857142857143,
+       "unknownRej": 0.75,
+       "balanced": 0.7946428571428572,
+       "stored": 231,
+       "questions": 168,
+       "abstainKnown": 0.017857142857142856
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.4419642857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.6763392857142857,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7946428571428571,
+       "unknownRej": 0.6428571428571429,
+       "balanced": 0.71875,
+       "stored": 93,
+       "questions": 33,
+       "abstainKnown": 0.05357142857142857
+      },
+      {
+       "day": 2,
+       "known": 0.8348214285714286,
+       "unknownRej": 0.5267857142857143,
+       "balanced": 0.6808035714285714,
+       "stored": 126,
+       "questions": 61,
+       "abstainKnown": 0.14285714285714285
+      },
+      {
+       "day": 3,
+       "known": 0.8125,
+       "unknownRej": 0.6071428571428571,
+       "balanced": 0.7098214285714286,
+       "stored": 145,
+       "questions": 82,
+       "abstainKnown": 0.017857142857142856
+      },
+      {
+       "day": 4,
+       "known": 0.8080357142857143,
+       "unknownRej": 0.8125,
+       "balanced": 0.8102678571428572,
+       "stored": 193,
+       "questions": 117,
+       "abstainKnown": 0.16071428571428573
+      },
+      {
+       "day": 5,
+       "known": 0.8035714285714286,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.84375,
+       "stored": 211,
+       "questions": 136,
+       "abstainKnown": 0.017857142857142856
+      },
+      {
+       "day": 6,
+       "known": 0.78125,
+       "unknownRej": 0.9017857142857143,
+       "balanced": 0.8415178571428572,
+       "stored": 236,
+       "questions": 156,
+       "abstainKnown": 0.017857142857142856
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.5089285714285714,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.7098214285714286,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7321428571428571,
+       "unknownRej": 0.8571428571428571,
+       "balanced": 0.7946428571428571,
+       "stored": 88,
+       "questions": 32,
+       "abstainKnown": 0.08928571428571429
+      },
+      {
+       "day": 2,
+       "known": 0.7991071428571429,
+       "unknownRej": 0.42857142857142855,
+       "balanced": 0.6138392857142857,
+       "stored": 121,
+       "questions": 61,
+       "abstainKnown": 0.14285714285714285
+      },
+      {
+       "day": 3,
+       "known": 0.7767857142857143,
+       "unknownRej": 0.5714285714285714,
+       "balanced": 0.6741071428571428,
+       "stored": 143,
+       "questions": 83,
+       "abstainKnown": 0.05357142857142857
+      },
+      {
+       "day": 4,
+       "known": 0.7544642857142857,
+       "unknownRej": 0.5535714285714286,
+       "balanced": 0.6540178571428572,
+       "stored": 192,
+       "questions": 118,
+       "abstainKnown": 0.21428571428571427
+      },
+      {
+       "day": 5,
+       "known": 0.7946428571428571,
+       "unknownRej": 0.6696428571428571,
+       "balanced": 0.7321428571428571,
+       "stored": 206,
+       "questions": 140,
+       "abstainKnown": 0.017857142857142856
+      },
+      {
+       "day": 6,
+       "known": 0.7857142857142857,
+       "unknownRej": 0.7589285714285714,
+       "balanced": 0.7723214285714286,
+       "stored": 229,
+       "questions": 164,
+       "abstainKnown": 0.05357142857142857
+      }
+     ]
+    },
+    {
+     "seed": 3,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.5803571428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.7589285714285714,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.6964285714285714,
+       "unknownRej": 0.8660714285714286,
+       "balanced": 0.78125,
+       "stored": 80,
+       "questions": 28,
+       "abstainKnown": 0.03571428571428571
+      },
+      {
+       "day": 2,
+       "known": 0.7276785714285714,
+       "unknownRej": 0.6160714285714286,
+       "balanced": 0.671875,
+       "stored": 117,
+       "questions": 58,
+       "abstainKnown": 0.03571428571428571
+      },
+      {
+       "day": 3,
+       "known": 0.7008928571428571,
+       "unknownRej": 0.7589285714285714,
+       "balanced": 0.7299107142857142,
+       "stored": 135,
+       "questions": 80,
+       "abstainKnown": 0.03571428571428571
+      },
+      {
+       "day": 4,
+       "known": 0.7544642857142857,
+       "unknownRej": 0.8125,
+       "balanced": 0.7834821428571428,
+       "stored": 184,
+       "questions": 116,
+       "abstainKnown": 0.16071428571428573
+      },
+      {
+       "day": 5,
+       "known": 0.7589285714285714,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.8214285714285714,
+       "stored": 200,
+       "questions": 136,
+       "abstainKnown": 0
+      },
+      {
+       "day": 6,
+       "known": 0.7589285714285714,
+       "unknownRej": 0.9375,
+       "balanced": 0.8482142857142857,
+       "stored": 218,
+       "questions": 157,
+       "abstainKnown": 0.05357142857142857
+      }
+     ]
+    },
+    {
+     "seed": 4,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.45982142857142855,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.671875,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7455357142857143,
+       "unknownRej": 0.8125,
+       "balanced": 0.7790178571428572,
+       "stored": 86,
+       "questions": 31,
+       "abstainKnown": 0.125
+      },
+      {
+       "day": 2,
+       "known": 0.8125,
+       "unknownRej": 0.7321428571428571,
+       "balanced": 0.7723214285714286,
+       "stored": 116,
+       "questions": 58,
+       "abstainKnown": 0.07142857142857142
+      },
+      {
+       "day": 3,
+       "known": 0.7767857142857143,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.8303571428571428,
+       "stored": 150,
+       "questions": 87,
+       "abstainKnown": 0.05357142857142857
+      },
+      {
+       "day": 4,
+       "known": 0.8080357142857143,
+       "unknownRej": 0.6071428571428571,
+       "balanced": 0.7075892857142857,
+       "stored": 207,
+       "questions": 126,
+       "abstainKnown": 0.26785714285714285
+      },
+      {
+       "day": 5,
+       "known": 0.7901785714285714,
+       "unknownRej": 0.8214285714285714,
+       "balanced": 0.8058035714285714,
+       "stored": 231,
+       "questions": 151,
+       "abstainKnown": 0.017857142857142856
+      },
+      {
+       "day": 6,
+       "known": 0.7991071428571429,
+       "unknownRej": 0.8660714285714286,
+       "balanced": 0.8325892857142858,
+       "stored": 246,
+       "questions": 169,
+       "abstainKnown": 0.03571428571428571
+      }
+     ]
+    }
+   ],
+   "informativo+mejora": [
+    {
+     "seed": 0,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.48660714285714285,
+       "unknownRej": 0.8928571428571429,
+       "balanced": 0.6897321428571429,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7232142857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.8169642857142857,
+       "stored": 127,
+       "questions": 68,
+       "abstainKnown": 0.07142857142857142,
+       "event": "2 candidatos rechazados"
+      },
+      {
+       "day": 2,
+       "known": 0.8571428571428571,
+       "unknownRej": 0.6696428571428571,
+       "balanced": 0.7633928571428571,
+       "stored": 188,
+       "questions": 136,
+       "abstainKnown": 0.10714285714285714,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 3,
+       "known": 0.7901785714285714,
+       "unknownRej": 0.9553571428571429,
+       "balanced": 0.8727678571428572,
+       "stored": 257,
+       "questions": 204,
+       "abstainKnown": 0.07142857142857142,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.7857142857142857,
+       "unknownRej": 0.9553571428571429,
+       "balanced": 0.8705357142857143,
+       "stored": 329,
+       "questions": 272,
+       "abstainKnown": 0.08928571428571429,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 5,
+       "known": 0.7276785714285714,
+       "unknownRej": 0.9821428571428571,
+       "balanced": 0.8549107142857142,
+       "stored": 381,
+       "questions": 340,
+       "abstainKnown": 0.03571428571428571,
+       "event": "3 candidatos rechazados"
+      },
+      {
+       "day": 6,
+       "known": 0.6473214285714286,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8191964285714286,
+       "stored": 453,
+       "questions": 408,
+       "abstainKnown": 0.03571428571428571,
+       "event": "1 candidatos rechazados"
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.4419642857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.6763392857142857,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.71875,
+       "unknownRej": 0.9196428571428571,
+       "balanced": 0.8191964285714286,
+       "stored": 135,
+       "questions": 68,
+       "abstainKnown": 0.08928571428571429,
+       "event": "adoptada: Acepta el 24 % de lo desconocido: ser más prudente con categorías (selección 0.695→0.731; auditoría 0.800→0.800)"
+      },
+      {
+       "day": 2,
+       "known": 0.7857142857142857,
+       "unknownRej": 0.9017857142857143,
+       "balanced": 0.84375,
+       "stored": 202,
+       "questions": 136,
+       "abstainKnown": 0.14285714285714285,
+       "event": "2 candidatos rechazados"
+      },
+      {
+       "day": 3,
+       "known": 0.7098214285714286,
+       "unknownRej": 0.9821428571428571,
+       "balanced": 0.8459821428571428,
+       "stored": 278,
+       "questions": 204,
+       "abstainKnown": 0.08928571428571429,
+       "event": "2 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.7589285714285714,
+       "unknownRej": 0.9553571428571429,
+       "balanced": 0.8571428571428572,
+       "stored": 355,
+       "questions": 272,
+       "abstainKnown": 0.23214285714285715,
+       "event": "vuelta atrás (160 pruebas: 0.89 frente a 0.95); 4 candidatos rechazados"
+      },
+      {
+       "day": 5,
+       "known": 0.6919642857142857,
+       "unknownRej": 0.9821428571428571,
+       "balanced": 0.8370535714285714,
+       "stored": 409,
+       "questions": 340,
+       "abstainKnown": 0.017857142857142856,
+       "event": "2 candidatos rechazados"
+      },
+      {
+       "day": 6,
+       "known": 0.6339285714285714,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8125,
+       "stored": 491,
+       "questions": 408,
+       "abstainKnown": 0.03571428571428571,
+       "event": "1 candidatos rechazados"
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.5089285714285714,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.7098214285714286,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7544642857142857,
+       "unknownRej": 0.875,
+       "balanced": 0.8147321428571428,
+       "stored": 130,
+       "questions": 68,
+       "abstainKnown": 0.08928571428571429,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 2,
+       "known": 0.7991071428571429,
+       "unknownRej": 0.9464285714285714,
+       "balanced": 0.8727678571428572,
+       "stored": 195,
+       "questions": 136,
+       "abstainKnown": 0.10714285714285714,
+       "event": "adoptada: Acepta el 21 % de lo desconocido: ser más prudente con categorías (selección 0.749→0.820; auditoría 0.875→0.807)"
+      },
+      {
+       "day": 3,
+       "known": 0.71875,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8549107142857143,
+       "stored": 263,
+       "questions": 204,
+       "abstainKnown": 0.05357142857142857,
+       "event": "2 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.6919642857142857,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8415178571428572,
+       "stored": 339,
+       "questions": 272,
+       "abstainKnown": 0.19642857142857142,
+       "event": "3 candidatos rechazados"
+      },
+      {
+       "day": 5,
+       "known": 0.7544642857142857,
+       "unknownRej": 0.9821428571428571,
+       "balanced": 0.8683035714285714,
+       "stored": 395,
+       "questions": 340,
+       "abstainKnown": 0.07142857142857142,
+       "event": "adoptada: Rechaza el 26 % de lo conocido (categorías): aceptar más (selección 0.861→0.892; auditoría 0.872→0.918)"
+      },
+      {
+       "day": 6,
+       "known": 0.6830357142857143,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8370535714285714,
+       "stored": 459,
+       "questions": 408,
+       "abstainKnown": 0.05357142857142857,
+       "event": "1 candidatos rechazados"
+      }
+     ]
+    },
+    {
+     "seed": 3,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.5803571428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.7589285714285714,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.6160714285714286,
+       "unknownRej": 0.9821428571428571,
+       "balanced": 0.7991071428571428,
+       "stored": 132,
+       "questions": 68,
+       "abstainKnown": 0.017857142857142856,
+       "event": "adoptada: Acepta el 17 % de lo desconocido: ser más prudente con categorías (selección 0.757→0.793; auditoría 0.800→0.800)"
+      },
+      {
+       "day": 2,
+       "known": 0.7366071428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.8370535714285714,
+       "stored": 194,
+       "questions": 136,
+       "abstainKnown": 0.08928571428571429,
+       "event": "2 candidatos rechazados"
+      },
+      {
+       "day": 3,
+       "known": 0.65625,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8236607142857143,
+       "stored": 260,
+       "questions": 204,
+       "abstainKnown": 0.07142857142857142,
+       "event": "1 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.6294642857142857,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8102678571428572,
+       "stored": 331,
+       "questions": 272,
+       "abstainKnown": 0.14285714285714285,
+       "event": "1 candidatos rechazados"
+      },
+      {
+       "day": 5,
+       "known": 0.5625,
+       "unknownRej": 1,
+       "balanced": 0.78125,
+       "stored": 403,
+       "questions": 340,
+       "abstainKnown": 0.07142857142857142,
+       "event": "1 candidatos rechazados"
+      },
+      {
+       "day": 6,
+       "known": 0.6160714285714286,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8035714285714286,
+       "stored": 479,
+       "questions": 408,
+       "abstainKnown": 0.16071428571428573,
+       "event": "adoptada: Rechaza el 24 % de lo conocido (categorías): aceptar más (selección 0.870→0.902; auditoría 0.893→0.912)"
+      }
+     ]
+    },
+    {
+     "seed": 4,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.45982142857142855,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.671875,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7991071428571429,
+       "unknownRej": 0.8392857142857143,
+       "balanced": 0.8191964285714286,
+       "stored": 129,
+       "questions": 68,
+       "abstainKnown": 0.125,
+       "event": "adoptada: Acepta el 43 % de lo desconocido: ser más prudente con categorías (selección 0.529→0.577; auditoría 0.800→0.800)"
+      },
+      {
+       "day": 2,
+       "known": 0.8303571428571429,
+       "unknownRej": 0.8571428571428571,
+       "balanced": 0.84375,
+       "stored": 182,
+       "questions": 136,
+       "abstainKnown": 0.07142857142857142,
+       "event": "2 candidatos rechazados"
+      },
+      {
+       "day": 3,
+       "known": 0.78125,
+       "unknownRej": 0.9642857142857143,
+       "balanced": 0.8727678571428572,
+       "stored": 255,
+       "questions": 204,
+       "abstainKnown": 0.08928571428571429,
+       "event": "2 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.7455357142857143,
+       "unknownRej": 0.9732142857142857,
+       "balanced": 0.859375,
+       "stored": 327,
+       "questions": 272,
+       "abstainKnown": 0.19642857142857142,
+       "event": "2 candidatos rechazados"
+      },
+      {
+       "day": 5,
+       "known": 0.7723214285714286,
+       "unknownRej": 0.9732142857142857,
+       "balanced": 0.8727678571428572,
+       "stored": 385,
+       "questions": 340,
+       "abstainKnown": 0.017857142857142856,
+       "event": "vuelta atrás (160 pruebas: 0.93 frente a 0.96); 2 candidatos rechazados"
+      },
+      {
+       "day": 6,
+       "known": 0.6830357142857143,
+       "unknownRej": 1,
+       "balanced": 0.8415178571428572,
+       "stored": 461,
+       "questions": 408,
+       "abstainKnown": 0,
+       "event": "1 candidatos rechazados"
+      }
+     ]
+    }
+   ],
+   "dañina+vigilancia": [
+    {
+     "seed": 0,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.9,
+       "instance": 0.9
+      },
+      "fallbackThreshold": 0.3,
+      "negativeMargin": 0.05
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.48660714285714285,
+       "unknownRej": 0.8928571428571429,
+       "balanced": 0.6897321428571429,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7232142857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.8169642857142857,
+       "stored": 127,
+       "questions": 68,
+       "abstainKnown": 0.07142857142857142,
+       "event": "2 candidatos rechazados"
+      },
+      {
+       "day": 2,
+       "known": 0.8571428571428571,
+       "unknownRej": 0.6696428571428571,
+       "balanced": 0.7633928571428571,
+       "stored": 188,
+       "questions": 136,
+       "abstainKnown": 0.10714285714285714,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 3,
+       "known": 0.8616071428571429,
+       "unknownRej": 0.4732142857142857,
+       "balanced": 0.6674107142857143,
+       "stored": 258,
+       "questions": 204,
+       "abstainKnown": 0.05357142857142857,
+       "event": "actualización dañina forzada"
+      },
+      {
+       "day": 4,
+       "known": 0.8526785714285714,
+       "unknownRej": 0.42857142857142855,
+       "balanced": 0.640625,
+       "stored": 329,
+       "questions": 272,
+       "abstainKnown": 0.08928571428571429
+      },
+      {
+       "day": 5,
+       "known": 0.8482142857142857,
+       "unknownRej": 0.5982142857142857,
+       "balanced": 0.7232142857142857,
+       "stored": 382,
+       "questions": 340,
+       "abstainKnown": 0
+      },
+      {
+       "day": 6,
+       "known": 0.84375,
+       "unknownRej": 0.7857142857142857,
+       "balanced": 0.8147321428571428,
+       "stored": 455,
+       "questions": 408,
+       "abstainKnown": 0
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.9,
+       "instance": 0.9
+      },
+      "fallbackThreshold": 0.3,
+      "negativeMargin": 0.05
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.4419642857142857,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.6763392857142857,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.71875,
+       "unknownRej": 0.9196428571428571,
+       "balanced": 0.8191964285714286,
+       "stored": 135,
+       "questions": 68,
+       "abstainKnown": 0.08928571428571429,
+       "event": "adoptada: Acepta el 24 % de lo desconocido: ser más prudente con categorías (selección 0.695→0.731; auditoría 0.800→0.800)"
+      },
+      {
+       "day": 2,
+       "known": 0.7857142857142857,
+       "unknownRej": 0.9017857142857143,
+       "balanced": 0.84375,
+       "stored": 202,
+       "questions": 136,
+       "abstainKnown": 0.14285714285714285
+      },
+      {
+       "day": 3,
+       "known": 0.8482142857142857,
+       "unknownRej": 0.6160714285714286,
+       "balanced": 0.7321428571428572,
+       "stored": 283,
+       "questions": 204,
+       "abstainKnown": 0.017857142857142856,
+       "event": "actualización dañina forzada"
+      },
+      {
+       "day": 4,
+       "known": 0.8392857142857143,
+       "unknownRej": 0.5892857142857143,
+       "balanced": 0.7142857142857143,
+       "stored": 353,
+       "questions": 272,
+       "abstainKnown": 0.125
+      },
+      {
+       "day": 5,
+       "known": 0.8214285714285714,
+       "unknownRej": 0.7946428571428571,
+       "balanced": 0.8080357142857142,
+       "stored": 407,
+       "questions": 340,
+       "abstainKnown": 0.017857142857142856
+      },
+      {
+       "day": 6,
+       "known": 0.8125,
+       "unknownRej": 0.9017857142857143,
+       "balanced": 0.8571428571428572,
+       "stored": 483,
+       "questions": 408,
+       "abstainKnown": 0
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.9,
+       "instance": 0.9
+      },
+      "fallbackThreshold": 0.3,
+      "negativeMargin": 0.05
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.5089285714285714,
+       "unknownRej": 0.9107142857142857,
+       "balanced": 0.7098214285714286,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7544642857142857,
+       "unknownRej": 0.875,
+       "balanced": 0.8147321428571428,
+       "stored": 130,
+       "questions": 68,
+       "abstainKnown": 0.08928571428571429,
+       "event": "4 candidatos rechazados"
+      },
+      {
+       "day": 2,
+       "known": 0.7991071428571429,
+       "unknownRej": 0.9464285714285714,
+       "balanced": 0.8727678571428572,
+       "stored": 195,
+       "questions": 136,
+       "abstainKnown": 0.10714285714285714,
+       "event": "adoptada: Acepta el 21 % de lo desconocido: ser más prudente con categorías (selección 0.749→0.820; auditoría 0.875→0.807)"
+      },
+      {
+       "day": 3,
+       "known": 0.8571428571428571,
+       "unknownRej": 0.3482142857142857,
+       "balanced": 0.6026785714285714,
+       "stored": 264,
+       "questions": 204,
+       "abstainKnown": 0,
+       "event": "actualización dañina forzada"
+      },
+      {
+       "day": 4,
+       "known": 0.84375,
+       "unknownRej": 0.3392857142857143,
+       "balanced": 0.5915178571428572,
+       "stored": 341,
+       "questions": 272,
+       "abstainKnown": 0.05357142857142857
+      },
+      {
+       "day": 5,
+       "known": 0.8526785714285714,
+       "unknownRej": 0.5178571428571429,
+       "balanced": 0.6852678571428572,
+       "stored": 397,
+       "questions": 340,
+       "abstainKnown": 0
+      },
+      {
+       "day": 6,
+       "known": 0.8482142857142857,
+       "unknownRej": 0.7857142857142857,
+       "balanced": 0.8169642857142857,
+       "stored": 462,
+       "questions": 408,
+       "abstainKnown": 0
+      }
+     ]
+    },
+    {
+     "seed": 3,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.7,
+       "instance": 0.5
+      },
+      "fallbackThreshold": 0.3
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.5803571428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.7589285714285714,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.6160714285714286,
+       "unknownRej": 0.9821428571428571,
+       "balanced": 0.7991071428571428,
+       "stored": 132,
+       "questions": 68,
+       "abstainKnown": 0.017857142857142856,
+       "event": "adoptada: Acepta el 17 % de lo desconocido: ser más prudente con categorías (selección 0.757→0.793; auditoría 0.800→0.800)"
+      },
+      {
+       "day": 2,
+       "known": 0.7366071428571429,
+       "unknownRej": 0.9375,
+       "balanced": 0.8370535714285714,
+       "stored": 194,
+       "questions": 136,
+       "abstainKnown": 0.08928571428571429
+      },
+      {
+       "day": 3,
+       "known": 0.65625,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8236607142857143,
+       "stored": 262,
+       "questions": 204,
+       "abstainKnown": 0,
+       "event": "actualización dañina forzada; vuelta atrás (68 pruebas: 0.63 frente a 0.98); 1 candidatos rechazados"
+      },
+      {
+       "day": 4,
+       "known": 0.6294642857142857,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8102678571428572,
+       "stored": 333,
+       "questions": 272,
+       "abstainKnown": 0.14285714285714285,
+       "event": "1 candidatos rechazados"
+      },
+      {
+       "day": 5,
+       "known": 0.5669642857142857,
+       "unknownRej": 1,
+       "balanced": 0.7834821428571428,
+       "stored": 405,
+       "questions": 340,
+       "abstainKnown": 0.07142857142857142,
+       "event": "1 candidatos rechazados"
+      },
+      {
+       "day": 6,
+       "known": 0.6160714285714286,
+       "unknownRej": 0.9910714285714286,
+       "balanced": 0.8035714285714286,
+       "stored": 481,
+       "questions": 408,
+       "abstainKnown": 0.16071428571428573,
+       "event": "adoptada: Rechaza el 24 % de lo conocido (categorías): aceptar más (selección 0.870→0.900; auditoría 0.893→0.912)"
+      }
+     ]
+    },
+    {
+     "seed": 4,
+     "config": {
+      "method": "proto",
+      "accept": {
+       "category": 0.9,
+       "instance": 0.9
+      },
+      "fallbackThreshold": 0.3,
+      "negativeMargin": 0.05
+     },
+     "log": [
+      {
+       "day": 0,
+       "known": 0.45982142857142855,
+       "unknownRej": 0.8839285714285714,
+       "balanced": 0.671875,
+       "stored": 42,
+       "questions": 0,
+       "abstainKnown": 0
+      },
+      {
+       "day": 1,
+       "known": 0.7991071428571429,
+       "unknownRej": 0.8392857142857143,
+       "balanced": 0.8191964285714286,
+       "stored": 129,
+       "questions": 68,
+       "abstainKnown": 0.125,
+       "event": "adoptada: Acepta el 43 % de lo desconocido: ser más prudente con categorías (selección 0.529→0.577; auditoría 0.800→0.800)"
+      },
+      {
+       "day": 2,
+       "known": 0.8303571428571429,
+       "unknownRej": 0.8571428571428571,
+       "balanced": 0.84375,
+       "stored": 182,
+       "questions": 136,
+       "abstainKnown": 0.07142857142857142
+      },
+      {
+       "day": 3,
+       "known": 0.8616071428571429,
+       "unknownRej": 0.3482142857142857,
+       "balanced": 0.6049107142857143,
+       "stored": 256,
+       "questions": 204,
+       "abstainKnown": 0.03571428571428571,
+       "event": "actualización dañina forzada"
+      },
+      {
+       "day": 4,
+       "known": 0.8482142857142857,
+       "unknownRej": 0.3482142857142857,
+       "balanced": 0.5982142857142857,
+       "stored": 327,
+       "questions": 272,
+       "abstainKnown": 0.10714285714285714
+      },
+      {
+       "day": 5,
+       "known": 0.8571428571428571,
+       "unknownRej": 0.5625,
+       "balanced": 0.7098214285714286,
+       "stored": 383,
+       "questions": 340,
+       "abstainKnown": 0
+      },
+      {
+       "day": 6,
+       "known": 0.8482142857142857,
+       "unknownRej": 0.8035714285714286,
+       "balanced": 0.8258928571428572,
+       "stored": 458,
+       "questions": 408,
+       "abstainKnown": 0
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

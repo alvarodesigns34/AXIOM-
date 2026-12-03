@@ -39,7 +39,7 @@ export function validateRemote(collection: string, id: string, data: unknown): b
         Object.entries(d['vectors'] as object).every(([key, value]) => /^[a-z0-9-]{1,40}$/.test(key) && str(value, 12000) && /^[A-Za-z0-9+/]*=*$/.test(value as string)) &&
         (d['thumb'] === undefined || (str(d['thumb'], 60000) && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(d['thumb'] as string)));
     case 'policy':
-      return num(d['at']) && ['adopted', 'rejected', 'rollback', 'restored'].includes(d['kind'] as string) && str(d['reason'], 400) &&
+      return num(d['at']) && ['adopted', 'rejected', 'rollback', 'restored', 'proposed'].includes(d['kind'] as string) && str(d['reason'], 400) &&
         typeof d['config'] === 'object' && d['config'] !== null && bool(d['deleted']);
     default:
       return false;
