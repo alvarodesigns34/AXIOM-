@@ -1,0 +1,84 @@
+{
+  "sellado": false,
+  "entradas": "Seis dibujos procedurales de objetos, sin personas",
+  "chromium": "156.0.8078.79",
+  "ort_web": "1.31.1",
+  "wasm_hilos": 1,
+  "equipo": {
+    "plataforma": "linux",
+    "version": "6.18.64",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpus_disponibles": 4
+  },
+  "repeticiones": 12,
+  "calentamientos": 3,
+  "variantes": [
+    {
+      "id": "referencia",
+      "extractor": "/referencia.onnx",
+      "artefacto": {
+        "bytes": 24446700,
+        "sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb"
+      }
+    },
+    {
+      "id": "referencia-con-cabeza",
+      "extractor": "/referencia.onnx",
+      "cabeza": "/cabeza.onnx",
+      "politica": "/politica.json",
+      "artefacto": {
+        "bytes": 12592,
+        "sha256": "fb5f00d9037bcfefcbdf1b06f6afbc44b4a46d2effc6d31286f8fa34c3534eb4"
+      },
+      "politica_firma": {
+        "bytes": 416,
+        "sha256": "e05839462c4026c2d9b772178d78d38fca8f03f47b5dd2c5f343cdc5b07d4304"
+      }
+    }
+  ],
+  "metricas": {
+    "referencia": {
+      "p50_ms": 390,
+      "p90_ms": 451.02999999932945,
+      "p90_relativo": 1,
+      "coseno_mediano": 1,
+      "coseno_minimo": 1,
+      "tiempos_ms": [
+        453.19999999925494,
+        462.30000000074506,
+        431.5,
+        393.1000000014901,
+        378.19999999925494,
+        373.80000000074506,
+        383.80000000074506,
+        418.5,
+        389,
+        391,
+        372.19999999925494,
+        375
+      ]
+    },
+    "referencia-con-cabeza": {
+      "p50_ms": 404.84999999962747,
+      "p90_ms": 425.11000000052155,
+      "p90_relativo": 0.9425315389245805,
+      "coseno_mediano": 1,
+      "coseno_minimo": 1,
+      "tiempos_ms": [
+        458.5,
+        425.80000000074506,
+        418.8999999985099,
+        379.29999999701977,
+        407.6000000014901,
+        383.6000000014901,
+        412.69999999925494,
+        405.19999999925494,
+        374.5,
+        404.5,
+        375.30000000074506,
+        371.9000000022352
+      ]
+    }
+  },
+  "coseno_fp32_q8_minimo": null
+}
