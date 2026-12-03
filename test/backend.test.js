@@ -2,14 +2,16 @@
 // Son pruebas de lógica: la verificación contra el servidor real está en experiments/live-backend.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile, readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
 import {createHandler, jpegInfo, parseAnalyze, validateAnswer, chooseModel} from '../supabase/functions/axiom/handler.js';
 
 const a = '11111111-1111-4111-8111-111111111111';
 const b = '22222222-2222-4222-8222-222222222222';
-const sql = await readFile(new URL('../supabase/migrations/20261202220000_axiom_v1.sql', import.meta.url), 'utf8');
+// Todas las migraciones, en orden, como en el servidor.
+const migrations = new URL('../supabase/migrations/', import.meta.url);
+const sql = (await Promise.all((await readdir(migrations)).filter(f => f.endsWith('.sql')).sort().map(f => readFile(new URL(f, migrations), 'utf8')))).join('\n');
 const op = () => crypto.randomUUID();
 
 async function database() {
@@ -57,6 +59,11 @@ test('sincronización: aislamiento por RLS, idempotencia y conflictos por regist
   await assert.rejects(db.query("select public.axiom_enroll_claim('x','y')"), /permission denied/);
   await assert.rejects(db.query('select * from axiom_private.config'), /permission denied/);
   assert.equal((await db.query('select data from public.axiom_records')).rows[0].data.label, 'taza azul');
+  // 2.0: experiencias y políticas también se replican.
+  const v2 = (await db.query('select public.axiom_push($1::jsonb) as r', [JSON.stringify([
+    {id: 'x:1', collection: 'experience', operation: op(), base: 0, data: {verdict: 'correct'}},
+    {id: 'p:1', collection: 'policy', operation: op(), base: 0, data: {kind: 'adopted'}}])])).rows[0].r;
+  assert.equal(v2.accepted, 2);
   await assert.rejects(db.query('update public.axiom_records set data=null'), /permission denied/);
   // Un usuario sin fila de miembro no ve nada y no puede escribir.
   await db.exec(`select set_config('request.jwt.claim.sub','${b}',false)`);

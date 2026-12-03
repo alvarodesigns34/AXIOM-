@@ -10,7 +10,7 @@ import {liveConcepts} from '../memory/knowledge.ts';
 import {modelStates, probe} from '../perception/models.ts';
 import {currentUser} from '../cloud/client.ts';
 import {syncState} from './sync.ts';
-import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconRuler, IconCube, Lens} from './icons.tsx';
+import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconRuler, IconCube, IconPulse, Lens} from './icons.tsx';
 import {Sheets} from './Sheets.tsx';
 import {lab, tap as labTap} from '../lab/lab.ts';
 
@@ -172,6 +172,7 @@ export function App() {
           {model?.status === 'downloading' && <span class="chip num">Motor {Math.round(model.progress * 100)} %</span>}
           {user && sync.pending > 0 && <span class="chip"><span class="dot warn" />{sync.pending} sin subir</span>}
           {active && <button class="icon-btn" aria-label="Escena" onClick={() => open('scene')}><IconCube /></button>}
+          <button class="icon-btn" aria-label="Evolución" onClick={() => open('evolution')}><IconPulse /></button>
           {active && <button class="icon-btn" aria-label="Medir movimiento" onClick={() => open('lab')}><IconRuler /></button>}
           {active && <button class="icon-btn" aria-label={still.value ? 'Abrir cámara' : 'Elegir una foto'} onClick={() => still.value ? void startCamera() : fileRef.current?.click()}>{still.value ? <IconCamera /> : <IconImage />}</button>}
           <button class="icon-btn" aria-label="Ajustes" onClick={() => open('settings')}><IconSettings /></button>
@@ -205,10 +206,13 @@ function confidenceWord(rec: live.Recognition) {
 }
 
 function Tag({rec, label}: {rec: live.Recognition | null; label: string | null}) {
-  if (rec?.conceptId) return <span class="tag">{rec.stable ? rec.name : '¿' + rec.name + '?'}<small>{confidenceWord(rec)}</small></span>;
-  if (rec?.reason === 'negative-match') return <span class="tag">No es {rec.bestName}</span>;
-  if (rec && rec.bestName && rec.score > rec.threshold - 0.08) return <span class="tag">No lo conozco<small>¿{rec.bestName}?</small></span>;
-  if (rec) return <span class="tag">No lo conozco</span>;
+  // Con una interpretación, la etiqueta es un botón: abre «qué cree, por qué» y permite confirmar o corregir al momento.
+  const interactive = (body: preact.ComponentChildren, aria: string) => <button class="tag" aria-label={aria}
+    onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); open('focus'); }}>{body}</button>;
+  if (rec?.conceptId) return interactive(<>{rec.stable ? rec.name : '¿' + rec.name + '?'}<small>{confidenceWord(rec)}</small></>, 'Interpretación: ' + rec.name + '. Confirmar o corregir');
+  if (rec?.reason === 'negative-match') return interactive(<>No es {rec.bestName}</>, 'Interpretación: no es ' + rec.bestName + '. Responder');
+  if (rec && rec.bestName && rec.score > rec.threshold - 0.08) return interactive(<>No lo conozco<small>¿{rec.bestName}?</small></>, '¿Es ' + rec.bestName + '? Responder');
+  if (rec) return interactive(<>No lo conozco</>, 'No lo conoce. Enseñarle qué es');
   if (label) return <span class="tag">{label}<small>detector</small></span>;
   return null;
 }
@@ -216,7 +220,7 @@ function Tag({rec, label}: {rec: live.Recognition | null; label: string | null})
 function captionFor(active: boolean, rec: live.Recognition | null, label: string | null) {
   if (!active) return '';
   if (!learnedCount.value) return 'Encuadra un objeto y pulsa + para enseñárselo a AXIOM.';
-  if (rec?.conceptId && rec.stable) return 'Reconocido en el dispositivo. Toca otro objeto para cambiar el foco.';
+  if (rec?.conceptId && rec.stable) return 'Reconocido en el dispositivo. Toca la etiqueta para confirmar o corregir.';
   if (rec && !rec.conceptId) return label ? 'Aún no conoce este objeto: enséñaselo con + o pregunta.' : 'No lo reconoce: enséñaselo con + o pregunta a Mistral.';
   return 'Apunta el visor a un objeto o tócalo en la imagen.';
 }

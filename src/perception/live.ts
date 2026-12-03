@@ -13,8 +13,11 @@ import {recognize, modelVersion, liveConcepts} from '../memory/knowledge.ts';
 
 export interface Recognition {
   conceptId: string | null; name: string | null; bestName: string | null; score: number; margin: number; threshold: number;
-  reason: string; stable: boolean; at: number;
+  reason: string; stable: boolean; at: number; second: string | null; best: string | null;
 }
+/** Lo que se observó para esa interpretación: permite aprender de la respuesta del usuario sin volver a capturar. */
+export interface Observed {vector: Float32Array; crop: HTMLCanvasElement; at: number}
+export let lastObserved: Observed | null = null;
 export interface FocusState {box: Box; trackId: number | null; label: string | null; recognition: Recognition | null}
 
 export const tracks = signal<(Track & {name: string})[]>([]);
@@ -133,11 +136,12 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
   timing('embed', ms);
   perf.value = {...perf.value, embedMs: Math.round(embedAvg)};
   const d = recognize(vectors[0]!);
+  lastObserved = {vector: vectors[0]!, crop, at: Date.now()};
   history = [...history.filter(h => h.key === key), {key, conceptId: d.conceptId}].slice(-3);
   // Estable: las dos últimas observaciones del mismo foco coinciden.
   const stable = history.length >= 2 && history.at(-1)!.conceptId === history.at(-2)!.conceptId;
   focus.value = {...target, recognition: {conceptId: d.conceptId, name: d.name, bestName: d.bestName, score: d.score, margin: d.margin,
-    threshold: d.threshold, reason: d.reason, stable, at: Date.now()}};
+    threshold: d.threshold, reason: d.reason, stable, at: Date.now(), second: d.second, best: d.best}};
 }
 
 /** Imagen fija: detección única y reconocimiento del foco (se repite al tocar otra región). */

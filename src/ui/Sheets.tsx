@@ -8,6 +8,8 @@ import {MemorySheet, ConceptSheet} from './MemorySheet.tsx';
 import {SettingsSheet} from './SettingsSheet.tsx';
 import {LabSheet} from './LabSheet.tsx';
 import {SceneSheet} from './SceneSheet.tsx';
+import {FocusSheet} from './FocusSheet.tsx';
+import {EvolutionSheet} from './EvolutionSheet.tsx';
 
 export function Sheet({title, children, actions, onClose = close, compact = false}: {title: string; children: ComponentChildren; actions?: ComponentChildren; onClose?: () => void; compact?: boolean}) {
   const ref = useRef<HTMLElement>(null);
@@ -38,6 +40,8 @@ export function Sheets({videoRef}: {videoRef: VideoRef}) {
     case 'settings': return <SettingsSheet />;
     case 'lab': return <LabSheet videoRef={videoRef} />;
     case 'scene': return <SceneSheet videoRef={videoRef} />;
+    case 'focus': return <FocusSheet />;
+    case 'evolution': return <EvolutionSheet />;
     default: return null;
   }
 }

@@ -31,6 +31,16 @@ export function validateRemote(collection: string, id: string, data: unknown): b
       return num(d['at']) && str(d['extractor'], 40) && str(d['method'], 40) && num(d['heldOutTotal']) && Array.isArray(d['perConcept']);
     case 'version':
       return num(d['at']) && str(d['reason'], 200) && Array.isArray(d['exampleIds']) && Array.isArray(d['conceptIds']);
+    case 'experience':
+      return num(d['at']) && str(d['group'], 120) && ['correct', 'wrong', 'corrected', 'category-only', 'unknown-ok', 'unsure'].includes(d['verdict'] as string) &&
+        (d['truth'] === null || idOk(d['truth'])) && str(d['outcome'], 20) && typeof d['predicted'] === 'object' && d['predicted'] !== null &&
+        Array.isArray(d['learned']) && d['learned'].length <= 4 && d['learned'].every(idOk) && str(d['explanation'], 600) && bool(d['deleted']) && bool(d['resolved']) &&
+        typeof d['vectors'] === 'object' && d['vectors'] !== null &&
+        Object.entries(d['vectors'] as object).every(([key, value]) => /^[a-z0-9-]{1,40}$/.test(key) && str(value, 12000) && /^[A-Za-z0-9+/]*=*$/.test(value as string)) &&
+        (d['thumb'] === undefined || (str(d['thumb'], 60000) && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(d['thumb'] as string)));
+    case 'policy':
+      return num(d['at']) && ['adopted', 'rejected', 'rollback', 'restored'].includes(d['kind'] as string) && str(d['reason'], 400) &&
+        typeof d['config'] === 'object' && d['config'] !== null && bool(d['deleted']);
     default:
       return false;
   }
