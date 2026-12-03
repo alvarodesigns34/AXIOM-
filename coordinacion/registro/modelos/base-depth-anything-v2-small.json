@@ -1,0 +1,16 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "depth-anything-v2-small",
+  "version": "1.0.0",
+  "carril": "produccion",
+  "tarea": "profundidad",
+  "estado": "produccion",
+  "fecha": "2026-12-03",
+  "arquitectura": "Depth Anything V2 Small (profundidad relativa)",
+  "parametros": 24800000,
+  "origen": {"padre": null, "url": "https://huggingface.co/onnx-community/depth-anything-v2-small (onnx/model_quantized.onnx)"},
+  "licencias": {"pesos": {"nombre": "Apache-2.0", "url": "https://github.com/DepthAnything/Depth-Anything-V2", "verificada": true, "por": "claude", "fecha": "2026-12-02", "uso_comercial": true, "restricciones": "Solo la variante Small es Apache-2.0; Base y Large tienen otra licencia."}, "datos": []},
+  "artefactos": [{"ruta": "public/depth/model.onnx", "formato": "onnx", "precision": "q8", "bytes": 27258801, "sha256": "fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d"}],
+  "compatibilidad": {"ort_web": "1.31.1", "wasm_un_hilo": true, "probado_safari_ios": false, "probado_iphone13": false},
+  "notas": "Solo ordena cerca/lejos. Nunca se presenta como distancia en metros."
+}

@@ -1,0 +1,51 @@
+name: AXIOM 3.0 coordinación
+# Comprueba los contratos de la fábrica y que cada rama de carril solo cambia sus rutas.
+# No despliega nada: la publicación sigue siendo exclusiva de main en axiom.yml.
+on:
+  push:
+    branches: ['axiom3/**', 'claude/**', 'codex/**', 'antigravity/**']
+  pull_request:
+    branches: ['axiom3/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: axiom3-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coordinacion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --quiet numpy==2.2.6
+      - name: Contratos y registro
+        run: node scripts/axiom3/validar.mjs
+      - name: Rutas del carril
+        env:
+          EVENTO: ${{ github.event_name }}
+          RAMA: ${{ github.ref_name }}
+          BASE: ${{ github.base_ref }}
+          CABEZA: ${{ github.head_ref }}
+        run: |
+          # En una PR hacia una rama de carril se aplica el carril de destino; hacia la integración, el de origen.
+          if [ "$EVENTO" = pull_request ]; then
+            RAMA="$BASE"
+            if [ "$BASE" = axiom3/integracion ]; then RAMA="$CABEZA"; fi
+          fi
+          if [ "$RAMA" = axiom3/integracion ]; then echo "Rama de integración: sin comprobación de carril."; exit 0; fi
+          git fetch --no-tags origin axiom3/integracion
+          node scripts/axiom3/validar.mjs --carril "$RAMA" --base origin/axiom3/integracion
+      - run: node --test test/axiom3.test.js
+      - run: python -m unittest discover -s fabrica/comun -v

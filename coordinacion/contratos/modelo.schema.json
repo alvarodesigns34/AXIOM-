@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "axiom3/modelo/1",
+  "title": "Ficha de modelo del registro de AXIOM 3.0",
+  "description": "Un archivo por modelo y versión en coordinacion/registro/modelos/. El estado «aprobado» no existe aquí: solo lo concede una decisión (decision.schema.json).",
+  "type": "object",
+  "required": ["id", "version", "carril", "tarea", "estado", "arquitectura", "licencias", "artefactos", "fecha"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "id": {"$ref": "#/$defs/id"},
+    "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "carril": {"enum": ["claude", "antigravity", "codex", "produccion"]},
+    "tarea": {"enum": ["extractor", "clasificador", "detector", "maestro", "profundidad", "segmentacion", "ocr"]},
+    "estado": {"enum": ["produccion", "experimento", "candidato", "rechazado", "bloqueado_licencia", "retirado"]},
+    "fecha": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "arquitectura": {"type": "string", "minLength": 2},
+    "parametros": {"type": ["integer", "null"], "minimum": 0},
+    "origen": {"type": "object", "additionalProperties": false, "properties": {
+      "padre": {"type": ["string", "null"]},
+      "url": {"type": "string"},
+      "receta": {"type": "string", "description": "Ruta del script de entrenamiento o exportación en el repositorio."},
+      "commit": {"type": "string", "pattern": "^[0-9a-f]{7,40}$"},
+      "semillas": {"type": "array", "items": {"type": "integer"}}
+    }},
+    "licencias": {"type": "object", "required": ["pesos", "datos"], "additionalProperties": false, "properties": {
+      "pesos": {"$ref": "#/$defs/licencia"},
+      "codigo": {"$ref": "#/$defs/licencia"},
+      "datos": {"type": "array", "items": {"type": "string"}, "description": "Ids del registro de conjuntos usados para entrenar o calibrar."}
+    }},
+    "artefactos": {"type": "array", "items": {"type": "object", "required": ["formato", "bytes", "sha256"], "additionalProperties": false, "properties": {
+      "ruta": {"type": "string"},
+      "url": {"type": "string"},
+      "formato": {"enum": ["onnx", "tflite", "npy", "json", "bin", "safetensors", "otro"]},
+      "precision": {"enum": ["fp32", "fp16", "pesos_fp16", "q8", "q4", "int8", "uint8", "otra"]},
+      "bytes": {"type": "integer", "minimum": 1},
+      "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+    }}},
+    "interfaz": {"type": "object", "additionalProperties": false, "properties": {
+      "entrada": {"type": "object", "required": ["nombre", "forma", "tipo"], "properties": {
+        "nombre": {"type": "string"}, "forma": {"type": "array", "items": {"type": ["integer", "string"]}}, "tipo": {"type": "string"},
+        "preprocesado": {"type": "object"}}},
+      "salida": {"type": "object", "required": ["nombre", "tipo"], "properties": {
+        "nombre": {"type": "string"}, "forma": {"type": "array", "items": {"type": ["integer", "string"]}}, "tipo": {"type": "string"},
+        "dimension": {"type": "integer", "minimum": 1}, "normalizada_l2": {"type": "boolean"}, "token": {"type": "string"}}},
+      "espacio": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$", "description": "Id del espacio vectorial. Vectores de espacios distintos nunca se comparan."},
+      "clases": {"type": "string", "description": "Versión de la taxonomía para clasificadores y detectores."}
+    }},
+    "compatibilidad": {"type": "object", "additionalProperties": false, "properties": {
+      "ort_web": {"type": "string"}, "opset": {"type": "integer"}, "wasm_un_hilo": {"type": "boolean"},
+      "probado_safari_ios": {"type": "boolean"}, "probado_iphone13": {"type": "boolean"}
+    }},
+    "coste": {"type": "object", "additionalProperties": false, "properties": {
+      "latencia_ms_p50": {"type": ["number", "null"]}, "latencia_ms_p90": {"type": ["number", "null"]},
+      "entorno_latencia": {"type": "string"}
+    }},
+    "resultados": {"type": "array", "items": {"type": "string"}, "description": "Ids de coordinacion/registro/resultados."},
+    "notas": {"type": "string"}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "licencia": {"type": "object", "required": ["nombre", "verificada"], "additionalProperties": false, "properties": {
+      "nombre": {"type": "string", "description": "Identificador SPDX si existe (Apache-2.0, MIT, CC-BY-4.0…) o nombre exacto de la licencia propia."},
+      "url": {"type": "string"},
+      "verificada": {"type": "boolean", "description": "true solo si se leyó el texto en la fuente primaria."},
+      "por": {"type": "string"},
+      "fecha": {"type": "string"},
+      "uso_comercial": {"type": ["boolean", "null"]},
+      "restricciones": {"type": "string"}
+    }}
+  }
+}

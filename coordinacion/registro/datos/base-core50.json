@@ -1,0 +1,19 @@
+{
+  "$schema": "../../contratos/conjunto.schema.json",
+  "id": "core50",
+  "nombre": "CORe50",
+  "version": "128x128, 11 sesiones",
+  "carril": "claude",
+  "url": "https://vlomonaco.github.io/core50/",
+  "cita": "Lomonaco y Maltoni, CORe50: a New Dataset and Benchmark for Continuous Object Recognition, CoRL 2017",
+  "fecha": "2026-12-03",
+  "licencia": {"imagenes": "CC-BY-4.0", "anotaciones": "CC-BY-4.0", "url": "https://github.com/vlomonaco/core50", "verificada": true, "por": "claude", "fecha": "2026-12-03"},
+  "usos": {"entrenamiento": "permitido", "evaluacion": "permitido", "comercial": true, "redistribuir_imagenes": true, "condiciones": "Atribución. 150 vectores derivados ya se distribuyen con la app."},
+  "contenido": {"tipo": "video", "personas": "incidental", "filtros_privacidad": ["Las manos del operador aparecen sujetando los objetos: no se usan recortes de manos como clase."], "imagenes": 164866},
+  "particiones": {
+    "sesiones_1_2_4_5_6_8_9": "Enseñanza y uso simulado (protocolo 2.0)",
+    "sesiones_3_7": "Desarrollo",
+    "sesiones_10_11": "Final de AXIOM 2.0. Ya influyó en el diseño 2.1: en 3.0 solo sirve como prueba de regresión (S1), nunca para entrenar ni elegir."
+  },
+  "notas": "10 categorías × 5 objetos. Correspondencia con la taxonomía en el campo fuentes.core50 de cada clase."
+}

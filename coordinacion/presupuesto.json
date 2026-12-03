@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "fecha": "2026-12-03",
+  "fase_actual": "F0",
+  "descripcion": "Límites que ningún agente puede superar sin autorización expresa del propietario. Ampliarlos es una decisión del propietario, nunca de un agente.",
+  "economico": {
+    "usd_autorizados_axiom3": 0,
+    "regla": "La fábrica no gasta dinero. Prohibido: comprar cómputo, activar planes, suscripciones, recargas o servicios de pago, y crear cuentas para eludir condiciones de uso.",
+    "mistral": {"tope_usd_produccion": 0.5, "uso_permitido_fabrica_usd": 0, "nota": "El tope de 0,50 USD pertenece a AXIOM 2.0 en producción. La fábrica no llama a Mistral ni a ninguna API de pago."},
+    "apis_externas_de_pago": "prohibidas",
+    "cuotas_de_los_agentes": "Cada agente consume la cuota incluida en el plan que el propietario ya tiene. Si una tarea la agotaría, se para y se avisa en coordinacion/estado/."
+  },
+  "fases": {
+    "F0": {"nombre": "Preparación", "autorizada": true, "computo": "CPU del entorno del agente", "max_cpu_horas_por_trabajo": 0.25, "max_datos_gb": 2, "gpu": false, "permitido": "Contratos, recetas, verificación de licencias, pruebas de humo con submuestras pequeñas"},
+    "F1": {"nombre": "Piloto de la fábrica de datos", "autorizada": false, "computo": "CPU", "max_cpu_horas_por_trabajo": 4, "max_datos_gb": 20, "gpu": false},
+    "F2": {"nombre": "Entrenamiento de candidatos", "autorizada": false, "computo": "CPU o GPU gratuita ya disponible", "max_cpu_horas_por_trabajo": 8, "max_datos_gb": 50, "gpu": "solo si es gratuita y el propietario lo autoriza"},
+    "F3": {"nombre": "Evaluación independiente e integración en pruebas", "autorizada": false},
+    "F4": {"nombre": "Publicación en producción", "autorizada": false, "nota": "Requiere autorización expresa del propietario en cada publicación."}
+  },
+  "app": {
+    "max_mb_descarga_adicional": 40,
+    "max_latencia_relativa_p90": 1.25,
+    "referencia_latencia": "dinov2s-q8 en Chromium WASM un hilo con el mismo equipo y la misma sesión de medida",
+    "nota": "La latencia de Chromium es solo comparativa. Ninguna cifra de iPhone se afirma sin medirla en el iPhone 13 (prueba 20 de docs/validacion.md)."
+  },
+  "repositorio": {"max_mb_por_archivo": 20, "max_mb_total_fabrica": 200, "artefactos_grandes": "Fuera de git. Se identifican por sha256 en el registro y se regeneran con su receta."},
+  "conjunto_final": {"evaluaciones_por_candidato": 1, "evaluaciones_por_fase": 10, "nota": "Cada consulta al conjunto sellado gasta su independencia: se racionan."}
+}

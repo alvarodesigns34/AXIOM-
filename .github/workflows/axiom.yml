@@ -2,7 +2,7 @@ name: AXIOM
 on:
   pull_request:
   push:
-    branches: [main, 'claude/**']
+    branches: [main, 'claude/**', 'axiom3/integracion', 'axiom3/claude', 'axiom3/claude-*']
   workflow_dispatch:
 
 permissions:
