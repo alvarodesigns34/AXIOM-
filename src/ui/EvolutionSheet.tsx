@@ -2,6 +2,7 @@
 // sí) de lo que es EVALUACIÓN (vistas de sesiones que el modelo no vio al decidir), y enseña cada cambio de
 // política con sus cifras, los rechazados incluidos.
 import {useEffect, useState} from 'preact/hooks';
+import {ContrastAdvice} from './ContrastAdvice.tsx';
 import {Sheet} from './Sheets.tsx';
 import {open, close, toast} from '../app/state.ts';
 import {experiences, evaluations, policyEvents, policy, maybeImprove, restorePolicy, measurePolicy, improving, pendingContradictions, pendingProposal, answerProposal,
@@ -54,6 +55,7 @@ export function EvolutionSheet() {
           <span>{n.text}</span>
           {n.action === 'teach' && n.conceptId && <button class="btn small" onClick={() => { close(); open('teach', conceptName(n.conceptId)); }}>Enseñar</button>}
           {n.action === 'negatives' && n.conceptId && <button class="btn small" onClick={() => open('concept', n.conceptId!)}>Ver</button>}
+          {n.action === 'negatives' && n.conceptId && n.other && <ContrastAdvice conceptId={n.conceptId} otherId={n.other} />}
           {n.action === 'evaluate' && <button class="btn small" onClick={() => open('memory')}>Evaluar</button>}
         </li>)}</ul>
       </div>}
