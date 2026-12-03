@@ -1,0 +1,139 @@
+{
+  "sellado": false,
+  "conjunto": "core50",
+  "entrega_sha256": "2990e6486e7100cc39b22dde0f81ecd06ee510558fcc8552dbb7f472b1c7ae88",
+  "cabeza_sha256": "8604a89132d2c6f9b6c138f0952d41b47d9e38d00f75caac6a139650beeb5aa6",
+  "lotes": [
+    16,
+    1
+  ],
+  "reajuste": false,
+  "vectorizacion_lote_1": {
+    "segundos_vectorizacion": 13.19,
+    "ms_por_imagen": 82.4
+  },
+  "particiones": {
+    "calibracion": {
+      "n": 80,
+      "coseno_minimo": 0.9827020975400407,
+      "coseno_mediano": 0.9922226478546907,
+      "cambios_de_decision": 0,
+      "cambios_de_abstencion": 0,
+      "lote_16": {
+        "n": 80,
+        "n_conocidas": 64,
+        "n_aceptadas": 62,
+        "n_aceptadas_correctas": 59,
+        "exactitud_equilibrada": 0.8984375,
+        "reconocimiento_conocidas": 0.921875,
+        "rechazo_desconocidas": 0.875,
+        "auroc_conocida_desconocida": 0.978515625,
+        "ece_top1": 0.1719874967472126,
+        "cobertura": 0.775,
+        "precision_aceptadas": 0.9516129032258065,
+        "exactitud_por_clase": {
+          "adaptador_enchufe": 1.0,
+          "bombilla": 0.75,
+          "gafas": 1.0,
+          "lata": 1.0,
+          "mando": 0.75,
+          "movil": 1.0,
+          "pelota": 1.0,
+          "rotulador": 0.75,
+          "taza": 1.0,
+          "tijeras": 0.875
+        },
+        "peor_clase": "bombilla",
+        "exactitud_peor_clase": 0.75
+      },
+      "lote_1": {
+        "n": 80,
+        "n_conocidas": 64,
+        "n_aceptadas": 62,
+        "n_aceptadas_correctas": 59,
+        "exactitud_equilibrada": 0.8984375,
+        "reconocimiento_conocidas": 0.921875,
+        "rechazo_desconocidas": 0.875,
+        "auroc_conocida_desconocida": 0.98046875,
+        "ece_top1": 0.1622682361221172,
+        "cobertura": 0.775,
+        "precision_aceptadas": 0.9516129032258065,
+        "exactitud_por_clase": {
+          "adaptador_enchufe": 1.0,
+          "bombilla": 0.75,
+          "gafas": 1.0,
+          "lata": 1.0,
+          "mando": 0.75,
+          "movil": 1.0,
+          "pelota": 1.0,
+          "rotulador": 0.75,
+          "taza": 1.0,
+          "tijeras": 0.875
+        },
+        "peor_clase": "bombilla",
+        "exactitud_peor_clase": 0.75
+      }
+    },
+    "desarrollo": {
+      "n": 80,
+      "coseno_minimo": 0.983639879253818,
+      "coseno_mediano": 0.9916468842826645,
+      "cambios_de_decision": 9,
+      "cambios_de_abstencion": 2,
+      "lote_16": {
+        "n": 80,
+        "n_conocidas": 64,
+        "n_aceptadas": 74,
+        "n_aceptadas_correctas": 40,
+        "exactitud_equilibrada": 0.4375,
+        "reconocimiento_conocidas": 0.625,
+        "rechazo_desconocidas": 0.25,
+        "auroc_conocida_desconocida": 0.884765625,
+        "ece_top1": 0.2668761602133976,
+        "cobertura": 0.925,
+        "precision_aceptadas": 0.5405405405405406,
+        "exactitud_por_clase": {
+          "adaptador_enchufe": 1.0,
+          "bombilla": 0.625,
+          "gafas": 0.375,
+          "lata": 0.875,
+          "mando": 0.5,
+          "movil": 0.25,
+          "pelota": 0.125,
+          "rotulador": 0.375,
+          "taza": 0.625,
+          "tijeras": 0.75
+        },
+        "peor_clase": "pelota",
+        "exactitud_peor_clase": 0.125
+      },
+      "lote_1": {
+        "n": 80,
+        "n_conocidas": 64,
+        "n_aceptadas": 74,
+        "n_aceptadas_correctas": 44,
+        "exactitud_equilibrada": 0.5,
+        "reconocimiento_conocidas": 0.6875,
+        "rechazo_desconocidas": 0.3125,
+        "auroc_conocida_desconocida": 0.8916015625,
+        "ece_top1": 0.2306248293277118,
+        "cobertura": 0.925,
+        "precision_aceptadas": 0.5945945945945946,
+        "exactitud_por_clase": {
+          "adaptador_enchufe": 1.0,
+          "bombilla": 0.75,
+          "gafas": 0.625,
+          "lata": 0.875,
+          "mando": 0.5,
+          "movil": 0.25,
+          "pelota": 0.25,
+          "rotulador": 0.375,
+          "taza": 0.75,
+          "tijeras": 0.75
+        },
+        "peor_clase": "movil",
+        "exactitud_peor_clase": 0.25
+      }
+    }
+  }
+}

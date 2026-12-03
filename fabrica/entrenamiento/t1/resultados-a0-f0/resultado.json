@@ -1,0 +1,382 @@
+{
+  "sellado": false,
+  "humo_sintetico": false,
+  "entrega_sha256": "2990e6486e7100cc39b22dde0f81ecd06ee510558fcc8552dbb7f472b1c7ae88",
+  "entorno": {
+    "commit": "921765879f6f8044dfd1d137edf2fa3616e038df",
+    "cambios_locales": false,
+    "plataforma": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "arquitectura": "x86_64",
+    "python": "3.12.14",
+    "paquetes": {
+      "numpy": "2.2.6",
+      "onnx": "1.20.1",
+      "onnxruntime": "1.24.4",
+      "jsonschema": "4.26.0"
+    },
+    "semillas": [
+      17,
+      29,
+      43,
+      61,
+      89
+    ],
+    "dispositivo": "cpu"
+  },
+  "extractor": "dinov2s-q8@1.0.0",
+  "clases_conocidas": [
+    "adaptador_enchufe",
+    "bombilla",
+    "gafas",
+    "lata",
+    "mando",
+    "movil",
+    "taza",
+    "tijeras"
+  ],
+  "clases_desconocidas_del_protocolo": [
+    "pelota",
+    "rotulador"
+  ],
+  "filas_por_particion": {
+    "entrenamiento": 240,
+    "calibracion": 80,
+    "desarrollo": 80
+  },
+  "semilla_exportada": 17,
+  "estabilidad_entre_semillas": {
+    "exactitud_equilibrada": {
+      "semillas_con_medicion": 5,
+      "minimo": 0.4375,
+      "mediana": 0.4609375,
+      "maximo": 0.5625
+    },
+    "exactitud_peor_clase": {
+      "semillas_con_medicion": 5,
+      "minimo": 0.125,
+      "mediana": 0.125,
+      "maximo": 0.25
+    },
+    "auroc_conocida_desconocida": {
+      "semillas_con_medicion": 5,
+      "minimo": 0.884765625,
+      "mediana": 0.923828125,
+      "maximo": 0.9501953125
+    },
+    "ece_top1": {
+      "semillas_con_medicion": 5,
+      "minimo": 0.24622827135026454,
+      "mediana": 0.28979012221097944,
+      "maximo": 0.3120117925107479
+    },
+    "cobertura": {
+      "semillas_con_medicion": 5,
+      "minimo": 0.85,
+      "mediana": 0.925,
+      "maximo": 0.95
+    },
+    "precision_aceptadas": {
+      "semillas_con_medicion": 5,
+      "minimo": 0.5263157894736842,
+      "mediana": 0.547945205479452,
+      "maximo": 0.5882352941176471
+    }
+  },
+  "ejecuciones": [
+    {
+      "semilla": 17,
+      "umbral_coseno": 0.46824634075164795,
+      "motor": "onnxruntime-cpu",
+      "calibracion": {
+        "n": 80,
+        "n_conocidas": 64,
+        "n_aceptadas": 62,
+        "n_aceptadas_correctas": 59,
+        "exactitud_equilibrada": 0.8984375,
+        "reconocimiento_conocidas": 0.921875,
+        "rechazo_desconocidas": 0.875,
+        "auroc_conocida_desconocida": 0.978515625,
+        "ece_top1": 0.1719874657690525,
+        "cobertura": 0.775,
+        "precision_aceptadas": 0.9516129032258065,
+        "exactitud_por_clase": {
+          "adaptador_enchufe": 1.0,
+          "bombilla": 0.75,
+          "gafas": 1.0,
+          "lata": 1.0,
+          "mando": 0.75,
+          "movil": 1.0,
+          "pelota": 1.0,
+          "rotulador": 0.75,
+          "taza": 1.0,
+          "tijeras": 0.875
+        },
+        "peor_clase": "bombilla",
+        "exactitud_peor_clase": 0.75
+      },
+      "desarrollo": {
+        "n": 80,
+        "n_conocidas": 64,
+        "n_aceptadas": 74,
+        "n_aceptadas_correctas": 40,
+        "exactitud_equilibrada": 0.4375,
+        "reconocimiento_conocidas": 0.625,
+        "rechazo_desconocidas": 0.25,
+        "auroc_conocida_desconocida": 0.884765625,
+        "ece_top1": 0.26687616258859637,
+        "cobertura": 0.925,
+        "precision_aceptadas": 0.5405405405405406,
+        "exactitud_por_clase": {
+          "adaptador_enchufe": 1.0,
+          "bombilla": 0.625,
+          "gafas": 0.375,
+          "lata": 0.875,
+          "mando": 0.5,
+          "movil": 0.25,
+          "pelota": 0.125,
+          "rotulador": 0.375,
+          "taza": 0.625,
+          "tijeras": 0.75
+        },
+        "peor_clase": "pelota",
+        "exactitud_peor_clase": 0.125
+      }
+    },
+    {
+      "semilla": 29,
+      "umbral_coseno": 0.4869783818721771,
+      "motor": "numpy",
+      "calibracion": {
+        "n": 80,
+        "n_conocidas": 64,
+        "n_aceptadas": 60,
+        "n_aceptadas_correctas": 57,
+        "exactitud_equilibrada": 0.9140625,
+        "reconocimiento_conocidas": 0.890625,
+        "rechazo_desconocidas": 0.9375,
+        "auroc_conocida_desconocida": 0.978515625,
+        "ece_top1": 0.13490077927708627,
+        "cobertura": 0.75,
+        "precision_aceptadas": 0.95,
+        "exactitud_por_clase": {
+          "adaptador_enchufe": 1.0,
+          "bombilla": 0.75,
+          "gafas": 1.0,
+          "lata": 1.0,
+          "mando": 0.5,
+          "movil": 1.0,
+          "pelota": 1.0,
+          "rotulador": 0.875,
+          "taza": 1.0,
+          "tijeras": 0.875
+        },
+        "peor_clase": "mando",
+        "exactitud_peor_clase": 0.5
+      },
+      "desarrollo": {
+        "n": 80,
+        "n_conocidas": 64,
+        "n_aceptadas": 68,
+        "n_aceptadas_correctas": 40,
+        "exactitud_equilibrada": 0.5625,
+        "reconocimiento_conocidas": 0.625,
+        "rechazo_desconocidas": 0.5,
+        "auroc_conocida_desconocida": 0.923828125,
+        "ece_top1": 0.3120117925107479,
+        "cobertura": 0.85,
+        "precision_aceptadas": 0.5882352941176471,
+        "exactitud_por_clase": {
+          "adaptador_enchufe": 1.0,
+          "bombilla": 0.875,
+          "gafas": 0.25,
+          "lata": 0.875,
+          "mando": 0.125,
+          "movil": 0.5,
+          "pelota": 0.625,
+          "rotulador": 0.375,
+          "taza": 0.625,
+          "tijeras": 0.75
+        },
+        "peor_clase": "mando",
+        "exactitud_peor_clase": 0.125
+      }
+    },
+    {
+      "semilla": 43,
+      "umbral_coseno": 0.4612530320882797,
+      "motor": "numpy",
+      "calibracion": {
+        "n": 80,
+        "n_conocidas": 64,
+        "n_aceptadas": 61,
+        "n_aceptadas_correctas": 58,
+        "exactitud_equilibrada": 0.890625,
+        "reconocimiento_conocidas": 0.90625,
+        "rechazo_desconocidas": 0.875,
+        "auroc_conocida_desconocida": 0.9794921875,
+        "ece_top1": 0.14509951770305635,
+        "cobertura": 0.7625,
+        "precision_aceptadas": 0.9508196721311475,
+        "exactitud_por_clase": {
+          "adaptador_enchufe": 1.0,
+          "bombilla": 0.75,
+          "gafas": 1.0,
+          "lata": 1.0,
+          "mando": 0.625,
+          "movil": 1.0,
+          "pelota": 1.0,
+          "rotulador": 0.75,
+          "taza": 1.0,
+          "tijeras": 0.875
+        },
+        "peor_clase": "mando",
+        "exactitud_peor_clase": 0.625
+      },
+      "desarrollo": {
+        "n": 80,
+        "n_conocidas": 64,
+        "n_aceptadas": 73,
+        "n_aceptadas_correctas": 40,
+        "exactitud_equilibrada": 0.5,
+        "reconocimiento_conocidas": 0.625,
+        "rechazo_desconocidas": 0.375,
+        "auroc_conocida_desconocida": 0.9287109375,
+        "ece_top1": 0.28979012221097944,
+        "cobertura": 0.9125,
+        "precision_aceptadas": 0.547945205479452,
+        "exactitud_por_clase": {
+          "adaptador_enchufe": 1.0,
+          "bombilla": 0.5,
+          "gafas": 0.5,
+          "lata": 1.0,
+          "mando": 0.25,
+          "movil": 0.375,
+          "pelota": 0.375,
+          "rotulador": 0.375,
+          "taza": 0.625,
+          "tijeras": 0.75
+        },
+        "peor_clase": "mando",
+        "exactitud_peor_clase": 0.25
+      }
+    },
+    {
+      "semilla": 61,
+      "umbral_coseno": 0.4547388106584549,
+      "motor": "numpy",
+      "calibracion": {
+        "n": 80,
+        "n_conocidas": 64,
+        "n_aceptadas": 62,
+        "n_aceptadas_correctas": 59,
+        "exactitud_equilibrada": 0.9296875,
+        "reconocimiento_conocidas": 0.921875,
+        "rechazo_desconocidas": 0.9375,
+        "auroc_conocida_desconocida": 0.9775390625,
+        "ece_top1": 0.155144352465868,
+        "cobertura": 0.775,
+        "precision_aceptadas": 0.9516129032258065,
+        "exactitud_por_clase": {
+          "adaptador_enchufe": 1.0,
+          "bombilla": 1.0,
+          "gafas": 1.0,
+          "lata": 1.0,
+          "mando": 0.625,
+          "movil": 1.0,
+          "pelota": 1.0,
+          "rotulador": 0.875,
+          "taza": 1.0,
+          "tijeras": 0.75
+        },
+        "peor_clase": "mando",
+        "exactitud_peor_clase": 0.625
+      },
+      "desarrollo": {
+        "n": 80,
+        "n_conocidas": 64,
+        "n_aceptadas": 76,
+        "n_aceptadas_correctas": 40,
+        "exactitud_equilibrada": 0.4375,
+        "reconocimiento_conocidas": 0.625,
+        "rechazo_desconocidas": 0.25,
+        "auroc_conocida_desconocida": 0.9501953125,
+        "ece_top1": 0.30373423248529435,
+        "cobertura": 0.95,
+        "precision_aceptadas": 0.5263157894736842,
+        "exactitud_por_clase": {
+          "adaptador_enchufe": 1.0,
+          "bombilla": 0.5,
+          "gafas": 0.5,
+          "lata": 0.875,
+          "mando": 0.125,
+          "movil": 0.5,
+          "pelota": 0.125,
+          "rotulador": 0.375,
+          "taza": 0.75,
+          "tijeras": 0.75
+        },
+        "peor_clase": "mando",
+        "exactitud_peor_clase": 0.125
+      }
+    },
+    {
+      "semilla": 89,
+      "umbral_coseno": 0.4352608770132065,
+      "motor": "numpy",
+      "calibracion": {
+        "n": 80,
+        "n_conocidas": 64,
+        "n_aceptadas": 63,
+        "n_aceptadas_correctas": 60,
+        "exactitud_equilibrada": 0.90625,
+        "reconocimiento_conocidas": 0.9375,
+        "rechazo_desconocidas": 0.875,
+        "auroc_conocida_desconocida": 0.98828125,
+        "ece_top1": 0.14095843546092512,
+        "cobertura": 0.7875,
+        "precision_aceptadas": 0.9523809523809523,
+        "exactitud_por_clase": {
+          "adaptador_enchufe": 1.0,
+          "bombilla": 0.875,
+          "gafas": 1.0,
+          "lata": 1.0,
+          "mando": 0.75,
+          "movil": 1.0,
+          "pelota": 0.875,
+          "rotulador": 0.875,
+          "taza": 1.0,
+          "tijeras": 0.875
+        },
+        "peor_clase": "mando",
+        "exactitud_peor_clase": 0.75
+      },
+      "desarrollo": {
+        "n": 80,
+        "n_conocidas": 64,
+        "n_aceptadas": 76,
+        "n_aceptadas_correctas": 43,
+        "exactitud_equilibrada": 0.4609375,
+        "reconocimiento_conocidas": 0.671875,
+        "rechazo_desconocidas": 0.25,
+        "auroc_conocida_desconocida": 0.9072265625,
+        "ece_top1": 0.24622827135026454,
+        "cobertura": 0.95,
+        "precision_aceptadas": 0.5657894736842105,
+        "exactitud_por_clase": {
+          "adaptador_enchufe": 1.0,
+          "bombilla": 0.75,
+          "gafas": 0.625,
+          "lata": 0.875,
+          "mando": 0.125,
+          "movil": 0.5,
+          "pelota": 0.125,
+          "rotulador": 0.375,
+          "taza": 0.75,
+          "tijeras": 0.75
+        },
+        "peor_clase": "mando",
+        "exactitud_peor_clase": 0.125
+      }
+    }
+  ]
+}
