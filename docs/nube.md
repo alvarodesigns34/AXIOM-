@@ -20,6 +20,12 @@ Proyecto Supabase dedicado `axiom` (plan gratuito). La app solo conoce la URL y 
 - La clave está solo en **Edge Functions › Secrets** como `MISTRAL_API_KEY`.
 - Modelos: `mistral-large-2512` para preguntas con imagen y `ministral-14b-2512` para seguir la
   conversación sin imagen. Coste medido en las pruebas: ≈ 0,001 USD por pregunta con imagen.
+- **Enrutado (2.0).** La consulta de contraste de Evolución («¿Cómo distinguirlos?») solo lleva texto, así
+  que va a Ministral 14B, el modelo más barato. Las preguntas con imagen siguen yendo a Large porque las
+  pruebas reales mostraron errores de identificación con recortes pequeños incluso en Large. No se ha
+  medido si Ministral 14B identifica imágenes igual de bien. Medirlo exige gastar crédito: unas 30
+  consultas ≈ 0,03 USD de los 0,50 autorizados. Se hará solo si el propietario lo pide; hasta entonces el
+  enrutado no cambia.
 - **Presupuesto en micro-USD por cuenta**: antes de llamar se reserva el coste máximo posible (tokens de
   entrada estimados + máximo de salida al precio del modelo); al terminar se liquida con el uso real que
   devuelve Mistral. Si se supera el presupuesto, la función responde sin llamar. Una reserva huérfana se
