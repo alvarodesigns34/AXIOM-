@@ -115,5 +115,21 @@
     "cabeza.onnx",
     "politica.json",
     "resultado.json"
-  ]
+  ],
+  "instalacion_limpia_repetida_a0": {
+    "comando": [
+      "bash",
+      "-c",
+      "\n  python3 -m venv \"$1\" &&\n  \"$1/bin/python\" -m pip --disable-pip-version-check install --no-cache-dir -r fabrica/datos/core50/requirements.txt &&\n  \"$1/bin/python\" -m pip check\n",
+      "medicion",
+      "fabrica/entrenamiento/local/venv-a0-auditoria"
+    ],
+    "codigo": 0,
+    "pared_s": 19.903575431002537,
+    "cpu_usuario_s": 13.632575,
+    "cpu_sistema_s": 3.175554,
+    "cpu_total_s": 16.808129,
+    "rss_max_kib": 119080
+  },
+  "total_cpu_pasos_mas_instalacion_limpia_s": 86.859108
 }
