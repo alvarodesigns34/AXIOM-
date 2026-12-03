@@ -11,6 +11,13 @@ propietario lo decida, y solo entonces se publica en GitHub Pages.
 - Pruebas: unitarias, legado 0.3 y e2e (Chromium y WebKit) en CI. Todo en verde en el último commit.
 - Benchmark CORe50 documentado en `docs/benchmark.md` con sus avisos.
 - Servidor Supabase `axiom` desplegado; Mistral probado de verdad (gasto total ≈ 0,0072 USD de 0,50).
+- AXIOM 2.0 (rama de trabajo): retroalimentación desde la etiqueta del visor (`FocusSheet`, `planFeedback`),
+  memoria episódica (experiencias) y de políticas sincronizadas (migración `20261203090000` aplicada en
+  Supabase), hoja Evolución, captura guiada, voto temporal de 5 observaciones y «Buscar lo que conoce» en
+  Escena. Protocolo 2.0 en `docs/mejora.md`: aprender lo informativo funciona; la búsqueda de política no
+  demostró mejora, así que solo **propone** (adopción automática desactivada salvo en Ajustes).
+- El conjunto final de CORe50 (sesiones 10 y 11) ya influyó en el diseño 2.1 de `improve.ts`: para volver a
+  medir la mejora de política hace falta un conjunto final nuevo.
 
 ## Pendiente del propietario
 
@@ -24,6 +31,8 @@ propietario lo decida, y solo entonces se publica en GitHub Pages.
 
 ## Siguientes pasos técnicos (por valor)
 
+- Extractores con licencia abierta en evaluación (`experiments/embed.py`: dinov2reg_s, siglip2_b,
+  nomic_v15 con Apache-2.0; dinov3_s con licencia propia de Meta, que el propietario tendría que aceptar).
 - MobileCLIP-S0 fp16 ya está medido (`docs/benchmark.md`): mejor que DINOv2 en categorías, sobre todo con
   1-5 vistas, y con latencia parecida en Chromium. **Descartado para la app por licencia** (pesos de Apple
   solo para investigación no comercial). Siguiente paso posible: buscar un extractor con licencia abierta

@@ -214,7 +214,7 @@ export function samples(): Sample[] {
 
 /** Política de decisión vigente: la última adoptada por el motor de mejora (o restaurada), o la de fábrica. */
 export const policy = computed<EngineConfig>(() => {
-  const last = live(policyEvents.value).filter(e => e.kind !== 'rejected').at(-1);
+  const last = live(policyEvents.value).filter(e => e.kind !== 'rejected' && e.kind !== 'proposed').at(-1);
   return last && inSpace(last.config) ? last.config : defaultConfig;
 });
 export const policyId = () => methodId(policy.value);
@@ -491,7 +491,7 @@ export async function maybeImprove(force = false) {
     const current = policy.value;
     // 1. Vigilancia de la última adopción con datos posteriores: si la anterior era mejor, se vuelve atrás.
     const adopted = events.filter(e => e.kind === 'adopted').at(-1);
-    if (adopted?.previous && adopted === events.filter(e => e.kind !== 'rejected').at(-1)) {
+    if (adopted?.previous && adopted === events.filter(e => e.kind !== 'rejected' && e.kind !== 'proposed').at(-1)) {
       const m = monitor(current, adopted.previous, data, adopted.at);
       if (m.rollback) {
         const event: PolicyEvent = {id: newId('p'), at: now(), kind: 'rollback', config: adopted.previous, previous: current,
@@ -503,7 +503,9 @@ export async function maybeImprove(force = false) {
     // 2. Ciclo de mejora sobre la partición de selección.
     const {next, attempt} = improve(current, data);
     const chosen = attempt.chosen !== null ? attempt.candidates[attempt.chosen]! : null;
-    const event: PolicyEvent = next && chosen ? {id: newId('p'), at: now(), kind: 'adopted', config: next, previous: current, reason: chosen.reason,
+    // Lo pide el usuario («Intentar mejorar ahora») o lo autorizó en Ajustes: se adopta. Si no, queda como propuesta.
+    const kind = force || autoAdoptPolicy ? 'adopted' as const : 'proposed' as const;
+    const event: PolicyEvent = next && chosen ? {id: newId('p'), at: now(), kind, config: next, previous: current, reason: chosen.reason,
       select: [round(attempt.baseline.select), round(chosen.select)], audit: [nullRound(attempt.baseline.audit), nullRound(attempt.audit)], candidates: attempt.candidates.length}
       : {id: newId('p'), at: now(), kind: 'rejected', config: current, reason: attempt.candidates.length ? 'Ningún candidato cumplió los criterios' : 'Sin errores que sugieran un cambio',
         select: [round(attempt.baseline.select), round(attempt.baseline.select)], audit: [nullRound(attempt.baseline.audit), null], candidates: attempt.candidates.length,
@@ -526,6 +528,32 @@ async function savePolicy(event: PolicyEvent) {
   const ids = new Set([event.id, ...prune.map(e => e.id)]);
   policyEvents.value = [...policyEvents.value.filter(e => !ids.has(e.id)), event, ...prune].sort((a, b) => a.at - b.at);
   if (event.kind !== 'rejected') invalidate();
+}
+
+/**
+ * Adopción automática de políticas: desactivada por defecto. En el protocolo CORe50 2.0 (conjunto final, 5 semillas)
+ * la búsqueda de política no mejoró de media y en una semilla redujo el rechazo de objetos nunca vistos; por eso,
+ * sin autorización expresa en Ajustes, AXIOM solo propone y el usuario decide. La vuelta atrás sí es automática.
+ */
+let autoAdoptPolicy = false;
+export function setAutoAdoptPolicy(value: boolean) { autoAdoptPolicy = value; }
+
+/** La propuesta pendiente, si la última decisión registrada es una propuesta. */
+export const pendingProposal = computed(() => {
+  const last = live(policyEvents.value).at(-1);
+  return last?.kind === 'proposed' ? last : null;
+});
+
+export async function answerProposal(id: string, accept: boolean) {
+  const p = pendingProposal.value;
+  if (!p || p.id !== id) throw new Error('La propuesta ya no está vigente.');
+  if (!accept) {
+    await savePolicy({id: newId('p'), at: now(), kind: 'rejected', config: policy.value, reason: 'Propuesta descartada por el usuario: ' + p.reason});
+    return;
+  }
+  // Solo si sigue partiendo de la política vigente; si no, sus medidas ya no valen.
+  if (JSON.stringify(p.previous) !== JSON.stringify(policy.value) || !inSpace(p.config)) throw new Error('La política cambió desde la propuesta: vuelve a evaluarla.');
+  await savePolicy({...p, id: newId('p'), at: now(), kind: 'adopted', reason: 'Adoptada por el usuario: ' + p.reason});
 }
 
 /** Vuelve manualmente a una política anterior (o a la de fábrica). */

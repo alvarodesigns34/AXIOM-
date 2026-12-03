@@ -1,0 +1,12 @@
+# dev (sesiones 3 y 7)
+uno-1    equilibrada 0.490 conocidos 0.762 rechazo 0.218
+media-3  equilibrada 0.500 conocidos 0.905 rechazo 0.095
+voto-3   equilibrada 0.542 conocidos 0.865 rechazo 0.220
+media-5  equilibrada 0.497 conocidos 0.915 rechazo 0.080
+voto-5   equilibrada 0.550 conocidos 0.890 rechazo 0.210
+# final (sesiones 10 y 11)
+uno-1    equilibrada 0.586 conocidos 0.655 rechazo 0.516
+media-3  equilibrada 0.622 conocidos 0.845 rechazo 0.400
+voto-3   equilibrada 0.619 conocidos 0.718 rechazo 0.520
+media-5  equilibrada 0.625 conocidos 0.880 rechazo 0.370
+voto-5   equilibrada 0.685 conocidos 0.790 rechazo 0.580

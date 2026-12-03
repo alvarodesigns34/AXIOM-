@@ -4,7 +4,7 @@
 import {useEffect, useState} from 'preact/hooks';
 import {Sheet} from './Sheets.tsx';
 import {open, close, toast} from '../app/state.ts';
-import {experiences, evaluations, policyEvents, policy, maybeImprove, restorePolicy, measurePolicy, improving, pendingContradictions,
+import {experiences, evaluations, policyEvents, policy, maybeImprove, restorePolicy, measurePolicy, improving, pendingContradictions, pendingProposal, answerProposal,
   resolveContradiction, conceptName, liveConcepts, liveExamples} from '../memory/knowledge.ts';
 import {defaultConfig, type EngineConfig} from '../learning/engine.ts';
 import {needs, capabilityOf} from '../memory/insight.ts';
@@ -17,7 +17,7 @@ const pct = (x: number | null | undefined) => x === null || x === undefined ? '�
 const policyText = (c: EngineConfig | PolicyEvent['config']) =>
   `${c.method === 'proto' ? 'un prototipo' : 'varios prototipos'} por concepto · acepta ${Math.round(c.accept.category * 100)} % en tipos y ${Math.round(c.accept.instance * 100)} % en objetos` +
   ((c.negativeMargin ?? 0) ? ` · «no es» ${c.negativeMargin! < 0 ? 'reforzado' : 'suavizado'}` : '');
-const eventText: Record<PolicyEvent['kind'], string> = {adopted: 'Adoptada', rejected: 'Sin cambios', rollback: 'Vuelta atrás', restored: 'Restaurada'};
+const eventText: Record<PolicyEvent['kind'], string> = {adopted: 'Adoptada', rejected: 'Sin cambios', rollback: 'Vuelta atrás', restored: 'Restaurada', proposed: 'Propuesta'};
 
 export function EvolutionSheet() {
   const [measure, setMeasure] = useState<ReturnType<typeof measurePolicy> | null>(null);
@@ -100,7 +100,16 @@ export function EvolutionSheet() {
       <div class="section">
         <h3>Mejora controlada</h3>
         <p>Política actual: {policyText(policy.value)}.</p>
-        <p class="faint">AXIOM solo puede ajustar estos parámetros, dentro de un rango fijo. Adopta un cambio si mejora en datos que no ha visto, sin olvidar conceptos ni aceptar más objetos ajenos, y vuelve atrás si los datos posteriores lo contradicen.</p>
+        <p class="faint">AXIOM solo puede ajustar estos parámetros, dentro de un rango fijo. Un cambio solo se propone si mejora en datos que no ha visto, sin olvidar conceptos ni aceptar más objetos ajenos; tú decides si se adopta, y vuelve atrás solo si los datos posteriores lo contradicen.</p>
+        {pendingProposal.value && (p => <div class="card" role="status">
+          <p><strong>Propuesta:</strong> {p.reason}.</p>
+          {p.select && <p class="faint num">Selección {pct(p.select[0])} → {pct(p.select[1])}{p.audit ? ` · auditoría ${pct(p.audit[0])} → ${pct(p.audit[1])}` : ''}</p>}
+          <p class="faint">Nueva política: {policyText(p.config)}.</p>
+          <div class="row">
+            <button class="btn primary small" onClick={() => answerProposal(p.id, true).then(() => toast('Política adoptada. Puedes volver atrás cuando quieras.', 'success'), e => toast((e as Error).message, 'error'))}>Adoptar</button>
+            <button class="btn ghost small" onClick={() => answerProposal(p.id, false).catch(e => toast((e as Error).message, 'error'))}>Descartar</button>
+          </div>
+        </div>)(pendingProposal.value)}
         <dl class="kv num">
           <dt>Versiones adoptadas</dt><dd>{events.filter(e => e.kind === 'adopted').length}</dd>
           <dt>Intentos rechazados</dt><dd>{events.filter(e => e.kind === 'rejected').length}</dd>
@@ -111,7 +120,7 @@ export function EvolutionSheet() {
           <p>{e.reason}</p>
           {e.select && <p class="faint num">Selección {pct(e.select[0])} → {pct(e.select[1])}{e.audit ? ` · auditoría ${pct(e.audit[0])} → ${pct(e.audit[1])}` : ''}{e.candidates !== undefined ? ` · ${e.candidates} candidatos` : ''}</p>}
           {e.rejectedReasons?.map((r, i) => <p key={i} class="faint">{r}</p>)}
-          {e.previous && e.kind !== 'rejected' && <button class="btn ghost small" onClick={async () => { await restorePolicy(e.previous!); toast('Política anterior restaurada.', 'success'); }}>Volver a la anterior</button>}
+          {e.previous && e.kind !== 'rejected' && e.kind !== 'proposed' && <button class="btn ghost small" onClick={async () => { await restorePolicy(e.previous!); toast('Política anterior restaurada.', 'success'); }}>Volver a la anterior</button>}
         </details>)}
         <div class="row">
           <button class="btn small" disabled={improving.value} onClick={async () => { const r = await maybeImprove(true); toast(r ? eventText[r.kind] + ': ' + r.reason : 'Nada que evaluar todavía.', r?.kind === 'adopted' ? 'success' : 'info', 6000); }}>{improving.value ? 'Evaluando…' : 'Intentar mejorar ahora'}</button>

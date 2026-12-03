@@ -1,0 +1,169 @@
+objeto 0 congelado          día0 0.606 → final 0.606 (conocidos 0.637, rechazo 0.575) muestras 120 preguntas 0
+objeto 0 todo               día0 0.606 → final 0.728 (conocidos 0.525, rechazo 0.931) muestras 1140 preguntas 720
+objeto 0 informativo        día0 0.606 → final 0.744 (conocidos 0.588, rechazo 0.900) muestras 896 preguntas 720
+objeto 0 aleatorio-igual    día0 0.606 → final 0.717 (conocidos 0.516, rechazo 0.919) muestras 734 preguntas 720
+objeto 0 activo             día0 0.606 → final 0.705 (conocidos 0.559, rechazo 0.850) muestras 600 preguntas 408
+objeto 0 informativo+mejora día0 0.606 → final 0.744 (conocidos 0.588, rechazo 0.900) muestras 906 preguntas 720
+   día 1 adoptada: Acepta el 65 % de lo desconocido: ser más prudente con objetos (selección 0.547→0.572; auditoría 0.450→0.500)
+   día 2 1 candidatos rechazados
+   día 3 4 candidatos rechazados
+   día 4 4 candidatos rechazados
+   día 5 vuelta atrás (160 pruebas: 0.73 frente a 0.76); 4 candidatos rechazados
+   día 6 4 candidatos rechazados
+objeto 0 dañina+vigilancia  día0 0.606 → final 0.731 (conocidos 0.525, rechazo 0.938) muestras 908 preguntas 720
+   día 1 adoptada: Acepta el 65 % de lo desconocido: ser más prudente con objetos (selección 0.547→0.572; auditoría 0.450→0.500)
+   día 3 actualización dañina forzada; vuelta atrás (120 pruebas: 0.64 frente a 0.78); 4 candidatos rechazados
+   día 4 4 candidatos rechazados
+   día 5 2 candidatos rechazados
+   día 6 4 candidatos rechazados
+objeto 1 congelado          día0 0.588 → final 0.588 (conocidos 0.681, rechazo 0.494) muestras 120 preguntas 0
+objeto 1 todo               día0 0.588 → final 0.719 (conocidos 0.525, rechazo 0.912) muestras 1141 preguntas 720
+objeto 1 informativo        día0 0.588 → final 0.734 (conocidos 0.600, rechazo 0.869) muestras 895 preguntas 720
+objeto 1 aleatorio-igual    día0 0.588 → final 0.713 (conocidos 0.500, rechazo 0.925) muestras 761 preguntas 720
+objeto 1 activo             día0 0.588 → final 0.747 (conocidos 0.594, rechazo 0.900) muestras 612 preguntas 402
+objeto 1 informativo+mejora día0 0.588 → final 0.691 (conocidos 0.694, rechazo 0.688) muestras 891 preguntas 720
+   día 1 1 candidatos rechazados
+   día 2 1 candidatos rechazados
+   día 3 3 candidatos rechazados
+   día 4 adoptada: Rechaza el 42 % de lo conocido (objetos): aceptar más (selección 0.664→0.686; auditoría 0.639→0.660)
+   día 5 4 candidatos rechazados
+   día 6 adoptada: Rechaza el 39 % de lo conocido (objetos): aceptar más (selección 0.700→0.728; auditoría 0.764→0.774)
+objeto 1 dañina+vigilancia  día0 0.588 → final 0.717 (conocidos 0.647, rechazo 0.787) muestras 896 preguntas 720
+   día 1 1 candidatos rechazados
+   día 2 1 candidatos rechazados
+   día 3 actualización dañina forzada; vuelta atrás (120 pruebas: 0.61 frente a 0.71); 3 candidatos rechazados
+   día 4 adoptada: Rechaza el 42 % de lo conocido (objetos): aceptar más (selección 0.665→0.686; auditoría 0.643→0.660)
+objeto 2 congelado          día0 0.598 → final 0.598 (conocidos 0.659, rechazo 0.537) muestras 120 preguntas 0
+objeto 2 todo               día0 0.598 → final 0.730 (conocidos 0.541, rechazo 0.919) muestras 1150 preguntas 720
+objeto 2 informativo        día0 0.598 → final 0.744 (conocidos 0.619, rechazo 0.869) muestras 914 preguntas 720
+objeto 2 aleatorio-igual    día0 0.598 → final 0.684 (conocidos 0.544, rechazo 0.825) muestras 732 preguntas 720
+objeto 2 activo             día0 0.598 → final 0.744 (conocidos 0.581, rechazo 0.906) muestras 639 preguntas 412
+objeto 2 informativo+mejora día0 0.598 → final 0.744 (conocidos 0.619, rechazo 0.869) muestras 914 preguntas 720
+   día 1 1 candidatos rechazados
+   día 2 3 candidatos rechazados
+   día 3 1 candidatos rechazados
+   día 4 2 candidatos rechazados
+   día 5 4 candidatos rechazados
+   día 6 4 candidatos rechazados
+objeto 2 dañina+vigilancia  día0 0.598 → final 0.747 (conocidos 0.606, rechazo 0.887) muestras 916 preguntas 720
+   día 1 1 candidatos rechazados
+   día 2 3 candidatos rechazados
+   día 3 actualización dañina forzada; vuelta atrás (120 pruebas: 0.61 frente a 0.73); 1 candidatos rechazados
+   día 4 2 candidatos rechazados
+   día 5 4 candidatos rechazados
+   día 6 4 candidatos rechazados
+objeto 3 congelado          día0 0.597 → final 0.597 (conocidos 0.662, rechazo 0.531) muestras 120 preguntas 0
+objeto 3 todo               día0 0.597 → final 0.717 (conocidos 0.509, rechazo 0.925) muestras 1133 preguntas 720
+objeto 3 informativo        día0 0.597 → final 0.712 (conocidos 0.569, rechazo 0.856) muestras 891 preguntas 720
+objeto 3 aleatorio-igual    día0 0.597 → final 0.711 (conocidos 0.528, rechazo 0.894) muestras 732 preguntas 720
+objeto 3 activo             día0 0.597 → final 0.725 (conocidos 0.563, rechazo 0.887) muestras 592 preguntas 389
+objeto 3 informativo+mejora día0 0.597 → final 0.728 (conocidos 0.650, rechazo 0.806) muestras 892 preguntas 720
+   día 1 adoptada: Acepta el 68 % de lo desconocido: ser más prudente con objetos (selección 0.502→0.527; auditoría 0.500→0.550)
+   día 2 vuelta atrás (120 pruebas: 0.68 frente a 0.71); 1 candidatos rechazados
+   día 3 1 candidatos rechazados
+   día 4 4 candidatos rechazados
+   día 5 4 candidatos rechazados
+   día 6 adoptada: Rechaza el 45 % de lo conocido (objetos): aceptar más (selección 0.685→0.709; auditoría 0.754→0.752)
+objeto 3 dañina+vigilancia  día0 0.597 → final 0.728 (conocidos 0.650, rechazo 0.806) muestras 903 preguntas 720
+   día 1 adoptada: Acepta el 68 % de lo desconocido: ser más prudente con objetos (selección 0.502→0.527; auditoría 0.500→0.550)
+   día 2 vuelta atrás (120 pruebas: 0.68 frente a 0.71); 1 candidatos rechazados
+   día 3 actualización dañina forzada; vuelta atrás (120 pruebas: 0.69 frente a 0.80); 1 candidatos rechazados
+   día 4 4 candidatos rechazados
+   día 5 4 candidatos rechazados
+   día 6 adoptada: Rechaza el 46 % de lo conocido (objetos): aceptar más (selección 0.683→0.708; auditoría 0.752→0.752)
+objeto 4 congelado          día0 0.598 → final 0.598 (conocidos 0.641, rechazo 0.556) muestras 120 preguntas 0
+objeto 4 todo               día0 0.598 → final 0.727 (conocidos 0.509, rechazo 0.944) muestras 1151 preguntas 720
+objeto 4 informativo        día0 0.598 → final 0.730 (conocidos 0.584, rechazo 0.875) muestras 900 preguntas 720
+objeto 4 aleatorio-igual    día0 0.598 → final 0.691 (conocidos 0.475, rechazo 0.906) muestras 742 preguntas 720
+objeto 4 activo             día0 0.598 → final 0.733 (conocidos 0.541, rechazo 0.925) muestras 622 preguntas 410
+objeto 4 informativo+mejora día0 0.598 → final 0.739 (conocidos 0.528, rechazo 0.950) muestras 905 preguntas 720
+   día 1 adoptada: Acepta el 66 % de lo desconocido: ser más prudente con objetos (selección 0.507→0.537; auditoría 0.550→0.600)
+   día 2 3 candidatos rechazados
+   día 3 2 candidatos rechazados
+   día 4 adoptada: Confusiones: dar más peso a los ejemplos «no es» (selección 0.613→0.639; auditoría 0.698→0.715)
+   día 5 3 candidatos rechazados
+   día 6 adoptada: Rechaza el 58 % de lo conocido (objetos): aceptar más (selección 0.667→0.691; auditoría 0.720→0.750)
+objeto 4 dañina+vigilancia  día0 0.598 → final 0.711 (conocidos 0.447, rechazo 0.975) muestras 910 preguntas 720
+   día 1 adoptada: Acepta el 66 % de lo desconocido: ser más prudente con objetos (selección 0.507→0.537; auditoría 0.550→0.600)
+   día 3 actualización dañina forzada; vuelta atrás (120 pruebas: 0.64 frente a 0.78); 2 candidatos rechazados
+   día 4 adoptada: Confusiones: dar más peso a los ejemplos «no es» (selección 0.612→0.644; auditoría 0.694→0.712)
+categoria 0 congelado          día0 0.690 → final 0.690 (conocidos 0.487, rechazo 0.893) muestras 42 preguntas 0
+categoria 0 todo               día0 0.690 → final 0.759 (conocidos 0.518, rechazo 1.000) muestras 721 preguntas 408
+categoria 0 informativo        día0 0.690 → final 0.819 (conocidos 0.647, rechazo 0.991) muestras 453 preguntas 408
+categoria 0 aleatorio-igual    día0 0.690 → final 0.797 (conocidos 0.594, rechazo 1.000) muestras 384 preguntas 408
+categoria 0 activo             día0 0.690 → final 0.795 (conocidos 0.839, rechazo 0.750) muestras 231 preguntas 168
+categoria 0 informativo+mejora día0 0.690 → final 0.819 (conocidos 0.647, rechazo 0.991) muestras 453 preguntas 408
+   día 1 2 candidatos rechazados
+   día 2 4 candidatos rechazados
+   día 3 4 candidatos rechazados
+   día 4 4 candidatos rechazados
+   día 5 3 candidatos rechazados
+   día 6 1 candidatos rechazados
+categoria 0 dañina+vigilancia  día0 0.690 → final 0.815 (conocidos 0.844, rechazo 0.786) muestras 455 preguntas 408
+   día 1 2 candidatos rechazados
+   día 2 4 candidatos rechazados
+   día 3 actualización dañina forzada
+categoria 1 congelado          día0 0.676 → final 0.676 (conocidos 0.442, rechazo 0.911) muestras 42 preguntas 0
+categoria 1 todo               día0 0.676 → final 0.770 (conocidos 0.540, rechazo 1.000) muestras 722 preguntas 408
+categoria 1 informativo        día0 0.676 → final 0.813 (conocidos 0.634, rechazo 0.991) muestras 486 preguntas 408
+categoria 1 aleatorio-igual    día0 0.676 → final 0.757 (conocidos 0.513, rechazo 1.000) muestras 419 preguntas 408
+categoria 1 activo             día0 0.676 → final 0.842 (conocidos 0.781, rechazo 0.902) muestras 236 preguntas 156
+categoria 1 informativo+mejora día0 0.676 → final 0.813 (conocidos 0.634, rechazo 0.991) muestras 491 preguntas 408
+   día 1 adoptada: Acepta el 24 % de lo desconocido: ser más prudente con categorías (selección 0.695→0.731; auditoría 0.800→0.800)
+   día 2 2 candidatos rechazados
+   día 3 2 candidatos rechazados
+   día 4 vuelta atrás (160 pruebas: 0.89 frente a 0.95); 4 candidatos rechazados
+   día 5 2 candidatos rechazados
+   día 6 1 candidatos rechazados
+categoria 1 dañina+vigilancia  día0 0.676 → final 0.857 (conocidos 0.813, rechazo 0.902) muestras 483 preguntas 408
+   día 1 adoptada: Acepta el 24 % de lo desconocido: ser más prudente con categorías (selección 0.695→0.731; auditoría 0.800→0.800)
+   día 3 actualización dañina forzada
+categoria 2 congelado          día0 0.710 → final 0.710 (conocidos 0.509, rechazo 0.911) muestras 42 preguntas 0
+categoria 2 todo               día0 0.710 → final 0.757 (conocidos 0.513, rechazo 1.000) muestras 721 preguntas 408
+categoria 2 informativo        día0 0.710 → final 0.837 (conocidos 0.683, rechazo 0.991) muestras 460 preguntas 408
+categoria 2 aleatorio-igual    día0 0.710 → final 0.750 (conocidos 0.500, rechazo 1.000) muestras 395 preguntas 408
+categoria 2 activo             día0 0.710 → final 0.772 (conocidos 0.786, rechazo 0.759) muestras 229 preguntas 164
+categoria 2 informativo+mejora día0 0.710 → final 0.837 (conocidos 0.683, rechazo 0.991) muestras 459 preguntas 408
+   día 1 4 candidatos rechazados
+   día 2 adoptada: Acepta el 21 % de lo desconocido: ser más prudente con categorías (selección 0.749→0.820; auditoría 0.875→0.807)
+   día 3 2 candidatos rechazados
+   día 4 3 candidatos rechazados
+   día 5 adoptada: Rechaza el 26 % de lo conocido (categorías): aceptar más (selección 0.861→0.892; auditoría 0.872→0.918)
+   día 6 1 candidatos rechazados
+categoria 2 dañina+vigilancia  día0 0.710 → final 0.817 (conocidos 0.848, rechazo 0.786) muestras 462 preguntas 408
+   día 1 4 candidatos rechazados
+   día 2 adoptada: Acepta el 21 % de lo desconocido: ser más prudente con categorías (selección 0.749→0.820; auditoría 0.875→0.807)
+   día 3 actualización dañina forzada
+categoria 3 congelado          día0 0.759 → final 0.759 (conocidos 0.580, rechazo 0.938) muestras 42 preguntas 0
+categoria 3 todo               día0 0.759 → final 0.754 (conocidos 0.509, rechazo 1.000) muestras 722 preguntas 408
+categoria 3 informativo        día0 0.759 → final 0.804 (conocidos 0.616, rechazo 0.991) muestras 472 preguntas 408
+categoria 3 aleatorio-igual    día0 0.759 → final 0.804 (conocidos 0.607, rechazo 1.000) muestras 397 preguntas 408
+categoria 3 activo             día0 0.759 → final 0.848 (conocidos 0.759, rechazo 0.938) muestras 218 preguntas 157
+categoria 3 informativo+mejora día0 0.759 → final 0.804 (conocidos 0.616, rechazo 0.991) muestras 479 preguntas 408
+   día 1 adoptada: Acepta el 17 % de lo desconocido: ser más prudente con categorías (selección 0.757→0.793; auditoría 0.800→0.800)
+   día 2 2 candidatos rechazados
+   día 3 1 candidatos rechazados
+   día 4 1 candidatos rechazados
+   día 5 1 candidatos rechazados
+   día 6 adoptada: Rechaza el 24 % de lo conocido (categorías): aceptar más (selección 0.870→0.902; auditoría 0.893→0.912)
+categoria 3 dañina+vigilancia  día0 0.759 → final 0.804 (conocidos 0.616, rechazo 0.991) muestras 481 preguntas 408
+   día 1 adoptada: Acepta el 17 % de lo desconocido: ser más prudente con categorías (selección 0.757→0.793; auditoría 0.800→0.800)
+   día 3 actualización dañina forzada; vuelta atrás (68 pruebas: 0.63 frente a 0.98); 1 candidatos rechazados
+   día 4 1 candidatos rechazados
+   día 5 1 candidatos rechazados
+   día 6 adoptada: Rechaza el 24 % de lo conocido (categorías): aceptar más (selección 0.870→0.900; auditoría 0.893→0.912)
+categoria 4 congelado          día0 0.672 → final 0.672 (conocidos 0.460, rechazo 0.884) muestras 42 preguntas 0
+categoria 4 todo               día0 0.672 → final 0.770 (conocidos 0.540, rechazo 1.000) muestras 727 preguntas 408
+categoria 4 informativo        día0 0.672 → final 0.839 (conocidos 0.679, rechazo 1.000) muestras 460 preguntas 408
+categoria 4 aleatorio-igual    día0 0.672 → final 0.792 (conocidos 0.585, rechazo 1.000) muestras 402 preguntas 408
+categoria 4 activo             día0 0.672 → final 0.833 (conocidos 0.799, rechazo 0.866) muestras 246 preguntas 169
+categoria 4 informativo+mejora día0 0.672 → final 0.842 (conocidos 0.683, rechazo 1.000) muestras 461 preguntas 408
+   día 1 adoptada: Acepta el 43 % de lo desconocido: ser más prudente con categorías (selección 0.529→0.577; auditoría 0.800→0.800)
+   día 2 2 candidatos rechazados
+   día 3 2 candidatos rechazados
+   día 4 2 candidatos rechazados
+   día 5 vuelta atrás (160 pruebas: 0.93 frente a 0.96); 2 candidatos rechazados
+   día 6 1 candidatos rechazados
+categoria 4 dañina+vigilancia  día0 0.672 → final 0.826 (conocidos 0.848, rechazo 0.804) muestras 458 preguntas 408
+   día 1 adoptada: Acepta el 43 % de lo desconocido: ser más prudente con categorías (selección 0.529→0.577; auditoría 0.800→0.800)
+   día 3 actualización dañina forzada
