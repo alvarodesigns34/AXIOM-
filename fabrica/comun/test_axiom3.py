@@ -35,5 +35,15 @@ class Vectores(unittest.TestCase):
                 axiom3.leer_vectores(Path(d) / 'p.json', espacio='otro-v1')
 
 
+
+class Sellados(unittest.TestCase):
+    def test_sesiones_selladas_de_core50(self):
+        self.assertTrue(axiom3.esta_sellado('core50', 's3/o1/C_03_01_000.png'))
+        self.assertTrue(axiom3.esta_sellado('core50', 's11/o50/C_11_50_299.png'))
+        self.assertFalse(axiom3.esta_sellado('core50', 's1/o1/C_01_01_000.png'))
+        self.assertFalse(axiom3.esta_sellado('otro', 's3/o1/C_03_01_000.png'))
+        self.assertIn(('core50', 's7/'), axiom3.prefijos_sellados())
+        self.assertIsInstance(axiom3.sellados(), set)
+
 if __name__ == '__main__':
     unittest.main()

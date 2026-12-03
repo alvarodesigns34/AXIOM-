@@ -5,7 +5,7 @@ Listas de identificadores, prefijos y SHA-256 de las imágenes de evaluación fi
 entrenamiento y no se cambian durante una fase.
 
 - Los carriles de datos y de entrenamiento **deben excluir** estas imágenes, y sus casi duplicados, de todo lo
-  que usen para entrenar, calibrar o elegir hiperparámetros. En Python: `fabrica/comun/axiom3.sellados()`, y
+  que usen para entrenar, calibrar o elegir hiperparámetros. En Python: `fabrica/comun/axiom3.esta_sellado(conjunto, id, sha256)`, y
   para auditar un manifiesto, `python fabrica/evaluacion/sellado.py fugas <manifiesto>`.
 - Cada consulta a un protocolo sellado se raciona (`coordinacion/presupuesto.json`) y se anota en
   `../consultas.jsonl`; el validador comprueba el racionamiento.
