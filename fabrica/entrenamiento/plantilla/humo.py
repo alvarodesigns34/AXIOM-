@@ -53,6 +53,7 @@ def ejecutar(destino):
     # La ficha es local y no se reutiliza entre versiones del código.
     ficha_local = escribir_ficha(ficha, publicar=False, directorio_local=destino)
     escribir_json(destino / "entorno.json", procedencia)
+    escribir_json(destino / "metricas.json", {"metricas": {"salidas_verificadas": int(salida.size)}})
     print(f"Prueba de humo correcta. Ficha: {ficha_local}")
 
 
