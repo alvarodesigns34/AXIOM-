@@ -68,15 +68,16 @@ Después lee:
 7. **Sin secretos.** Nunca escribas claves, tokens ni contraseñas en el repositorio, en registros o en
    mensajes.
 8. **Conjuntos sellados.** Nunca uses para entrenar, calibrar o elegir las imágenes de
-   `fabrica/evaluacion/sellado/`, ni sus duplicados. Las sesiones 10 y 11 de CORe50 tampoco: son la prueba de
-   regresión.
+   `fabrica/evaluacion/sellado/`, ni sus duplicados. Las sesiones 3, 7, 10 y 11 de CORe50 tampoco: son la
+   prueba de regresión. Con CORe50 solo se entrena con las sesiones 1, 2, 4, 5, 6, 8 y 9.
 9. **Honestidad.** No inventes métricas, licencias, cifras de iPhone ni resultados. Lo que no hayas medido o
    leído se marca como pendiente.
 10. **Reproducibilidad.** Cada receta debe cumplir:
     - versiones fijadas;
     - semillas declaradas;
     - commit y entorno registrados;
-    - una prueba de humo de menos de 15 minutos de CPU.
+    - una prueba de humo de menos de 15 minutos de CPU;
+    - un `receta.json` válido según `coordinacion/contratos/receta.schema.json`.
 
 ## 4. Comunicación entre agentes
 

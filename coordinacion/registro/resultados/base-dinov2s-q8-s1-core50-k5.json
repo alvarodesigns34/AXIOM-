@@ -1,0 +1,68 @@
+{
+  "$schema": "../../contratos/resultado.schema.json",
+  "id": "base-dinov2s-q8-s1-core50-k5",
+  "modelo": "dinov2s-q8@1.0.0",
+  "protocolo": "s1-core50-k5 v1.2",
+  "conjuntos": [
+    "core50"
+  ],
+  "carril": "claude",
+  "sellado": false,
+  "semillas": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "fecha": "2026-12-03",
+  "commit": "5ffb36acae4d",
+  "entorno": "Python 3.13.18, numpy 2.5.3, onnxruntime 1.29.0, x86_64",
+  "metricas": {
+    "k5_categoria_exactitud_equilibrada": {
+      "valor": 0.7580357142857143,
+      "desviacion": 0.029985469837248587,
+      "n": 408
+    },
+    "k5_categoria_auroc": {
+      "valor": 0.9141468253968255,
+      "desviacion": 0.014092728945569195
+    },
+    "k5_categoria_aciertos_conocidos": {
+      "valor": 0.5785714285714286
+    },
+    "k5_categoria_rechazo_desconocidos": {
+      "valor": 0.9375
+    },
+    "k5_categoria_cerrada": {
+      "valor": 0.7535714285714287
+    },
+    "k5_categoria_peor_clase": {
+      "valor": 0.15833333333333333
+    },
+    "k5_instancia_exactitud_equilibrada": {
+      "valor": 0.7179166666666666,
+      "desviacion": 0.011975089885999926,
+      "n": 480
+    },
+    "k5_instancia_auroc": {
+      "valor": 0.7821875,
+      "desviacion": 0.006155350054857925
+    },
+    "k5_instancia_aciertos_conocidos": {
+      "valor": 0.6566666666666666
+    },
+    "k5_instancia_rechazo_desconocidos": {
+      "valor": 0.7791666666666666
+    },
+    "k5_instancia_cerrada": {
+      "valor": 0.9550000000000001
+    },
+    "k5_instancia_peor_clase": {
+      "valor": 0.4083333333333333
+    }
+  },
+  "detalle": "fabrica/evaluacion/local/dinov2s-q8_1.0.0/s1-core50-k5.* (por elemento; fuera de git, reproducible)",
+  "notas": "Generado por fabrica/evaluacion/evaluar.py. Las diferencias «dif_» son candidato − referencia con IC 95 % por bootstrap emparejado de grupos objeto×sesión (en el bucle: mínimo y máximo entre semillas). Vectores recalculados por el evaluador desde public/models/dinov2s-q8.onnx (SHA-256 comprobado). Reproduce exactamente las cifras publicadas de AXIOM 2.0.",
+  "origen_vectores": "artefacto"
+}

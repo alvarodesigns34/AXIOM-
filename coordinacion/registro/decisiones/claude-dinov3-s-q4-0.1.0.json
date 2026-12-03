@@ -1,0 +1,84 @@
+{
+  "$schema": "../../contratos/decision.schema.json",
+  "id": "claude-dinov3-s-q4-0.1.0",
+  "modelo": "dinov3-s-q4@0.1.0",
+  "decision": "rechazar",
+  "resultados": [
+    "base-dinov3-s-q4-s1-core50-bucle",
+    "base-dinov3-s-q4-s1-core50-k5"
+  ],
+  "criterios": [
+    {
+      "criterio": "G1",
+      "cumple": false,
+      "valor": "estado «bloqueado_licencia»",
+      "umbral": null
+    },
+    {
+      "criterio": "G2",
+      "cumple": false,
+      "valor": "sin artefactos registrados",
+      "umbral": null
+    },
+    {
+      "criterio": "G3",
+      "cumple": false,
+      "valor": "peor Δ equilibrada -0.0254; peor Δ rechazo -0.0567",
+      "umbral": "≥ -0.005 y ≥ -0.02",
+      "nota": "4 comparaciones"
+    },
+    {
+      "criterio": "G4",
+      "cumple": null,
+      "valor": null,
+      "umbral": null,
+      "nota": "Sin evaluación en el conjunto final sellado (S2)."
+    },
+    {
+      "criterio": "G5",
+      "cumple": false,
+      "valor": "-0.1667",
+      "umbral": "≥ -0.05"
+    },
+    {
+      "criterio": "G6",
+      "cumple": false,
+      "valor": "peor Δ rechazo -0.0567",
+      "umbral": "≥ -0.02",
+      "nota": "Puntuaciones no probabilísticas: se exige que la abstención no empeore."
+    },
+    {
+      "criterio": "G7",
+      "cumple": null,
+      "valor": null,
+      "umbral": null,
+      "nota": "Sin artefactos."
+    },
+    {
+      "criterio": "G8",
+      "cumple": true,
+      "valor": "sin datos de entrenamiento propios de la fábrica",
+      "umbral": null
+    },
+    {
+      "criterio": "G9",
+      "cumple": null,
+      "valor": null,
+      "umbral": null,
+      "nota": "Se comprueba al integrar en axiom3/claude (e2e y migración de la memoria)."
+    },
+    {
+      "criterio": "G10",
+      "cumple": null,
+      "valor": null,
+      "umbral": null,
+      "nota": "Necesaria solo para pasar a producción."
+    }
+  ],
+  "fecha": "2026-12-03",
+  "autorizacion_propietario": {
+    "necesaria": true,
+    "concedida": null
+  },
+  "notas": "Referencia: dinov2s-q8@1.0.0. Generado por fabrica/evaluacion/decidir.py con criterios.json v1."
+}
