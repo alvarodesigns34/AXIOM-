@@ -53,6 +53,25 @@
       "interpolacion": "bicubica",
       "tiempo_max_s": 1800
     },
+    "t1-core50-a0-desarrollo": {
+      "version": "1.0",
+      "tipo": "core50_a0_t1",
+      "conjunto": "core50",
+      "sellado": false,
+      "uso": "desarrollo",
+      "descripcion": "Desarrollo de T1 sobre CORe50 A0 (sesión 9, instancia 5): 64 fotogramas de 8 clases conocidas y 16 de pelota y rotulador, que el protocolo trata como desconocidos. Solo comprueba: no sirve para ajustar umbrales, semillas ni clases, ni sustituye a s2-final. Los IC se agrupan por instancia física (clase y objeto): hay 10 instancias, no 80 observaciones independientes.",
+      "manifiesto": "fabrica/datos/core50/manifiesto.jsonl",
+      "particion": "desarrollo",
+      "desconocidas": [
+        "pelota",
+        "rotulador"
+      ],
+      "bootstrap": {
+        "remuestreos": 10000,
+        "semilla": 12345,
+        "grupos": "instancia física (clase#objeto)"
+      }
+    },
     "s2-final": {
       "version": "1.1",
       "tipo": "recortes_abiertos",

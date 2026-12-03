@@ -119,9 +119,85 @@ def comparar_bucle(r: dict, ref: dict) -> dict:
     return out
 
 
-def evaluar(modelo: str, prot_id: str, imagenes: Path, artefacto: Path | None = None, dir_vectores: Path | None = None,
-            referencia: str | None = None, publicar: str | None = None) -> dict:
+TIPOS_CABEZA = ('recortes_abiertos', 'core50_a0_t1')
+
+
+def cabeza_registrada(ruta: Path) -> tuple[dict, str]:
+    """Carga una cabeza T1 y exige que su SHA-256 sea el de su ficha en coordinacion/registro/modelos."""
+    import cabeza as cab
+    datos = json.loads(ruta.read_text(encoding='utf-8'))
+    modelo = f'{datos["id"]}@{datos["version"]}'
+    fichas = [f for f in (json.loads(r.read_text(encoding='utf-8'))
+                          for r in sorted((axiom3.COORD / 'registro' / 'modelos').glob('*.json')))
+              if f.get('id') == datos['id'] and f.get('version') == datos['version']]
+    if len(fichas) != 1:
+        raise SystemExit(f'{modelo}: hace falta exactamente una ficha en el registro (hay {len(fichas)}).')
+    firmados = [a['sha256'] for a in fichas[0]['artefactos'] if a['ruta'].endswith('cabeza.json')]
+    if axiom3.sha256_archivo(ruta) not in firmados:
+        raise SystemExit(f'{modelo}: el SHA-256 de {ruta.name} no coincide con su ficha.')
+    cab.cargar(datos)  # integridad de los pesos
+    return datos, modelo
+
+
+def elementos_t1(prot: dict, vocabulario: list[str]) -> tuple[list[str], list[str], list[str]]:
+    """(ids, etiquetas, grupos) del protocolo, en orden. La etiqueta es una clase o «desconocido».
+
+    - recortes_abiertos (S2): id «s2-<línea>» (posición en el JSONL de recortes, desde 0); grupo = imagen.
+    - core50_a0_t1: filas de la partición indicada del manifiesto A0; las clases del protocolo marcadas como
+      desconocidas se etiquetan «desconocido»; grupo = instancia física (clase y objeto), porque los fotogramas de
+      un mismo objeto en una sesión no son independientes.
+    """
+    import t1
+    ruta = axiom3.RAIZ / (prot['recortes'] if prot['tipo'] == 'recortes_abiertos' else prot['manifiesto'])
+    filas = [json.loads(l) for l in ruta.read_text(encoding='utf-8').splitlines() if l.strip()]
+    if prot['tipo'] == 'recortes_abiertos':
+        return ([f's2-{i:05d}' for i in range(len(filas))], [f['clase'] for f in filas], [f['imagen'] for f in filas])
+    filas = [f for f in filas if f['particion'] == prot['particion']]
+    desconocidas = set(prot['desconocidas'])
+    if desconocidas & set(vocabulario):
+        raise ValueError('una clase desconocida del protocolo está en el vocabulario de la cabeza')
+    return ([f['id'] for f in filas], [t1.DESCONOCIDO if f['clase'] in desconocidas else f['clase'] for f in filas],
+            [f'{f["clase"]}#o{f["objeto"]}' for f in filas])
+
+
+def evaluar_cabeza(prot: dict, ruta_cabeza: Path, dir_vectores: Path) -> tuple[dict, str, dict]:
+    """Aplica una cabeza T1 congelada (umbral y calibración de fábrica) y calcula las métricas prerregistradas."""
+    import cabeza as cab
+    import t1
+    datos, modelo = cabeza_registrada(ruta_cabeza)
+    cargada = cab.cargar(datos)
+    ids, etiquetas, grupos = elementos_t1(prot, datos['clases'])
+    v, ids_v, cabecera = axiom3.leer_vectores(dir_vectores / 'vectores.json', datos['espacio'])
+    if cabecera['modelo'] != datos['extractor']:
+        raise ValueError(f'Los vectores son de {cabecera["modelo"]}, no del extractor de la cabeza ({datos["extractor"]}).')
+    pos = {i: k for k, i in enumerate(ids_v)}
+    faltan = [i for i in ids if i not in pos]
+    if faltan:
+        raise ValueError(f'Faltan {len(faltan)} vectores del protocolo, p. ej. {faltan[:3]}')
+    sugerencias = [cab.aplicar(cargada, v[pos[i]]) for i in ids]
+    metricas = t1.metricas(sugerencias, etiquetas, grupos, datos['clases'])
+    detalle = {'ids': ids, 'etiquetas': etiquetas, 'grupos': grupos,
+               'sugerencia': [s['clase'] for s in sugerencias], 'puntuacion': [s['puntuacion'] for s in sugerencias]}
+    return metricas, modelo, detalle
+
+
+def evaluar(modelo: str, prot_id: str, imagenes: Path | None, artefacto: Path | None = None, dir_vectores: Path | None = None,
+            referencia: str | None = None, publicar: str | None = None, cabeza: Path | None = None) -> dict:
     prot = protocolo(prot_id)
+    if prot['tipo'] in TIPOS_CABEZA:
+        if cabeza is None or dir_vectores is None:
+            raise SystemExit(f'El protocolo {prot_id} evalúa una cabeza T1: hacen falta --cabeza y --vectores.')
+        if referencia:
+            raise SystemExit('La comparación emparejada de cabezas T1 aún no está implementada.')
+        _, modelo = cabeza_registrada(cabeza)
+        if publicar:
+            racionar(prot_id, prot, modelo)
+        metricas, modelo, detalle = evaluar_cabeza(prot, cabeza, dir_vectores)
+        destino = cache(modelo); destino.mkdir(parents=True, exist_ok=True)
+        (destino / f'{prot_id}.json').write_text(json.dumps(detalle), encoding='utf-8')
+        return resultado(modelo, prot_id, prot, metricas, 'paquete', destino, None, publicar,
+                         'Generado por fabrica/evaluacion/evaluar.py (T1). Cabeza congelada: umbral y calibración de '
+                         'fábrica, sin reajuste. IC de cobertura por bootstrap de grupos del protocolo.')
     if publicar:
         racionar(prot_id, prot, modelo)
     a, b, ids = vectores(modelo, prot, imagenes, artefacto, dir_vectores)
@@ -138,15 +214,23 @@ def evaluar(modelo: str, prot_id: str, imagenes: Path, artefacto: Path | None = 
             metricas |= comparar_bucle(r, json.loads((cache(referencia) / f'{prot_id}.json').read_text()))
     else:
         raise SystemExit(f'Tipo de protocolo no implementado: {prot["tipo"]}')
+    return resultado(modelo, prot_id, prot, metricas, 'paquete' if dir_vectores else 'artefacto', destino, referencia,
+                     publicar, 'Generado por fabrica/evaluacion/evaluar.py. Las diferencias «dif_» son candidato − '
+                     'referencia con IC 95 % por bootstrap emparejado de grupos objeto×sesión (en el bucle: mínimo y '
+                     'máximo entre semillas).')
+
+
+def resultado(modelo: str, prot_id: str, prot: dict, metricas: dict, origen: str, destino: Path,
+              referencia: str | None, publicar: str | None, notas: str) -> dict:
     resultado = {
         '$schema': '../../contratos/resultado.schema.json',
         'id': publicar or f'local-{modelo.replace("@", "-")}-{prot_id}',
         'modelo': modelo, **({'referencia': referencia} if referencia else {}),
         'protocolo': f'{prot_id} v{prot["version"]}', 'conjuntos': [prot['conjunto']], 'carril': 'claude',
-        'sellado': prot['sellado'], 'origen_vectores': 'paquete' if dir_vectores else 'artefacto', 'semillas': prot['semillas'], 'fecha': dt.date.today().isoformat(),
+        'sellado': prot['sellado'], 'origen_vectores': origen, 'semillas': prot.get('semillas', []), 'fecha': dt.date.today().isoformat(),
         'commit': commit(), 'entorno': entorno(), 'metricas': metricas,
         'detalle': f'fabrica/evaluacion/local/{destino.name}/{prot_id}.* (por elemento; fuera de git, reproducible)',
-        'notas': 'Generado por fabrica/evaluacion/evaluar.py. Las diferencias «dif_» son candidato − referencia con IC 95 % por bootstrap emparejado de grupos objeto×sesión (en el bucle: mínimo y máximo entre semillas).'}
+        'notas': notas}
     if publicar:
         ruta = axiom3.COORD / 'registro' / 'resultados' / f'{publicar}.json'
         ruta.write_text(json.dumps(resultado, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
@@ -159,9 +243,12 @@ def evaluar(modelo: str, prot_id: str, imagenes: Path, artefacto: Path | None = 
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--modelo', required=True); p.add_argument('--protocolo', required=True); p.add_argument('--imagenes', type=Path, required=True)
+    p.add_argument('--modelo', help='id@version del extractor (en T1 se toma de la cabeza)'); p.add_argument('--protocolo', required=True)
+    p.add_argument('--imagenes', type=Path); p.add_argument('--cabeza', type=Path, help='cabeza.json de T1, registrada en coordinacion/registro/modelos')
     p.add_argument('--artefacto', type=Path); p.add_argument('--vectores', type=Path); p.add_argument('--referencia'); p.add_argument('--publicar')
     a = p.parse_args()
-    r = evaluar(a.modelo, a.protocolo, a.imagenes, a.artefacto, a.vectores, a.referencia, a.publicar)
+    if a.cabeza is None and (a.modelo is None or a.imagenes is None):
+        p.error('sin --cabeza hacen falta --modelo e --imagenes')
+    r = evaluar(a.modelo, a.protocolo, a.imagenes, a.artefacto, a.vectores, a.referencia, a.publicar, a.cabeza)
     for k, v in r['metricas'].items():
         print(f'{k:48s} {v["valor"]:.4f}' + (f'  IC95 [{v["ic95"][0]:+.4f}, {v["ic95"][1]:+.4f}]' if 'ic95' in v else ''))
