@@ -12,8 +12,21 @@ import paridad_cabeza  # noqa: E402
 
 class Cabeza(unittest.TestCase):
     def test_fixture_de_paridad_al_dia(self):
+        """La referencia, aplicada a las cabezas y entradas guardadas, da las salidas guardadas.
+
+        Se compara con tolerancia: el último bit de un float varía entre versiones de NumPy y BLAS.
+        """
         guardado = json.loads((paridad_cabeza.RAIZ / 'test/fixtures/cabeza-paridad.json').read_text(encoding='utf-8'))
-        self.assertEqual(guardado, json.loads(json.dumps(paridad_cabeza.generar())))
+        cabezas = {c['id']: cabeza.cargar(c) for c in guardado['cabezas']}
+        self.assertEqual(len(guardado['casos']), 21)
+        for caso in guardado['casos']:
+            r = cabeza.aplicar(cabezas[caso['cabeza']], cabeza.decodificar(caso['cls']))
+            self.assertEqual((r['clase'], r['mejor']), (caso['clase'], caso['mejor']))
+            self.assertAlmostEqual(r['puntuacion'], caso['puntuacion'], delta=1e-9)
+            self.assertAlmostEqual(r['confianza'], caso['confianza'], delta=1e-9)
+        nuevo = paridad_cabeza.generar()
+        self.assertEqual([(c['clase'], c['mejor']) for c in nuevo['casos']],
+                         [(c['clase'], c['mejor']) for c in guardado['casos']])
 
     def test_integridad_y_abstencion(self):
         p = np.eye(3, 8, dtype=np.float32)
