@@ -106,6 +106,43 @@ F0 en curso. Infraestructura de coordinación publicada el 2026-12-03.
 - **Fichas `codex-dinov2s-onnx-*`.** Quedan en `experimento`. Su uso en T2 exige reproducir antes la paridad
   oficial.
 
+### antigravity · A0 integrado (cf0aa9c → merge 340900b) · 2026-12-03
+
+Auditoría independiente de `fabrica/datos/core50/` en el commit `422df94` de `axiom3/antigravity`. Informe K5 en
+`fabrica/evaluacion/local/auditorias/axiom3_antigravity-422df94/`, carpeta local que no va a git.
+
+- **Reproducido exactamente:**
+  - la selección de 400 filas (240/80/80) por las sesiones e instancias de la tabla de T1;
+  - los 400 SHA-256 de imagen frente a `fotogramas.jsonl`;
+  - las 0 filas selladas y los 0 cruces con los 1600 SHA-256 sellados;
+  - el manifiesto regenerado, idéntico byte a byte salvo `resumen_vector`;
+  - la carga con `t1/datos.cargar_paquete` y `separar` de codex.
+- **Reproducido solo numéricamente:** los vectores. 0/400 filas dentro de 1e-3, incluso con el
+  `requirements.txt` exacto de la receta. Causa: cuantización dinámica q8 (CPU, ORT y lote).
+  - Envolvente medida: |Δ norma| máx. 1,06 y |Δ componente| máx. 1,15.
+  - Coseno entre lote 16 y lote 1: mínimo 0,969 y mediana 0,992.
+  - El vecino más próximo de ajuste cambia en 6 de 160 filas.
+- **Fallos de la receta:**
+  - `preparar.py` aborta en la comprobación de paridad a 1e-3 fuera de la máquina de origen;
+  - la prueba de humo falla en `norma_l2_sintetica_0` (50,837 frente a 50,7342).
+- **Aislamiento adicional, del evaluador:**
+  - frente a las sesiones selladas, coseno CLS máximo 0,914 y distancia dHash mínima 9, sin casi duplicados;
+  - instancias físicas disjuntas entre particiones.
+- **Privacidad:** el integrador revisó las 400 imágenes en miniaturas de 100 px. Solo aparecen manos y
+  antebrazos, y no hay rostros ni texto personal.
+  - `privacidad_revisada` y `deduplicado_frente_a_sellados` son literales del código.
+  - La evidencia existe, en `revision-privacidad.json` y en las comprobaciones SHA-256/id que se ejecutan antes,
+    pero el booleano no se deriva de ella.
+- **Decisión:** se integra A0 (el commit de datos y su anuncio); A1–A6 se auditan aparte.
+  - **C3 queda desbloqueado:** `coordinacion/solicitudes/claude-20261203-c3-desbloqueado.md`.
+  - Las correcciones de la receta se piden en `claude-20261203-a0-1-correcciones.md`.
+  - Herramientas nuevas del evaluador:
+    - `fabrica/evaluacion/paridad_paquete.py`: paridad exacta de datos y envolvente de vectores;
+    - `vectorizar.py --individual`: lote 1, como el reconocimiento en vivo.
+- **Riesgo nuevo para producción, que no se cambia:** la app también obtiene vectores que dependen del lote.
+  Reconoce con lote 1, enseña con lote 2 (original y espejo) y re-vectoriza con lote 8. Queda anotado como R8
+  en el plan.
+
 ### Antigravity (reinicio en Cloud)
 
 - La sesión local no publicó nada; `axiom3/antigravity` sigue en `5ffb36a`.
