@@ -1,0 +1,328 @@
+{
+ "descripcion": "Correspondencia del evaluador (carril claude) entre la taxonomía 1.0.0 y las clases con cajas de Open Images V7, solo para el protocolo S2. Es independiente de la del carril de datos (A4): quien produce los datos no elige el conjunto final. Excluidas por ambiguas: gorra↔Hat y jabon↔Soap dispenser.",
+ "taxonomia": "1.0.0",
+ "clases": {
+  "taza": [
+   "Mug",
+   "Coffee cup"
+  ],
+  "copa": [
+   "Wine glass"
+  ],
+  "cuenco": [
+   "Bowl"
+  ],
+  "plato": [
+   "Plate"
+  ],
+  "tenedor": [
+   "Fork"
+  ],
+  "cuchara": [
+   "Spoon"
+  ],
+  "cuchillo_cocina": [
+   "Kitchen knife"
+  ],
+  "sarten": [
+   "Frying pan"
+  ],
+  "tetera": [
+   "Teapot"
+  ],
+  "jarra": [
+   "Jug"
+  ],
+  "tabla_cortar": [
+   "Cutting board"
+  ],
+  "microondas": [
+   "Microwave oven"
+  ],
+  "horno": [
+   "Oven"
+  ],
+  "tostadora": [
+   "Toaster"
+  ],
+  "frigorifico": [
+   "Refrigerator"
+  ],
+  "fregadero": [
+   "Sink"
+  ],
+  "hervidor": [
+   "Kettle"
+  ],
+  "batidora": [
+   "Blender"
+  ],
+  "lavadora": [
+   "Washing machine"
+  ],
+  "secador": [
+   "Hair dryer"
+  ],
+  "cafetera": [
+   "Coffeemaker"
+  ],
+  "ventilador": [
+   "Mechanical fan"
+  ],
+  "platano": [
+   "Banana"
+  ],
+  "manzana": [
+   "Apple"
+  ],
+  "naranja": [
+   "Orange (fruit)"
+  ],
+  "limon": [
+   "Lemon (plant)"
+  ],
+  "tomate": [
+   "Tomato"
+  ],
+  "brocoli": [
+   "Broccoli"
+  ],
+  "zanahoria": [
+   "Carrot"
+  ],
+  "pan": [
+   "Bread"
+  ],
+  "huevo": [
+   "Egg"
+  ],
+  "sandwich": [
+   "Sandwich"
+  ],
+  "perrito_caliente": [
+   "Hot dog"
+  ],
+  "pizza": [
+   "Pizza"
+  ],
+  "donut": [
+   "Doughnut"
+  ],
+  "pastel": [
+   "Cake"
+  ],
+  "movil": [
+   "Mobile phone"
+  ],
+  "portatil": [
+   "Laptop"
+  ],
+  "teclado": [
+   "Computer keyboard"
+  ],
+  "raton": [
+   "Computer mouse"
+  ],
+  "mando": [
+   "Remote control"
+  ],
+  "televisor": [
+   "Television"
+  ],
+  "monitor": [
+   "Computer monitor"
+  ],
+  "tableta": [
+   "Tablet computer"
+  ],
+  "auriculares": [
+   "Headphones"
+  ],
+  "calculadora": [
+   "Calculator"
+  ],
+  "reloj": [
+   "Clock"
+  ],
+  "libro": [
+   "Book"
+  ],
+  "boligrafo": [
+   "Pen"
+  ],
+  "tijeras": [
+   "Scissors"
+  ],
+  "grapadora": [
+   "Stapler"
+  ],
+  "cinta_adhesiva": [
+   "Adhesive tape"
+  ],
+  "regla": [
+   "Ruler"
+  ],
+  "silla": [
+   "Chair"
+  ],
+  "sofa": [
+   "Couch"
+  ],
+  "cama": [
+   "Bed"
+  ],
+  "mesa": [
+   "Table"
+  ],
+  "banco": [
+   "Bench"
+  ],
+  "estanteria": [
+   "Shelf"
+  ],
+  "inodoro": [
+   "Toilet"
+  ],
+  "planta": [
+   "Houseplant"
+  ],
+  "jarron": [
+   "Vase"
+  ],
+  "cojin": [
+   "Pillow"
+  ],
+  "toalla": [
+   "Towel"
+  ],
+  "vela": [
+   "Candle"
+  ],
+  "cepillo_dientes": [
+   "Toothbrush"
+  ],
+  "papel_higienico": [
+   "Toilet paper"
+  ],
+  "cubo_basura": [
+   "Waste container"
+  ],
+  "martillo": [
+   "Hammer"
+  ],
+  "destornillador": [
+   "Screwdriver"
+  ],
+  "llave_inglesa": [
+   "Wrench"
+  ],
+  "taladro": [
+   "Drill (Tool)"
+  ],
+  "peluche": [
+   "Teddy bear"
+  ],
+  "pelota": [
+   "Ball (Object)"
+  ],
+  "guitarra": [
+   "Guitar"
+  ],
+  "cometa": [
+   "Kite"
+  ],
+  "raqueta": [
+   "Tennis racket"
+  ],
+  "monopatin": [
+   "Skateboard"
+  ],
+  "bate": [
+   "Baseball bat"
+  ],
+  "guante_beisbol": [
+   "Baseball glove"
+  ],
+  "esquis": [
+   "Ski"
+  ],
+  "snowboard": [
+   "Snowboard"
+  ],
+  "tabla_surf": [
+   "Surfboard"
+  ],
+  "mochila": [
+   "Backpack"
+  ],
+  "bolso": [
+   "Handbag"
+  ],
+  "maleta": [
+   "Suitcase"
+  ],
+  "paraguas": [
+   "Umbrella"
+  ],
+  "gafas": [
+   "Glasses"
+  ],
+  "zapato": [
+   "Footwear"
+  ],
+  "bolsa": [
+   "Plastic bag"
+  ],
+  "botella": [
+   "Bottle"
+  ],
+  "lata": [
+   "Tin can"
+  ],
+  "caja": [
+   "Box"
+  ],
+  "bombilla": [
+   "Light bulb"
+  ],
+  "lampara": [
+   "Lamp"
+  ],
+  "linterna": [
+   "Flashlight"
+  ]
+ },
+ "sensibles": {
+  "descripcion": "Un recorte que solape ≥ 0,1 de su área con una de estas cajas se descarta (personas y matrículas).",
+  "subarboles": [
+   "Person",
+   "Human body",
+   "Human face",
+   "Human head",
+   "Human arm",
+   "Human hand",
+   "Human leg",
+   "Human foot",
+   "Human ear",
+   "Human eye",
+   "Human hair",
+   "Human mouth",
+   "Human nose",
+   "Beard",
+   "Vehicle registration plate"
+  ]
+ },
+ "fuera_de_desconocidos": {
+  "descripcion": "Subárboles que nunca se usan como desconocidos: vehículos (matrículas y vehículos en circulación), armas y ropa (casi siempre sobre personas).",
+  "subarboles": [
+   "Vehicle",
+   "Weapon",
+   "Knife",
+   "Clothing",
+   "Fashion accessory",
+   "Person",
+   "Human body",
+   "Vehicle registration plate"
+  ]
+ }
+}

@@ -14,6 +14,7 @@ import decidir  # noqa: E402
 import estadistica as est  # noqa: E402
 import evaluar  # noqa: E402
 import s1  # noqa: E402
+import s2_openimages as s2  # noqa: E402
 import sellado  # noqa: E402
 
 
@@ -190,6 +191,41 @@ class Auditoria(unittest.TestCase):
             cambiados = ['fabrica/entrenamiento/t1/a.py', 'fabrica/entrenamiento/ok/b.py',
                          'fabrica/entrenamiento/t1/README.md', 'docs/x.py']
             self.assertEqual(auditar.carpetas_sin_receta(Path(d), cambiados), ['fabrica/entrenamiento/t1'])
+
+
+class S2OpenImages(unittest.TestCase):
+    def test_seleccion_respeta_privacidad_licencia_y_desconocidos(self):
+        nombres = {'/m/t': 'Mug', '/m/p': 'Person', '/m/x': 'Accordion', '/m/r': 'Root', '/m/c': 'Car'}
+        jer = {'LabelName': '/m/r', 'Subcategory': [{'LabelName': '/m/t'}, {'LabelName': '/m/p'},
+                                                    {'LabelName': '/m/x'}, {'LabelName': '/m/c'}]}
+        mapeo = {'clases': {'taza': ['Mug']}, 'sensibles': {'subarboles': ['Person']},
+                 'fuera_de_desconocidos': {'subarboles': ['Car']}}
+        def caja(img, mid, x0, x1, y0=0.0, y1=0.5, grupo='0'):
+            return {'ImageID': img, 'LabelName': mid, 'Confidence': '1', 'XMin': x0, 'XMax': x1, 'YMin': y0, 'YMax': y1,
+                    'IsGroupOf': grupo, 'IsDepiction': '0'}
+        cajas = [caja('a', '/m/t', 0.0, 0.3), caja('a', '/m/x', 0.6, 0.9),          # válidos
+                 caja('b', '/m/t', 0.0, 0.3), caja('b', '/m/p', 0.1, 0.5),          # privacidad
+                 caja('c', '/m/t', 0.0, 0.3),                                        # sin licencia
+                 caja('d', '/m/x', 0.0, 0.3), caja('d', '/m/t', 0.05, 0.3),          # desconocido sobre conocido
+                 caja('e', '/m/c', 0.0, 0.5), caja('f', '/m/t', 0.0, 0.3, grupo='1')]
+        lic = {k: s2.LICENCIA for k in 'abdef'}
+        lic['c'] = 'https://creativecommons.org/licenses/by-nc/2.0/'
+        recortes, rec = s2.seleccionar(cajas, lic, nombres, jer, mapeo)
+        self.assertEqual(sorted((r['imagen'], r['clase']) for r in recortes),
+                         [('a', 'desconocido'), ('a', 'taza'), ('d', 'taza')])
+        self.assertEqual(rec['descartes_privacidad'], 1)
+        self.assertEqual(rec['imagenes_sin_cc_by_2'], 1)
+        self.assertEqual(rec['descartes_desconocido_con_conocido'], 1)
+        self.assertEqual(rec['descartes_grupo_o_dibujo'], 1)
+
+    def test_s2_publicado_es_coherente(self):
+        cab = json.loads((Path(s2.__file__).parent / 's2' / 'seleccion.json').read_text())
+        texto = (Path(s2.__file__).parent / 's2' / 'recortes.jsonl').read_text()
+        import hashlib
+        self.assertEqual(hashlib.sha256(texto.encode()).hexdigest(), cab['sha256_recortes'])
+        imagenes = {json.loads(l)['imagen'] for l in texto.splitlines()}
+        sellados = {json.loads(l)['id'] for l in (Path(s2.__file__).parent / 'sellado' / 's2-openimages.jsonl').read_text().splitlines()}
+        self.assertEqual(imagenes, sellados)
 
 if __name__ == '__main__':
     unittest.main()

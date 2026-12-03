@@ -18,6 +18,7 @@ Quien entrena no evalúa y quien produce los datos no elige el conjunto final. E
 | `estadistica.py` | Exactitud equilibrada, bootstrap emparejado por conglomerados objeto×sesión, Wilson, ECE y AUROC. |
 | `evaluar.py` | Orquesta una evaluación y publica un resultado (`resultado.schema.json`) con commit y entorno. Raciona los protocolos sellados y anota cada consulta en `consultas.jsonl`. |
 | `decidir.py` | Aplica G1–G10 a un candidato frente a la referencia y escribe la decisión. Un criterio sin evidencia queda «sin evaluar» y la decisión es `pedir_evidencia`. |
+| `s2_openimages.py` | Selección reproducible de S2 sobre Open Images V7 test: metadatos oficiales fijados por SHA-256, privacidad, licencia por imagen y semilla publicada. `--comprobar` verifica la selección publicada. |
 | `sellado.py` | Sella una selección con semilla publicada y detecta fugas (por id, prefijo o sha256) y casi duplicados (coseno ≥ 0,97) en un manifiesto de entrenamiento. |
 
 ## Uso

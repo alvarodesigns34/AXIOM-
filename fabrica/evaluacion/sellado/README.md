@@ -13,7 +13,7 @@ entrenamiento y no se cambian durante una fase.
 | Archivo | Contenido | Estado |
 | --- | --- | --- |
 | `s1-core50.jsonl` | CORe50 sesiones **3, 7, 10 y 11** (prueba de S1-K5 y final del bucle 2.0) | Sellado el 2026-12-03 |
-| `s2-*.jsonl` | Final 3.0 (candidato: Open Images V7, partición de prueba) | Pendiente de la licencia (A1) |
+| `s2-openimages.jsonl` | Final 3.0: 3361 imágenes de Open Images V7 test (`../s2/`, `s2_openimages.py`). Toda la partición test queda fuera del entrenamiento. | Sellado el 2026-12-03 |
 | `s3-*.jsonl` | ObjectNet, clases comunes | Pendiente de la licencia (A1) |
 
 Para entrenar o calibrar con CORe50 solo quedan las sesiones **1, 2, 4, 5, 6, 8 y 9**.

@@ -1,0 +1,85 @@
+{
+  "protocolo": "s2-final",
+  "conjunto": "openimages-v7",
+  "particion": "test",
+  "semilla": 20261203,
+  "parametros": {
+    "n_conocidos": 40,
+    "n_por_desconocida": 8,
+    "n_desconocidos": 600,
+    "lado_min": 0.08,
+    "area_min": 0.01,
+    "solape_max": 0.1,
+    "licencia": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "fuentes": {
+    "oidv7-class-descriptions-boxable.csv": {
+      "url": "https://storage.googleapis.com/openimages/v7/oidv7-class-descriptions-boxable.csv",
+      "sha256": "1839e0e7e84130ae281f7f67413768601b031581c0c42e7fc17527b8e2a99aa9"
+    },
+    "test-annotations-bbox.csv": {
+      "url": "https://storage.googleapis.com/openimages/v5/test-annotations-bbox.csv",
+      "sha256": "fe22e579b9453875601576859d14ef3304058165de139c66b725e599202bd7b1"
+    },
+    "test-images-with-rotation.csv": {
+      "url": "https://storage.googleapis.com/openimages/2018_04/test/test-images-with-rotation.csv",
+      "sha256": "de55c6b8cbda32a79f4a20f28572d54e9c49d527a4006725675764074a51a36d"
+    },
+    "bbox_labels_600_hierarchy.json": {
+      "url": "https://storage.googleapis.com/openimages/2018_04/bbox_labels_600_hierarchy.json",
+      "sha256": "a28f06e83c8378c4285d92d768ceda7568a48cac3c02994b6c346df804e7d612"
+    }
+  },
+  "mapeo_sha256": "e24dd9baad34b695c82d3b8c48158938232436d17177c8edf9d406f207b09f20",
+  "sha256_recortes": "18bf6a660a5dd4aa723762ca6352689d3a24aa980675e2fc55f16046faf6a32f",
+  "sha256_sellado": "079ec978df709f409b4d2cfbefe5dafe998b66a549b580eb5a97626c4b77313d",
+  "recuentos": {
+    "descartes_grupo_o_dibujo": 14729,
+    "descartes_pequenos": 95826,
+    "descartes_privacidad": 15647,
+    "descartes_desconocido_con_conocido": 7515,
+    "clases_conocidas": 95,
+    "recortes_conocidos": 2969,
+    "recortes_desconocidos": 600,
+    "clases_desconocidas": 273,
+    "imagenes": 3361,
+    "clases_con_menos_de_n": {
+      "banco": 3,
+      "bate": 3,
+      "batidora": 32,
+      "bolsa": 15,
+      "bombilla": 35,
+      "cepillo_dientes": 10,
+      "cinta_adhesiva": 2,
+      "destornillador": 1,
+      "esquis": 10,
+      "gafas": 19,
+      "grapadora": 1,
+      "guante_beisbol": 2,
+      "linterna": 11,
+      "llave_inglesa": 1,
+      "mando": 18,
+      "monopatin": 12,
+      "papel_higienico": 8,
+      "perrito_caliente": 37,
+      "platano": 28,
+      "raqueta": 12,
+      "regla": 33,
+      "reloj": 39,
+      "sarten": 20,
+      "secador": 2,
+      "snowboard": 1,
+      "tabla_cortar": 24,
+      "tabla_surf": 15,
+      "tableta": 37,
+      "taladro": 3,
+      "tijeras": 5,
+      "toalla": 15,
+      "tostadora": 4,
+      "zanahoria": 31
+    },
+    "clases_sin_recortes": [
+      "martillo"
+    ]
+  }
+}
