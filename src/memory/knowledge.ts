@@ -1,10 +1,12 @@
 // Conocimiento de AXIOM: conceptos, ejemplos, hechos y versiones, con guía automática de aprendizaje.
 // Todo cambio pasa por aquí para que la memoria local, la cola de sincronización y el modelo estén de acuerdo.
 import {computed, signal} from '@preact/signals';
-import type {Concept, ConceptKind, Example, Fact, FactStatus, KnowledgeVersion, Provenance, RelationKind} from '../core/types.ts';
+import type {Concept, ConceptKind, Evaluation, Example, ExperienceRecord, Fact, FactStatus, FeedbackVerdict, KnowledgeVersion, PolicyEvent, Provenance, RelationKind} from '../core/types.ts';
 import {all, put, journal} from './db.ts';
 import {decode, encode, dot, normalize, type Vec} from '../learning/vec.ts';
-import {train, classify, evaluate, defaultConfig, methodId, type Decision, type Sample, type Model, type HeldOut} from '../learning/engine.ts';
+import {train, classify, evaluate, defaultConfig, methodId, type Decision, type Sample, type Model, type HeldOut, type EngineConfig} from '../learning/engine.ts';
+import {planFeedback, feedbackTuning, type FeedbackPlan} from '../learning/feedback.ts';
+import {improve, monitor, inSpace, assess, type AssessData} from '../learning/improve.ts';
 
 export const extractor = 'dinov2s-q8-cls-v1';
 export const flipKey = extractor + '-flip';
@@ -17,6 +19,9 @@ export const concepts = signal<Concept[]>([]);
 export const examples = signal<Example[]>([]);
 export const facts = signal<Fact[]>([]);
 export const versions = signal<KnowledgeVersion[]>([]);
+export const experiences = signal<ExperienceRecord[]>([]);
+export const evaluations = signal<Evaluation[]>([]);
+export const policyEvents = signal<PolicyEvent[]>([]);
 export const loaded = signal(false);
 
 const live = <T extends {deleted?: boolean}>(list: T[]) => list.filter(item => !item.deleted);
@@ -37,8 +42,15 @@ export async function loadBackground(base = document.baseURI) {
 }
 
 export async function load() {
-  const [c, e, f, v] = await Promise.all([all('concepts'), all('examples'), all('facts'), all('versions')]);
+  const [c, e, f, v, x, p, ev] = await Promise.all([all('concepts'), all('examples'), all('facts'), all('versions'), all('experiences'), all('policies'), all('evaluations')]);
+  evaluations.value = ev.sort((a, b) => a.at - b.at);
+  const latest = evaluations.value.at(-1);
+  // La última evaluación guardada alimenta la guía por concepto también tras recargar.
+  if (latest && !lastEvaluation) lastEvaluation = {correct: latest.heldOutCorrect, total: latest.heldOutTotal, wrong: 0, abstained: 0, backgroundRejected: latest.backgroundRejected,
+    backgroundTotal: latest.backgroundTotal, perConcept: latest.perConcept, confusions: latest.confusions, groups: 0};
   concepts.value = c; examples.value = e; facts.value = f; versions.value = v.sort((a, b) => b.at - a.at);
+  experiences.value = x.sort((a, b) => a.at - b.at); policyEvents.value = p.sort((a, b) => a.at - b.at);
+  invalidate();
   loaded.value = true;
 }
 
@@ -193,17 +205,24 @@ export function samples(): Sample[] {
     if (!kind) continue;
     const v = vectorOf(e);
     if (!v || v.length !== 384) continue;
-    out.push({vector: v, conceptId: e.conceptId, group: e.group, kind, ...(e.negative ? {negative: true} : {})});
+    out.push({vector: v, conceptId: e.conceptId, group: e.group, kind, at: e.createdAt, ...(e.negative ? {negative: true} : {})});
     const f = vectorOf(e, flipKey);
-    if (f && !e.negative) out.push({vector: f, conceptId: e.conceptId, group: e.group, kind});
+    if (f && !e.negative) out.push({vector: f, conceptId: e.conceptId, group: e.group, kind, at: e.createdAt, aug: true});
   }
   return out;
 }
 
+/** Política de decisión vigente: la última adoptada por el motor de mejora (o restaurada), o la de fábrica. */
+export const policy = computed<EngineConfig>(() => {
+  const last = live(policyEvents.value).filter(e => e.kind !== 'rejected').at(-1);
+  return last && inSpace(last.config) ? last.config : defaultConfig;
+});
+export const policyId = () => methodId(policy.value);
+
 export function currentModel(): Model {
-  const key = String(modelVersion.value);
+  const key = modelVersion.value + '|' + policyId();
   if (cache?.key === key) return cache.model;
-  const model = train(samples(), background, defaultConfig);
+  const model = train(samples(), background, policy.value);
   cache = {key, model};
   return model;
 }
@@ -245,13 +264,14 @@ export function coverage(conceptId: string): Coverage {
 /** Evaluación honesta de toda la memoria (cada sesión se reconoce con lo aprendido en las demás). */
 export async function runEvaluation() {
   const s = samples();
-  const result = evaluate(s, background, defaultConfig);
+  const result = evaluate(s, background, policy.value);
   lastEvaluation = result;
-  const evaluation = {id: newId('v'), at: now(), extractor, method: methodId(defaultConfig), knowledgeHash: hashKnowledge(),
+  const evaluation = {id: newId('v'), at: now(), extractor, method: methodId(policy.value), knowledgeHash: hashKnowledge(),
     concepts: new Set(s.map(x => x.conceptId)).size, examples: liveExamples.value.length,
     heldOutCorrect: result.correct, heldOutTotal: result.total, backgroundRejected: result.backgroundRejected, backgroundTotal: result.backgroundTotal,
     perConcept: result.perConcept, confusions: result.confusions.slice(0, 20)};
   await put('evaluations', [evaluation]);
+  evaluations.value = [...evaluations.value, evaluation];
   await journal({kind: 'evaluation', detail: {correct: result.correct, total: result.total, wrong: result.wrong, abstained: result.abstained}});
   modelVersion.value++;
   return {...evaluation, wrong: result.wrong, abstained: result.abstained, groups: result.groups};
@@ -351,4 +371,171 @@ export async function reembed(embedThumbs: (thumbs: string[]) => Promise<{vector
   }
   invalidate();
   return pending.length;
+}
+
+// ---------------- retroalimentación (memoria episódica) ----------------
+
+export interface Observation {vector: Vec; flipped?: Vec; thumb?: string; group: string}
+export interface FeedbackResult {plan: FeedbackPlan; experience: ExperienceRecord; created: Example[]; truthName: string | null}
+
+async function saveExperiences(list: ExperienceRecord[]) {
+  await put('experiences', list);
+  const ids = new Set(list.map(e => e.id));
+  experiences.value = [...experiences.value.filter(e => !ids.has(e.id)), ...list].sort((a, b) => a.at - b.at);
+}
+
+function viewsOf(conceptId: string, negative: boolean) {
+  return liveExamples.value.filter(e => e.conceptId === conceptId && Boolean(e.negative) === negative).map(e => vectorOf(e)).filter((v): v is Vec => Boolean(v));
+}
+
+/**
+ * El usuario responde a una interpretación. Se decide qué aprender (feedback.ts), se guarda la experiencia
+ * completa con su procedencia y, si hay datos nuevos suficientes, se intenta una mejora controlada en reposo.
+ * `corrected`: nombre de lo que realmente es (para «Es otra cosa»).
+ */
+export async function giveFeedback(observation: Observation, decision: Decision, verdict: FeedbackVerdict,
+  corrected?: {name: string; kind: ConceptKind; parentId?: string | null}): Promise<FeedbackResult> {
+  let correctedId: string | null = null;
+  if (verdict === 'corrected') {
+    if (!corrected?.name.trim()) throw new Error('Escribe qué es.');
+    correctedId = (await ensureConcept(corrected.name, corrected.kind, corrected.parentId ?? null)).id;
+  }
+  const parentOf = (id: string) => concepts.value.find(c => c.id === id)?.parentId ?? null;
+  const plan = planFeedback(observation.vector, decision, verdict, correctedId, {
+    views: viewsOf, parentOf, concepts: () => [...new Set(liveExamples.value.filter(e => !e.negative).map(e => e.conceptId))]
+  });
+  const created: Example[] = [];
+  for (const action of plan.learn) {
+    const vectors: Record<string, string> = {[extractor]: encode(observation.vector)};
+    if (observation.flipped && !action.negative) vectors[flipKey] = encode(observation.flipped);
+    created.push({id: newId('e'), conceptId: action.conceptId, group: observation.group, source: 'user', createdAt: now(), vectors,
+      ...(action.negative ? {negative: true} : {}), ...(observation.thumb ? {thumb: observation.thumb} : {})});
+  }
+  // Para cada contradicción se guardan los ejemplos concretos que chocan, para poder resolverla después.
+  const v = normalize(observation.vector);
+  const contradictions = plan.contradictions.map(c => ({...c, exampleIds: liveExamples.value
+    .filter(e => e.conceptId === c.conceptId && Boolean(e.negative) === c.negative)
+    .filter(e => { const x = vectorOf(e); return x ? dot(v, normalize(x)) >= feedbackTuning.contradictionAbove : false; }).map(e => e.id).slice(0, 4)}));
+  const experience: ExperienceRecord = {id: newId('x'), at: now(), group: observation.group, verdict, truth: plan.truth, outcome: plan.outcome,
+    predicted: {conceptId: decision.conceptId, best: decision.best, score: round(decision.score), margin: round(decision.margin), threshold: round(decision.threshold), reason: decision.reason, policy: policyId()},
+    vectors: {[extractor]: encode(observation.vector)}, learned: created.map(e => e.id), explanation: plan.explanation,
+    ...(observation.thumb ? {thumb: observation.thumb} : {}), ...(contradictions.length ? {contradictions, resolved: false} : {})};
+  if (created.length) await saveExamples(created);
+  await saveExperiences([experience]);
+  await journal({kind: 'correction', conceptId: plan.truth, detail: {verdict, outcome: plan.outcome, learned: created.length}});
+  if (created.length) { invalidate(); await maybeSnapshot(); }
+  scheduleImprovement();
+  return {plan, experience, created, truthName: conceptName(plan.truth)};
+}
+
+const round = (x: number) => Math.round(x * 1000) / 1000;
+
+/** Contradicción pendiente: el usuario decide cuál de las dos etiquetas es correcta. */
+export async function resolveContradiction(experienceId: string, keep: 'new' | 'old') {
+  const exp = experiences.value.find(e => e.id === experienceId);
+  if (!exp?.contradictions) return;
+  await snapshot('Antes de resolver una contradicción');
+  if (keep === 'new') {
+    // Las vistas antiguas que chocan se retiran y la nueva se aprende como se pidió.
+    const old = new Set(exp.contradictions.filter(c => c.kind === 'opposite-label').flatMap(c => c.exampleIds));
+    await saveExamples(liveExamples.value.filter(e => old.has(e.id)).map(e => ({...e, deleted: true})));
+    const vector = vectorOf({vectors: exp.vectors} as Example);
+    const fresh: Example[] = [];
+    if (vector && exp.truth) fresh.push({id: newId('e'), conceptId: exp.truth, group: exp.group, source: 'user', createdAt: now(), vectors: exp.vectors, ...(exp.thumb ? {thumb: exp.thumb} : {})});
+    if (vector && exp.predicted.conceptId && exp.predicted.conceptId !== exp.truth && exp.verdict !== 'correct')
+      fresh.push({id: newId('e'), conceptId: exp.predicted.conceptId, group: exp.group, source: 'user', createdAt: now(), vectors: exp.vectors, negative: true});
+    await saveExamples(fresh);
+    await saveExperiences([{...exp, resolved: true, learned: [...exp.learned, ...fresh.map(e => e.id)].slice(0, 4)}]);
+  } else {
+    await saveExperiences([{...exp, resolved: true}]);
+  }
+  invalidate();
+}
+
+export const pendingContradictions = computed(() => live(experiences.value).filter(e => e.contradictions?.some(c => c.kind === 'opposite-label') && !e.resolved));
+
+// ---------------- mejora controlada ----------------
+
+export const improving = signal(false);
+let improvementTimer: ReturnType<typeof setTimeout> | undefined;
+const minNewExperiences = 8;
+
+function assessData(): AssessData {
+  const exps = live(experiences.value).filter(e => e.verdict !== 'unsure').flatMap(e => {
+    const v = vectorOf({vectors: e.vectors} as Example);
+    return v && v.length === 384 ? [{vector: v, truth: e.truth, group: e.group, at: e.at}] : [];
+  });
+  // El fondo distribuido centra los vectores y también sirve como sonda de rechazo (aproximada: ver docs/mejora.md).
+  return {samples: samples(), experiences: exps, background, unknowns: background};
+}
+
+export function scheduleImprovement(delay = 4000) {
+  clearTimeout(improvementTimer);
+  improvementTimer = setTimeout(() => {
+    const idle = (globalThis as {requestIdleCallback?: (cb: () => void, o?: {timeout: number}) => void}).requestIdleCallback;
+    if (idle) idle(() => void maybeImprove(), {timeout: 20000}); else void maybeImprove();
+  }, delay);
+}
+
+/** Intenta mejorar la política si hay suficientes experiencias nuevas desde el último intento. */
+export async function maybeImprove(force = false) {
+  if (improving.value) return null;
+  const events = live(policyEvents.value);
+  const lastAttempt = events.at(-1)?.at ?? 0;
+  const fresh = live(experiences.value).filter(e => e.at > lastAttempt && e.verdict !== 'unsure').length;
+  if (!force && fresh < minNewExperiences) return null;
+  improving.value = true;
+  try {
+    await new Promise(r => setTimeout(r, 0));
+    const data = assessData();
+    const current = policy.value;
+    // 1. Vigilancia de la última adopción con datos posteriores: si la anterior era mejor, se vuelve atrás.
+    const adopted = events.filter(e => e.kind === 'adopted').at(-1);
+    if (adopted?.previous && adopted === events.filter(e => e.kind !== 'rejected').at(-1)) {
+      const m = monitor(current, adopted.previous, data, adopted.at);
+      if (m.rollback) {
+        const event: PolicyEvent = {id: newId('p'), at: now(), kind: 'rollback', config: adopted.previous, previous: current,
+          reason: `Con ${m.items} experiencias posteriores, la política anterior acierta más (${pct(m.previous)} frente a ${pct(m.current)}).`};
+        await savePolicy(event);
+        return event;
+      }
+    }
+    // 2. Ciclo de mejora sobre la partición de selección.
+    const {next, attempt} = improve(current, data);
+    const chosen = attempt.chosen !== null ? attempt.candidates[attempt.chosen]! : null;
+    const event: PolicyEvent = next && chosen ? {id: newId('p'), at: now(), kind: 'adopted', config: next, previous: current, reason: chosen.reason,
+      select: [round(attempt.baseline.select), round(chosen.select)], audit: [nullRound(attempt.baseline.audit), nullRound(attempt.audit)], candidates: attempt.candidates.length}
+      : {id: newId('p'), at: now(), kind: 'rejected', config: current, reason: attempt.candidates.length ? 'Ningún candidato cumplió los criterios' : 'Sin errores que sugieran un cambio',
+        select: [round(attempt.baseline.select), round(attempt.baseline.select)], audit: [nullRound(attempt.baseline.audit), null], candidates: attempt.candidates.length,
+        rejectedReasons: attempt.candidates.map(c => c.reason + ': ' + c.comparison.reasons.join('; ')).slice(0, 6)};
+    await savePolicy(event);
+    return event;
+  } finally {
+    improving.value = false;
+  }
+}
+
+const pct = (x: number) => Math.round(x * 100) + ' %';
+const nullRound = (x: number | null) => x === null ? null : round(x);
+
+async function savePolicy(event: PolicyEvent) {
+  // Los intentos rechazados solo se conservan los 30 últimos.
+  const rejected = live(policyEvents.value).filter(e => e.kind === 'rejected');
+  const prune = event.kind === 'rejected' ? rejected.slice(0, Math.max(0, rejected.length - 29)).map(e => ({...e, deleted: true})) : [];
+  await put('policies', [event, ...prune]);
+  const ids = new Set([event.id, ...prune.map(e => e.id)]);
+  policyEvents.value = [...policyEvents.value.filter(e => !ids.has(e.id)), event, ...prune].sort((a, b) => a.at - b.at);
+  if (event.kind !== 'rejected') invalidate();
+}
+
+/** Vuelve manualmente a una política anterior (o a la de fábrica). */
+export async function restorePolicy(config: EngineConfig, reason = 'Restaurada por el usuario') {
+  if (!inSpace(config)) throw new Error('Política fuera del espacio permitido.');
+  await savePolicy({id: newId('p'), at: now(), kind: 'restored', config, previous: policy.value, reason});
+}
+
+/** Medida actual (toda la memoria) de la política vigente: para el panel de evolución. */
+export function measurePolicy() {
+  const data = assessData();
+  return {select: assess(policy.value, data, 'select'), audit: assess(policy.value, data, 'audit')};
 }

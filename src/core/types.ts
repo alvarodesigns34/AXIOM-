@@ -119,3 +119,45 @@ export interface AssistantAnswer {
   follow_up: string;
   refusal: string;
 }
+
+/** Respuesta del usuario a una interpretación de AXIOM. Ver src/learning/feedback.ts. */
+export type FeedbackVerdict = 'correct' | 'wrong' | 'corrected' | 'category-only' | 'unknown-ok' | 'unsure';
+export type FeedbackOutcome = 'hit' | 'false-unknown' | 'confusion' | 'true-reject' | 'false-positive' | 'ambiguous';
+
+/** Memoria episódica: una interpretación, la respuesta del usuario y lo que AXIOM hizo con ella. */
+export interface ExperienceRecord {
+  id: string;
+  at: number;
+  group: string;
+  verdict: FeedbackVerdict;
+  /** Lo que el usuario dice que es (id de concepto) o null si no es nada de lo aprendido. */
+  truth: string | null;
+  outcome: FeedbackOutcome;
+  predicted: {conceptId: string | null; best: string | null; score: number; margin: number; threshold: number; reason: string; policy: string};
+  /** Vector de la observación por extractor (para evaluar políticas con datos reales). */
+  vectors: Record<string, string>;
+  thumb?: string;
+  /** Ejemplos creados a partir de esta experiencia. */
+  learned: string[];
+  explanation: string;
+  contradictions?: {conceptId: string; exampleIds: string[]; similarity: number; kind: 'opposite-label' | 'indistinguishable'}[];
+  resolved?: boolean;
+  deleted?: boolean;
+}
+
+/** Memoria de evaluación y de políticas: cada intento de mejora, adopción y vuelta atrás. */
+export interface PolicyEvent {
+  id: string;
+  at: number;
+  kind: 'adopted' | 'rejected' | 'rollback' | 'restored';
+  /** Política vigente tras el evento. */
+  config: {method: 'proto' | 'multiproto'; accept: {category: number; instance: number}; fallbackThreshold: number; negativeMargin?: number};
+  previous?: PolicyEvent['config'];
+  reason: string;
+  /** Utilidad en la partición de selección (antes → después) y en la de auditoría, que no decide. */
+  select?: [number, number];
+  audit?: [number | null, number | null];
+  candidates?: number;
+  rejectedReasons?: string[];
+  deleted?: boolean;
+}

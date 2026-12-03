@@ -13,6 +13,7 @@ export const IconClose = () => base([<path d="M6 6l12 12" />, <path d="M18 6 6 1
 export const IconCamera = () => base([<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-8Z" />, <circle cx="12" cy="12.5" r="3.5" />]);
 export const IconImage = () => base([<rect x="4" y="4" width="16" height="16" rx="3" />, <circle cx="9.5" cy="9.5" r="1.5" />, <path d="m20 15-4-4-8 9" />]);
 export const IconRuler = () => base([<path d="m4 15 11-11 5 5-11 11-5-5Z" />, <path d="m8 11 2 2M11 8l2 2M14 5l2 2" />]);
+export const IconPulse = () => base(<path d="M3 12h4l2.5-6 4 12 2.5-6H21" />);
 export const IconCheck = () => base(<path d="m5 12.5 4.5 4.5L19 7.5" />);
 export const IconPause = () => base([<path d="M9 6v12" />, <path d="M15 6v12" />]);
 export const IconBack = () => base(<path d="M15 5 8 12l7 7" />);

@@ -5,7 +5,8 @@
 import {dot, normalize, subtract, type Vec} from './vec.ts';
 
 export type Kind = 'category' | 'instance';
-export interface Sample {vector: Vec; conceptId: string; group: string; negative?: boolean; kind?: Kind}
+export interface Sample {vector: Vec; conceptId: string; group: string; negative?: boolean; kind?: Kind;
+  /** Vista aumentada (espejo): entrena, pero no se usa como prueba. */ aug?: boolean; /** Momento en que se aprendió. */ at?: number}
 export interface EngineConfig {
   /** 'proto': un prototipo por concepto. 'multiproto': hasta 4 (una por perspectiva). */
   method: 'proto' | 'multiproto';
@@ -14,10 +15,14 @@ export interface EngineConfig {
   accept: Record<Kind, number>;
   /** Umbral cuando aún no hay dos sesiones para calibrar. */
   fallbackThreshold: number;
+  /** Un negativo enseñado descarta la respuesta si se parece a la vista más que el prototipo + este margen.
+   *  0 = regla original; negativo = más estricto (descarta antes). Lo ajusta el motor de mejora. */
+  negativeMargin?: number;
 }
 
 export const defaultConfig: EngineConfig = {method: 'proto', accept: {category: 0.7, instance: 0.5}, fallbackThreshold: 0.3};
-export const methodId = (config: EngineConfig) => `${config.method}-call-c${Math.round(config.accept.category * 100)}-i${Math.round(config.accept.instance * 100)}`;
+export const methodId = (config: EngineConfig) => `${config.method}-call-c${Math.round(config.accept.category * 100)}-i${Math.round(config.accept.instance * 100)}` +
+  (config.negativeMargin ? `-n${Math.round(config.negativeMargin * 100)}` : '');
 
 export interface Model {
   dimension: number;
@@ -26,6 +31,7 @@ export interface Model {
   protos: Vec[];
   owner: number[]; // índice de clase de cada prototipo
   negatives: Vec[][]; // por clase: vistas marcadas como "esto NO es"
+  negativeMargin: number;
   /** Umbral por clase (depende del tipo de concepto). */
   thresholds: number[];
   threshold: number; // umbral de las categorías (informativo)
@@ -128,7 +134,7 @@ export function train(samples: Sample[], background: Vec[], config: EngineConfig
   };
   const byKind = {category: thresholdFor('category'), instance: thresholdFor('instance')};
   const thresholds = core.classes.map(c => byKind[kindOf.get(c) ?? 'category']);
-  return {dimension, mu, ...core, thresholds, threshold: byKind.category, calibrated, positives: pos.length};
+  return {dimension, mu, ...core, thresholds, threshold: byKind.category, calibrated, positives: pos.length, negativeMargin: config.negativeMargin ?? 0};
 }
 
 export function classify(model: Model, vector: Vec): Decision {
@@ -144,7 +150,7 @@ export function classify(model: Model, vector: Vec): Decision {
   const margin = second ? score - second[0] : score;
   const base = {best, score, margin, second: second ? model.classes[second[1]]! : null, threshold: thresholdOf(bi)};
   // Un negativo enseñado más parecido a la vista que el propio concepto descarta la respuesta.
-  const negativeHit = model.negatives[bi]!.some(n => dot(z, n) > score);
+  const negativeHit = model.negatives[bi]!.some(n => dot(z, n) > score + model.negativeMargin);
   if (negativeHit) return {...base, conceptId: null, reason: 'negative-match'};
   if (score < thresholdOf(bi)) return {...base, conceptId: null, reason: 'below-threshold'};
   return {...base, conceptId: best, reason: 'accepted'};

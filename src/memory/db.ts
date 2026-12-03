@@ -1,10 +1,10 @@
 // Persistencia local (IndexedDB). La memoria vive en el dispositivo; la nube solo la replica.
-import type {Concept, Evaluation, Example, Fact, KnowledgeVersion} from '../core/types.ts';
+import type {Concept, Evaluation, Example, ExperienceRecord, Fact, KnowledgeVersion, PolicyEvent} from '../core/types.ts';
 
-export const syncedStores = ['concepts', 'examples', 'facts', 'evaluations', 'versions'] as const;
+export const syncedStores = ['concepts', 'examples', 'facts', 'evaluations', 'versions', 'experiences', 'policies'] as const;
 export type SyncedStore = typeof syncedStores[number];
 export const collectionOf: Record<SyncedStore, string> = {
-  concepts: 'concept', examples: 'example', facts: 'fact', evaluations: 'evaluation', versions: 'version'
+  concepts: 'concept', examples: 'example', facts: 'fact', evaluations: 'evaluation', versions: 'version', experiences: 'experience', policies: 'policy'
 };
 export const storeOfCollection = Object.fromEntries(Object.entries(collectionOf).map(([store, collection]) => [collection, store])) as Record<string, SyncedStore>;
 
@@ -14,6 +14,8 @@ export interface RecordMap {
   facts: Fact;
   evaluations: Evaluation;
   versions: KnowledgeVersion;
+  experiences: ExperienceRecord;
+  policies: PolicyEvent;
 }
 
 export interface OutboxEntry {
@@ -35,18 +37,19 @@ export interface JournalEntry {
 }
 
 const name = 'axiom';
-const version = 1;
+const version = 2;
 let opening: Promise<IDBDatabase> | undefined;
 
 export function open(): Promise<IDBDatabase> {
   opening ??= new Promise((resolve, reject) => {
     const request = indexedDB.open(name, version);
     request.onupgradeneeded = () => {
+      // Versión 2 añade experiencias y políticas. Las tiendas existentes y sus datos no se tocan.
       const db = request.result;
-      for (const store of syncedStores) db.createObjectStore(store, {keyPath: 'id'});
-      db.createObjectStore('meta');
-      db.createObjectStore('outbox', {keyPath: 'id'});
-      db.createObjectStore('journal', {keyPath: 'id', autoIncrement: true}).createIndex('at', 'at');
+      for (const store of syncedStores) if (!db.objectStoreNames.contains(store)) db.createObjectStore(store, {keyPath: 'id'});
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      if (!db.objectStoreNames.contains('outbox')) db.createObjectStore('outbox', {keyPath: 'id'});
+      if (!db.objectStoreNames.contains('journal')) db.createObjectStore('journal', {keyPath: 'id', autoIncrement: true}).createIndex('at', 'at');
     };
     request.onsuccess = () => {
       request.result.onversionchange = () => request.result.close();
