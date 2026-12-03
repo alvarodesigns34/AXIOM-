@@ -24,7 +24,9 @@ def exportar(ruta, prototipos, entradas):
     onnx.checker.check_model(modelo)
     onnx.save_model(modelo, ruta)
     sesion = sesion_cpu(ruta)
-    for fila in entradas:
-        observado = sesion.run(["similitudes"], {"cls": fila[None, :]})[0]
-        esperado = (fila[None, :] / np.linalg.norm(fila)) @ pesos
-        np.testing.assert_allclose(observado, esperado, rtol=0, atol=1e-5)
+    observadas = np.concatenate([
+        sesion.run(["similitudes"], {"cls": fila[None, :]})[0] for fila in entradas
+    ])
+    esperado = (entradas / np.linalg.norm(entradas, axis=1, keepdims=True)) @ pesos
+    np.testing.assert_allclose(observadas, esperado, rtol=0, atol=1e-5)
+    return observadas
