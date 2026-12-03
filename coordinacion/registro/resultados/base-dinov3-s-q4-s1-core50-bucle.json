@@ -1,0 +1,73 @@
+{
+  "$schema": "../../contratos/resultado.schema.json",
+  "id": "base-dinov3-s-q4-s1-core50-bucle",
+  "modelo": "dinov3-s-q4@0.1.0",
+  "referencia": "dinov2s-q8@1.0.0",
+  "protocolo": "s1-core50-bucle v2.0",
+  "conjuntos": [
+    "core50"
+  ],
+  "carril": "claude",
+  "sellado": false,
+  "semillas": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "fecha": "2026-12-03",
+  "commit": "5ffb36acae4d",
+  "entorno": "Python 3.13.18, numpy 2.5.3, onnxruntime 1.29.0, x86_64",
+  "metricas": {
+    "bucle_objeto_informativo_equilibrada": {
+      "valor": 0.81375,
+      "desviacion": 0.0038780230143721606,
+      "n": 5
+    },
+    "bucle_objeto_informativo_rechazo": {
+      "valor": 0.9487499999999999
+    },
+    "bucle_categoria_informativo_equilibrada": {
+      "valor": 0.796875,
+      "desviacion": 0.019713751933767523,
+      "n": 5
+    },
+    "bucle_categoria_informativo_rechazo": {
+      "valor": 0.9875
+    },
+    "dif_bucle_objeto_informativo_equilibrada": {
+      "valor": 0.08062500000000003,
+      "ic95": [
+        0.06874999999999998,
+        0.10312500000000013
+      ],
+      "n": 5
+    },
+    "dif_bucle_objeto_informativo_rechazo": {
+      "valor": 0.07125000000000001,
+      "ic95": [
+        0.03749999999999998,
+        0.10000000000000009
+      ]
+    },
+    "dif_bucle_categoria_informativo_equilibrada": {
+      "valor": -0.025446428571428627,
+      "ic95": [
+        -0.03571428571428581,
+        -0.017857142857142905
+      ],
+      "n": 5
+    },
+    "dif_bucle_categoria_informativo_rechazo": {
+      "valor": -0.005357142857142905,
+      "ic95": [
+        -0.017857142857142905,
+        0.008928571428571397
+      ]
+    }
+  },
+  "detalle": "fabrica/evaluacion/local/dinov3-s-q4_0.1.0/s1-core50-bucle.* (por elemento; fuera de git, reproducible)",
+  "notas": "Generado por fabrica/evaluacion/evaluar.py. Las diferencias «dif_» son candidato − referencia con IC 95 % por bootstrap emparejado de grupos objeto×sesión (en el bucle: mínimo y máximo entre semillas). Vectores tomados del caché de los experimentos de 2.0 (experiments/embed.py con el ONNX q4 publicado): el artefacto no está registrado con SHA-256, así que este resultado no vale como evidencia G2.",
+  "origen_vectores": "paquete"
+}
