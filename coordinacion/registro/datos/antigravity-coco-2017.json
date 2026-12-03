@@ -1,0 +1,41 @@
+{
+  "$schema": "../../contratos/conjunto.schema.json",
+  "id": "coco-2017",
+  "nombre": "COCO 2017",
+  "version": "2017",
+  "carril": "antigravity",
+  "url": "https://cocodataset.org/",
+  "cita": "Lin et al., Microsoft COCO: Common Objects in Context, ECCV 2014",
+  "fecha": "2026-12-03",
+  "licencia": {
+    "imagenes": "Términos de uso de Flickr (sin cesión de derechos por el consorcio COCO; licencia CC por imagen en metadatos)",
+    "anotaciones": "CC-BY-4.0",
+    "url": "https://cocodataset.org/dataset/termsofuse.htm",
+    "verificada": true,
+    "por": "antigravity",
+    "fecha": "2026-12-03",
+    "restricciones": "Texto literal de la fuente primaria (cocodataset.org/dataset/termsofuse.htm): «Annotations & Website: The annotations in this dataset along with this website belong to the COCO Consortium and are licensed under a Creative Commons Attribution 4.0 License. Images: The COCO Consortium does not own the copyright of the images. Use of the images must abide by the Flickr Terms of Use. The users of the images accept full responsibility for the use of the dataset, including but not limited to the use of any copies of copyrighted images that they may create from the dataset.»"
+  },
+  "usos": {
+    "entrenamiento": "condicionado",
+    "evaluacion": "condicionado",
+    "comercial": null,
+    "redistribuir_imagenes": false,
+    "condiciones": "Nunca redistribuir imágenes. Si se usa para entrenar, filtrar imagen a imagen por licencia Flickr compatible con uso comercial (excluyendo NC y ND) y aplicar obligatoriamente el filtro de privacidad (alta presencia de personas, solape < 0,1)."
+  },
+  "contenido": {
+    "tipo": "fotos",
+    "personas": "frecuente",
+    "filtros_privacidad": [
+      "Descartar todo recorte con solape >= 0,1 respecto a cajas de la clase COCO 'person'.",
+      "Excluir las 31 clases excluidas de coordinacion/taxonomia/objetos.json (personas, vehículos, animales, etc.)."
+    ],
+    "imagenes": 123287,
+    "tamano_gb": 25
+  },
+  "particiones": {
+    "train2017": "118 287 imágenes (entrenamiento condicionado tras filtro de licencias Flickr y privacidad)",
+    "val2017": "5 000 imágenes (desarrollo condicionado)"
+  },
+  "notas": "Términos de uso leídos en la fuente primaria el 2026-12-03. Las 80 clases de COCO tienen correspondencia exacta en coordinacion/taxonomia/objetos.json."
+}
