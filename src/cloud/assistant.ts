@@ -33,10 +33,11 @@ export interface Context {
   detector?: string[];
   knownFacts?: string[];
   ocr?: string;
+  spatial?: string[];
 }
 
 /** Contexto mínimo y legible: lo mismo que ve el usuario en la vista previa. */
-export function buildContext(input: {conceptId?: string | null; bestName?: string | null; score?: number; accepted?: boolean; detector?: string[]; ocr?: string; includeMemory: boolean}): Context {
+export function buildContext(input: {conceptId?: string | null; bestName?: string | null; score?: number; accepted?: boolean; detector?: string[]; ocr?: string; spatial?: string[]; includeMemory: boolean}): Context {
   const ctx: Context = {};
   if (input.bestName) ctx.local = {name: input.bestName, score: Math.round((input.score ?? 0) * 100) / 100, accepted: Boolean(input.accepted)};
   if (input.detector?.length) ctx.detector = input.detector.slice(0, 5);
@@ -45,6 +46,7 @@ export function buildContext(input: {conceptId?: string | null; bestName?: strin
     if (confirmed.length) ctx.knownFacts = confirmed.slice(0, 8).map(f => (conceptName(f.subject) ?? '') + ' ' + f.relation.replace('_', ' ') + ' ' + f.object);
   }
   if (input.ocr) ctx.ocr = input.ocr.slice(0, 300);
+  if (input.spatial?.length) ctx.spatial = input.spatial.slice(0, 5).map(s => s.slice(0, 120));
   return ctx;
 }
 

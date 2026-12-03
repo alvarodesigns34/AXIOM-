@@ -2,7 +2,15 @@
 // Es profundidad RELATIVA (disparidad inversa sin escala): ordena qué está delante, no mide metros.
 import {load} from './models.ts';
 import {record} from '../core/diagnostics.ts';
+import {signal} from '@preact/signals';
 import type {Box} from '../core/types.ts';
+
+/** Último análisis de escena hecho por el usuario (Escena). El asistente lo adjunta si es reciente. */
+export const sceneInfo = signal<{relations: string[]; text: string; at: number} | null>(null);
+export const recentScene = (maxAge = 120_000) => {
+  const s = sceneInfo.value;
+  return s && Date.now() - s.at < maxAge ? s : null;
+};
 
 export interface DepthMap {values: Float32Array; width: number; height: number; ms: number}
 let worker: Worker | undefined;

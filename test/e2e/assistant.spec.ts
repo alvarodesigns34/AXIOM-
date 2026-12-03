@@ -1,7 +1,7 @@
 // Asistente con el servidor simulado (no hay llamadas cobrables): la vista previa muestra exactamente lo
 // que se envía, nada sale antes de confirmar, la imagen va sin metadatos y lo que propone Mistral solo
 // entra en la memoria tras la confirmación del usuario (las relaciones, como hipótesis).
-import {test, expect, type Route} from '@playwright/test';
+import {test, expect, type Route, type Page} from '@playwright/test';
 import {photo} from './helpers.ts';
 
 test.use({serviceWorkers: 'block'});
@@ -13,8 +13,7 @@ const answer = {
   relations: [{relation: 'es_un', object: 'recipiente'}], follow_up: '', refusal: '',
 };
 
-test('vista previa exacta, envío mínimo y aprendizaje solo tras confirmar', async ({page}) => {
-  const analyzed: any[] = [];
+async function mockCloud(page: Page, analyzed: any[]) {
   await page.route('https://waywemumfoperzdxzmxm.supabase.co/**', async (route: Route) => {
     const url = route.request().url();
     const body = route.request().postDataJSON?.() ?? null;
@@ -26,6 +25,21 @@ test('vista previa exacta, envío mínimo y aprendizaje solo tras confirmar', as
     if (url.includes('/rest/v1/rpc/axiom_push')) return json({revision: 1, accepted: 0, conflicts: []});
     return json({});
   });
+}
+
+async function signIn(page: Page) {
+  await page.getByRole('button', {name: 'Ajustes'}).click();
+  const settings = page.getByRole('dialog', {name: 'Ajustes'});
+  await settings.getByLabel('Correo').fill('p@example.com');
+  await settings.getByLabel('Contraseña').fill('una-contraseña-larga');
+  await settings.getByRole('button', {name: 'Entrar'}).click();
+  await expect(settings.getByText('p@example.com')).toBeVisible();
+  await settings.getByRole('button', {name: 'Cerrar', exact: true}).click();
+}
+
+test('vista previa exacta, envío mínimo y aprendizaje solo tras confirmar', async ({page}) => {
+  const analyzed: any[] = [];
+  await mockCloud(page, analyzed);
 
   await page.goto('./');
   await photo(page, 'core50/s3-o41.png');
@@ -66,4 +80,24 @@ test('vista previa exacta, envío mínimo y aprendizaje solo tras confirmar', as
   const concept = page.getByRole('dialog', {name: 'Taza de cerámica'});
   await expect(concept.getByText('recipiente')).toBeVisible();
   await expect(concept.getByText(/hipótesis/i).first()).toBeVisible();
+});
+
+test('adjunta el texto leído en Escena y lo muestra en la vista previa', async ({page}) => {
+  const analyzed: any[] = [];
+  await mockCloud(page, analyzed);
+  await page.goto('./');
+  await photo(page, 'label.png');
+  await signIn(page);
+  await page.getByRole('button', {name: 'Escena'}).click();
+  await page.getByRole('dialog', {name: 'Escena'}).getByRole('button', {name: 'Leer texto'}).click();
+  await expect(page.locator('pre.ocr')).toContainText('AXIOM 204', {timeout: 90_000});
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', {name: 'Preguntar'}).click();
+  const sheet = page.getByRole('dialog', {name: /Preguntar/});
+  await sheet.getByLabel('Tu pregunta').fill('¿Qué pone?');
+  await sheet.getByText('Ver datos de la petición').click();
+  await expect(sheet.locator('pre')).toContainText('AXIOM 204');
+  await sheet.getByRole('button', {name: 'Enviar a Mistral'}).click();
+  await expect.poll(() => analyzed.length).toBe(1);
+  expect(JSON.stringify(analyzed[0].context)).toContain('AXIOM 204');
 });
