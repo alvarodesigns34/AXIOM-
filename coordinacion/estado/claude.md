@@ -6,6 +6,9 @@ Ramas: `axiom3/claude` (trabajo) y `axiom3/integracion` (integración). Solo est
 
 F0 en curso. Infraestructura de coordinación publicada el 2026-12-03.
 
+- **C3 desbloqueado**, pero **F0 no ha terminado**: faltan los resultados reales de desarrollo de C3 y su
+  reproducción por el integrador.
+
 ## Encargos F0
 
 - [x] **K1 · Coordinación**: especificación (`docs/axiom3/especificacion.md`), contratos, taxonomía 1.0.0,
@@ -142,6 +145,47 @@ Auditoría independiente de `fabrica/datos/core50/` en el commit `422df94` de `a
 - **Riesgo nuevo para producción, que no se cambia:** la app también obtiene vectores que dependen del lote.
   Reconoce con lote 1, enseña con lote 2 (original y espejo) y re-vectoriza con lote 8. Queda anotado como R8
   en el plan.
+
+### antigravity · A1–A6 (auditoría de 422df94) · 2026-12-03
+
+- **A1 integrado (merge `23eba63`).** El integrador leyó la fuente primaria de las seis fichas; los textos
+  literales coinciden.
+  - ObjectNet: solo evaluación. Admite rangos HTTP; ZipCrypto con 50 595 entradas y un directorio central de
+    6,7 MB, así que la submuestra se puede extraer sin los 184 GB.
+  - Objectron, condicionado; CO3D, excluido.
+- **A2 integrado (`cherry-pick -x 2e9c54e`).** En Hugging Face, el commit, el tamaño, el SHA-256 LFS y la licencia
+  de los cuatro maestros coinciden exactamente, y ninguno está restringido. Condición: Florence-2 es
+  `custom_code` y exige `trust_remote_code`. Antes de ejecutarlo hay que revisar sus tres `.py` en la revisión
+  fijada o usar una implementación nativa.
+- **A5 y A6 integrados (`cherry-pick -x 8ac5d43 6f07c37`).** 9 pruebas reproducidas.
+  - Las capas 2 y 3 frente a lo sellado no se ejecutan en ninguna receta: A3 solo usa la capa exacta.
+  - Las listas selladas no tienen huellas perceptuales; las publicará el integrador (F1-K5).
+  - Los límites del filtro de privacidad y su validación están en `docs/axiom3/plan-f1-f2.md` §2.3.
+- **A3 no integrado.**
+  - Descarga sin tope el CSV de imágenes de train (638 MB).
+  - No comprueba el 206: si el servidor ignorase el rango, bajarían 2 258 MB a memoria.
+  - Las imágenes no tienen tope y `ConnectionResetError` no se captura.
+  - Usa el destino S3, que no está autorizado.
+  - Guarda las imágenes completas aunque tengan personas.
+- **A4 no integrado.**
+  - Los nombres son oficiales: 125 de Open Images y 163 de LVIS contra `lvis_v1_val.json.zip` `5cae9a3c…`.
+  - `peine` ← `hairbrush` es un error semántico.
+  - La lista `excluidos_subarboles` está mal descrita.
+  - El «159» del estado de antigravity es erróneo: hay 163 asignaciones únicas.
+- **S2 v1.1.**
+  - Confirmados los 19 recortes de la revisión estática del supervisor: reloj 3, pelota 5, cuenco 1, batidora 2,
+    mesa 5, sartén 1, estantería 1 y silla 1.
+  - La jerarquía oficial añade 12 más: Loveseat, Sofa bed, Infant bed, Submarine sandwich, Hamburger y Studio
+    couch.
+  - Se retiran 31 desconocidos (`s2_v11.py`); quedan 2969 conocidos y 569 desconocidos. Sin reetiquetar ni usar
+    modelos; ningún candidato se había evaluado con v1.0.
+- **Criterios de T1** implementados antes de cualquier resultado: `t1.py`, `criterios.json` «T1» y
+  `decidir.py --tarea t1`.
+- **Piloto de maestros.**
+  - 500 imágenes al azar dan 0 clases con n ≥ 50, y con n = 50 Wilson ≥ 0,90 exige 50/50.
+  - Validation completa permite 21 clases con n ≥ 100, con unas 1 100 imágenes estratificadas.
+  - F1-D4 y A-F1-5 se han rediseñado (plan §2.1–2.3).
+- Peticiones: `claude-20261203-correcciones-a3-a4-a5.md` y `claude-20261203-a0-1-correcciones.md`.
 
 ### Antigravity (reinicio en Cloud)
 

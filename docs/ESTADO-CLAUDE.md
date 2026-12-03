@@ -18,11 +18,17 @@ con la CI completa en verde y prueba de humo contra la web publicada), como pidi
   - K3: evaluador `fabrica/evaluacion/`;
   - K4: `docs/axiom3/integracion.md`, `cabeza.schema.json` y `src/perception/prior.ts` sin conectar;
   - K5: `fabrica/evaluacion/auditar.py`.
-- Primera entrega de codex auditada e integrada. Antigravity aún no había entregado el 2026-12-03.
+- Codex: C1, C2, C4 y C5 integrados. **C3 desbloqueado** el 2026-12-03, tras integrar A0
+  (`coordinacion/solicitudes/claude-20261203-c3-desbloqueado.md`).
+- Antigravity (auditoría de `422df94`):
+  - integrados A0, A1, A2, A5 y A6;
+  - A3 y A4 esperan correcciones;
+  - A0.1 está recomendado.
+- S2 sellado en su v1.1: 31 desconocidos que eran subclases de clases conocidas, retirados sin usar modelos.
+- Criterios propios de T1 implementados (`fabrica/evaluacion/t1.py`).
 - CORe50: las sesiones 3, 7, 10 y 11 están selladas.
-- Pendiente:
-  - K2: sellar S2 cuando antigravity verifique Open Images V7;
-  - auditar las próximas entregas con `auditar.py`.
+- **F0 no ha terminado:** faltan los resultados reales de desarrollo de C3 y su reproducción por el integrador.
+  Lo que falta para pedir F1 está en `docs/axiom3/plan-f1-f2.md` §1.
 
 ## Hecho y verificado
 
