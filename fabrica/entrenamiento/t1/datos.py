@@ -12,21 +12,22 @@ from receta import LOCAL, RAIZ, REGISTRO, axiom3, exigir_ruta, leer_json
 ESPACIO = "dinov2s-q8-cls-v1"
 EXTRACTOR = "dinov2s-q8@1.0.0"
 DESCONOCIDAS = frozenset({"pelota", "rotulador"})
-SESIONES_ENTRENAMIENTO = frozenset({1, 2, 4, 5, 6, 8, 9})
+SESIONES_ENTRENAMIENTO = frozenset({1, 2, 4, 5, 6})
+SESIONES_PERMITIDAS = SESIONES_ENTRENAMIENTO | {8, 9}
 MAX_FILAS = 512
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
 def particion(sesion, instancia):
-    if type(sesion) is not int or sesion not in range(1, 10):
-        raise ValueError("Solo se admiten sesiones CORe50 de 1 a 9")
+    if type(sesion) is not int or sesion not in SESIONES_PERMITIDAS:
+        raise ValueError("Solo se admiten sesiones CORe50 1, 2, 4, 5, 6, 8 y 9")
     if type(instancia) is not int or instancia not in range(1, 6):
         raise ValueError("La instancia CORe50 debe ser de 1 a 5")
     if sesion in SESIONES_ENTRENAMIENTO and instancia <= 3:
         return "entrenamiento"
-    if (sesion, instancia) == (3, 4):
+    if (sesion, instancia) == (8, 4):
         return "calibracion"
-    if (sesion, instancia) == (7, 5):
+    if (sesion, instancia) == (9, 5):
         return "desarrollo"
     raise ValueError("La combinación de sesión e instancia queda fuera de esta receta F0")
 
@@ -78,6 +79,8 @@ def cargar_paquete(paquete):
                 or not 0 <= fila["privacidad"]["solape_persona"] < 0.1
             ):
                 raise ValueError("El manifiesto excede F0 o contiene una fila duplicada, excluida o sin procedencia válida")
+            if axiom3.esta_sellado("core50", id_, digest) or axiom3.esta_sellado("core50", ruta_imagen.as_posix()):
+                raise ValueError(f"{id_}: fila sellada por id, ruta o SHA-256")
             filas[id_] = (parte, clase, fila["instancia"], fila["sesion"])
             imagenes.add(digest)
 
@@ -104,7 +107,8 @@ def cargar_paquete(paquete):
     vectores, ids_en_orden, _ = axiom3.leer_vectores(cabecera_ruta, ESPACIO)
     if len(set(ids_en_orden)) != len(filas) or set(ids_en_orden) != filas.keys():
         raise ValueError("El manifiesto y los IDs de los vectores deben coincidir exactamente")
-    return vectores, [filas[id_] for id_ in ids_en_orden], axiom3.sha256_archivo(entrega_ruta)
+    orden = sorted(range(len(ids_en_orden)), key=ids_en_orden.__getitem__)
+    return vectores[orden], [filas[ids_en_orden[i]] for i in orden], axiom3.sha256_archivo(entrega_ruta)
 
 
 def separar(filas):

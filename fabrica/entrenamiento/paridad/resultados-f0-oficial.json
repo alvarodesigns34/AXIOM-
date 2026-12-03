@@ -1,0 +1,1326 @@
+{
+  "sellado": false,
+  "protocolo": "Seis dibujos procedurales. Las sesiones exploratorias pueden compartir carga. Las dos repeticiones finales se ejecutaron en serie.",
+  "exploracion": {
+    "completa": {
+      "exportacion": {
+        "sellado": false,
+        "humo_pesos_aleatorios": false,
+        "origen_commit": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
+        "checkpoint_sha256": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+        "opset": 17,
+        "coseno_cls_frente_a_pytorch": {
+          "fp32": 1.0,
+          "q8": 0.9942049980163574
+        },
+        "artefactos": [
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-oficial/dinov2s-fp32.onnx",
+            "formato": "onnx",
+            "bytes": 86606453,
+            "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444",
+            "precision": "fp32"
+          },
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-oficial/dinov2s-q8.onnx",
+            "formato": "onnx",
+            "bytes": 23221892,
+            "sha256": "a4ba3b1a84623bd09e7c41e6d65bf340e4380cf73eeb764b2b45ec9e677ef16b",
+            "precision": "q8"
+          }
+        ],
+        "entorno": {
+          "commit": "e0f8f776c81ddf2081df7102bd008749a77c59bd",
+          "cambios_locales": false,
+          "plataforma": "Linux-6.18.64-x86_64-with-glibc2.41",
+          "arquitectura": "x86_64",
+          "python": "3.12.14",
+          "paquetes": {
+            "torch": "2.7.1+cpu",
+            "numpy": "2.2.6",
+            "onnx": "1.20.1",
+            "onnxruntime": "1.24.4"
+          },
+          "semillas": [
+            17
+          ],
+          "dispositivo": "cpu"
+        }
+      },
+      "chromium": {
+        "sellado": false,
+        "entradas": "Seis dibujos procedurales de objetos, sin personas",
+        "chromium": "156.0.8078.79",
+        "ort_web": "1.31.1",
+        "wasm_hilos": 1,
+        "equipo": {
+          "plataforma": "linux",
+          "version": "6.18.64",
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "cpus_disponibles": 4
+        },
+        "repeticiones": 12,
+        "calentamientos": 3,
+        "variantes": [
+          {
+            "id": "referencia",
+            "extractor": "/referencia.onnx",
+            "artefacto": {
+              "bytes": 24446700,
+              "sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb"
+            }
+          },
+          {
+            "id": "extractor-1",
+            "extractor": "/extractor-1.onnx",
+            "artefacto": {
+              "bytes": 86606453,
+              "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444"
+            }
+          },
+          {
+            "id": "extractor-2",
+            "extractor": "/extractor-2.onnx",
+            "artefacto": {
+              "bytes": 23221892,
+              "sha256": "a4ba3b1a84623bd09e7c41e6d65bf340e4380cf73eeb764b2b45ec9e677ef16b"
+            }
+          }
+        ],
+        "metricas": {
+          "referencia": {
+            "p50_ms": 397.25,
+            "p90_ms": 446.79000000000235,
+            "p90_relativo": 1,
+            "coseno_mediano": 1,
+            "coseno_minimo": 1,
+            "tiempos_ms": [
+              497.30000000004657,
+              388.5,
+              385.79999999998836,
+              448,
+              406.5999999999767,
+              435.9000000000233,
+              373.19999999995343,
+              376.1000000000349,
+              388.79999999998836,
+              378.80000000004657,
+              405.70000000001164,
+              428.5
+            ]
+          },
+          "extractor-1": {
+            "p50_ms": 612.3000000000175,
+            "p90_ms": 676.200000000035,
+            "p90_relativo": 1.5134627005976664,
+            "coseno_mediano": 0.943974383696101,
+            "coseno_minimo": 0.9112643045540834,
+            "tiempos_ms": [
+              678.1000000000349,
+              593.4000000000233,
+              717.4000000000233,
+              652.9000000000233,
+              659.1000000000349,
+              580,
+              569,
+              562.5,
+              569.7999999999884,
+              571,
+              631.2000000000116,
+              642.3000000000466
+            ]
+          },
+          "extractor-2": {
+            "p50_ms": 376.95000000001164,
+            "p90_ms": 399.87999999999886,
+            "p90_relativo": 0.8950066026544836,
+            "coseno_mediano": 0.9694628280675647,
+            "coseno_minimo": 0.9634120161431383,
+            "tiempos_ms": [
+              379.29999999998836,
+              345.8999999999651,
+              353,
+              404.29999999998836,
+              401,
+              389,
+              374.6000000000349,
+              352.0999999999767,
+              366.5999999999767,
+              343.79999999998836,
+              389.79999999998836,
+              384.5999999999767
+            ]
+          }
+        },
+        "coseno_fp32_q8_minimo": 0.9250015578048288
+      }
+    },
+    "sin-qkv": {
+      "exportacion": {
+        "sellado": false,
+        "humo_pesos_aleatorios": false,
+        "origen_commit": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
+        "checkpoint_sha256": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+        "opset": 17,
+        "modo_q8": "sin-qkv",
+        "matmul_q8": 36,
+        "coseno_cls_frente_a_pytorch": {
+          "fp32": 1.0,
+          "q8": 0.9967648983001709
+        },
+        "artefactos": [
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-sin-qkv/dinov2s-fp32.onnx",
+            "formato": "onnx",
+            "bytes": 86606453,
+            "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444",
+            "precision": "fp32"
+          },
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-sin-qkv/dinov2s-q8.onnx",
+            "formato": "onnx",
+            "bytes": 39058041,
+            "sha256": "e1d67e7dee9900751e7686c50d9aef1dd46de2a38ab724114d956a1d1e3727a0",
+            "precision": "q8"
+          }
+        ],
+        "entorno": {
+          "commit": "e0f8f776c81ddf2081df7102bd008749a77c59bd",
+          "cambios_locales": true,
+          "plataforma": "Linux-6.18.64-x86_64-with-glibc2.41",
+          "arquitectura": "x86_64",
+          "python": "3.12.14",
+          "paquetes": {
+            "torch": "2.7.1+cpu",
+            "numpy": "2.2.6",
+            "onnx": "1.20.1",
+            "onnxruntime": "1.24.4"
+          },
+          "semillas": [
+            17
+          ],
+          "dispositivo": "cpu"
+        }
+      },
+      "chromium": {
+        "sellado": false,
+        "entradas": "Seis dibujos procedurales de objetos, sin personas",
+        "chromium": "156.0.8078.79",
+        "ort_web": "1.31.1",
+        "wasm_hilos": 1,
+        "equipo": {
+          "plataforma": "linux",
+          "version": "6.18.64",
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "cpus_disponibles": 4
+        },
+        "repeticiones": 12,
+        "calentamientos": 3,
+        "variantes": [
+          {
+            "id": "referencia",
+            "extractor": "/referencia.onnx",
+            "artefacto": {
+              "bytes": 24446700,
+              "sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb"
+            }
+          },
+          {
+            "id": "extractor-1",
+            "extractor": "/extractor-1.onnx",
+            "artefacto": {
+              "bytes": 86606453,
+              "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444"
+            }
+          },
+          {
+            "id": "extractor-2",
+            "extractor": "/extractor-2.onnx",
+            "artefacto": {
+              "bytes": 39058041,
+              "sha256": "e1d67e7dee9900751e7686c50d9aef1dd46de2a38ab724114d956a1d1e3727a0"
+            }
+          }
+        ],
+        "metricas": {
+          "referencia": {
+            "p50_ms": 460.8500000000058,
+            "p90_ms": 541.6100000000035,
+            "p90_relativo": 1,
+            "coseno_mediano": 1,
+            "coseno_minimo": 1,
+            "tiempos_ms": [
+              444.5,
+              462.70000000001164,
+              522.1999999999534,
+              432.79999999998836,
+              543.5,
+              459,
+              425.29999999998836,
+              523.2999999999884,
+              417.5,
+              524.6000000000349,
+              407.4000000000233,
+              553
+            ]
+          },
+          "extractor-1": {
+            "p50_ms": 659.8999999999942,
+            "p90_ms": 818.659999999957,
+            "p90_relativo": 1.5115304370302463,
+            "coseno_mediano": 0.943974383696101,
+            "coseno_minimo": 0.9112643045540834,
+            "tiempos_ms": [
+              658.2000000000116,
+              636.6000000000349,
+              748.1000000000349,
+              659.0999999999767,
+              625.8999999999651,
+              660.7000000000116,
+              691.5,
+              621.0999999999767,
+              768.7999999999884,
+              879,
+              646.7999999999884,
+              824.1999999999534
+            ]
+          },
+          "extractor-2": {
+            "p50_ms": 470.6000000000058,
+            "p90_ms": 560.7399999999907,
+            "p90_relativo": 1.0353206181569525,
+            "coseno_mediano": 0.9768545068097833,
+            "coseno_minimo": 0.9283237790677684,
+            "tiempos_ms": [
+              468.0999999999767,
+              445.69999999995343,
+              476,
+              438.1000000000349,
+              564.7999999999884,
+              456.79999999998836,
+              473.1000000000349,
+              476.4000000000233,
+              576.0999999999767,
+              425,
+              431.79999999998836,
+              524.2000000000116
+            ]
+          }
+        },
+        "coseno_fp32_q8_minimo": 0.8727750340025346
+      }
+    },
+    "solo-mlp": {
+      "exportacion": {
+        "sellado": false,
+        "humo_pesos_aleatorios": false,
+        "origen_commit": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
+        "checkpoint_sha256": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+        "opset": 17,
+        "modo_q8": "solo-mlp",
+        "matmul_q8": 24,
+        "coseno_cls_frente_a_pytorch": {
+          "fp32": 1.0,
+          "q8": 0.9967360496520996
+        },
+        "artefactos": [
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-solo-mlp/dinov2s-fp32.onnx",
+            "formato": "onnx",
+            "bytes": 86606453,
+            "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444",
+            "precision": "fp32"
+          },
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-solo-mlp/dinov2s-q8.onnx",
+            "formato": "onnx",
+            "bytes": 44328704,
+            "sha256": "da704ca54dd1ca654770a59961207fcc106e8ca3b50fc73bc031634e9bd2afac",
+            "precision": "q8"
+          }
+        ],
+        "entorno": {
+          "commit": "e0f8f776c81ddf2081df7102bd008749a77c59bd",
+          "cambios_locales": true,
+          "plataforma": "Linux-6.18.64-x86_64-with-glibc2.41",
+          "arquitectura": "x86_64",
+          "python": "3.12.14",
+          "paquetes": {
+            "torch": "2.7.1+cpu",
+            "numpy": "2.2.6",
+            "onnx": "1.20.1",
+            "onnxruntime": "1.24.4"
+          },
+          "semillas": [
+            17
+          ],
+          "dispositivo": "cpu"
+        }
+      },
+      "chromium": {
+        "sellado": false,
+        "entradas": "Seis dibujos procedurales de objetos, sin personas",
+        "chromium": "156.0.8078.79",
+        "ort_web": "1.31.1",
+        "wasm_hilos": 1,
+        "equipo": {
+          "plataforma": "linux",
+          "version": "6.18.64",
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "cpus_disponibles": 4
+        },
+        "repeticiones": 12,
+        "calentamientos": 3,
+        "variantes": [
+          {
+            "id": "referencia",
+            "extractor": "/referencia.onnx",
+            "artefacto": {
+              "bytes": 24446700,
+              "sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb"
+            }
+          },
+          {
+            "id": "extractor-1",
+            "extractor": "/extractor-1.onnx",
+            "artefacto": {
+              "bytes": 86606453,
+              "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444"
+            }
+          },
+          {
+            "id": "extractor-2",
+            "extractor": "/extractor-2.onnx",
+            "artefacto": {
+              "bytes": 44328704,
+              "sha256": "da704ca54dd1ca654770a59961207fcc106e8ca3b50fc73bc031634e9bd2afac"
+            }
+          }
+        ],
+        "metricas": {
+          "referencia": {
+            "p50_ms": 438.3500000000058,
+            "p90_ms": 660.6400000000257,
+            "p90_relativo": 1,
+            "coseno_mediano": 1,
+            "coseno_minimo": 1,
+            "tiempos_ms": [
+              438.29999999998836,
+              421.8999999999651,
+              466.9000000000233,
+              438.4000000000233,
+              669.4000000000233,
+              757.5,
+              472.0999999999767,
+              581.8000000000466,
+              432.5999999999767,
+              412.20000000006985,
+              400.80000000004657,
+              430.5
+            ]
+          },
+          "extractor-1": {
+            "p50_ms": 663.0499999999884,
+            "p90_ms": 757.6900000000605,
+            "p90_relativo": 1.1469030031485092,
+            "coseno_mediano": 0.943974383696101,
+            "coseno_minimo": 0.9112643045540834,
+            "tiempos_ms": [
+              647,
+              614.3999999999651,
+              688.6999999999534,
+              717.0999999999767,
+              622.4000000000233,
+              1071.5,
+              762.2000000000698,
+              603.7000000000698,
+              679.0999999999767,
+              643.5,
+              567.7000000000698,
+              683.7000000000698
+            ]
+          },
+          "extractor-2": {
+            "p50_ms": 465.6000000000349,
+            "p90_ms": 872.75,
+            "p90_relativo": 1.3210674497456498,
+            "coseno_mediano": 0.9769339697169712,
+            "coseno_minimo": 0.9524851193551497,
+            "tiempos_ms": [
+              466.6000000000349,
+              464.6000000000349,
+              460.30000000004657,
+              482,
+              735.5,
+              946.2999999999302,
+              489.0999999999767,
+              442.69999999995343,
+              888,
+              438.39999999990687,
+              434.69999999995343,
+              432.19999999995343
+            ]
+          }
+        },
+        "coseno_fp32_q8_minimo": 0.9239078591362656
+      }
+    },
+    "ultimos-8": {
+      "exportacion": {
+        "sellado": false,
+        "humo_pesos_aleatorios": false,
+        "origen_commit": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
+        "checkpoint_sha256": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+        "opset": 17,
+        "modo_q8": "ultimos-8",
+        "matmul_q8": 32,
+        "coseno_cls_frente_a_pytorch": {
+          "fp32": 1.0,
+          "q8": 0.9973628520965576
+        },
+        "artefactos": [
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-ultimos-8/dinov2s-fp32.onnx",
+            "formato": "onnx",
+            "bytes": 86606453,
+            "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444",
+            "precision": "fp32"
+          },
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-ultimos-8/dinov2s-q8.onnx",
+            "formato": "onnx",
+            "bytes": 44362847,
+            "sha256": "052f610f393949464ce4d1cdb256b4a9529e2ce7c6edeefe96263a7fdc2e51da",
+            "precision": "q8"
+          }
+        ],
+        "entorno": {
+          "commit": "e0f8f776c81ddf2081df7102bd008749a77c59bd",
+          "cambios_locales": true,
+          "plataforma": "Linux-6.18.64-x86_64-with-glibc2.41",
+          "arquitectura": "x86_64",
+          "python": "3.12.14",
+          "paquetes": {
+            "torch": "2.7.1+cpu",
+            "numpy": "2.2.6",
+            "onnx": "1.20.1",
+            "onnxruntime": "1.24.4"
+          },
+          "semillas": [
+            17
+          ],
+          "dispositivo": "cpu"
+        }
+      },
+      "chromium": {
+        "sellado": false,
+        "entradas": "Seis dibujos procedurales de objetos, sin personas",
+        "chromium": "156.0.8078.79",
+        "ort_web": "1.31.1",
+        "wasm_hilos": 1,
+        "equipo": {
+          "plataforma": "linux",
+          "version": "6.18.64",
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "cpus_disponibles": 4
+        },
+        "repeticiones": 12,
+        "calentamientos": 3,
+        "variantes": [
+          {
+            "id": "referencia",
+            "extractor": "/referencia.onnx",
+            "artefacto": {
+              "bytes": 24446700,
+              "sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb"
+            }
+          },
+          {
+            "id": "extractor-1",
+            "extractor": "/extractor-1.onnx",
+            "artefacto": {
+              "bytes": 86606453,
+              "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444"
+            }
+          },
+          {
+            "id": "extractor-2",
+            "extractor": "/extractor-2.onnx",
+            "artefacto": {
+              "bytes": 44362847,
+              "sha256": "052f610f393949464ce4d1cdb256b4a9529e2ce7c6edeefe96263a7fdc2e51da"
+            }
+          }
+        ],
+        "metricas": {
+          "referencia": {
+            "p50_ms": 386.3499999999767,
+            "p90_ms": 422.72999999995807,
+            "p90_relativo": 1,
+            "coseno_mediano": 1,
+            "coseno_minimo": 1,
+            "tiempos_ms": [
+              430.80000000004657,
+              372.39999999990687,
+              406.4000000000233,
+              373.5999999999767,
+              383.0999999999767,
+              389.5999999999767,
+              368.39999999990687,
+              423.69999999995343,
+              400.9000000000233,
+              367.30000000004657,
+              368.4000000000233,
+              414
+            ]
+          },
+          "extractor-1": {
+            "p50_ms": 601.9500000000116,
+            "p90_ms": 643.5499999999186,
+            "p90_relativo": 1.5223665223664806,
+            "coseno_mediano": 0.943974383696101,
+            "coseno_minimo": 0.9112643045540834,
+            "tiempos_ms": [
+              644.8999999999069,
+              631.4000000000233,
+              576,
+              596.9000000000233,
+              660.6999999999534,
+              628.8000000000466,
+              562.4000000000233,
+              623.1999999999534,
+              574.1999999999534,
+              556.5999999999767,
+              566.3000000000466,
+              607
+            ]
+          },
+          "extractor-2": {
+            "p50_ms": 437.20000000006985,
+            "p90_ms": 505.17000000003026,
+            "p90_relativo": 1.195018096657631,
+            "coseno_mediano": 0.9426547546320121,
+            "coseno_minimo": 0.9103005202615211,
+            "tiempos_ms": [
+              515,
+              480.60000000009313,
+              468.30000000004657,
+              425,
+              437.20000000006985,
+              507.9000000000233,
+              437.20000000006985,
+              437.80000000004657,
+              436.5999999999767,
+              435.4000000000233,
+              421.29999999993015,
+              416.19999999995343
+            ]
+          }
+        },
+        "coseno_fp32_q8_minimo": 0.9967682978625203
+      }
+    },
+    "simetrica": {
+      "exportacion": {
+        "sellado": false,
+        "humo_pesos_aleatorios": false,
+        "origen_commit": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
+        "checkpoint_sha256": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+        "opset": 17,
+        "modo_q8": "simetrica",
+        "matmul_q8": 48,
+        "coseno_cls_frente_a_pytorch": {
+          "fp32": 1.0,
+          "q8": 0.9944278597831726
+        },
+        "artefactos": [
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-simetrica/dinov2s-fp32.onnx",
+            "formato": "onnx",
+            "bytes": 86606453,
+            "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444",
+            "precision": "fp32"
+          },
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-simetrica/dinov2s-q8.onnx",
+            "formato": "onnx",
+            "bytes": 23242900,
+            "sha256": "baec3e90d08790a1e721c3ceaf433d1ed655c2bf78eea086cfda9a63c044f2df",
+            "precision": "q8"
+          }
+        ],
+        "entorno": {
+          "commit": "c6dba1a32bb5b8f535d59f6a13d3b4d60a92a58c",
+          "cambios_locales": true,
+          "plataforma": "Linux-6.18.64-x86_64-with-glibc2.41",
+          "arquitectura": "x86_64",
+          "python": "3.12.14",
+          "paquetes": {
+            "torch": "2.7.1+cpu",
+            "numpy": "2.2.6",
+            "onnx": "1.20.1",
+            "onnxruntime": "1.24.4"
+          },
+          "semillas": [
+            17
+          ],
+          "dispositivo": "cpu"
+        }
+      },
+      "chromium": {
+        "sellado": false,
+        "entradas": "Seis dibujos procedurales de objetos, sin personas",
+        "chromium": "156.0.8078.79",
+        "ort_web": "1.31.1",
+        "wasm_hilos": 1,
+        "equipo": {
+          "plataforma": "linux",
+          "version": "6.18.64",
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "cpus_disponibles": 4
+        },
+        "repeticiones": 12,
+        "calentamientos": 3,
+        "variantes": [
+          {
+            "id": "referencia",
+            "extractor": "/referencia.onnx",
+            "artefacto": {
+              "bytes": 24446700,
+              "sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb"
+            }
+          },
+          {
+            "id": "extractor-1",
+            "extractor": "/extractor-1.onnx",
+            "artefacto": {
+              "bytes": 86606453,
+              "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444"
+            }
+          },
+          {
+            "id": "extractor-2",
+            "extractor": "/extractor-2.onnx",
+            "artefacto": {
+              "bytes": 23242900,
+              "sha256": "baec3e90d08790a1e721c3ceaf433d1ed655c2bf78eea086cfda9a63c044f2df"
+            }
+          }
+        ],
+        "metricas": {
+          "referencia": {
+            "p50_ms": 419.1499999999651,
+            "p90_ms": 434.6000000000815,
+            "p90_relativo": 1,
+            "coseno_mediano": 1,
+            "coseno_minimo": 1,
+            "tiempos_ms": [
+              384.9000000000233,
+              397.4000000000233,
+              394.70000000006985,
+              434.5999999999767,
+              427.30000000004657,
+              412.69999999995343,
+              434.60000000009313,
+              433,
+              391.30000000004657,
+              363.5,
+              582.5999999999767,
+              425.5999999999767
+            ]
+          },
+          "extractor-1": {
+            "p50_ms": 692.7999999999884,
+            "p90_ms": 873.8000000000001,
+            "p90_relativo": 2.010584445466719,
+            "coseno_mediano": 0.943974383696101,
+            "coseno_minimo": 0.9112643045540834,
+            "tiempos_ms": [
+              603.9000000000233,
+              588.5999999999767,
+              613.4000000000233,
+              694.0999999999767,
+              884.5,
+              691.5,
+              730.5999999999767,
+              1080.3999999999069,
+              572,
+              592.0999999999767,
+              723.6999999999534,
+              777.5
+            ]
+          },
+          "extractor-2": {
+            "p50_ms": 420.79999999998836,
+            "p90_ms": 458.59000000003726,
+            "p90_relativo": 1.0552001840772003,
+            "coseno_mediano": 0.9785045256083158,
+            "coseno_minimo": 0.967562557624433,
+            "tiempos_ms": [
+              399.4000000000233,
+              372,
+              355.0999999999767,
+              438.69999999995343,
+              660.8000000000466,
+              402.5999999999767,
+              417.9000000000233,
+              426.70000000006985,
+              423.69999999995343,
+              424.5,
+              460.80000000004657,
+              404.0999999999767
+            ]
+          }
+        },
+        "coseno_fp32_q8_minimo": 0.9411941260189858,
+        "paridad": [
+          {
+            "comparacion": "fp32-produccion",
+            "umbral": 0.9,
+            "observado": 0.9112643045540834,
+            "cumple": true
+          },
+          {
+            "comparacion": "q8-produccion",
+            "umbral": 0.85,
+            "observado": 0.967562557624433,
+            "cumple": true
+          },
+          {
+            "comparacion": "fp32-q8",
+            "umbral": 0.95,
+            "observado": 0.9411941260189858,
+            "cumple": false
+          }
+        ]
+      }
+    },
+    "solo-pesos": {
+      "exportacion": {
+        "sellado": false,
+        "humo_pesos_aleatorios": false,
+        "origen_commit": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
+        "checkpoint_sha256": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+        "opset": 17,
+        "modo_q8": "solo-pesos",
+        "matmul_con_pesos_q8": 48,
+        "coseno_cls_frente_a_pytorch": {
+          "fp32": 1.0,
+          "q8": 0.9995473027229309
+        },
+        "artefactos": [
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-solo-pesos/dinov2s-fp32.onnx",
+            "formato": "onnx",
+            "bytes": 86606453,
+            "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444",
+            "precision": "fp32"
+          },
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-solo-pesos/dinov2s-q8.onnx",
+            "formato": "onnx",
+            "bytes": 23124481,
+            "sha256": "5eb84d6f54cc92d1fcd170fe595fae68a1f6242d8b50a4bb577e11b017a4ba2a",
+            "precision": "q8"
+          }
+        ],
+        "entorno": {
+          "commit": "c6dba1a32bb5b8f535d59f6a13d3b4d60a92a58c",
+          "cambios_locales": true,
+          "plataforma": "Linux-6.18.64-x86_64-with-glibc2.41",
+          "arquitectura": "x86_64",
+          "python": "3.12.14",
+          "paquetes": {
+            "torch": "2.7.1+cpu",
+            "numpy": "2.2.6",
+            "onnx": "1.20.1",
+            "onnxruntime": "1.24.4"
+          },
+          "semillas": [
+            17
+          ],
+          "dispositivo": "cpu"
+        }
+      },
+      "chromium": {
+        "sellado": false,
+        "entradas": "Seis dibujos procedurales de objetos, sin personas",
+        "chromium": "156.0.8078.79",
+        "ort_web": "1.31.1",
+        "wasm_hilos": 1,
+        "equipo": {
+          "plataforma": "linux",
+          "version": "6.18.64",
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "cpus_disponibles": 4
+        },
+        "repeticiones": 12,
+        "calentamientos": 3,
+        "variantes": [
+          {
+            "id": "referencia",
+            "extractor": "/referencia.onnx",
+            "artefacto": {
+              "bytes": 24446700,
+              "sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb"
+            }
+          },
+          {
+            "id": "extractor-1",
+            "extractor": "/extractor-1.onnx",
+            "artefacto": {
+              "bytes": 86606453,
+              "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444"
+            }
+          },
+          {
+            "id": "extractor-2",
+            "extractor": "/extractor-2.onnx",
+            "artefacto": {
+              "bytes": 23124481,
+              "sha256": "5eb84d6f54cc92d1fcd170fe595fae68a1f6242d8b50a4bb577e11b017a4ba2a"
+            }
+          }
+        ],
+        "metricas": {
+          "referencia": {
+            "p50_ms": 446.5999999999767,
+            "p90_ms": 636.9800000000163,
+            "p90_relativo": 1,
+            "coseno_mediano": 1,
+            "coseno_minimo": 1,
+            "tiempos_ms": [
+              904.2000000000698,
+              443.30000000004657,
+              449.79999999993015,
+              399.5,
+              536.5,
+              391.30000000004657,
+              400.69999999995343,
+              643.4000000000233,
+              579.1999999999534,
+              443.4000000000233,
+              452.29999999993015,
+              437.20000000006985
+            ]
+          },
+          "extractor-1": {
+            "p50_ms": 707.8499999999767,
+            "p90_ms": 1522.7899999999793,
+            "p90_relativo": 2.3906402084836893,
+            "coseno_mediano": 0.943974383696101,
+            "coseno_minimo": 0.9112643045540834,
+            "tiempos_ms": [
+              1673,
+              711.2999999999302,
+              713.0999999999767,
+              666.4000000000233,
+              648,
+              566.3000000000466,
+              890,
+              1592.0999999999767,
+              699.4000000000233,
+              899,
+              623.0999999999767,
+              704.4000000000233
+            ]
+          },
+          "extractor-2": {
+            "p50_ms": 736.1500000000233,
+            "p90_ms": 1234.9600000000212,
+            "p90_relativo": 1.9387735878677346,
+            "coseno_mediano": 0.9432515378533499,
+            "coseno_minimo": 0.9130701159177248,
+            "tiempos_ms": [
+              1275.9000000000233,
+              677.9000000000233,
+              648.4000000000233,
+              819.3000000000466,
+              671.9000000000233,
+              689.8999999999069,
+              2015,
+              846.5,
+              755.3000000000466,
+              682,
+              866.5,
+              717
+            ]
+          }
+        },
+        "coseno_fp32_q8_minimo": 0.9991446946618621,
+        "paridad": [
+          {
+            "comparacion": "fp32-produccion",
+            "umbral": 0.9,
+            "observado": 0.9112643045540834,
+            "cumple": true
+          },
+          {
+            "comparacion": "q8-produccion",
+            "umbral": 0.85,
+            "observado": 0.9130701159177248,
+            "cumple": true
+          },
+          {
+            "comparacion": "fp32-q8",
+            "umbral": 0.95,
+            "observado": 0.9991446946618621,
+            "cumple": true
+          }
+        ]
+      }
+    }
+  },
+  "repeticiones": {
+    "ultimos-8": {
+      "exportacion": {
+        "sellado": false,
+        "humo_pesos_aleatorios": false,
+        "origen_commit": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
+        "checkpoint_sha256": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+        "opset": 17,
+        "modo_q8": "ultimos-8",
+        "matmul_con_pesos_q8": 32,
+        "coseno_cls_frente_a_pytorch": {
+          "fp32": 1.0,
+          "q8": 0.9973628520965576
+        },
+        "artefactos": [
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-ultimos-8-verificada/dinov2s-fp32.onnx",
+            "formato": "onnx",
+            "bytes": 86606453,
+            "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444",
+            "precision": "fp32"
+          },
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-ultimos-8-verificada/dinov2s-q8.onnx",
+            "formato": "onnx",
+            "bytes": 44362847,
+            "sha256": "052f610f393949464ce4d1cdb256b4a9529e2ce7c6edeefe96263a7fdc2e51da",
+            "precision": "q8"
+          }
+        ],
+        "entorno": {
+          "commit": "1c110b5c81aee8a01e6622f6671ad2b62c43dfd0",
+          "cambios_locales": false,
+          "plataforma": "Linux-6.18.64-x86_64-with-glibc2.41",
+          "arquitectura": "x86_64",
+          "python": "3.12.14",
+          "paquetes": {
+            "torch": "2.7.1+cpu",
+            "numpy": "2.2.6",
+            "onnx": "1.20.1",
+            "onnxruntime": "1.24.4"
+          },
+          "semillas": [
+            17
+          ],
+          "dispositivo": "cpu"
+        }
+      },
+      "chromium": {
+        "sellado": false,
+        "entradas": "Seis dibujos procedurales de objetos, sin personas",
+        "chromium": "156.0.8078.79",
+        "ort_web": "1.31.1",
+        "wasm_hilos": 1,
+        "equipo": {
+          "plataforma": "linux",
+          "version": "6.18.64",
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "cpus_disponibles": 4
+        },
+        "repeticiones": 12,
+        "calentamientos": 3,
+        "variantes": [
+          {
+            "id": "referencia",
+            "extractor": "/referencia.onnx",
+            "artefacto": {
+              "bytes": 24446700,
+              "sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb"
+            }
+          },
+          {
+            "id": "extractor-1",
+            "extractor": "/extractor-1.onnx",
+            "artefacto": {
+              "bytes": 86606453,
+              "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444"
+            }
+          },
+          {
+            "id": "extractor-2",
+            "extractor": "/extractor-2.onnx",
+            "artefacto": {
+              "bytes": 44362847,
+              "sha256": "052f610f393949464ce4d1cdb256b4a9529e2ce7c6edeefe96263a7fdc2e51da"
+            }
+          }
+        ],
+        "metricas": {
+          "referencia": {
+            "p50_ms": 416.4999999999418,
+            "p90_ms": 576.9799999999116,
+            "p90_relativo": 1,
+            "coseno_mediano": 1,
+            "coseno_minimo": 1,
+            "tiempos_ms": [
+              487.69999999995343,
+              382.30000000004657,
+              435.4000000000233,
+              412.29999999993015,
+              482.29999999993015,
+              586.8999999999069,
+              404.4000000000233,
+              362.5,
+              386.5999999999767,
+              1217.5,
+              420.69999999995343,
+              411.4000000000233
+            ]
+          },
+          "extractor-1": {
+            "p50_ms": 700.5,
+            "p90_ms": 1030.1999999999186,
+            "p90_relativo": 1.7855038302888775,
+            "coseno_mediano": 0.943974383696101,
+            "coseno_minimo": 0.9112643045540834,
+            "tiempos_ms": [
+              678,
+              659.7000000000698,
+              723,
+              647.5999999999767,
+              632.1999999999534,
+              897.9000000000233,
+              572.4000000000233,
+              591.6000000000931,
+              750.5999999999767,
+              1326.0999999999767,
+              762.6999999999534,
+              1044.8999999999069
+            ]
+          },
+          "extractor-2": {
+            "p50_ms": 470.20000000006985,
+            "p90_ms": 782.3300000000396,
+            "p90_relativo": 1.3559048840517167,
+            "coseno_mediano": 0.9426547546320121,
+            "coseno_minimo": 0.9103005202615211,
+            "tiempos_ms": [
+              647.5999999999767,
+              432.39999999990687,
+              442.4000000000233,
+              463.80000000004657,
+              476.60000000009313,
+              598.2000000000698,
+              417.29999999993015,
+              426.0999999999767,
+              427,
+              906,
+              544.2000000000698,
+              797.3000000000466
+            ]
+          }
+        },
+        "coseno_fp32_q8_minimo": 0.9967682978625203,
+        "paridad": [
+          {
+            "comparacion": "fp32-produccion",
+            "umbral": 0.9,
+            "observado": 0.9112643045540834,
+            "cumple": true
+          },
+          {
+            "comparacion": "q8-produccion",
+            "umbral": 0.85,
+            "observado": 0.9103005202615211,
+            "cumple": true
+          },
+          {
+            "comparacion": "fp32-q8",
+            "umbral": 0.95,
+            "observado": 0.9967682978625203,
+            "cumple": true
+          }
+        ]
+      }
+    },
+    "solo-pesos": {
+      "exportacion": {
+        "sellado": false,
+        "humo_pesos_aleatorios": false,
+        "origen_commit": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
+        "checkpoint_sha256": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+        "opset": 17,
+        "modo_q8": "solo-pesos",
+        "matmul_con_pesos_q8": 48,
+        "coseno_cls_frente_a_pytorch": {
+          "fp32": 1.0,
+          "q8": 0.9995473027229309
+        },
+        "artefactos": [
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-solo-pesos-verificada/dinov2s-fp32.onnx",
+            "formato": "onnx",
+            "bytes": 86606453,
+            "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444",
+            "precision": "fp32"
+          },
+          {
+            "ruta": "fabrica/entrenamiento/salida/paridad-solo-pesos-verificada/dinov2s-q8.onnx",
+            "formato": "onnx",
+            "bytes": 23124481,
+            "sha256": "5eb84d6f54cc92d1fcd170fe595fae68a1f6242d8b50a4bb577e11b017a4ba2a",
+            "precision": "q8"
+          }
+        ],
+        "entorno": {
+          "commit": "1c110b5c81aee8a01e6622f6671ad2b62c43dfd0",
+          "cambios_locales": false,
+          "plataforma": "Linux-6.18.64-x86_64-with-glibc2.41",
+          "arquitectura": "x86_64",
+          "python": "3.12.14",
+          "paquetes": {
+            "torch": "2.7.1+cpu",
+            "numpy": "2.2.6",
+            "onnx": "1.20.1",
+            "onnxruntime": "1.24.4"
+          },
+          "semillas": [
+            17
+          ],
+          "dispositivo": "cpu"
+        }
+      },
+      "chromium": {
+        "sellado": false,
+        "entradas": "Seis dibujos procedurales de objetos, sin personas",
+        "chromium": "156.0.8078.79",
+        "ort_web": "1.31.1",
+        "wasm_hilos": 1,
+        "equipo": {
+          "plataforma": "linux",
+          "version": "6.18.64",
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "cpus_disponibles": 4
+        },
+        "repeticiones": 12,
+        "calentamientos": 3,
+        "variantes": [
+          {
+            "id": "referencia",
+            "extractor": "/referencia.onnx",
+            "artefacto": {
+              "bytes": 24446700,
+              "sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb"
+            }
+          },
+          {
+            "id": "extractor-1",
+            "extractor": "/extractor-1.onnx",
+            "artefacto": {
+              "bytes": 86606453,
+              "sha256": "50dd656946daf05bbeb83f93a84011182d14482d7b60aaaf459e7dfd55782444"
+            }
+          },
+          {
+            "id": "extractor-2",
+            "extractor": "/extractor-2.onnx",
+            "artefacto": {
+              "bytes": 23124481,
+              "sha256": "5eb84d6f54cc92d1fcd170fe595fae68a1f6242d8b50a4bb577e11b017a4ba2a"
+            }
+          }
+        ],
+        "metricas": {
+          "referencia": {
+            "p50_ms": 427.3999999999651,
+            "p90_ms": 467.5699999999139,
+            "p90_relativo": 1,
+            "coseno_mediano": 1,
+            "coseno_minimo": 1,
+            "tiempos_ms": [
+              374.19999999995343,
+              460.0999999999767,
+              448.30000000004657,
+              468.39999999990687,
+              394.10000000009313,
+              398.79999999993015,
+              403.5,
+              599.8999999999069,
+              441.69999999995343,
+              425,
+              377.79999999993015,
+              429.79999999993015
+            ]
+          },
+          "extractor-1": {
+            "p50_ms": 622.5999999999185,
+            "p90_ms": 826.8799999999582,
+            "p90_relativo": 1.7684624762070074,
+            "coseno_mediano": 0.943974383696101,
+            "coseno_minimo": 0.9112643045540834,
+            "tiempos_ms": [
+              556.6999999999534,
+              631.3999999999069,
+              752,
+              715.8000000000466,
+              578.5999999999767,
+              600,
+              587.0999999999767,
+              835.1999999999534,
+              941,
+              580.5,
+              613.7999999999302,
+              664.5
+            ]
+          },
+          "extractor-2": {
+            "p50_ms": 760.4000000000233,
+            "p90_ms": 1061.8200000000886,
+            "p90_relativo": 2.270932694570405,
+            "coseno_mediano": 0.9432515378533499,
+            "coseno_minimo": 0.9130701159177248,
+            "tiempos_ms": [
+              622.6000000000931,
+              779.9000000000233,
+              731.5999999999767,
+              1331.6999999999534,
+              830.2999999999302,
+              644.0999999999767,
+              740.9000000000233,
+              876.8000000000466,
+              1079.6000000000931,
+              901.8000000000466,
+              669.2000000000698,
+              677.6000000000931
+            ]
+          }
+        },
+        "coseno_fp32_q8_minimo": 0.9991446946618621,
+        "paridad": [
+          {
+            "comparacion": "fp32-produccion",
+            "umbral": 0.9,
+            "observado": 0.9112643045540834,
+            "cumple": true
+          },
+          {
+            "comparacion": "q8-produccion",
+            "umbral": 0.85,
+            "observado": 0.9130701159177248,
+            "cumple": true
+          },
+          {
+            "comparacion": "fp32-q8",
+            "umbral": 0.95,
+            "observado": 0.9991446946618621,
+            "cumple": true
+          }
+        ]
+      }
+    }
+  }
+}

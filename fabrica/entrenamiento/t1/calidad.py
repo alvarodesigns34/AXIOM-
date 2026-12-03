@@ -9,13 +9,19 @@ def decisiones(similitudes, clases):
 
 def calibrar_umbral(puntuaciones, aciertos, precision_objetivo=0.95):
     """Mayor cobertura factible en calibración. Los empates entran juntos."""
-    inferior = -1.0
-    for umbral in np.unique(puntuaciones):
-        aceptadas = puntuaciones >= umbral
-        if aciertos[aceptadas].mean() >= precision_objetivo:
-            return (inferior + float(umbral)) / 2
-        inferior = float(umbral)
-    return None
+    if not len(puntuaciones):
+        return None
+    orden = np.argsort(puntuaciones, kind="stable")
+    ordenadas = puntuaciones[orden].astype(np.float64)
+    inicios = np.flatnonzero(np.r_[True, ordenadas[1:] != ordenadas[:-1]])
+    total_aciertos = np.cumsum(aciertos[orden][::-1], dtype=np.int64)[::-1]
+    factibles = inicios[total_aciertos[inicios] >= precision_objetivo * (len(ordenadas) - inicios)]
+    if not len(factibles):
+        return None
+    inicio = factibles[0]
+    if inicio == 0:
+        return float(ordenadas[0])
+    return float((ordenadas[inicio - 1] + ordenadas[inicio]) / 2)
 
 
 def calibrar_confianza(puntuaciones, aciertos):
@@ -51,7 +57,7 @@ def medir(puntuaciones, predicciones, etiquetas, clases, umbral, coeficientes):
     if not conocidas.any() or conocidas.all():
         raise ValueError("La partición debe contener clases conocidas y desconocidas")
     aciertos = conocidas & (predicciones == etiquetas)
-    aceptadas = puntuaciones >= umbral if umbral is not None else np.zeros(len(etiquetas), dtype=bool)
+    aceptadas = puntuaciones.astype(np.float64) >= umbral if umbral is not None else np.zeros(len(etiquetas), dtype=bool)
     correctas = aciertos & aceptadas
     tasa_conocidas = correctas[conocidas].mean()
     tasa_desconocidas = (~aceptadas[~conocidas]).mean()
@@ -75,4 +81,5 @@ def medir(puntuaciones, predicciones, etiquetas, clases, umbral, coeficientes):
         "precision_aceptadas": float(correctas.sum() / aceptadas.sum()) if aceptadas.any() else None,
         "exactitud_por_clase": por_clase,
         "peor_clase": min(por_clase, key=por_clase.get),
+        "exactitud_peor_clase": min(por_clase.values()),
     }

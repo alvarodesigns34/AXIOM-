@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "codex-latencia",
+  "carril": "codex",
+  "descripcion": "Banco comparativo con Chromium y ONNX Runtime Web WASM de un hilo.",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [],
+  "modelos": [
+    "dinov2s-q8@1.0.0"
+  ],
+  "semillas": [
+    17,
+    29,
+    43,
+    61,
+    89
+  ],
+  "red": [
+    "registry.npmjs.org"
+  ],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py"
+    ],
+    "tiempo_max_s": 180,
+    "salida": "../salida/receta-latencia/auditoria.json",
+    "metricas": {
+      "bytes_referencia": 24446700,
+      "cabeza_coincide_sha256": 1,
+      "coseno_cls_minimo": 1.0
+    },
+    "tolerancia": 0.005
+  },
+  "produce": [
+    {
+      "tipo": "informe",
+      "ruta": "../salida/receta-latencia/auditoria.json"
+    }
+  ],
+  "notas": "Requiere Node 24, npm y Chromium. El informe conserva los tiempos; la auditoría compara solo invariantes."
+}

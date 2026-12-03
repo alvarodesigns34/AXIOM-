@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "codex-plantilla",
+  "carril": "codex",
+  "descripcion": "Plantilla con inferencia ONNX y escritura de fichas.",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [],
+  "modelos": [],
+  "semillas": [
+    17
+  ],
+  "red": [],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py",
+      "../salida/receta-plantilla"
+    ],
+    "tiempo_max_s": 60,
+    "salida": "../salida/receta-plantilla/metricas.json",
+    "metricas": {
+      "salidas_verificadas": 2
+    },
+    "tolerancia": 0.005
+  },
+  "produce": [
+    {
+      "tipo": "informe",
+      "ruta": "../salida/receta-plantilla/metricas.json"
+    }
+  ]
+}
