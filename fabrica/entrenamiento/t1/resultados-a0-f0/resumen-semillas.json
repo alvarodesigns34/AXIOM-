@@ -1,0 +1,209 @@
+{
+  "sellado": false,
+  "umbral_coseno": {
+    "minimo": 0.4352608770132065,
+    "mediana": 0.4612530320882797,
+    "maximo": 0.4869783818721771
+  },
+  "calibracion": {
+    "cobertura": {
+      "minimo": 0.75,
+      "mediana": 0.775,
+      "maximo": 0.7875
+    },
+    "precision_aceptadas": {
+      "minimo": 0.95,
+      "mediana": 0.9516129032258065,
+      "maximo": 0.9523809523809523
+    },
+    "auroc_conocida_desconocida": {
+      "minimo": 0.9775390625,
+      "mediana": 0.978515625,
+      "maximo": 0.98828125
+    },
+    "ece_top1": {
+      "minimo": 0.13490077927708627,
+      "mediana": 0.14509951770305635,
+      "maximo": 0.1719874657690525
+    },
+    "exactitud_equilibrada": {
+      "minimo": 0.890625,
+      "mediana": 0.90625,
+      "maximo": 0.9296875
+    },
+    "exactitud_peor_clase": {
+      "minimo": 0.5,
+      "mediana": 0.625,
+      "maximo": 0.75
+    },
+    "abstencion": {
+      "minimo": 0.2125,
+      "mediana": 0.225,
+      "maximo": 0.25
+    },
+    "rechazo_desconocidas": {
+      "minimo": 0.875,
+      "mediana": 0.875,
+      "maximo": 0.9375
+    },
+    "reconocimiento_conocidas": {
+      "minimo": 0.890625,
+      "mediana": 0.921875,
+      "maximo": 0.9375
+    },
+    "n": {
+      "minimo": 80,
+      "mediana": 80,
+      "maximo": 80
+    },
+    "n_conocidas": {
+      "minimo": 64,
+      "mediana": 64,
+      "maximo": 64
+    },
+    "n_aceptadas": {
+      "minimo": 60,
+      "mediana": 62,
+      "maximo": 63
+    },
+    "n_aceptadas_correctas": {
+      "minimo": 57,
+      "mediana": 59,
+      "maximo": 60
+    },
+    "n_abstenciones": {
+      "minimo": 17,
+      "mediana": 18,
+      "maximo": 20
+    }
+  },
+  "desarrollo": {
+    "cobertura": {
+      "minimo": 0.85,
+      "mediana": 0.925,
+      "maximo": 0.95
+    },
+    "precision_aceptadas": {
+      "minimo": 0.5263157894736842,
+      "mediana": 0.547945205479452,
+      "maximo": 0.5882352941176471
+    },
+    "auroc_conocida_desconocida": {
+      "minimo": 0.884765625,
+      "mediana": 0.923828125,
+      "maximo": 0.9501953125
+    },
+    "ece_top1": {
+      "minimo": 0.24622827135026454,
+      "mediana": 0.28979012221097944,
+      "maximo": 0.3120117925107479
+    },
+    "exactitud_equilibrada": {
+      "minimo": 0.4375,
+      "mediana": 0.4609375,
+      "maximo": 0.5625
+    },
+    "exactitud_peor_clase": {
+      "minimo": 0.125,
+      "mediana": 0.125,
+      "maximo": 0.25
+    },
+    "abstencion": {
+      "minimo": 0.05,
+      "mediana": 0.075,
+      "maximo": 0.15
+    },
+    "rechazo_desconocidas": {
+      "minimo": 0.25,
+      "mediana": 0.25,
+      "maximo": 0.5
+    },
+    "reconocimiento_conocidas": {
+      "minimo": 0.625,
+      "mediana": 0.625,
+      "maximo": 0.671875
+    },
+    "n": {
+      "minimo": 80,
+      "mediana": 80,
+      "maximo": 80
+    },
+    "n_conocidas": {
+      "minimo": 64,
+      "mediana": 64,
+      "maximo": 64
+    },
+    "n_aceptadas": {
+      "minimo": 68,
+      "mediana": 74,
+      "maximo": 76
+    },
+    "n_aceptadas_correctas": {
+      "minimo": 40,
+      "mediana": 40,
+      "maximo": 43
+    },
+    "n_abstenciones": {
+      "minimo": 4,
+      "mediana": 6,
+      "maximo": 12
+    }
+  },
+  "ejecuciones": [
+    {
+      "semilla": 17,
+      "calibracion": {
+        "abstencion": 0.225,
+        "n_abstenciones": 18
+      },
+      "desarrollo": {
+        "abstencion": 0.075,
+        "n_abstenciones": 6
+      }
+    },
+    {
+      "semilla": 29,
+      "calibracion": {
+        "abstencion": 0.25,
+        "n_abstenciones": 20
+      },
+      "desarrollo": {
+        "abstencion": 0.15,
+        "n_abstenciones": 12
+      }
+    },
+    {
+      "semilla": 43,
+      "calibracion": {
+        "abstencion": 0.2375,
+        "n_abstenciones": 19
+      },
+      "desarrollo": {
+        "abstencion": 0.0875,
+        "n_abstenciones": 7
+      }
+    },
+    {
+      "semilla": 61,
+      "calibracion": {
+        "abstencion": 0.225,
+        "n_abstenciones": 18
+      },
+      "desarrollo": {
+        "abstencion": 0.05,
+        "n_abstenciones": 4
+      }
+    },
+    {
+      "semilla": 89,
+      "calibracion": {
+        "abstencion": 0.2125,
+        "n_abstenciones": 17
+      },
+      "desarrollo": {
+        "abstencion": 0.05,
+        "n_abstenciones": 4
+      }
+    }
+  ]
+}

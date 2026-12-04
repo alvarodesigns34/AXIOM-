@@ -1,0 +1,25 @@
+{
+  "conjunto": "core50",
+  "carril": "antigravity",
+  "receta": "fabrica/datos/core50/receta.json",
+  "extractor": "dinov2s-q8@1.0.0",
+  "extractor_sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb",
+  "manifiesto_sha256": "158c3ccb67324da2b4906745432d7a884b2aafb595faa840b127debe8f47fe0b",
+  "cabecera_sha256": "3f9ee9173a6df95cc16b9f5224974e9e983a17cd412e2df0d5854cebd483a795",
+  "privacidad_revisada": true,
+  "deduplicado_frente_a_sellados": true,
+  "filas": 400,
+  "filas_por_particion": {
+    "calibracion": 80,
+    "desarrollo": 80,
+    "entrenamiento": 240
+  },
+  "hashes_sellados_contrastados": 1600,
+  "revision_privacidad": {
+    "muestra_revisada": 60,
+    "rostros_detectados": 0,
+    "metodo": "inspeccion_visual_manual_y_ficha_conjunto",
+    "nota": "Manos del operador sujetando los objetos declaradas en base-core50; 0 rostros en la muestra manual de 60 fotogramas (10 clases, 7 sesiones no selladas y 5 instancias).",
+    "archivo_muestra": "revision-privacidad.json"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "datos_identicos": true,
+  "vectores": {
+    "filas": 400,
+    "filas_exactas_1e-3": 0,
+    "norma_max": 0.5277,
+    "norma_mediana": 0.097,
+    "componente_max": 0.7718,
+    "componente_mediana": 0.3283
+  },
+  "envolvente": {
+    "norma_max": 1.5,
+    "componente_max": 1.5,
+    "componente_mediana": 0.6
+  },
+  "fallos": [],
+  "ok": true
+}
