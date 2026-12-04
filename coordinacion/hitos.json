@@ -514,7 +514,7 @@
       "fase": "F1",
       "tipo": "entrega",
       "titulo": "Huellas dHash privadas de S1, S2 y S3 (solo en el entorno del evaluador)",
-      "estado": "en_curso",
+      "estado": "integrada",
       "depende_de": [
         "F0-cierre",
         "F1-K1"
@@ -524,7 +524,12 @@
         "docs/axiom3/plan-f1-f2.md §2.2",
         "docs/axiom3/plan-f1-f2.md §2.5"
       ],
-      "nota": "2026-12-04: huellas privadas de S1 (1600 selladas y 2800 permitidas, por rangos exactos), S2 (3333) y S3 (450); solo se publican los compromisos (fabrica/evaluacion/compromisos-huellas.json). Solo excluye lo sellado: distancia mínima permitido→sellado 9 > umbral 6; prueba de servicio 0/200 permitidos excluidos y 50/50 sellados detectados. Pasa a integrada con el commit que lo publica."
+      "nota": "2026-12-04: huellas privadas de S1 (1600 selladas y 2800 permitidas, por rangos exactos), S2 (3333) y S3 (450); solo se publican los compromisos (fabrica/evaluacion/compromisos-huellas.json). Solo excluye lo sellado: distancia mínima permitido→sellado 9 > umbral 6; prueba de servicio 0/200 permitidos excluidos y 50/50 sellados detectados.",
+      "commits": {
+        "publicado": "884edf4a3afcb38a3982c9c3e3f4bb4c117e3290",
+        "integrado": "884edf4a3afcb38a3982c9c3e3f4bb4c117e3290"
+      },
+      "auditoria": "coordinacion/estado/claude.md"
     },
     {
       "id": "F1-E1",
