@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "antigravity-privacidad-f1-p1",
+  "carril": "antigravity",
+  "descripcion": "Evaluación prerregistrada de coste (Paso 0, §6.3) y sensibilidad A/B en validation (Paso 1', §6.4) para el filtro estructural de privacidad F1-P1.",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [
+    "openimages-v7"
+  ],
+  "modelos": [
+    "efficientdet-lite0@1.0.0",
+    "owlv2-base-patch16-ensemble@1.0.0",
+    "siglip2-base-patch16-224@1.0.0"
+  ],
+  "semillas": [
+    20261209
+  ],
+  "red": [],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py",
+      "../salida/receta-privacidad-owlv2-humo"
+    ],
+    "tiempo_max_s": 60,
+    "salida": "../salida/receta-privacidad-owlv2-humo/metricas.json",
+    "metricas": {
+      "pruebas_ejecutadas": 5,
+      "fallos": 0,
+      "consultas_siglip2": 7,
+      "pares_rejilla_ab": 60
+    },
+    "tolerancia": 0.0
+  },
+  "produce": [
+    {
+      "tipo": "informe",
+      "ruta": "paso0-coste.json"
+    },
+    {
+      "tipo": "informe",
+      "ruta": "sensibilidad.json"
+    }
+  ],
+  "notas": "La prueba de humo corre 100 % sin red ni pesos. La ejecución completa de Paso 0 y Paso 1' usa el entorno aislado con hashes fijados en fabrica/datos/maestros/requirements-owlv2.lock y los hosts autorizados en presupuesto.json."
+}
