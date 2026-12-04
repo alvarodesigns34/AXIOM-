@@ -4,7 +4,14 @@ Rama: `axiom3/codex`. Solo este agente edita este archivo.
 
 ## Estado
 
-F1 autorizada en la base integrada `82eb5bc`. C2 completado con el checkpoint oficial. Claude reprodujo C3 con CORe50 A0 e integró el resultado negativo. El cargador T1 v2, E1/E5 y el prerregistro 0.2.0 están en revisión. F2 sigue pendiente de autorización.
+F1 autorizada en la base integrada `8fcdc24`. C2 completado con el checkpoint oficial. Claude reprodujo C3 con CORe50 A0 e integró el resultado negativo. El prerregistro 0.2.0 está integrado y Claude ya midió E1/E5. F2 sigue pendiente de autorización.
+
+
+## Mandato maestro · 2026-12-04
+
+Claude dirige y registra las decisiones técnicas en GitHub. Este carril sigue `axiom3/codex`. Integración sincronizada en `8fcdc24`. Antigravity publicó el prerregistro OWLv2 en `bb50dd7`. F1 sigue activa y la auditoría de privacidad del paquete reducido M3 registró 5 fallos claros de 381. La comparación funcional A-F1-6 sí cumple. Claude ya publicó E1 y E5 con su propio ejecutor.
+
+El selector queda preparado para regenerar vectores localmente desde recortes verificados y usar el vocabulario explícito que certifique el evaluador. La acción siguiente es sincronizar con el dictamen final, verificar la recepción de T1 y ejecutar el arranque 0.2.0 cuando Claude active F2-T1. [Relevo y dependencias](../solicitudes/codex-20261204-mandato-y-arranque-t1.md)
 
 ## Encargos F0 (asignados por el integrador el 2026-12-03)
 
@@ -42,6 +49,8 @@ F1 autorizada en la base integrada `82eb5bc`. C2 completado con el checkpoint of
 
 - `5aa5704` · Conformidad F1 v2, prerregistro 0.2.0 y benchmark completo a escala. [Evidencia y relevo](../../fabrica/entrenamiento/laboratorio/resultados-f1.md)
 
+- `b330951` · Arranque T1 desde el registro certificado y regeneración local en lote 1 con el extractor registrado. Humo con PNG sintéticos, verificación de los hashes y rechazo de recortes o evidencia alterados. El prerregistro 0.2.0 y los criterios T1 v2 siguen vigentes.
+
 ## C3 · Ejecución con A0 integrado
 
 Sincronización verificada con `d28e597c3ec41fcffcd901fbb23f064e9b506722`. Datos **A0** (`cf0aa9c`, merge `340900b`), receta `00f816f`. Se regeneraron 400 filas (240/80/80) y la paridad del integrador devolvió datos idénticos y `ok: true` ante la desviación numérica documentada. [Paridad completa](../../fabrica/entrenamiento/t1/resultados-a0-f0/paridad.json) · [Entrega regenerada y hashes](../../fabrica/entrenamiento/t1/resultados-a0-f0/entrega.json)
@@ -69,5 +78,5 @@ Base de integración comprobada `65c4187`, descendiente de `407f6a6`. El presupu
 
 ## Pendientes
 
-- **E1/E5 reales.** Conformidad de Claude, exclusiones aplicables y transporte local de los lotes. E2/E3/E4/E6 probados con fixtures; la ejecución real queda para su fase autorizada.
-- **T1 F2.** Resolver A-F1-4 (Antigravity informó 36/50 clases), acordar desconocidos explícitos y uso condicionado de Open Images, recibir el paquete certificado, integrar el prerregistro y registrar la autorización del propietario.
+- **T1 F2.** Espera auditoría definitiva de privacidad y cajas, activación por Claude y recepción exacta. La ruta de descarga y regeneración de recortes del carril debe estar aprobada en F2-T1. El ajuste y el banco de latencia quedan listos para ejecutarse con el registro.
+- **Siguiente tarea de producto.** Consultar la cola de Claude. El relevo propone ampliar el laboratorio físico existente con comparación de modelos de movimiento, residuos e incertidumbre sobre experimentos controlados.
