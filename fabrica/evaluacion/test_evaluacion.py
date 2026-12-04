@@ -389,6 +389,28 @@ class FlujoT1(unittest.TestCase):
             self.assertEqual(m['t1_mostrados_desconocidos']['valor'], 0)
             self.assertEqual(m['t1_precision_grupos']['grupos'], 6)  # instancias físicas, no fotogramas
 
+    def test_diagnostico_por_evaluar_cabeza(self):
+        import axiom3
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t); coord, prot = self.montar(d)
+            antes = axiom3.COORD; axiom3.COORD = coord
+            try:
+                _, _, det = evaluar.evaluar_cabeza(prot, d / 'cabeza.json', d / 'p', diagnostico=True)
+            finally:
+                axiom3.COORD = antes
+            g = det['diagnostico']
+            self.assertTrue(g['publicable'])
+            self.assertEqual(g['global']['cobertura'], 1.0)
+            self.assertEqual(set(g['por_estrato']['instancia']), {'taza#o0', 'taza#o1', 'lata#o0', 'lata#o1', 'pelota#o0', 'pelota#o1'})
+            self.assertEqual(g['representacion']['acierto_1nn_otro_grupo'], 1.0)   # 2 instancias por clase
+            self.assertIn('cabeza.json', g['coste']['bytes'])
+            prot['sellado'] = True; axiom3.COORD = coord
+            try:
+                _, _, det = evaluar.evaluar_cabeza(prot, d / 'cabeza.json', d / 'p', diagnostico=True)
+            finally:
+                axiom3.COORD = antes
+            self.assertFalse(det['diagnostico']['publicable'])
+
     def test_sha_distinto_se_rechaza(self):
         import axiom3
         with tempfile.TemporaryDirectory() as t:
@@ -406,6 +428,64 @@ class FlujoT1(unittest.TestCase):
         self.assertIn(p['s2-final']['tipo'], evaluar.TIPOS_CABEZA)
         self.assertFalse(p['t1-core50-a0-desarrollo']['sellado'])
         self.assertIn('core50_a0_t1', evaluar.TIPOS_CABEZA)
+
+
+class DiagnosticoT1(unittest.TestCase):
+    """El diagnóstico encuentra defectos que la media oculta, sin cambiar ninguna decisión."""
+
+    @staticmethod
+    def sug(clase, mejor, p):
+        return {'clase': clase, 'mejor': mejor, 'puntuacion': p, 'confianza': p}
+
+    def test_confusiones_alertas_y_estratos(self):
+        import t1_diagnostico as dg
+        s, e, g, esc = [], [], [], []
+        for i in range(20):   # «taza» correcta, en 4 imágenes
+            s.append(self.sug('taza', 'taza', 0.9)); e.append('taza'); g.append(f'i{i % 4}'); esc.append('grande')
+        for i in range(12):   # «lata» real mostrada como «taza»: la precisión de «taza» cae
+            s.append(self.sug('taza', 'taza', 0.8)); e.append('lata'); g.append(f'j{i % 4}'); esc.append('pequeña')
+        for i in range(8):    # «lata» correcta pero pequeña: estrato de escala hundido
+            s.append(self.sug('lata', 'lata', 0.7)); e.append('lata'); g.append(f'j{i % 4}'); esc.append('pequeña')
+        for i in range(10):   # desconocidos: 5 rechazados, 5 aceptados como «lata»
+            s.append(self.sug(None if i < 5 else 'lata', 'lata', 0.3 if i < 5 else 0.75)); e.append('desconocido')
+            g.append(f'k{i}'); esc.append('mediana')
+        d = dg.diagnosticar(s, e, g, ['taza', 'lata'], {'escala': esc}, umbral=0.5)
+        self.assertEqual(d['confusiones_principales'][0], {'n': 12, 'real': 'lata', 'sugerida': 'taza'})
+        self.assertEqual(d['matriz']['desconocido'], {dg.ABSTIENE: 5, 'lata': 5})
+        self.assertAlmostEqual(d['por_clase']['taza']['precision_como_esta'], 20 / 32)
+        self.assertEqual(d['por_clase']['desconocido']['rechazo_desconocidos'], 0.5)
+        self.assertAlmostEqual(d['por_estrato']['escala']['pequeña']['cobertura'], 8 / 20)
+        self.assertTrue(any('escala=pequeña' in a for a in d['alertas']))
+        self.assertAlmostEqual(d['estabilidad']['escala']['diferencia_maxima_cobertura'], 1 - 8 / 20)
+        # La curva riesgo-cobertura es monótona en la emisión y llega a emitirlo todo.
+        em = [p['emision'] for p in d['riesgo_cobertura']]
+        self.assertEqual(em, sorted(em, reverse=True)); self.assertEqual(em[0], 1.0)
+        self.assertEqual(sum(b['n'] for b in d['fiabilidad']), len(s))
+
+    def test_clase_pequena_y_precision_baja(self):
+        import t1_diagnostico as dg
+        s = [self.sug('taza', 'taza', 0.9)] * 4 + [self.sug('taza', 'taza', 0.9)] * 8
+        e = ['taza'] * 4 + ['lata'] * 8
+        d = dg.diagnosticar(s, e, ['a'] * 12, ['taza', 'lata'])
+        al = '\n'.join(d['alertas'])
+        self.assertIn('«taza» se muestra 12 veces con precisión 0.33', al)
+        self.assertIn('«taza»: 4 recortes en 1 grupos; no evaluable', al)
+
+    def test_representacion_sin_segundo_grupo_no_es_cero(self):
+        import t1_diagnostico as dg
+        v = np.eye(4)
+        r = dg.representacion(v, ['taza', 'taza', 'lata', 'lata'], ['a', 'a', 'b', 'b'], ['taza', 'lata'])
+        self.assertIsNone(r['acierto_1nn_otro_grupo']); self.assertEqual(r['excluidos_clase_con_un_grupo'], 4)
+        v = np.array([[1, 0], [1, .1], [0, 1], [.1, 1]], float)
+        r = dg.representacion(v, ['taza', 'taza', 'lata', 'lata'], ['a', 'b', 'c', 'd'], ['taza', 'lata'])
+        self.assertEqual(r['acierto_1nn_otro_grupo'], 1.0)
+
+    def test_tramos_de_escala_prerregistrados(self):
+        import t1_diagnostico as dg
+        self.assertEqual([dg.tramo_escala(a) for a in (0.05, 0.1, 0.39, 0.4, 1.0)],
+                         ['pequeña', 'mediana', 'mediana', 'grande', 'grande'])
+        e = dg.estratos_de_filas([{'caja': [0, 0.2, 0, 0.2]}, {'caja': [0, 1, 0, 1]}], 'recortes_abiertos')
+        self.assertEqual(e['escala'], ['pequeña', 'grande'])
 
 
 class S2V11(unittest.TestCase):
