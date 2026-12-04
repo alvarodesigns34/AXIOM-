@@ -63,15 +63,32 @@ def cargar_prompts_taxonomia() -> dict[str, list[str]]:
 def obtener_embeddings_texto(modelo: s2.SigLIP2NumPy, cache_txt: Path = RUTA_CACHE_TXT) -> tuple[list[str], np.ndarray]:
     prompts_map = cargar_prompts_taxonomia()
     clases_esp = sorted(prompts_map)
-    if cache_txt.is_file():
-        with np.load(cache_txt, allow_pickle=False) as z:
-            clases_c = [str(x) for x in z["clases"].tolist()]
-            if clases_c == clases_esp:
-                return clases_c, np.ascontiguousarray(z["z_txt"], dtype=np.float32)
+    ruta_meta = cache_txt.with_suffix(".sha256.json")
+    if cache_txt.is_file() and ruta_meta.is_file():
+        try:
+            meta = json.loads(ruta_meta.read_text(encoding="utf-8"))
+            if (
+                meta.get("origen_npz_sha256") == s2.SHA256_SIGLIP2_NPZ
+                and meta.get("cache_sha256")
+                and axiom3.sha256_archivo(cache_txt) == meta["cache_sha256"]
+            ):
+                with np.load(cache_txt, allow_pickle=False) as z:
+                    clases_c = [str(x) for x in z["clases"].tolist()]
+                    if clases_c == clases_esp:
+                        return clases_c, np.ascontiguousarray(z["z_txt"], dtype=np.float32)
+        except (OSError, json.JSONDecodeError, ValueError):
+            pass
     clases, z_txt = modelo.codificar_prompts_por_clase(prompts_map)
     tmp = cache_txt.with_suffix(".tmp.npz")
     np.savez(tmp, clases=np.asarray(clases), z_txt=z_txt)
+    sha_c = axiom3.sha256_archivo(tmp)
     os.replace(tmp, cache_txt)
+    tmp_m = ruta_meta.with_suffix(".json.part")
+    tmp_m.write_text(
+        json.dumps({"origen_npz_sha256": s2.SHA256_SIGLIP2_NPZ, "cache_sha256": sha_c}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(tmp_m, ruta_meta)
     return clases, z_txt
 
 
@@ -219,7 +236,7 @@ def _evaluar_con_checkpoints(
 
 def cmd_calibrar(args: argparse.Namespace) -> None:
     filas = _cargar_filas_y_rutas(args.manifiesto, args.rutas, "calibracion")
-    modelo = s2.SigLIP2NumPy(args.npz, args.tokenizer, verificar_sha256=False)
+    modelo = s2.SigLIP2NumPy(args.npz, args.tokenizer, verificar_sha256=True)
     clases_txt, z_txt = obtener_embeddings_texto(modelo)
 
     dir_out = args.salida
@@ -340,7 +357,7 @@ def cmd_piloto(args: argparse.Namespace) -> None:
 
     tau = float(umbral_doc["umbral_congelado"])
     filas = _cargar_filas_y_rutas(args.manifiesto, args.rutas, "piloto_maestros")
-    modelo = s2.SigLIP2NumPy(args.npz, args.tokenizer, verificar_sha256=False)
+    modelo = s2.SigLIP2NumPy(args.npz, args.tokenizer, verificar_sha256=True)
     clases_txt, z_txt = obtener_embeddings_texto(modelo)
 
     dir_out = args.salida

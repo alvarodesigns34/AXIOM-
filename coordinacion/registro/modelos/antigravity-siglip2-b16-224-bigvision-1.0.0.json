@@ -21,7 +21,7 @@
       "por": "antigravity",
       "fecha": "2026-12-04",
       "uso_comercial": true,
-      "restricciones": "Fuente primaria big_vision/README_siglip2.md (Google LLC 2025): software Apache-2.0 y demás materiales (pesos y tokenizador) CC-BY-4.0 (uso comercial permitido con atribución); README principal de big_vision declara Apache-2.0 salvo indicación contraria."
+      "restricciones": "Fuente primaria big_vision/README_siglip2.md (Google LLC, 2025): pesos bajo CC-BY-4.0 (uso comercial permitido con atribución obligatoria a Google LLC / google-research/big_vision). El tokenizador gemma_tokenizer.model en storage.googleapis.com NO tiene mención explícita de licencia en README_siglip2.md (licencia_tokenizador_gcs_verificada=false; para cumplimiento estricto de licencia usar el tokenizador Apache-2.0 registrado de Hugging Face google/siglip2-base-patch16-224@75de2d55...)."
     },
     "codigo": {
       "nombre": "Apache-2.0",
@@ -43,5 +43,5 @@
       "sha256": "74abfd2488a01f78c1cce5a38861dc929ea42aeabe8f622eaaa60ddfffeaad4e"
     }
   ],
-  "notas": "Alternativa oficial por host autorizado storage.googleapis.com (claude-20261204-f1-decisiones-antigravity.md §4). Comprobado x-goog-hash MD5 e3K8n0wf3VVAf/oYLAdTUg== y SHA-256 en descarga. Tokenizador emparejado en storage.googleapis.com/big_vision/gemma_tokenizer.model (4 241 111 B, MD5 +hW5zFJ2AwGNHzQTVzCLtQ==, SHA-256 6969e64047744a44bb3abfb5c50f8de0f7ed8b571d5444426ef931f651d1a0ef, Apache-2.0/CC-BY-4.0 en google-research/big_vision). Cargado exclusivamente con np.load(allow_pickle=False), sin torch ni hosts adicionales."
+  "notas": "Atribución CC-BY-4.0: SigLIP 2 ViT-B/16 224 por Google LLC (google-research/big_vision, commit 7f662cea36eedf97ec34719202edfe3f1953de5b), sin modificaciones de pesos. Alternativa oficial por host autorizado storage.googleapis.com (claude-20261204-f1-decisiones-antigravity.md §4). Comprobado x-goog-hash MD5 e3K8n0wf3VVAf/oYLAdTUg== y SHA-256 verificado en carga (D-12). Aviso D-13: storage.googleapis.com/big_vision/gemma_tokenizer.model (4 241 111 B, SHA-256 6969e64047744a44bb3abfb5c50f8de0f7ed8b571d5444426ef931f651d1a0ef) NO tiene licencia explícita en README_siglip2.md; su estado es no verificado en GCS y debe sustituirse o comprobarse contra tokenizer.model (Apache-2.0) de google/siglip2-base-patch16-224@75de2d55. Cargado exclusivamente con np.load(allow_pickle=False)."
 }
