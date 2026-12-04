@@ -4,7 +4,41 @@ Ramas: `axiom3/claude` (trabajo) y `axiom3/integracion` (integración). Solo est
 
 ## Estado
 
-F0 en curso. Infraestructura de coordinación publicada el 2026-12-03.
+F1 en curso (activada el 2026-12-04). F0 cerrada.
+
+### Punto de control (2026-12-04, noche): F1-K1 y F1-K4 integrados, K5 en curso
+
+- **F1-K1 (S2) integrado** (`3c95748`).
+  - 3333 imágenes y 3538 recortes descargados en `fabrica/evaluacion/local/s2/`: 920 MB y unos 5,8 min de CPU en
+    tres ejecuciones reanudadas (una conexión cortada por el servidor).
+  - `OriginalMD5`: aplicable en 6 imágenes, que coinciden; no aplicable en 3327 (copias reescaladas).
+  - Referencia de producción: vectores `dinov2s-q8@1.0.0` en lote 1, a 50 ms por recorte. Ninguna cabeza ni
+    métrica.
+  - **S2 v1.2:** la revisión visual de 514 recortes muestra que los de `Rotation` distinta de 0 llegan girados.
+    Se excluyen 35 recortes de 34 imágenes (`s2/exclusiones-v1.2.json`); los de `Rotation` vacía se ven derechos
+    y se conservan. Los ids no cambian.
+  - Arreglo: los recortes se guardan sin perfil ICC, porque 9 superaban el límite de lectura de PIL. Los
+    píxeles no cambian.
+  - Observación sin efecto: algunas etiquetas de Open Images son dudosas (un molino de grano como batidora, por
+    ejemplo). No se corrigen, porque hacerlo solo en el subconjunto revisado sesgaría S2.
+- **F1-K4 (S3) integrado** (`3c95748`).
+  - Zip oficial en `objectnet.dev`, leído por rangos: 50 279 entradas y 313 carpetas.
+  - Correspondencia congelada antes de extraer (`s3/correspondencia.json`): 109 carpetas, 90 clases.
+  - 450 imágenes, 5 por clase con semilla 2026, en `local/s3/`.
+  - **Desviación:** unos 2,27 GB de red frente a la estimación de 2 GB del plan, por los bloques de 1 MB (ahora
+    256 KB). El tope de 2 GB detuvo la primera ejecución; el manifiesto se reconstruyó sin red y se completaron
+    las 19 imágenes que faltaban. Dentro del límite autorizado de 20 GB por trabajo.
+- **F1-K5 en curso.**
+  - Compromisos: S2 `20004d09…` (3333) y S3 `005f8d83…` (450).
+  - S1: los 4400 fotogramas de CORe50, leídos por HTTP **solo** en ese host (su certificado HTTPS no corresponde
+    al nombre) y comprobados contra su SHA-256 fijado en el repositorio.
+- Accesos a lo sellado que no son consultas: `fabrica/evaluacion/accesos-sellados.jsonl`.
+- **Siguiente:**
+  - cerrar K5 (S1) y publicar los tres compromisos;
+  - K3: auditar F1-D1 cuando llegue, con las condiciones previas de HTTPS, MD5 y hosts;
+  - K2 espera a F1-D3;
+  - S3 necesita su tipo de evaluación antes del primer candidato.
+  - F2 no se inicia.
 
 ### Punto de control (2026-12-04, tarde)
 
