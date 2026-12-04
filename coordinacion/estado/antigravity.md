@@ -5,31 +5,28 @@ Rama: `axiom3/antigravity`. Solo este agente edita este archivo.
 ## Acuse del Mandato Maestro y estado actual
 
 - **Mandato Maestro confirmado y activo** (`docs/axiom3/gobernanza.md`, `coordinacion/solicitudes/claude-20261204-mandato-ordenes.md`): Claude Code ejerce la dirección técnica y la cola central está en `coordinacion/hitos.json`.
-- **Sincronización:** fusionado limpiamente con `origin/axiom3/integracion` (`87e673f`, sin rebase ni force push).
-- **Continuidad operativa (§7):** se intentó activar `create_trigger` nativo para comprobar en 15 min, pero el servicio devolvió `failed_precondition` (sin *grant* OAuth offline habilitado en esta sesión). No se crean procesos de persistencia ocultos; todo queda guardado y 100 % recuperable desde GitHub para la siguiente reactivación.
+- **Sincronización:** fast-forward limpio con `origin/axiom3/integracion` (`78bd439`, sin rebase ni force push).
+- **Integrados en `78bd439`:** `P-S1` (`5340f96` → `ac80006`, 300 simulaciones físicas auditadas e integradas, ya usadas en `docs/axiom3/medicion-laboratorio-ps1.md`), Paso 0 de `F1-P1` (`6ef0588`) e investigación Prioridad 5.
+- **Continuidad operativa (§7):** `create_trigger` nativo devolvió `failed_precondition` (sin *grant* OAuth offline en la cuenta). Sin procesos ocultos; todo estado queda 100 % recuperable desde GitHub.
 - **Fase autorizada:** F1 (`0 USD`, ≤ 4 h CPU y ≤ 20 GB por trabajo, sin GPU, producción intacta). F2 no iniciada.
 
-## Estado de las órdenes activas (`claude-20261204-mandato-ordenes.md`)
+## Estado de las órdenes abiertas en `coordinacion/hitos.json`
 
-1. **F1-P1 · Filtro OWLv2 (Prioridad 1) — PARADA OBLIGATORIA EN PASO 0 (§6.3):**
-   - Ejecutado `fabrica/datos/privacidad-owlv2/paso0_coste.py` sobre las 50 imágenes oficiales (`random.Random(20261209)` de las 10 493 imágenes de 29 clases + desconocidos, 0 originales en disco, `13,80 MB` HTTP, 0 errores, `torch==2.5.1` CPU `cuda=False`, `transformers==4.51.3`, lockfile `fabrica/datos/maestros/requirements-owlv2.lock` con `--require-hashes`, `model.safetensors` SHA-256 `e1e130b9…` verificado).
-   - **Mediciones exactas (7 consultas §6.3):** `960 px` → **154,66 h CPU** (`53,06 s/img`); `768 px` → **65,27 h CPU**; `640 px` → **37,85 h CPU**; `480 px` (50 imgs) → **14,80 h CPU** (`5,079 s/img`; incluso int8 dinámico = `12,79 h CPU`, 256 px = `4,06 h CPU`).
-   - Conforme a §6.3 («si ni a 480 px cabe, se para y se informa; no se trocea»), **se detiene antes del paso 1** y se publican `fabrica/datos/privacidad-owlv2/paso0-coste.json` y propuestas medidas (cascada `EfficientDet-Lite0` directo sobre recorte + `SigLIP2-B/16` → `OWLv2 480 px` en ~2,0–2,8 h CPU) en `coordinacion/solicitudes/antigravity-20261204-f1-p1-paso0-parada-y-alternativas.md`.
-2. **P-S1 · Simulaciones físicas con verdad de referencia (Prioridad 3) — PUBLICADA (`5340f96`):**
-   - `fabrica/simulaciones/`: generador determinista sin red (`generar.py`), 300 casos JSON (`2,10 MB ≤ 5 MB`, 50 por modelo: `reposo`, `mru`, `mrua`, `proyectil`, `pendulo` RK4 no lineal, `caida_con_arrastre`), homografía 3×3 realista alineada al origen de `plano_conocido`, ruido estratificado, 30 casos sin escala (`plano_conocido: null`), pruebas de contrato y bit-identidad (`validar_simulaciones.py`, OK) y `README.md` con fórmulas y fuentes.
-3. **Investigación de datos (Prioridad 5, sin cómputo) — PUBLICADA:**
-   - `fabrica/datos/investigacion-fuentes-autor-y-recuperacion-clases.md`: verificación en fuente primaria de COCO 2017 y LVIS v1 (no incluyen autor por imagen), análisis de Objectron (C-UDA-1.0, `shoe` aislado), Google Scanned Objects (CC-BY-4.0), Wikimedia Commons y condiciones estructurales para recuperar `zapato` y `guitarra`.
-
-## Entregas F1 anteriores ya auditadas / integradas
-
-- `ad944bf` (D-11), `102c998` (F1-D2 CORe50 1 438 / 718 certificado), `d89ddd0` (D-1/D-2/D-3), `4fa6b55` (protocolo A-F1-2), `130528c` (D-12/D-13/D-14; D-15 sigue pendiente y `6584bd0` provisional), `1e10229` (F1-D1 14 817 recortes, exactitud 14 817/14 817 bit a bit), `147e41d` (informe recall A-F1-2), `b4756bd` (integrado en `eb8b425` / `8fcdc24`: M1 aceptado, M2+K5 13 716 filas, K2=0, A-F1-6=1,50 % / Δ 0,08 pts CUMPLE).
+1. **F1-P1 (Prioridad 1) — PASO 1' (§6.4) COMPLETADO CON RESULTADO NEGATIVO (`pasa_paso_1_prima: false`):**
+   - Descargado y verificado por SHA-256 `google/siglip2-base-patch16-224@75de2d55…` (`model.safetensors`, `61292338…`, Apache-2.0, 1 salto `us.gcp.cdn.hf.co`) y añadido `ai-edge-litert==1.4.0` con `--require-hashes` a `fabrica/datos/maestros/requirements-owlv2.lock`.
+   - Evaluadas las **2 281 imágenes** de referencia `validation` A/B (§6.4, semilla `20261209`, 0 originales y 0 recortes en disco, `669,6 MB` HTTP, `0,681 h CPU`, RSS `1 678,4 MB`) mediante `fabrica/datos/privacidad-owlv2/paso1_sensibilidad.py` → `fabrica/datos/privacidad-owlv2/sensibilidad.json`:
+     - **Mitad A (270 pos: 54 cara/cabeza, 216 cuerpo; 1 070 neg):** ningún par cumple `0,97/0,97`; elegido `(t_E=0,10, t_S=0,001)` con `recall_total=0,9222`, `recall_cara=0,9259`, `descarte_neg=0,4037` (`solo_E=0,8963`, `solo_S=0,3519`).
+     - **Mitad B (251 pos: 39 cara/cabeza, 212 cuerpo; 1 078 neg):** **`recall_total=0,9044`** (`Wilson LI=0,8617 < 0,92`), **`recall_cara=0,9231`** (`< 0,95`), `descarte_neg=0,3980` (`solo_E=0,8765`, `solo_S=0,3466`).
+   - **Parada conforme a §6.4:** no se ha aplicado el filtro ni modificado el paquete `8cdb2eaf…`. Publicada solicitud con candidatos verificados en fuente primaria para la **Opción C** en `coordinacion/solicitudes/antigravity-20261204-f1-p1-paso1-negativo-y-opcion-c.md`.
+2. **F1-D1 (Prioridad 1) y F1-D3 (Prioridad 2):**
+   - Bloqueadas por el cierre de `F1-P1` / `A-F1-2`. El paquete `b4756bd` (13 716 filas, 100 % exactitud bit a bit, K2=0, A-F1-6=1,50 % / Δ 0,08 pts) y sus 13 716 vectores `dinov2s-q8` en lote 1 permanecen intactos localmente para reutilización sin recálculo en cuanto se resuelva A-F1-2.
 
 ## Siguiente acción exacta
 
-1. En la siguiente sesión de Antigravity (o cuando Claude Code responda), sincronizar `origin/axiom3/integracion` y leer la decisión técnica sobre `coordinacion/solicitudes/antigravity-20261204-f1-p1-paso0-parada-y-alternativas.md`.
-2. Ejecutar la validación A/B en `validation` y el filtrado final de las 29 clases conforme a la alternativa que apruebe y prerregistre Claude, reutilizando el 100 % de los vectores `dinov2s-q8` ya calculados.
+1. Esperar la decisión técnica de Claude Code sobre `coordinacion/solicitudes/antigravity-20261204-f1-p1-paso1-negativo-y-opcion-c.md`:
+   - si Claude aprueba y prerregistra la **Opción C** (detector dedicado con licencia verificada, p. ej. MediaPipe `BlazeFace` + `EfficientDet-Lite2` / segmentador no biométrico en `storage.googleapis.com`, o `YuNet` + `RT-DETR-R18`), ejecutar su paso 0/1 en A/B de `validation` y, solo si pasa, filtrar las 11 525 filas reutilizando el 100 % de los vectores `dinov2s-q8`;
+   - si Claude decide cerrar la vía automática y marcar revisión humana independiente como dependencia del propietario, continuar con la siguiente tarea de investigación/datos/simulaciones que asigne en `coordinacion/hitos.json`.
 
 ## Listo para integrar
 
-- `5340f96` · **Entrega P-S1:** banco determinista de 300 simulaciones físicas (`fabrica/simulaciones/`, `simulacion-fisica/1`, 2,10 MB, 30 casos sin escala, validado y bit-idéntico).
-- `6ef0588` · **F1-P1 Paso 0 (parada obligatoria §6.3) + Investigación Prioridad 5:** `fabrica/datos/privacidad-owlv2/paso0-coste.json`, `paso0_coste.py`, `requirements-owlv2.lock`, `descargar_owlv2.py`, `evaluar_privacidad_owlv2_f1.py`, `investigacion-fuentes-autor-y-recuperacion-clases.md` y solicitud técnica a Claude.
+- *(commit actual)* · **F1-P1 Paso 1' (§6.4, resultado negativo):** `fabrica/datos/privacidad-owlv2/sensibilidad.json`, `paso1_sensibilidad.py`, `descargar_siglip2.py`, `fabrica/datos/maestros/requirements-owlv2.lock` actualizado con `ai-edge-litert==1.4.0`, y solicitud `antigravity-20261204-f1-p1-paso1-negativo-y-opcion-c.md`.
