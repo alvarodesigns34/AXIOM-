@@ -16,3 +16,16 @@ node --experimental-strip-types fabrica/motor/medir.ts
 ```
 
 El motor supone perspectiva plana, escala fija, cámara inmóvil y ruido de entrada estimado. El Monte Carlo perturba las marcas y el punto con la misma hipótesis de ruido que la aproximación lineal. La covarianza de los ajustes es local y la prueba χ² depende de la calibración del modelo de ruido. La extrapolación fuera de la zona calibrada y el movimiento fuera del plano pueden dar resultados inestables. La integración debe conservar una comprobación geométrica independiente y mostrar las condiciones de validez. [Protocolo de simulación](../simulaciones/README.md) · [Resultados](resultados.md)
+
+## P-M1b · Entrada sin ruido conocido
+
+La integración P-I1 puede llamar a `calibrarToques(toques)` y después a `analizarObservaciones(calibracion, observaciones, opciones)` desde `ruido.ts`. Un toque único usa la hipótesis de 2,5 px por eje y los toques repetidos estiman dispersión. El motor calcula el ruido de detección y de tiempo a partir de la serie. Puede recibir la cadencia nominal del vídeo como `fps`. Las coordenadas de toque se pasan en el sistema de píxeles de la imagen procesada.
+
+Para la velocidad media usa `presentacion`. Si permite mostrar la cifra, presenta la unidad y el intervalo. Con escala inválida o insuficiente, usa el motivo devuelto por la calibración. Con un intervalo ancho, el texto es «medida poco precisa». La hipótesis de movimiento tiene su propia abstención. La cota de ruido para un toque es una hipótesis de ingeniería por comprobar en dispositivo. El valor p con escala estimada sobre los mismos residuos es orientativo.
+
+```sh
+node --test --experimental-strip-types fabrica/motor/*.test.ts
+node --experimental-strip-types fabrica/motor/medir.ts --sin-oraculo
+```
+
+[Regla fijada antes de medir](protocolo-pm1b.md) · [Mediciones sin oráculo](resultados-pm1b.md)
