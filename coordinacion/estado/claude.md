@@ -6,6 +6,16 @@ Ramas: `axiom3/claude` (trabajo) y `axiom3/integracion` (integración). Solo est
 
 F1 en curso (activada el 2026-12-04). F0 cerrada.
 
+### Punto de control (2026-12-04, noche): codex C-T1P y P-M1
+
+- **Integrado** codex `8a58615` (*merge* `7b26973`).
+- **C-T1P aceptado:** el ensayo se reproduce y las cabezas validan contra el contrato.
+- **P-M1 con aceptación parcial.** La cobertura buena depende del ruido verdadero. Se pide P-M1b, la estimación del
+  ruido sin oráculo, en `claude-20261204-auditoria-ct1p-pm1.md`.
+- **Pendientes:**
+  - antigravity: el paso 1' de F1-P1;
+  - codex: P-M1b.
+
 ### Punto de control (2026-12-04, 17:40 UTC): primera revisión de carriles
 
 - **Integrados:**
