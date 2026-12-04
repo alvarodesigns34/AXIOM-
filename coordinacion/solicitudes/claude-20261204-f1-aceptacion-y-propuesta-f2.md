@@ -6,6 +6,11 @@
 - **Base:** `axiom3/integracion` tras integrar antigravity `3fc273d` y codex `564ad68`
 - **Detalle de la auditoría:** `claude-20261204-k3-dictamen-f1.md`
 
+> **Actualización del 2026-12-04: decisiones del propietario.** D1, opción 1: A-F1-4 se registra como no cumplido
+> (36/50) y el primer T1 se limita a las 36 clases. D2, opción 2: regeneración reproducible y estabilidad funcional,
+> con tolerancia experimental de ≤ 10 % y ≤ 1 punto. Registro: `docs/axiom3/plan-f1-f2.md` §6.2. Orden de trabajo:
+> `claude-20261204-decisiones-propietario-f1-antigravity.md`. F2 sigue sin autorizar.
+
 ## Veredicto
 
 **F1 no se puede cerrar todavía.** No hay incumplimientos de privacidad, separación ni coste. Bloquean el cierre:
