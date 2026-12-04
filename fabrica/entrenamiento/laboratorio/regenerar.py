@@ -10,10 +10,11 @@ import resource
 
 import numpy as np
 
-from paquetes import ESPACIO, MODELO
+from paquetes import ESPACIO, MODELO, cargar_matriz
 from receta import RAIZ, axiom3, entorno, escribir_json, exigir_ruta, leer_json
 
 SUBCARPETA = "regenerado"
+PARCIAL = "cls-verificados"
 
 
 def ruta_recorte(base, fila):
@@ -23,8 +24,9 @@ def ruta_recorte(base, fila):
     return exigir_ruta(base / "openimages-v7" / fila["particion"] / "recortes" / nombre, base)
 
 
-def escribir_vectores(carpeta, filas, recortes, extractor, limite_bytes):
+def escribir_vectores(carpeta, filas, recortes, extractor, limite_bytes, reutilizables=None):
     """Procesa una fila por inferencia y verifica el PNG exacto que consume el extractor."""
+    reutilizables = {} if reutilizables is None else reutilizables
     consumidos = len(filas) * 384 * np.dtype("<f4").itemsize
     if consumidos > limite_bytes:
         raise ValueError("La matriz supera el presupuesto de datos del trabajo")
@@ -42,12 +44,15 @@ def escribir_vectores(carpeta, filas, recortes, extractor, limite_bytes):
                 raise ValueError("Los recortes superan el presupuesto de datos del trabajo")
             if hashlib.sha256(datos).hexdigest() != fila["sha256"]:
                 raise ValueError(f"El SHA-256 del recorte no coincide para {fila['id']}")
-            with BytesIO(datos) as entrada:
-                v = extractor([entrada], lote=1)
-            norma = np.linalg.norm(v)
-            if v.shape != (1, 384) or not np.isfinite(norma) or norma < 1e-8:
-                raise ValueError(f"CLS inválido para {fila['id']}")
-            matriz[i] = v[0]
+            if fila["id"] in reutilizables:
+                matriz[i] = reutilizables[fila["id"]]
+            else:
+                with BytesIO(datos) as entrada:
+                    v = extractor([entrada], lote=1)
+                norma = np.linalg.norm(v)
+                if v.shape != (1, 384) or not np.isfinite(norma) or norma < 1e-8:
+                    raise ValueError(f"CLS inválido para {fila['id']}")
+                matriz[i] = v[0]
             indice.write(json.dumps({"id": fila["id"]}, ensure_ascii=False) + "\n")
         matriz.flush()
 
@@ -63,6 +68,72 @@ def escribir_vectores(carpeta, filas, recortes, extractor, limite_bytes):
     return consumidos - matriz.nbytes
 
 
+def identidad_cls(registro_sha256, extractor_sha256):
+    import reproducir_f1
+
+    info = entorno(("numpy", "onnxruntime", "pillow"), ())
+    with Path("/proc/cpuinfo").open(encoding="utf-8") as cpu:
+        cpu_firma = {}
+        for linea in cpu:
+            if not linea.strip():
+                break
+            if ":" in linea:
+                clave, valor = (s.strip() for s in linea.split(":", 1))
+                if clave in {"model name", "flags", "Features", "microcode"}:
+                    cpu_firma[clave] = valor
+    codigo = [Path(reproducir_f1.__file__), Path(reproducir_f1.vectorizar.__file__)]
+    return {"registro_sha256": registro_sha256, "extractor_sha256": extractor_sha256, "lote": 1,
+            "hilos_ort": 1, "cpu": cpu_firma,
+            "pila": {k: info[k] for k in ("plataforma", "arquitectura", "python", "paquetes")},
+            "implementacion_sha256": {p.name: axiom3.sha256_archivo(p) for p in codigo}}
+
+
+def cargar_parcial(carpeta, filas, identidad):
+    parcial = carpeta / PARCIAL
+    meta = leer_json(exigir_ruta(parcial / "checkpoint.json", carpeta))
+    if meta["identidad"] != identidad:
+        return {}, None
+    ids = meta["ids"]
+    conjunto_ids = set(ids)
+    if not ids or [f["id"] for f in filas if f["id"] in conjunto_ids] != ids:
+        raise ValueError("El checkpoint debe ser una subsecuencia del manifiesto")
+    cabecera = exigir_ruta(parcial / "vectores.json", carpeta)
+    if axiom3.sha256_archivo(cabecera) != meta["cabecera_sha256"]:
+        raise ValueError("Cabecera del checkpoint alterada")
+    v = leer_json(cabecera)
+    if v["espacio"] != ESPACIO or v["modelo"] != MODELO or v["dimension"] != 384:
+        raise ValueError("Espacio vectorial incompatible en el checkpoint")
+    rutas = {n: exigir_ruta(parcial / n, carpeta) for n in ("vectores.npy", "vectores.jsonl")}
+    x, _ = cargar_matriz(v, rutas, ids)
+    return dict(zip(ids, x, strict=True)), meta
+
+
+def preparar_disponibles(carpeta, recortes, filas, registro_sha256, limite_bytes):
+    """Genera un punto de reanudación. El ajuste sigue exigiendo todas las filas."""
+    from reproducir_f1 import Extractor
+
+    final = carpeta / PARCIAL
+    if final.exists():
+        raise FileExistsError("Ya existe un checkpoint de CLS certificados")
+    disponibles = [f for f in filas if ruta_recorte(recortes, f).is_file()]
+    if not disponibles or len(disponibles) == len(filas):
+        raise ValueError("El checkpoint requiere un subconjunto propio no vacío del registro")
+    inicio, reloj = process_time(), monotonic()
+    ficha = leer_json(RAIZ / "coordinacion/registro/modelos/base-dinov2s-q8.json")
+    identidad = identidad_cls(registro_sha256, ficha["artefactos"][0]["sha256"])
+    with TemporaryDirectory(prefix="checkpoint-cls-", dir=carpeta) as temporal:
+        destino = Path(temporal) / PARCIAL
+        destino.mkdir()
+        bytes_recortes = escribir_vectores(destino, disponibles, recortes, Extractor(hilos=1), limite_bytes)
+        meta = {"identidad": identidad, "ids": [f["id"] for f in disponibles], "bytes_recortes": bytes_recortes,
+                "cabecera_sha256": axiom3.sha256_archivo(destino / "vectores.json"),
+                "cpu_s": process_time() - inicio, "pared_s": monotonic() - reloj,
+                "rss_max_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
+        escribir_json(destino / "checkpoint.json", meta)
+        destino.rename(final)
+    return len(disponibles)
+
+
 def regenerar(carpeta, recortes, filas, registro_sha256, limite_bytes):
     from reproducir_f1 import Extractor
 
@@ -71,16 +142,23 @@ def regenerar(carpeta, recortes, filas, registro_sha256, limite_bytes):
         raise FileExistsError("Usa el paquete regenerado existente o prepara otro directorio de registro limpio")
     inicio, reloj = process_time(), monotonic()
     ficha = leer_json(RAIZ / "coordinacion/registro/modelos/base-dinov2s-q8.json")
+    reutilizables, meta = {}, None
+    if (carpeta / PARCIAL).is_dir():
+        identidad = identidad_cls(registro_sha256, ficha["artefactos"][0]["sha256"])
+        reutilizables, meta = cargar_parcial(carpeta, filas, identidad)
     with TemporaryDirectory(prefix="regeneracion-", dir=carpeta) as temporal:
         destino = Path(temporal) / SUBCARPETA
         destino.mkdir()
-        bytes_recortes = escribir_vectores(destino, filas, recortes, Extractor(hilos=1), limite_bytes)
+        bytes_recortes = escribir_vectores(destino, filas, recortes, Extractor(hilos=1),
+                                           limite_bytes, reutilizables)
         escribir_json(destino / "regeneracion.json", {
             "registro_sha256": registro_sha256,
             "cabecera_local_sha256": axiom3.sha256_archivo(destino / "vectores.json"),
             "extractor_sha256": ficha["artefactos"][0]["sha256"], "lote": 1, "hilos_ort": 1,
             "recortes_sha256_verificados": len(filas), "bytes_recortes": bytes_recortes, "bytes_red": 0,
             "entorno": entorno(("numpy", "onnxruntime", "pillow"), ()),
+            "cls_reutilizados": len(reutilizables),
+            "cpu_s_checkpoint": meta["cpu_s"] if meta else 0,
             "cpu_s": process_time() - inicio, "pared_s": monotonic() - reloj,
             "rss_max_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
         })

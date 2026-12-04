@@ -17,8 +17,8 @@ from calibracion import ajustar_politica, cruzar
 from exportacion import afine, exportar, predecir_json
 from metodos import ajustar
 from metricas import elegible, medir
-from paquetes import DESCONOCIDO, RAIZ, cargar, distribucion, exigir_fase
-from receta import SALIDA, artefacto, axiom3, entorno, escribir_json, exigir_ruta, leer_json
+from paquetes import DESCONOCIDO, RAIZ, cargar, distribucion, exigir_fase, recepcion_integrada, registro, validar_uso
+from receta import LOCAL, SALIDA, artefacto, axiom3, entorno, escribir_json, exigir_ruta, leer_json
 
 CARPETA = Path(__file__).resolve().parent
 PLAN = CARPETA / "plan-f2.json"
@@ -182,8 +182,14 @@ def principal():
     p.add_argument("--paquete", type=Path, required=True)
     p.add_argument("--recepcion")
     p.add_argument("--recortes", type=Path)
-    p.add_argument("--salida", type=lambda r: exigir_ruta(r, SALIDA), required=True)
+    p.add_argument("--preparar-cls-disponibles", action="store_true")
+    p.add_argument("--salida", type=lambda r: exigir_ruta(r, SALIDA))
     args = p.parse_args()
+    if args.preparar_cls_disponibles:
+        if not (args.recepcion and args.recortes) or args.salida is not None:
+            p.error("El checkpoint requiere recepción y recortes; no genera salida de entrenamiento")
+    elif args.salida is None:
+        p.error("El entrenamiento requiere --salida")
     fase = exigir_fase("F2", "Entrenamiento T1")
     presupuesto_cpu(fase["max_cpu_horas_por_trabajo"])
     ruta_relativa = PLAN.relative_to(RAIZ).as_posix()
@@ -193,6 +199,16 @@ def principal():
     plan = json.loads(registrado)
     if len(plan["semillas"]) != 5 or plan["semilla_exportable"] != plan["semillas"][0]:
         raise ValueError("El plan real requiere cinco semillas y exportación prefijada")
+    if args.preparar_cls_disponibles:
+        from regenerar import preparar_disponibles
+        carpeta = exigir_ruta(args.paquete, LOCAL)
+        recortes = exigir_ruta(args.recortes, LOCAL)
+        e = recepcion_integrada(args.recepcion, "F2-T1")
+        filas, digest = registro(carpeta, e, plan["pliegues"])
+        validar_uso(e)
+        n = preparar_disponibles(carpeta, recortes, filas, digest, int(fase["max_datos_gb"] * 10**9))
+        print(json.dumps({"cls_certificados_locales": n, "filas_registro": len(filas)}))
+        return
     paquete = cargar(args.paquete, pliegues=plan["pliegues"], recepcion=args.recepcion, recortes=args.recortes)
     informe = ejecutar(paquete, args.salida, plan)
     print(json.dumps({"elegido": informe["elegido"], "cpu_s": informe["cpu_s"]}, ensure_ascii=False))
