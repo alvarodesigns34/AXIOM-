@@ -198,7 +198,7 @@
       "fase": "F0",
       "tipo": "entrega",
       "titulo": "Receta de Open Images V7 (A3 y A3.1)",
-      "estado": "cambios_solicitados",
+      "estado": "descartada",
       "depende_de": [],
       "commits": {
         "publicado": [
@@ -215,7 +215,7 @@
         "Rotación sin verificar",
         "Recortes huérfanos ante errores parciales"
       ],
-      "nota": "Sustituida por A3.2.",
+      "nota": "Sustituida por A3.2. Superada por A3.2; su código entra en la integración 0b76cb5 como parte de esa historia.",
       "criterios": [
         "coordinacion/solicitudes/claude-20261203-a3-2-a0-2.md"
       ],
@@ -230,7 +230,7 @@
       "fase": "F0",
       "tipo": "entrega",
       "titulo": "Receta de Open Images corregida (privacidad, redirecciones, topes, original, orientación, escrituras parciales)",
-      "estado": "pendiente",
+      "estado": "integrada",
       "depende_de": [
         "A4.1",
         "A5-A6"
@@ -242,7 +242,17 @@
       ],
       "bloquea": [
         "F0-cierre"
-      ]
+      ],
+      "auditoria": "coordinacion/solicitudes/claude-20261204-a3-2-a0-2-integrados.md",
+      "commits": {
+        "publicado": [
+          "c8fa3a81d823709f1438d2c76fa6a1d8d4508d43"
+        ],
+        "integrado": [
+          "0b76cb5468a03b0f667dc6bf4fdb6dae1dff0ecb"
+        ]
+      },
+      "nota": "Integrada el 2026-12-04. Condiciones previas a F1-D1 (no bloqueantes): solo HTTPS, MD5 por tamaño, hosts de D2, humo.py."
     },
     {
       "id": "A0.1",
@@ -250,7 +260,7 @@
       "fase": "F0",
       "tipo": "entrega",
       "titulo": "CORe50 en lote 1 con paridad en dos niveles",
-      "estado": "cambios_solicitados",
+      "estado": "descartada",
       "depende_de": [
         "A0"
       ],
@@ -262,7 +272,7 @@
         "En frío aborta al llegar a 25 MB tras 205 de 400 fotogramas",
         "Sustituye el manifiesto A0 en vez de conservarlo"
       ],
-      "nota": "Sustituida por A0.2. No bloquea F0: A0 sigue siendo la referencia.",
+      "nota": "Sustituida por A0.2. No bloquea F0: A0 sigue siendo la referencia. Superada por A0.2; su código entra en la integración 0b76cb5 como parte de esa historia.",
       "criterios": [
         "coordinacion/solicitudes/claude-20261203-a3-2-a0-2.md"
       ],
@@ -276,14 +286,49 @@
       "fase": "F0",
       "tipo": "entrega",
       "titulo": "CORe50 lote 1 con tope medido, prueba en frío y manifiesto A0 conservado",
-      "estado": "pendiente",
+      "estado": "integrada",
       "depende_de": [
         "A0"
       ],
       "defectos_bloqueantes": [],
       "criterios": [
         "coordinacion/solicitudes/claude-20261203-a3-2-a0-2.md"
-      ]
+      ],
+      "auditoria": "coordinacion/solicitudes/claude-20261204-a3-2-a0-2-integrados.md",
+      "commits": {
+        "publicado": [
+          "3fe426f73f97904454409ee1e0ea922cd49a4592"
+        ],
+        "integrado": [
+          "0b76cb5468a03b0f667dc6bf4fdb6dae1dff0ecb"
+        ]
+      },
+      "nota": "Integrada el 2026-12-04. Manifiesto A0 conservado como manifiesto-a0-lote16.jsonl (454cf7bb…)."
+    },
+    {
+      "id": "C-lab",
+      "carril": "codex",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "Laboratorio T1/F2 y banco de latencia en Chromium (solo preparación)",
+      "estado": "integrada",
+      "depende_de": [
+        "C3"
+      ],
+      "commits": {
+        "publicado": [
+          "e4766428d9952c4fe42601f125bed0ad0284a353"
+        ],
+        "integrado": [
+          "ef85a45972d1cf7ac6b1b6beda2455097efd9b3d"
+        ]
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261204-a3-2-a0-2-integrados.md",
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "fabrica/entrenamiento/laboratorio/receta.json"
+      ],
+      "nota": "No bloqueaba el cierre de F0."
     },
     {
       "id": "F0-cierre",
@@ -291,7 +336,7 @@
       "fase": "F0",
       "tipo": "hito",
       "titulo": "Cierre técnico de F0",
-      "estado": "pendiente",
+      "estado": "integrada",
       "depende_de": [
         "K1",
         "K2",
@@ -309,7 +354,9 @@
       "defectos_bloqueantes": [],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §1"
-      ]
+      ],
+      "auditoria": "coordinacion/solicitudes/claude-20261204-a3-2-a0-2-integrados.md",
+      "nota": "F0 técnicamente completada el 2026-12-04: todos los hitos F0 integrados (A3.2 incluida)."
     },
     {
       "id": "F1-D1",
