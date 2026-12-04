@@ -580,7 +580,7 @@
       "fase": "F1",
       "tipo": "entrega",
       "titulo": "Diagnóstico sesión frente a instancia con la cabeza C3 congelada (sin entrenar)",
-      "estado": "pendiente",
+      "estado": "integrada",
       "depende_de": [
         "F0-cierre",
         "F1-D2"
@@ -588,7 +588,13 @@
       "defectos_bloqueantes": [],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2"
-      ]
+      ],
+      "commits": {
+        "publicado": "01ba81cecaa377207caa61e65c6e4922fa70f93a",
+        "integrado": "01ba81cecaa377207caa61e65c6e4922fa70f93a"
+      },
+      "auditoria": "fabrica/evaluacion/e1e5-f1.json",
+      "nota": "2026-12-04: ejecutado por el evaluador con vectores regenerados (sin transporte) y medir_panel de codex. Cobertura correcta s8 0,948 frente a s9 0,927; delta por grupo -0,021 (IC95 -0,083 a 0,047, 24 grupos). Instancia 5: 0,688. Descriptivo, sin selección."
     },
     {
       "id": "F1-E5",
@@ -596,7 +602,7 @@
       "fase": "F1",
       "tipo": "entrega",
       "titulo": "Estabilidad del extractor entre entornos y lotes (paridad completa)",
-      "estado": "pendiente",
+      "estado": "integrada",
       "depende_de": [
         "F0-cierre",
         "F1-D3"
@@ -604,7 +610,13 @@
       "defectos_bloqueantes": [],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2"
-      ]
+      ],
+      "commits": {
+        "publicado": "01ba81cecaa377207caa61e65c6e4922fa70f93a",
+        "integrado": "01ba81cecaa377207caa61e65c6e4922fa70f93a"
+      },
+      "auditoria": "fabrica/evaluacion/e1e5-f1.json",
+      "nota": "2026-12-04: en el entorno del evaluador, lote 1 frente a lote 8: coseno mínimo 0,964, mediana 0,9925; 26/1438 decisiones de C3 cambian (12 en i5). La paridad entre entornos frente al carril espera la decisión D2 del propietario."
     },
     {
       "id": "F1-aceptacion",
