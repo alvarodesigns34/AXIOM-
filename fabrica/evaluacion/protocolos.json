@@ -73,12 +73,12 @@
       }
     },
     "s2-final": {
-      "version": "1.1",
+      "version": "1.2",
       "tipo": "recortes_abiertos",
       "conjunto": "openimages-v7",
       "sellado": true,
       "uso": "mejora",
-      "descripcion": "Recortes de la partición test de Open Images V7 elegidos por s2_openimages.py (semilla 20261203): hasta 40 por clase conocida y 600 desconocidos de clases ajenas a la taxonomía. Sellado el 2026-12-03 antes de cualquier entrenamiento. v1.1 (2026-12-03): se retiran 31 desconocidos que son subclases de clases conocidas; quedan 2969 conocidos y 569 desconocidos.",
+      "descripcion": "Recortes de la partición test de Open Images V7 elegidos por s2_openimages.py (semilla 20261203): hasta 40 por clase conocida y 600 desconocidos de clases ajenas a la taxonomía. Sellado el 2026-12-03 antes de cualquier entrenamiento. v1.1 (2026-12-03): se retiran 31 desconocidos que son subclases de clases conocidas; quedan 2969 conocidos y 569 desconocidos. v1.2 (2026-12-04, F1-K1): se excluyen 35 recortes de 34 imágenes cuyo Rotation oficial es distinto de 0, porque la copia del bucket no aplica el giro; quedan 3503. Los ids «s2-<línea>» se conservan.",
       "seleccion": "fabrica/evaluacion/s2/seleccion.json",
       "recortes": "fabrica/evaluacion/s2/recortes-v1.1.jsonl",
       "metricas": {
@@ -97,7 +97,15 @@
       },
       "estado": "Sellado. Desde F1 (autorización del 2026-12-04, D4) las imágenes se descargan solo en el entorno del evaluador (F1-K1, s2_preparar.py) para la referencia de producción y la deduplicación; nunca salen de fabrica/evaluacion/local/. Ningún candidato se evalúa en S2 fuera de las consultas racionadas y registradas.",
       "correccion": "fabrica/evaluacion/s2/correccion-v1.1.json",
+      "excluidos": "fabrica/evaluacion/s2/exclusiones-v1.2.json",
       "historial": [
+        {
+          "version": "1.1",
+          "fecha": "2026-12-03",
+          "recortes": "fabrica/evaluacion/s2/recortes-v1.1.jsonl",
+          "n": 3538,
+          "motivo_sustitucion": "35 recortes de imágenes con Rotation distinta de 0 llegaban girados (revisión visual de F1-K1 y metadatos oficiales, sin resultados de modelos). Ningún candidato se había evaluado con v1.1."
+        },
         {
           "version": "1.0",
           "fecha": "2026-12-03",
@@ -112,7 +120,10 @@
       "tipo": "pendiente",
       "sellado": true,
       "uso": "robustez",
-      "estado": "Pendiente de leer la licencia de ObjectNet en su fuente primaria (encargo A1)."
+      "estado": "Datos preparados en F1-K4 (2026-12-04): 450 imágenes, 5 por cada una de 90 clases de la taxonomía, extraídas por rangos de https://objectnet.dev/downloads/objectnet-1.0.zip solo en fabrica/evaluacion/local/s3/. Licencia: solo evaluación; nunca ajustar parámetros, umbrales ni calibración; no se redistribuye ninguna imagen. Falta el tipo de evaluación (vectores sin el borde de 1 px): se añade con el primer candidato, antes de verlo en S3.",
+      "correspondencia": "fabrica/evaluacion/s3/correspondencia.json",
+      "seleccion": {"por_clase": 5, "semilla": 2026, "imagenes": 450, "clases": 90},
+      "compromiso_huellas": {"sha256": "005f8d83569fe1cc224d610d67198300d74e01d0b9653dd773e9668649461f9c", "n": 450, "algoritmo": "dhash-9x8-lanczos-64"}
     }
   }
 }

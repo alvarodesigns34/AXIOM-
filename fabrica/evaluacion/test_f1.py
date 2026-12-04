@@ -166,6 +166,27 @@ class ObjectNet(ConServidor):
                 on.extraer(zf, sel, Path(t) / 'publico', self.pwd)
         self.assertLess(c.total, len(RECURSOS['/on.zip']) + 4096 * 4)
 
+    def test_extraer_reanuda_y_reconstruir_sin_red(self):
+        zf, c = self.montar()
+        corr = {'mug': 'taza', 'scissors': 'tijeras'}
+        sel = on.seleccionar([i.filename for i in zf.infolist()], corr, 2, semilla=7)
+        with tempfile.TemporaryDirectory() as t:
+            salida = Path(t) / 'local' / 's3'
+            completo = on.extraer(zf, sel, salida, self.pwd)
+            # Corte simulado: queda una sola fila en el manifiesto; la reanudación solo descarga las que faltan.
+            man = salida / 'manifiesto.jsonl'
+            man.write_text(man.read_text().splitlines()[0] + '\n')
+            antes = c.total
+            self.assertEqual(on.extraer(zf, sel, salida, self.pwd), completo)
+            self.assertLess(c.total - antes, sum(f['bytes'] for f in completo) + 4096 * 8)
+            # Sin manifiesto: se rehace emparejando CRC-32 y tamaño, sin descargar datos de imágenes.
+            man.unlink()
+            antes = c.total
+            self.assertEqual(sorted(map(json.dumps, on.reconstruir(zf, sel, salida))), sorted(map(json.dumps, completo)))
+            self.assertEqual(c.total, antes)
+            with self.assertRaises(ValueError):
+                on.reconstruir(zf, sel, Path(t) / 'publico')
+
     def test_contrasena_incorrecta(self):
         zf, _ = self.montar()
         with self.assertRaises(RuntimeError):
@@ -255,6 +276,26 @@ class PrepararS2(ConServidor):
             self.assertEqual(set(json.loads((salida / 'huellas.json').read_text())), {'img1', 'img2', 'img4'})
             self.assertEqual(json.loads((salida / 'recortes' / 'manifest.json').read_text()),
                              ['s2-00000.png', 's2-00001.png', 's2-00002.png', 's2-00004.png'])
+
+    def test_recortes_sin_perfil_icc(self):
+        from PIL import Image
+        b = io.BytesIO()
+        Image.new('RGB', (40, 30), (9, 99, 199)).save(b, 'PNG', icc_profile=b'perfil' * 1000)
+        RECURSOS['/test/img6.jpg'] = b.getvalue()
+        lic = 'https://creativecommons.org/licenses/by/2.0/'
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            (d / 'rec.jsonl').write_text(json.dumps({'imagen': 'img6', 'clase': 'taza', 'oi': 'x',
+                                                     'caja': [0.0, 1.0, 0.0, 1.0]}) + '\n')
+            (d / 'img.csv').write_text(f'ImageID,License,OriginalMD5,OriginalSize,Rotation\nimg6,{lic},,,0.0\n')
+            antes = s2p.URL; s2p.URL = self.base + '/test/{}.jpg'
+            try:
+                s2p.preparar(d / 'rec.jsonl', d / 'img.csv', d / 'local' / 's2', self.cliente())
+            finally:
+                s2p.URL = antes
+            datos = (d / 'local' / 's2' / 'recortes' / 's2-00000.png').read_bytes()
+            self.assertNotIn(b'iCCP', datos)
+            self.assertEqual(Image.open(io.BytesIO(datos)).getpixel((5, 5)), (9, 99, 199))
 
     def test_md5_aplicable_que_no_coincide_se_descarta(self):
         RECURSOS['/test/img5.jpg'] = png((5, 5, 5), (40, 30))
