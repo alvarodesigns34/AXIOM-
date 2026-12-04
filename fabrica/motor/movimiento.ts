@@ -197,6 +197,41 @@ function detallar(modelo: Modelo, t: number[], tiempo: Observacion[], z: number[
   return resultado;
 }
 
+function ponderar(j: ReturnType<typeof jacobianos>[], t: number[], ruido: Ruido) {
+  const n = j.length;
+  const factor = j.map(({imagen}, i) => {
+    // Una velocidad compartida evita alterar la verosimilitud relativa de los modelos.
+    const k = Math.min(n - 1, i + 3), h = Math.max(0, i - 3);
+    const local = [0, 1].map(eje => (j[k]!.centro[eje]! - j[h]!.centro[eje]!) / (t[k]! - t[h]!) * ruido.tiempo);
+    return imagen.map((f, eje) => [...f.map(v => v * ruido.pixel), local[eje]!]);
+  });
+  const bloques = factor.map(([x, y]) => {
+    const a = punto(x!, x!), b = punto(x!, y!), d = punto(y!, y!), det = a * d - b * b;
+    if (!(det > 0) || !Number.isFinite(det)) throw new RangeError('Ruido métrico singular');
+    return [d / det, -b / det, a / det];
+  });
+  return {factor, peso: pesos(bloques, j.flatMap(q => q.esquinas))};
+}
+
+/** Encuentra la escala de píxel que da χ²/gl = 1 para los residuos del ajuste inicial. */
+export function escalarRuidoPixel(cal: Calibracion, observaciones: Observacion[],
+  ruido: Ruido, ajuste: Ajuste, suelo: Magnitud<'px'>): Magnitud<'px'> {
+  const t = observaciones.map(o => o.t - ajuste.referencia);
+  const j = observaciones.map(o => jacobianos(cal, o.imagen));
+  const residuo = ajuste.residuos.flatMap(r => [r.x, r.y]);
+  const exceso = (px: number) => punto(residuo,
+    ponderar(j, t, {...ruido, pixel: magnitud(px, 'px')}).peso(residuo)) - ajuste.gradosLibertad;
+  if (exceso(suelo) <= 0) return suelo;
+  let a = Number(suelo), b = Math.max(2 * a, ruido.pixel);
+  for (let i = 0; i < 24 && exceso(b) > 0; i++) b *= 2;
+  for (let i = 0; i < 16; i++) {
+    const mitad = (a + b) / 2;
+    if (exceso(mitad) > 0) a = mitad;
+    else b = mitad;
+  }
+  return magnitud(b, 'px');
+}
+
 export function analizar(cal: Calibracion | null, observaciones: Observacion[], ruido: Ruido,
   opciones: {planoVertical?: boolean} = {}): Resultado<Analisis> {
   if (!cal) return {ok: false, motivo: 'sin_escala'};
@@ -205,22 +240,11 @@ export function analizar(cal: Calibracion | null, observaciones: Observacion[], 
     || observaciones.some((o, i) => ![o.t, ...o.imagen].every(Number.isFinite)
        || (i > 0 && o.t <= observaciones[i - 1]!.t))) return {ok: false, motivo: 'observaciones_o_ruido_invalidos'};
   try {
-    const n = observaciones.length, referencia = magnitud((observaciones[0]!.t + observaciones[n - 1]!.t) / 2, 's');
+    const referencia = magnitud((observaciones[0]!.t + observaciones[observaciones.length - 1]!.t) / 2, 's');
     const t = observaciones.map(o => o.t - referencia);
     const j = observaciones.map(o => jacobianos(cal, o.imagen));
     const z = j.flatMap(q => q.centro);
-    const factor = j.map(({imagen}, i) => {
-      // Una estimación compartida de velocidad evita dar ventajas de verosimilitud entre modelos.
-      const k = Math.min(n - 1, i + 3), h = Math.max(0, i - 3);
-      const local = [0, 1].map(eje => (j[k]!.centro[eje]! - j[h]!.centro[eje]!) / (t[k]! - t[h]!) * ruido.tiempo);
-      return imagen.map((f, eje) => [...f.map(v => v * ruido.pixel), local[eje]!]);
-    });
-    const bloques = factor.map(([x, y]) => {
-      const a = punto(x!, x!), b = punto(x!, y!), d = punto(y!, y!), det = a * d - b * b;
-      if (!(det > 0) || !Number.isFinite(det)) throw new RangeError('Ruido métrico singular');
-      return [d / det, -b / det, a / det];
-    });
-    const peso = pesos(bloques, j.flatMap(q => q.esquinas));
+    const {factor, peso} = ponderar(j, t, ruido);
     const modelos: Modelo[] = opciones.planoVertical
       ? ['reposo', 'mru', 'mrua', 'proyectil', 'pendulo'] : ['reposo', 'mru', 'mrua'];
     const ajustes = modelos.flatMap(modelo => {
