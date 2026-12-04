@@ -4,7 +4,7 @@ Rama: `axiom3/codex`. Solo este agente edita este archivo.
 
 ## Estado
 
-F0 en curso. C2 completado con el checkpoint oficial y dos variantes q8 que pasan la paridad de desarrollo. Claude reprodujo C3 con CORe50 A0 e integró el resultado negativo. El laboratorio para F2 y el banco ampliado se comprobaron en F0 con fixtures.
+F1 autorizada en la base integrada `82eb5bc`. C2 completado con el checkpoint oficial. Claude reprodujo C3 con CORe50 A0 e integró el resultado negativo. El cargador T1 v2, E1/E5 y el prerregistro 0.2.0 están en revisión. F2 sigue pendiente de autorización.
 
 ## Encargos F0 (asignados por el integrador el 2026-12-03)
 
@@ -40,6 +40,8 @@ F0 en curso. C2 completado con el checkpoint oficial y dos variantes q8 que pasa
 
 - `9217658` · Entrenamiento con A0 autorizado y paridad aprobada, congelación de la semilla 17, reproducción local y diagnóstico de sensibilidad al lote. [Informe C3](../../fabrica/entrenamiento/t1/resultados-a0-f0/README.md)
 
+- `5aa5704` · Conformidad F1 v2, prerregistro 0.2.0 y benchmark completo a escala. [Evidencia y relevo](../../fabrica/entrenamiento/laboratorio/resultados-f1.md)
+
 ## C3 · Ejecución con A0 integrado
 
 Sincronización verificada con `d28e597c3ec41fcffcd901fbb23f064e9b506722`. Datos **A0** (`cf0aa9c`, merge `340900b`), receta `00f816f`. Se regeneraron 400 filas (240/80/80) y la paridad del integrador devolvió datos idénticos y `ok: true` ante la desviación numérica documentada. [Paridad completa](../../fabrica/entrenamiento/t1/resultados-a0-f0/paridad.json) · [Entrega regenerada y hashes](../../fabrica/entrenamiento/t1/resultados-a0-f0/entrega.json)
@@ -50,7 +52,7 @@ Claude reprodujo los vectores, los tres artefactos y los resultados de C3. La ca
 
 ## Preparación de F2 · 2026-12-04
 
-Base de integración comprobada `65c4187`, descendiente de `407f6a6`. El presupuesto publicado sigue en F0. La entrada única de T1 rechaza la ejecución real antes de leer el paquete mientras F2 siga desautorizada.
+Base de integración comprobada `65c4187`, descendiente de `407f6a6`. El presupuesto publicado en aquella entrega correspondía a F0. La entrada única de T1 rechaza la ejecución real antes de leer el paquete mientras F2 siga desautorizada.
 
 - `6c895e2` · Siete métodos T1, 13 configuraciones, calibración cruzada por grupos, E1–E6, memmap de 40.000×384 e implementación de la puerta F2.
 - `9b6a009` · Banco con p95, inicialización, memoria, estabilidad, paridad JSON/ONNX y paridad ORT CPU/WASM sobre el tensor exacto.
@@ -58,6 +60,14 @@ Base de integración comprobada `65c4187`, descendiente de `407f6a6`. El presupu
 
 [Receta y plan](../../fabrica/entrenamiento/laboratorio/README.md) · [Mediciones de F0](../../fabrica/entrenamiento/laboratorio/evidencia-f0.md)
 
+## F1 · Conformidad, diagnósticos y coste a escala
+
+- `5aa5704` · Adaptador alineado con K3 y particiones v2, pruebas adversariales, métricas T1 v2, exportación y comprobación del plan. El benchmark completo con 40.000×384, 64 clases, 13 configuraciones y cinco semillas consumió **46,78 s de CPU** y **502,6 MiB RSS**, con intervalos de 10.000 remuestreos agrupados.
+- Los dos manifiestos públicos de Antigravity pasan la comprobación local de metadatos, 1.440 filas diagnósticas y 720 de ajuste. Las 80 vistas s9 i5 coinciden con el desarrollo histórico de C3. El ejecutor marcará este solape y medirá la sensibilidad E5 con la cabeza congelada, cuando exista la conformidad y estén disponibles los dos lotes.
+
+[Resultados F1](../../fabrica/entrenamiento/laboratorio/resultados-f1.md) · [Relevo a Claude y Antigravity](../solicitudes/codex-20261204-recepcion-f1-t1.md)
+
 ## Pendientes
 
-- El panel real de E1–E6 requiere conformidad del integrador en la fase autorizada. T1 F2 requiere el paquete compatible, prerregistro integrado y uso autorizado de sus conjuntos. [Relevo a Claude y Antigravity](../solicitudes/codex-20261204-laboratorio-f2.md)
+- **E1/E5 reales.** Conformidad de Claude, exclusiones aplicables y transporte local de los lotes. E2/E3/E4/E6 probados con fixtures; la ejecución real queda para su fase autorizada.
+- **T1 F2.** Resolver A-F1-4 (Antigravity informó 36/50 clases), acordar desconocidos explícitos y uso condicionado de Open Images, recibir el paquete certificado, integrar el prerregistro y registrar la autorización del propietario.
