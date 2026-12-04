@@ -116,11 +116,13 @@
       ]
     },
     "s3-objectnet": {
-      "version": "0",
-      "tipo": "pendiente",
+      "version": "1.0",
+      "tipo": "objectnet_t1",
+      "manifiesto_local": "fabrica/evaluacion/local/s3/manifiesto.jsonl",
+      "vectores_local": "fabrica/evaluacion/local/s3/vectores (vectorizar.py --individual sobre local/s3/sin-borde, --conjunto objectnet --id-sin-extension)",
       "sellado": true,
       "uso": "robustez",
-      "estado": "Datos preparados en F1-K4 (2026-12-04): 450 imágenes, 5 por cada una de 90 clases de la taxonomía, extraídas por rangos de https://objectnet.dev/downloads/objectnet-1.0.zip solo en fabrica/evaluacion/local/s3/. Licencia: solo evaluación; nunca ajustar parámetros, umbrales ni calibración; no se redistribuye ninguna imagen. Falta el tipo de evaluación (vectores sin el borde de 1 px): se añade con el primer candidato, antes de verlo en S3.",
+      "estado": "Datos preparados en F1-K4 (2026-12-04): 450 imágenes, 5 por cada una de 90 clases de la taxonomía, extraídas por rangos de https://objectnet.dev/downloads/objectnet-1.0.zip solo en fabrica/evaluacion/local/s3/. Licencia: solo evaluación; nunca ajustar parámetros, umbrales ni calibración; no se redistribuye ninguna imagen. Evaluación (2026-12-04, antes de ningún candidato): tipo objectnet_t1, todas las clases conocidas (sin desconocidos ni AUROC), grupo = imagen, vectores de la vista sin el borde de 1 px en lote 1. Métricas: cobertura y precisión con su IC por grupos, ECE. Uso: robustez; nunca para elegir modelo ni umbral. Una consulta por candidato, registrada.",
       "correspondencia": "fabrica/evaluacion/s3/correspondencia.json",
       "seleccion": {"por_clase": 5, "semilla": 2026, "imagenes": 450, "clases": 90},
       "compromiso_huellas": {"sha256": "005f8d83569fe1cc224d610d67198300d74e01d0b9653dd773e9668649461f9c", "n": 450, "algoritmo": "dhash-9x8-lanczos-64"}

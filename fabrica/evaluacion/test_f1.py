@@ -20,6 +20,7 @@ import huellas  # noqa: E402
 import objectnet_rangos as on  # noqa: E402
 import red_segura as red  # noqa: E402
 import s2_preparar as s2p  # noqa: E402
+import huellas_k5  # noqa: E402
 
 RECURSOS: dict[str, bytes] = {}
 
@@ -316,6 +317,35 @@ class PrepararS2(ConServidor):
         self.assertEqual(s2p.caja_px([0.1, 0.5, 0.2, 0.9], 100, 80), (10, 16, 50, 72))
         with self.assertRaises(ValueError):
             s2p.caja_px([0.5, 0.4, 0, 1], 10, 10)
+
+
+class HuellasK5(ConServidor):
+    def test_leer_entrada_con_rango_exacto(self):
+        b = io.BytesIO()
+        datos = {'core50_128x128/s1/o1/a.png': png((1, 2, 3)), 'core50_128x128/s3/o1/b.png': png((9, 9, 9), patron=True)}
+        with zipfile.ZipFile(b, 'w') as z:
+            for k, (n, d) in enumerate(datos.items()):
+                z.writestr(zipfile.ZipInfo(n), d, compress_type=zipfile.ZIP_DEFLATED if k else zipfile.ZIP_STORED)
+        RECURSOS['/c50.zip'] = b.getvalue()
+        c = red.Cliente({'127.0.0.1'}, 10 ** 7, 10 ** 6, proxies={}, esquemas=('http',))
+        zf = zipfile.ZipFile(red.ArchivoRemoto(c, self.base + '/c50.zip', bloque=1024))
+        for i in zf.infolist():
+            antes = c.total
+            self.assertEqual(huellas_k5.leer_entrada(c, self.base + '/c50.zip', i, len(RECURSOS['/c50.zip'])), datos[i.filename])
+            self.assertLessEqual(c.total - antes, 30 + len(i.filename) + 256 + i.compress_size)   # solo su rango
+
+    def test_excluir_solo_con_lo_sellado(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t) / 'local' / 'huellas'
+            sellada, permitida = 0x0F0F0F0F0F0F0F0F, 0xF0F0F0F0F0F0F0F0
+            huellas.guardar_privadas({'core50:s3/o1/x.png': sellada}, d / 's1-sellado.json')
+            huellas.guardar_privadas({'core50:s1/o1/y.png': permitida}, d / 's1-permitido.json')
+            huellas.guardar_privadas({}, d / 's2.json'); huellas.guardar_privadas({}, d / 's3.json')
+            man = [{'id': 'a', 'conjunto': 'core50', 'sha256': '0' * 64, 'dhash': huellas.a_hex(permitida)},
+                   {'id': 'b', 'conjunto': 'openimages', 'sha256': '1' * 64, 'dhash': huellas.a_hex(sellada ^ 0b111)}]
+            r = huellas_k5.excluir(man, d)
+            self.assertEqual(r['excluir'], ['b'])          # el permitido no excluye; el casi duplicado sellado sí
+            self.assertEqual(r['coincidencias_por_capa']['dhash'], 1)
 
 
 if __name__ == '__main__':

@@ -483,7 +483,8 @@
       "defectos_bloqueantes": [],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2"
-      ]
+      ],
+      "nota": "2026-12-04: auditor listo (fabrica/evaluacion/auditar_f1.py, contrato fila-f1/1 y particiones v2.0 prerregistradas). Pendiente de entregas reales de antigravity."
     },
     {
       "id": "F1-K4",
@@ -523,7 +524,7 @@
         "docs/axiom3/plan-f1-f2.md §2.2",
         "docs/axiom3/plan-f1-f2.md §2.5"
       ],
-      "nota": "S2 (3333, 20004d09…) y S3 (450, 005f8d83…) calculadas; S1 (4400 fotogramas de CORe50) en curso."
+      "nota": "2026-12-04: huellas privadas de S1 (1600 selladas y 2800 permitidas, por rangos exactos), S2 (3333) y S3 (450); solo se publican los compromisos (fabrica/evaluacion/compromisos-huellas.json). Solo excluye lo sellado: distancia mínima permitido→sellado 9 > umbral 6; prueba de servicio 0/200 permitidos excluidos y 50/50 sellados detectados. Pasa a integrada con el commit que lo publica."
     },
     {
       "id": "F1-E1",
