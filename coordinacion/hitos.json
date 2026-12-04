@@ -663,7 +663,7 @@
       "carril": "antigravity",
       "fase": "F1",
       "tipo": "entrega",
-      "titulo": "Filtro de privacidad adicional: OWLv2 descartado por coste (paso 0); unión EfficientDet-Lite0 + SigLIP2-B sobre el recorte con sensibilidad A/B validada",
+      "titulo": "Filtro de privacidad adicional: OWLv2 (coste) y EfficientDet+SigLIP2 (sensibilidad) negativos; opción C (MediaPipe: cara, persona y segmentación) como última alternativa automática",
       "estado": "en_curso",
       "depende_de": [
         "F1-D4"
@@ -672,6 +672,7 @@
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §6.3",
         "docs/axiom3/plan-f1-f2.md §6.4",
+        "docs/axiom3/plan-f1-f2.md §6.5",
         "coordinacion/solicitudes/claude-20261204-mandato-ordenes.md"
       ],
       "contratos": [
@@ -681,8 +682,18 @@
       "rama": "axiom3/antigravity",
       "limites": "Un trabajo ≤ 4 h de CPU y ≤ 20 GB, sin trocear; sin GPU; 0 USD",
       "autorizacion": "Mandato maestro §10; sustitución por el director técnico (§6.4), artefactos ya registrados (EfficientDet-Lite0, SigLIP2-B 75de2d55)",
-      "siguiente_accion": "Paso 1' (sensibilidad A/B sobre el recorte, plan §6.4); publicar antes de aplicar al paquete.",
-      "nota": "Paso 0 (6ef0588): OWLv2 5,08 s CPU/img a 480 px → 14,8 h > 3,0 h; parada correcta. Sustitución decidida en §6.4 antes de medir sensibilidad."
+      "siguiente_accion": "Opción C, §6.5: paso 0'' (licencias en la ficha primaria, SHA-256 y coste) y paso 1'' (A/B); publicar antes de aplicar.",
+      "nota": "Paso 0 (6ef0588): OWLv2 sin presupuesto. Paso 1' (6edbc83): B recall 0,904 < 0,95, negativo. Opción C prerregistrada en §6.5.",
+      "commits": {
+        "publicado": [
+          "6ef05889423fc1e58fd3b8f8a94cdff71f785a61",
+          "6edbc83c3864d53da03d3cdad484b40c66a20e35",
+          "3d84baf56b02e7a9a7fd21b12670793de9c7f4f8"
+        ],
+        "integrado": [
+          "28de8be29e82efe4fe48a6b0796ccf94441291c4"
+        ]
+      }
     },
     {
       "id": "F1-A2",
