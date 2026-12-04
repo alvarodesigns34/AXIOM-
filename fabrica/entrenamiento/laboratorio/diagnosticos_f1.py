@@ -9,6 +9,7 @@ from time import process_time, monotonic
 import numpy as np
 from jsonschema import Draft202012Validator
 
+from calibracion import intervalo
 from ejecutar import presupuesto_cpu
 from exportacion import predecir_json
 from metricas import medir
@@ -18,6 +19,7 @@ from receta import RAIZ, LOCAL, SALIDA, axiom3, entorno, exigir_ruta, leer_json
 from robustez import Serie, comparar
 
 FICHA_C3 = RAIZ / "coordinacion/registro/modelos/codex-t1-core50-prototipos-0.1.0.json"
+ENTREGA_C3 = RAIZ / "fabrica/entrenamiento/t1/resultados-a0-f0/entrega.json"
 CONTRATOS = RAIZ / "coordinacion/contratos"
 CUENTAS = {"entrenamiento": 720, "calibracion": 320, "desarrollo": 320, "desarrollo_i5": 80}
 SESIONES = {"entrenamiento": {1, 2, 4, 5, 6}, "calibracion": {8}, "desarrollo": {9}, "desarrollo_i5": {9}}
@@ -58,7 +60,7 @@ def cargar_lote(carpeta, digest_cabecera, digest_vectores, ids):
     return cargar_matriz(v, rutas, ids)[0]
 
 
-def medir_panel(documento, filas, x1, x8, *, remuestreos):
+def medir_panel(documento, filas, x1, x8, *, remuestreos, historicas=()):
     clases = np.asarray(documento["clases"])
     universo = {f["clase"] for f in filas}
     # Pelota y rotulador son controles fuera de la cabeza C3 en este panel histórico.
@@ -67,6 +69,7 @@ def medir_panel(documento, filas, x1, x8, *, remuestreos):
     instancias = np.array([f["instancia"] for f in filas])
     grupos = np.array([f["grupo"] for f in filas])
     ids = tuple(f["id"] for f in filas)
+    vistas_c3 = np.isin(ids, list(historicas))
     p1, p8 = (predecir_json(documento, x) for x in (x1, x8))
 
     a = (sesiones == 8) & (instancias <= 3)
@@ -76,9 +79,22 @@ def medir_panel(documento, filas, x1, x8, *, remuestreos):
     for nombre, vista in (("s8_instancias_1a3", a), ("s9_instancias_1a3", b), ("s9_instancia_5", c)):
         e1[nombre] = medir(etiquetas[vista], grupos[vista], clases, tuple(p[vista] for p in p1),
                            remuestreos=remuestreos)
+        e1[nombre]["fotogramas_ya_usados_en_c3"] = int(vistas_c3[vista].sum())
     if set(grupos[a]) != set(grupos[b]) or set(grupos[b]) & set(grupos[c]):
         raise ValueError("El contraste E1 requiere grupos emparejados por sesión y retención física en i5")
-    e1["grupos_emparejados_s8_s9"] = len(set(grupos[a]))
+    emparejados = np.unique(grupos[a])
+    dominio = np.isin(etiquetas, clases)
+    correctas = (p1[0] == etiquetas) & p1[3]
+    grupos_conocidos = [g for g in emparejados if (a & dominio & (grupos == g)).any()
+                        and (b & dominio & (grupos == g)).any()]
+    deltas = np.array([correctas[b & dominio & (grupos == g)].mean()
+                       - correctas[a & dominio & (grupos == g)].mean() for g in grupos_conocidos])
+    e1["grupos_emparejados_s8_s9"] = len(emparejados)
+    e1["delta_s9_menos_s8_cobertura_correcta_macro_grupo"] = {
+        "grupos": len(grupos_conocidos), "valor": float(deltas.mean()) if len(deltas) else None,
+        "ic95": intervalo(deltas, np.ones(len(deltas)), np.asarray(grupos_conocidos), remuestreos)
+        if len(deltas) else None,
+    }
     e1["categorias_panel"] = sorted(universo)
     e1["controles_fuera_cabeza_c3"] = sorted(universo & {"pelota", "rotulador"})
 
@@ -88,7 +104,9 @@ def medir_panel(documento, filas, x1, x8, *, remuestreos):
     cambia_emision = p1[3] != p8[3]
     e5.update({
         "cambios_decision": int(cambio.sum()), "cambios_abstencion": int(cambia_emision.sum()),
-        "grupos": len(np.unique(grupos)),
+        "grupos": len(np.unique(grupos)), "fotogramas_ya_usados_en_c3": int(vistas_c3.sum()),
+        "n_fotogramas_nuevos": int((~vistas_c3).sum()),
+        "cambios_decision_fotogramas_nuevos": int((cambio & ~vistas_c3).sum()),
         "fraccion_cambios_por_grupo": float(np.mean([cambio[grupos == g].mean() for g in np.unique(grupos)])),
         "por_particion": {
             parte: {"n": int(vista.sum()), "grupos": len(set(grupos[vista])),
@@ -105,6 +123,7 @@ def principal():
     p.add_argument("--carpeta", type=Path, required=True)
     p.add_argument("--recepcion", required=True)
     p.add_argument("--cabeza-c3", type=Path, required=True)
+    p.add_argument("--manifiesto-c3", type=Path, required=True)
     p.add_argument("--salida", type=lambda r: exigir_ruta(r, SALIDA), required=True)
     args = p.parse_args()
     fase = exigir_fase("F1", "Diagnósticos E1 y E5")
@@ -146,16 +165,24 @@ def principal():
     digest_cabeza = next(f["sha256"] for f in leer_json(FICHA_C3)["artefactos"] if f["ruta"].endswith("/cabeza.json"))
     if axiom3.sha256_archivo(cabeza_ruta) != digest_cabeza:
         raise ValueError("El diagnóstico requiere la cabeza histórica exacta de C3")
-    informe = medir_panel(leer_json(cabeza_ruta), filas, x1, x8, remuestreos=10000)
+    historico = exigir_ruta(args.manifiesto_c3, LOCAL)
+    digest_c3 = leer_json(ENTREGA_C3)["manifiesto_sha256"]
+    if axiom3.sha256_archivo(historico) != digest_c3:
+        raise ValueError("Se requiere el manifiesto A0 exacto para identificar vistas ya observadas en C3")
+    datos_c3 = _jsonl(historico)
+    ids_c3, hashes_c3 = {f["id"] for f in datos_c3}, {f["sha256"] for f in datos_c3}
+    repetidas = {f["id"] for f in filas if f["id"] in ids_c3 or f["sha256"] in hashes_c3}
+    informe = medir_panel(leer_json(cabeza_ruta), filas, x1, x8, remuestreos=10000, historicas=repetidas)
     informe.update({
         "fase": "F1", "seleccion_o_ajuste": False, "recepcion": autorizacion, "entrega": firma,
         "manifiesto_sha256": datos["manifiesto_sha256"], "cabeza_c3_sha256": digest_cabeza,
+        "manifiesto_c3_sha256": digest_c3,
         "vectores_sha256": [datos["vectores_lote1_sha256"], datos["vectores_lote_alternativo_sha256"]],
         "entorno": entorno(("numpy", "onnx", "onnxruntime", "jsonschema"), (12345,)),
         "cpu_s": process_time() - inicio, "pared_s": monotonic() - reloj,
         "rss_max_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-        "limitacion": "C3 se ajustó en CORe50. E1 describe sus contrastes en este panel, potencialmente "
-        "solapado con C3; las sesiones y las instancias no representan todo el dominio.",
+        "limitacion": "C3 se ajustó en CORe50. E1 mide contrastes descriptivos con grupos repetidos y "
+        "vistas ya observadas en C3. Las sesiones y las instancias representan solo este panel.",
     })
     with args.salida.open("x", encoding="utf-8") as salida:
         json.dump(informe, salida, ensure_ascii=False, indent=2, allow_nan=False)
