@@ -1,0 +1,2132 @@
+{
+  "hito": "F1-D1",
+  "particion_analizada": "train",
+  "particion_test_tocada": false,
+  "semilla": 20261204,
+  "max_por_autor_clase": 3,
+  "bytes_descargados_metadatos": {
+    "clases": 0,
+    "jerarquia": 0,
+    "val_imagenes": 0,
+    "train_cajas": 0
+  },
+  "bytes_http_totales": 0,
+  "segundos_reloj": 125.48,
+  "segundos_cpu": 124.65,
+  "ids_no_contiguos_en_csv": 0,
+  "metadatos_imagenes": {
+    "filas_totales": 1743042,
+    "validas_con_autor_en_validation": 1138705,
+    "rotacion_no_verificada": 264198,
+    "validas_autor_disjunto_validation": 340139,
+    "imagenes_validas_totales": 1478844,
+    "autores_train_totales": 77023,
+    "autores_train_validos": 71334,
+    "autores_validation_totales": 17527,
+    "autores_solapados_train_validation": 16232,
+    "proporcion_autores_validation_en_train": 0.9261
+  },
+  "metadatos_cajas": {
+    "recortes_grupo_o_dibujo": 70125,
+    "recortes_aceptados": 242167,
+    "imagenes_con_recortes_aceptados": 111339,
+    "imagenes_aceptadas_autor_en_validation": 86912,
+    "recortes_pequenos": 784353,
+    "imagenes_aceptadas_autor_disjunto_validation": 24427,
+    "filas_cajas_leidas": 14610229
+  },
+  "privacidad": {
+    "evaluados": 405908,
+    "aceptados": 242167,
+    "descartados": 163741,
+    "por_motivo": {
+      "interseccion_cabeza": 4040,
+      "interseccion_matricula": 4,
+      "interseccion_rostro": 31360,
+      "solape_persona": 128337
+    }
+  },
+  "cobertura_97_clases_openimages": {
+    "total_clases_mapeadas": 97,
+    "clases_ge_200_efectivas_disjuntas_val": 29,
+    "clases_ge_100_efectivas_disjuntas_val": 46,
+    "clases_ge_50_efectivas_disjuntas_val": 67,
+    "clases_con_0_ejemplos": []
+  },
+  "simulacion_particiones_disjuntas_por_autor": {
+    "propuesta_75_8_8_9": {
+      "clases_ent_ge_200": 25,
+      "clases_ent_ge_100": 38,
+      "clases_cal_ge_30": 18,
+      "clases_dev_ge_30": 17,
+      "clases_piloto_ge_100": 4,
+      "clases_piloto_ge_100_y_dev_ge_30": 4,
+      "clases_piloto_ge_100_lista": [
+        "mesa",
+        "planta",
+        "silla",
+        "zapato"
+      ]
+    },
+    "propuesta_70_10_10_10": {
+      "clases_ent_ge_200": 25,
+      "clases_ent_ge_100": 36,
+      "clases_cal_ge_30": 22,
+      "clases_dev_ge_30": 21,
+      "clases_piloto_ge_100": 5,
+      "clases_piloto_ge_100_y_dev_ge_30": 5,
+      "clases_piloto_ge_100_lista": [
+        "botella",
+        "mesa",
+        "planta",
+        "silla",
+        "zapato"
+      ]
+    }
+  },
+  "indice_local_candidatas": {
+    "ruta_local": "fabrica/datos/local/openimages-v7/meta/candidatas-train-f1.jsonl",
+    "imagenes_en_indice": 13276,
+    "clases_en_indice": 97,
+    "sha256": "3755fddde4af10893690e8d632108c4be80eead81940234066ce4f4a76b5aeb5"
+  },
+  "por_clase": {
+    "auriculares": {
+      "imagenes_elegibles_total": 484,
+      "recortes_elegibles_total": 541,
+      "autores_unicos_total": 323,
+      "instancias_efectivas_total_max3": 397,
+      "autores_unicos_disjuntos_val": 101,
+      "instancias_efectivas_disjuntas_val_max3": 116,
+      "candidatas_en_indice": 116,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 87,
+        "calibracion": 8,
+        "desarrollo": 6,
+        "piloto_maestros": 15
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 82,
+        "calibracion": 9,
+        "desarrollo": 8,
+        "piloto_maestros": 17
+      }
+    },
+    "banco": {
+      "imagenes_elegibles_total": 2325,
+      "recortes_elegibles_total": 3329,
+      "autores_unicos_total": 1701,
+      "instancias_efectivas_total_max3": 2133,
+      "autores_unicos_disjuntos_val": 505,
+      "instancias_efectivas_disjuntas_val_max3": 532,
+      "candidatas_en_indice": 402,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 399,
+        "calibracion": 50,
+        "desarrollo": 38,
+        "piloto_maestros": 45
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 372,
+        "calibracion": 53,
+        "desarrollo": 54,
+        "piloto_maestros": 53
+      }
+    },
+    "bate": {
+      "imagenes_elegibles_total": 172,
+      "recortes_elegibles_total": 179,
+      "autores_unicos_total": 61,
+      "instancias_efectivas_total_max3": 100,
+      "autores_unicos_disjuntos_val": 16,
+      "instancias_efectivas_disjuntas_val_max3": 24,
+      "candidatas_en_indice": 24,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 22,
+        "calibracion": 1,
+        "desarrollo": 0,
+        "piloto_maestros": 1
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 22,
+        "calibracion": 0,
+        "desarrollo": 1,
+        "piloto_maestros": 1
+      }
+    },
+    "batidora": {
+      "imagenes_elegibles_total": 216,
+      "recortes_elegibles_total": 315,
+      "autores_unicos_total": 150,
+      "instancias_efectivas_total_max3": 192,
+      "autores_unicos_disjuntos_val": 35,
+      "instancias_efectivas_disjuntas_val_max3": 44,
+      "candidatas_en_indice": 44,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 34,
+        "calibracion": 3,
+        "desarrollo": 5,
+        "piloto_maestros": 2
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 29,
+        "calibracion": 7,
+        "desarrollo": 5,
+        "piloto_maestros": 3
+      }
+    },
+    "boligrafo": {
+      "imagenes_elegibles_total": 705,
+      "recortes_elegibles_total": 986,
+      "autores_unicos_total": 455,
+      "instancias_efectivas_total_max3": 588,
+      "autores_unicos_disjuntos_val": 135,
+      "instancias_efectivas_disjuntas_val_max3": 154,
+      "candidatas_en_indice": 154,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 114,
+        "calibracion": 19,
+        "desarrollo": 8,
+        "piloto_maestros": 13
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 110,
+        "calibracion": 13,
+        "desarrollo": 17,
+        "piloto_maestros": 14
+      }
+    },
+    "bolsa": {
+      "imagenes_elegibles_total": 359,
+      "recortes_elegibles_total": 585,
+      "autores_unicos_total": 312,
+      "instancias_efectivas_total_max3": 354,
+      "autores_unicos_disjuntos_val": 73,
+      "instancias_efectivas_disjuntas_val_max3": 76,
+      "candidatas_en_indice": 76,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 58,
+        "calibracion": 5,
+        "desarrollo": 3,
+        "piloto_maestros": 10
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 54,
+        "calibracion": 6,
+        "desarrollo": 6,
+        "piloto_maestros": 10
+      }
+    },
+    "bolso": {
+      "imagenes_elegibles_total": 723,
+      "recortes_elegibles_total": 986,
+      "autores_unicos_total": 479,
+      "instancias_efectivas_total_max3": 611,
+      "autores_unicos_disjuntos_val": 132,
+      "instancias_efectivas_disjuntas_val_max3": 155,
+      "candidatas_en_indice": 155,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 117,
+        "calibracion": 6,
+        "desarrollo": 17,
+        "piloto_maestros": 15
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 106,
+        "calibracion": 13,
+        "desarrollo": 18,
+        "piloto_maestros": 18
+      }
+    },
+    "bombilla": {
+      "imagenes_elegibles_total": 262,
+      "recortes_elegibles_total": 419,
+      "autores_unicos_total": 232,
+      "instancias_efectivas_total_max3": 261,
+      "autores_unicos_disjuntos_val": 68,
+      "instancias_efectivas_disjuntas_val_max3": 69,
+      "candidatas_en_indice": 69,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 49,
+        "calibracion": 3,
+        "desarrollo": 9,
+        "piloto_maestros": 8
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 46,
+        "calibracion": 4,
+        "desarrollo": 10,
+        "piloto_maestros": 9
+      }
+    },
+    "botella": {
+      "imagenes_elegibles_total": 6434,
+      "recortes_elegibles_total": 14222,
+      "autores_unicos_total": 3194,
+      "instancias_efectivas_total_max3": 4494,
+      "autores_unicos_disjuntos_val": 995,
+      "instancias_efectivas_disjuntas_val_max3": 1160,
+      "candidatas_en_indice": 476,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 881,
+        "calibracion": 93,
+        "desarrollo": 89,
+        "piloto_maestros": 97
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 823,
+        "calibracion": 115,
+        "desarrollo": 114,
+        "piloto_maestros": 108
+      }
+    },
+    "brocoli": {
+      "imagenes_elegibles_total": 240,
+      "recortes_elegibles_total": 632,
+      "autores_unicos_total": 162,
+      "instancias_efectivas_total_max3": 198,
+      "autores_unicos_disjuntos_val": 18,
+      "instancias_efectivas_disjuntas_val_max3": 18,
+      "candidatas_en_indice": 18,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 16,
+        "calibracion": 0,
+        "desarrollo": 0,
+        "piloto_maestros": 2
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 15,
+        "calibracion": 1,
+        "desarrollo": 0,
+        "piloto_maestros": 2
+      }
+    },
+    "cafetera": {
+      "imagenes_elegibles_total": 186,
+      "recortes_elegibles_total": 267,
+      "autores_unicos_total": 164,
+      "instancias_efectivas_total_max3": 186,
+      "autores_unicos_disjuntos_val": 38,
+      "instancias_efectivas_disjuntas_val_max3": 39,
+      "candidatas_en_indice": 39,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 34,
+        "calibracion": 3,
+        "desarrollo": 1,
+        "piloto_maestros": 1
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 30,
+        "calibracion": 6,
+        "desarrollo": 2,
+        "piloto_maestros": 1
+      }
+    },
+    "caja": {
+      "imagenes_elegibles_total": 1753,
+      "recortes_elegibles_total": 3362,
+      "autores_unicos_total": 1193,
+      "instancias_efectivas_total_max3": 1550,
+      "autores_unicos_disjuntos_val": 283,
+      "instancias_efectivas_disjuntas_val_max3": 321,
+      "candidatas_en_indice": 321,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 256,
+        "calibracion": 19,
+        "desarrollo": 18,
+        "piloto_maestros": 28
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 234,
+        "calibracion": 37,
+        "desarrollo": 21,
+        "piloto_maestros": 29
+      }
+    },
+    "calculadora": {
+      "imagenes_elegibles_total": 134,
+      "recortes_elegibles_total": 161,
+      "autores_unicos_total": 86,
+      "instancias_efectivas_total_max3": 114,
+      "autores_unicos_disjuntos_val": 20,
+      "instancias_efectivas_disjuntas_val_max3": 29,
+      "candidatas_en_indice": 29,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 20,
+        "calibracion": 0,
+        "desarrollo": 3,
+        "piloto_maestros": 6
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 20,
+        "calibracion": 0,
+        "desarrollo": 3,
+        "piloto_maestros": 6
+      }
+    },
+    "cama": {
+      "imagenes_elegibles_total": 1931,
+      "recortes_elegibles_total": 2313,
+      "autores_unicos_total": 1231,
+      "instancias_efectivas_total_max3": 1641,
+      "autores_unicos_disjuntos_val": 322,
+      "instancias_efectivas_disjuntas_val_max3": 380,
+      "candidatas_en_indice": 380,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 285,
+        "calibracion": 32,
+        "desarrollo": 28,
+        "piloto_maestros": 35
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 273,
+        "calibracion": 30,
+        "desarrollo": 40,
+        "piloto_maestros": 37
+      }
+    },
+    "cepillo_dientes": {
+      "imagenes_elegibles_total": 82,
+      "recortes_elegibles_total": 126,
+      "autores_unicos_total": 72,
+      "instancias_efectivas_total_max3": 80,
+      "autores_unicos_disjuntos_val": 22,
+      "instancias_efectivas_disjuntas_val_max3": 23,
+      "candidatas_en_indice": 23,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 15,
+        "calibracion": 2,
+        "desarrollo": 2,
+        "piloto_maestros": 4
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 15,
+        "calibracion": 2,
+        "desarrollo": 2,
+        "piloto_maestros": 4
+      }
+    },
+    "cinta_adhesiva": {
+      "imagenes_elegibles_total": 77,
+      "recortes_elegibles_total": 157,
+      "autores_unicos_total": 58,
+      "instancias_efectivas_total_max3": 73,
+      "autores_unicos_disjuntos_val": 16,
+      "instancias_efectivas_disjuntas_val_max3": 18,
+      "candidatas_en_indice": 18,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 16,
+        "calibracion": 0,
+        "desarrollo": 0,
+        "piloto_maestros": 2
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 16,
+        "calibracion": 0,
+        "desarrollo": 0,
+        "piloto_maestros": 2
+      }
+    },
+    "cojin": {
+      "imagenes_elegibles_total": 881,
+      "recortes_elegibles_total": 2134,
+      "autores_unicos_total": 580,
+      "instancias_efectivas_total_max3": 722,
+      "autores_unicos_disjuntos_val": 154,
+      "instancias_efectivas_disjuntas_val_max3": 176,
+      "candidatas_en_indice": 176,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 121,
+        "calibracion": 16,
+        "desarrollo": 19,
+        "piloto_maestros": 20
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 113,
+        "calibracion": 21,
+        "desarrollo": 22,
+        "piloto_maestros": 20
+      }
+    },
+    "cometa": {
+      "imagenes_elegibles_total": 237,
+      "recortes_elegibles_total": 426,
+      "autores_unicos_total": 166,
+      "instancias_efectivas_total_max3": 209,
+      "autores_unicos_disjuntos_val": 38,
+      "instancias_efectivas_disjuntas_val_max3": 45,
+      "candidatas_en_indice": 45,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 32,
+        "calibracion": 1,
+        "desarrollo": 8,
+        "piloto_maestros": 4
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 31,
+        "calibracion": 2,
+        "desarrollo": 7,
+        "piloto_maestros": 5
+      }
+    },
+    "copa": {
+      "imagenes_elegibles_total": 2433,
+      "recortes_elegibles_total": 4316,
+      "autores_unicos_total": 1418,
+      "instancias_efectivas_total_max3": 1883,
+      "autores_unicos_disjuntos_val": 395,
+      "instancias_efectivas_disjuntas_val_max3": 435,
+      "candidatas_en_indice": 403,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 316,
+        "calibracion": 34,
+        "desarrollo": 40,
+        "piloto_maestros": 45
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 296,
+        "calibracion": 41,
+        "desarrollo": 50,
+        "piloto_maestros": 48
+      }
+    },
+    "cubo_basura": {
+      "imagenes_elegibles_total": 771,
+      "recortes_elegibles_total": 1191,
+      "autores_unicos_total": 580,
+      "instancias_efectivas_total_max3": 700,
+      "autores_unicos_disjuntos_val": 141,
+      "instancias_efectivas_disjuntas_val_max3": 151,
+      "candidatas_en_indice": 151,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 119,
+        "calibracion": 16,
+        "desarrollo": 5,
+        "piloto_maestros": 11
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 112,
+        "calibracion": 19,
+        "desarrollo": 9,
+        "piloto_maestros": 11
+      }
+    },
+    "cuchara": {
+      "imagenes_elegibles_total": 773,
+      "recortes_elegibles_total": 1106,
+      "autores_unicos_total": 516,
+      "instancias_efectivas_total_max3": 636,
+      "autores_unicos_disjuntos_val": 105,
+      "instancias_efectivas_disjuntas_val_max3": 111,
+      "candidatas_en_indice": 111,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 84,
+        "calibracion": 12,
+        "desarrollo": 2,
+        "piloto_maestros": 13
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 80,
+        "calibracion": 11,
+        "desarrollo": 7,
+        "piloto_maestros": 13
+      }
+    },
+    "cuchillo_cocina": {
+      "imagenes_elegibles_total": 229,
+      "recortes_elegibles_total": 285,
+      "autores_unicos_total": 152,
+      "instancias_efectivas_total_max3": 177,
+      "autores_unicos_disjuntos_val": 25,
+      "instancias_efectivas_disjuntas_val_max3": 25,
+      "candidatas_en_indice": 25,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 19,
+        "calibracion": 3,
+        "desarrollo": 2,
+        "piloto_maestros": 1
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 18,
+        "calibracion": 2,
+        "desarrollo": 4,
+        "piloto_maestros": 1
+      }
+    },
+    "cuenco": {
+      "imagenes_elegibles_total": 1229,
+      "recortes_elegibles_total": 3098,
+      "autores_unicos_total": 857,
+      "instancias_efectivas_total_max3": 1064,
+      "autores_unicos_disjuntos_val": 207,
+      "instancias_efectivas_disjuntas_val_max3": 229,
+      "candidatas_en_indice": 229,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 162,
+        "calibracion": 28,
+        "desarrollo": 18,
+        "piloto_maestros": 21
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 154,
+        "calibracion": 25,
+        "desarrollo": 28,
+        "piloto_maestros": 22
+      }
+    },
+    "destornillador": {
+      "imagenes_elegibles_total": 32,
+      "recortes_elegibles_total": 39,
+      "autores_unicos_total": 29,
+      "instancias_efectivas_total_max3": 32,
+      "autores_unicos_disjuntos_val": 8,
+      "instancias_efectivas_disjuntas_val_max3": 9,
+      "candidatas_en_indice": 9,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 4,
+        "calibracion": 1,
+        "desarrollo": 1,
+        "piloto_maestros": 3
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 4,
+        "calibracion": 1,
+        "desarrollo": 1,
+        "piloto_maestros": 3
+      }
+    },
+    "donut": {
+      "imagenes_elegibles_total": 284,
+      "recortes_elegibles_total": 577,
+      "autores_unicos_total": 198,
+      "instancias_efectivas_total_max3": 245,
+      "autores_unicos_disjuntos_val": 34,
+      "instancias_efectivas_disjuntas_val_max3": 35,
+      "candidatas_en_indice": 35,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 26,
+        "calibracion": 4,
+        "desarrollo": 5,
+        "piloto_maestros": 0
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 25,
+        "calibracion": 4,
+        "desarrollo": 6,
+        "piloto_maestros": 0
+      }
+    },
+    "esquis": {
+      "imagenes_elegibles_total": 199,
+      "recortes_elegibles_total": 316,
+      "autores_unicos_total": 137,
+      "instancias_efectivas_total_max3": 171,
+      "autores_unicos_disjuntos_val": 38,
+      "instancias_efectivas_disjuntas_val_max3": 42,
+      "candidatas_en_indice": 42,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 32,
+        "calibracion": 4,
+        "desarrollo": 4,
+        "piloto_maestros": 2
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 27,
+        "calibracion": 8,
+        "desarrollo": 5,
+        "piloto_maestros": 2
+      }
+    },
+    "estanteria": {
+      "imagenes_elegibles_total": 4591,
+      "recortes_elegibles_total": 13163,
+      "autores_unicos_total": 2528,
+      "instancias_efectivas_total_max3": 3588,
+      "autores_unicos_disjuntos_val": 762,
+      "instancias_efectivas_disjuntas_val_max3": 923,
+      "candidatas_en_indice": 470,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 691,
+        "calibracion": 84,
+        "desarrollo": 73,
+        "piloto_maestros": 75
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 639,
+        "calibracion": 103,
+        "desarrollo": 97,
+        "piloto_maestros": 84
+      }
+    },
+    "fregadero": {
+      "imagenes_elegibles_total": 1094,
+      "recortes_elegibles_total": 1223,
+      "autores_unicos_total": 746,
+      "instancias_efectivas_total_max3": 940,
+      "autores_unicos_disjuntos_val": 184,
+      "instancias_efectivas_disjuntas_val_max3": 211,
+      "candidatas_en_indice": 211,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 155,
+        "calibracion": 14,
+        "desarrollo": 18,
+        "piloto_maestros": 24
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 137,
+        "calibracion": 26,
+        "desarrollo": 22,
+        "piloto_maestros": 26
+      }
+    },
+    "frigorifico": {
+      "imagenes_elegibles_total": 407,
+      "recortes_elegibles_total": 431,
+      "autores_unicos_total": 306,
+      "instancias_efectivas_total_max3": 362,
+      "autores_unicos_disjuntos_val": 79,
+      "instancias_efectivas_disjuntas_val_max3": 82,
+      "candidatas_en_indice": 82,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 61,
+        "calibracion": 6,
+        "desarrollo": 8,
+        "piloto_maestros": 7
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 59,
+        "calibracion": 7,
+        "desarrollo": 9,
+        "piloto_maestros": 7
+      }
+    },
+    "frisbi": {
+      "imagenes_elegibles_total": 44,
+      "recortes_elegibles_total": 51,
+      "autores_unicos_total": 25,
+      "instancias_efectivas_total_max3": 37,
+      "autores_unicos_disjuntos_val": 4,
+      "instancias_efectivas_disjuntas_val_max3": 7,
+      "candidatas_en_indice": 7,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 2,
+        "calibracion": 0,
+        "desarrollo": 5,
+        "piloto_maestros": 0
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 2,
+        "calibracion": 0,
+        "desarrollo": 5,
+        "piloto_maestros": 0
+      }
+    },
+    "gafas": {
+      "imagenes_elegibles_total": 920,
+      "recortes_elegibles_total": 1322,
+      "autores_unicos_total": 736,
+      "instancias_efectivas_total_max3": 867,
+      "autores_unicos_disjuntos_val": 217,
+      "instancias_efectivas_disjuntas_val_max3": 228,
+      "candidatas_en_indice": 228,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 173,
+        "calibracion": 21,
+        "desarrollo": 15,
+        "piloto_maestros": 19
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 158,
+        "calibracion": 27,
+        "desarrollo": 22,
+        "piloto_maestros": 21
+      }
+    },
+    "grapadora": {
+      "imagenes_elegibles_total": 42,
+      "recortes_elegibles_total": 48,
+      "autores_unicos_total": 39,
+      "instancias_efectivas_total_max3": 42,
+      "autores_unicos_disjuntos_val": 7,
+      "instancias_efectivas_disjuntas_val_max3": 9,
+      "candidatas_en_indice": 9,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 8,
+        "calibracion": 0,
+        "desarrollo": 0,
+        "piloto_maestros": 1
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 8,
+        "calibracion": 0,
+        "desarrollo": 0,
+        "piloto_maestros": 1
+      }
+    },
+    "guante_beisbol": {
+      "imagenes_elegibles_total": 154,
+      "recortes_elegibles_total": 162,
+      "autores_unicos_total": 67,
+      "instancias_efectivas_total_max3": 94,
+      "autores_unicos_disjuntos_val": 16,
+      "instancias_efectivas_disjuntas_val_max3": 23,
+      "candidatas_en_indice": 23,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 19,
+        "calibracion": 0,
+        "desarrollo": 2,
+        "piloto_maestros": 2
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 19,
+        "calibracion": 0,
+        "desarrollo": 2,
+        "piloto_maestros": 2
+      }
+    },
+    "guitarra": {
+      "imagenes_elegibles_total": 1975,
+      "recortes_elegibles_total": 2613,
+      "autores_unicos_total": 1131,
+      "instancias_efectivas_total_max3": 1582,
+      "autores_unicos_disjuntos_val": 456,
+      "instancias_efectivas_disjuntas_val_max3": 579,
+      "candidatas_en_indice": 402,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 424,
+        "calibracion": 47,
+        "desarrollo": 55,
+        "piloto_maestros": 53
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 387,
+        "calibracion": 65,
+        "desarrollo": 70,
+        "piloto_maestros": 57
+      }
+    },
+    "hervidor": {
+      "imagenes_elegibles_total": 362,
+      "recortes_elegibles_total": 471,
+      "autores_unicos_total": 319,
+      "instancias_efectivas_total_max3": 359,
+      "autores_unicos_disjuntos_val": 76,
+      "instancias_efectivas_disjuntas_val_max3": 81,
+      "candidatas_en_indice": 81,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 58,
+        "calibracion": 9,
+        "desarrollo": 9,
+        "piloto_maestros": 5
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 54,
+        "calibracion": 9,
+        "desarrollo": 12,
+        "piloto_maestros": 6
+      }
+    },
+    "horno": {
+      "imagenes_elegibles_total": 376,
+      "recortes_elegibles_total": 452,
+      "autores_unicos_total": 299,
+      "instancias_efectivas_total_max3": 357,
+      "autores_unicos_disjuntos_val": 67,
+      "instancias_efectivas_disjuntas_val_max3": 79,
+      "candidatas_en_indice": 79,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 66,
+        "calibracion": 3,
+        "desarrollo": 3,
+        "piloto_maestros": 7
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 60,
+        "calibracion": 8,
+        "desarrollo": 4,
+        "piloto_maestros": 7
+      }
+    },
+    "huevo": {
+      "imagenes_elegibles_total": 548,
+      "recortes_elegibles_total": 976,
+      "autores_unicos_total": 391,
+      "instancias_efectivas_total_max3": 497,
+      "autores_unicos_disjuntos_val": 59,
+      "instancias_efectivas_disjuntas_val_max3": 68,
+      "candidatas_en_indice": 68,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 41,
+        "calibracion": 14,
+        "desarrollo": 7,
+        "piloto_maestros": 6
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 40,
+        "calibracion": 12,
+        "desarrollo": 8,
+        "piloto_maestros": 8
+      }
+    },
+    "inodoro": {
+      "imagenes_elegibles_total": 685,
+      "recortes_elegibles_total": 839,
+      "autores_unicos_total": 417,
+      "instancias_efectivas_total_max3": 524,
+      "autores_unicos_disjuntos_val": 78,
+      "instancias_efectivas_disjuntas_val_max3": 88,
+      "candidatas_en_indice": 88,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 72,
+        "calibracion": 3,
+        "desarrollo": 6,
+        "piloto_maestros": 7
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 67,
+        "calibracion": 5,
+        "desarrollo": 7,
+        "piloto_maestros": 9
+      }
+    },
+    "jarra": {
+      "imagenes_elegibles_total": 361,
+      "recortes_elegibles_total": 676,
+      "autores_unicos_total": 285,
+      "instancias_efectivas_total_max3": 338,
+      "autores_unicos_disjuntos_val": 71,
+      "instancias_efectivas_disjuntas_val_max3": 84,
+      "candidatas_en_indice": 84,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 65,
+        "calibracion": 8,
+        "desarrollo": 6,
+        "piloto_maestros": 5
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 62,
+        "calibracion": 8,
+        "desarrollo": 9,
+        "piloto_maestros": 5
+      }
+    },
+    "jarron": {
+      "imagenes_elegibles_total": 1099,
+      "recortes_elegibles_total": 1565,
+      "autores_unicos_total": 744,
+      "instancias_efectivas_total_max3": 935,
+      "autores_unicos_disjuntos_val": 197,
+      "instancias_efectivas_disjuntas_val_max3": 216,
+      "candidatas_en_indice": 216,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 169,
+        "calibracion": 17,
+        "desarrollo": 17,
+        "piloto_maestros": 13
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 161,
+        "calibracion": 18,
+        "desarrollo": 20,
+        "piloto_maestros": 17
+      }
+    },
+    "lampara": {
+      "imagenes_elegibles_total": 1218,
+      "recortes_elegibles_total": 2021,
+      "autores_unicos_total": 980,
+      "instancias_efectivas_total_max3": 1167,
+      "autores_unicos_disjuntos_val": 304,
+      "instancias_efectivas_disjuntas_val_max3": 323,
+      "candidatas_en_indice": 323,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 254,
+        "calibracion": 25,
+        "desarrollo": 18,
+        "piloto_maestros": 26
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 238,
+        "calibracion": 33,
+        "desarrollo": 22,
+        "piloto_maestros": 30
+      }
+    },
+    "lata": {
+      "imagenes_elegibles_total": 899,
+      "recortes_elegibles_total": 1689,
+      "autores_unicos_total": 592,
+      "instancias_efectivas_total_max3": 735,
+      "autores_unicos_disjuntos_val": 134,
+      "instancias_efectivas_disjuntas_val_max3": 145,
+      "candidatas_en_indice": 145,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 107,
+        "calibracion": 9,
+        "desarrollo": 15,
+        "piloto_maestros": 14
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 104,
+        "calibracion": 8,
+        "desarrollo": 17,
+        "piloto_maestros": 16
+      }
+    },
+    "lavadora": {
+      "imagenes_elegibles_total": 192,
+      "recortes_elegibles_total": 377,
+      "autores_unicos_total": 155,
+      "instancias_efectivas_total_max3": 173,
+      "autores_unicos_disjuntos_val": 31,
+      "instancias_efectivas_disjuntas_val_max3": 33,
+      "candidatas_en_indice": 33,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 29,
+        "calibracion": 2,
+        "desarrollo": 0,
+        "piloto_maestros": 2
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 28,
+        "calibracion": 3,
+        "desarrollo": 0,
+        "piloto_maestros": 2
+      }
+    },
+    "libro": {
+      "imagenes_elegibles_total": 3133,
+      "recortes_elegibles_total": 5926,
+      "autores_unicos_total": 1687,
+      "instancias_efectivas_total_max3": 2325,
+      "autores_unicos_disjuntos_val": 540,
+      "instancias_efectivas_disjuntas_val_max3": 638,
+      "candidatas_en_indice": 412,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 471,
+        "calibracion": 62,
+        "desarrollo": 44,
+        "piloto_maestros": 61
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 431,
+        "calibracion": 72,
+        "desarrollo": 70,
+        "piloto_maestros": 65
+      }
+    },
+    "limon": {
+      "imagenes_elegibles_total": 491,
+      "recortes_elegibles_total": 1035,
+      "autores_unicos_total": 380,
+      "instancias_efectivas_total_max3": 453,
+      "autores_unicos_disjuntos_val": 75,
+      "instancias_efectivas_disjuntas_val_max3": 77,
+      "candidatas_en_indice": 77,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 60,
+        "calibracion": 7,
+        "desarrollo": 4,
+        "piloto_maestros": 6
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 59,
+        "calibracion": 4,
+        "desarrollo": 8,
+        "piloto_maestros": 6
+      }
+    },
+    "linterna": {
+      "imagenes_elegibles_total": 52,
+      "recortes_elegibles_total": 70,
+      "autores_unicos_total": 39,
+      "instancias_efectivas_total_max3": 48,
+      "autores_unicos_disjuntos_val": 7,
+      "instancias_efectivas_disjuntas_val_max3": 9,
+      "candidatas_en_indice": 9,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 2,
+        "calibracion": 1,
+        "desarrollo": 6,
+        "piloto_maestros": 0
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 2,
+        "calibracion": 1,
+        "desarrollo": 6,
+        "piloto_maestros": 0
+      }
+    },
+    "llave_inglesa": {
+      "imagenes_elegibles_total": 51,
+      "recortes_elegibles_total": 89,
+      "autores_unicos_total": 39,
+      "instancias_efectivas_total_max3": 46,
+      "autores_unicos_disjuntos_val": 9,
+      "instancias_efectivas_disjuntas_val_max3": 10,
+      "candidatas_en_indice": 10,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 7,
+        "calibracion": 0,
+        "desarrollo": 2,
+        "piloto_maestros": 1
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 7,
+        "calibracion": 0,
+        "desarrollo": 2,
+        "piloto_maestros": 1
+      }
+    },
+    "maleta": {
+      "imagenes_elegibles_total": 274,
+      "recortes_elegibles_total": 380,
+      "autores_unicos_total": 240,
+      "instancias_efectivas_total_max3": 270,
+      "autores_unicos_disjuntos_val": 56,
+      "instancias_efectivas_disjuntas_val_max3": 60,
+      "candidatas_en_indice": 60,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 46,
+        "calibracion": 8,
+        "desarrollo": 3,
+        "piloto_maestros": 3
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 40,
+        "calibracion": 10,
+        "desarrollo": 5,
+        "piloto_maestros": 5
+      }
+    },
+    "mando": {
+      "imagenes_elegibles_total": 142,
+      "recortes_elegibles_total": 170,
+      "autores_unicos_total": 121,
+      "instancias_efectivas_total_max3": 138,
+      "autores_unicos_disjuntos_val": 23,
+      "instancias_efectivas_disjuntas_val_max3": 25,
+      "candidatas_en_indice": 25,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 22,
+        "calibracion": 1,
+        "desarrollo": 2,
+        "piloto_maestros": 0
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 21,
+        "calibracion": 2,
+        "desarrollo": 2,
+        "piloto_maestros": 0
+      }
+    },
+    "manzana": {
+      "imagenes_elegibles_total": 694,
+      "recortes_elegibles_total": 1507,
+      "autores_unicos_total": 514,
+      "instancias_efectivas_total_max3": 633,
+      "autores_unicos_disjuntos_val": 131,
+      "instancias_efectivas_disjuntas_val_max3": 148,
+      "candidatas_en_indice": 148,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 109,
+        "calibracion": 19,
+        "desarrollo": 10,
+        "piloto_maestros": 10
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 95,
+        "calibracion": 24,
+        "desarrollo": 18,
+        "piloto_maestros": 11
+      }
+    },
+    "martillo": {
+      "imagenes_elegibles_total": 87,
+      "recortes_elegibles_total": 101,
+      "autores_unicos_total": 68,
+      "instancias_efectivas_total_max3": 78,
+      "autores_unicos_disjuntos_val": 14,
+      "instancias_efectivas_disjuntas_val_max3": 15,
+      "candidatas_en_indice": 15,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 9,
+        "calibracion": 2,
+        "desarrollo": 3,
+        "piloto_maestros": 1
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 8,
+        "calibracion": 2,
+        "desarrollo": 3,
+        "piloto_maestros": 2
+      }
+    },
+    "mesa": {
+      "imagenes_elegibles_total": 26523,
+      "recortes_elegibles_total": 41204,
+      "autores_unicos_total": 9156,
+      "instancias_efectivas_total_max3": 15575,
+      "autores_unicos_disjuntos_val": 3978,
+      "instancias_efectivas_disjuntas_val_max3": 5423,
+      "candidatas_en_indice": 1371,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 4142,
+        "calibracion": 399,
+        "desarrollo": 410,
+        "piloto_maestros": 472
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 3872,
+        "calibracion": 526,
+        "desarrollo": 500,
+        "piloto_maestros": 525
+      }
+    },
+    "microondas": {
+      "imagenes_elegibles_total": 320,
+      "recortes_elegibles_total": 346,
+      "autores_unicos_total": 260,
+      "instancias_efectivas_total_max3": 307,
+      "autores_unicos_disjuntos_val": 58,
+      "instancias_efectivas_disjuntas_val_max3": 69,
+      "candidatas_en_indice": 69,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 59,
+        "calibracion": 1,
+        "desarrollo": 0,
+        "piloto_maestros": 9
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 54,
+        "calibracion": 6,
+        "desarrollo": 0,
+        "piloto_maestros": 9
+      }
+    },
+    "mochila": {
+      "imagenes_elegibles_total": 351,
+      "recortes_elegibles_total": 510,
+      "autores_unicos_total": 272,
+      "instancias_efectivas_total_max3": 325,
+      "autores_unicos_disjuntos_val": 76,
+      "instancias_efectivas_disjuntas_val_max3": 80,
+      "candidatas_en_indice": 80,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 60,
+        "calibracion": 7,
+        "desarrollo": 6,
+        "piloto_maestros": 7
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 53,
+        "calibracion": 11,
+        "desarrollo": 9,
+        "piloto_maestros": 7
+      }
+    },
+    "monitor": {
+      "imagenes_elegibles_total": 2388,
+      "recortes_elegibles_total": 3310,
+      "autores_unicos_total": 1489,
+      "instancias_efectivas_total_max3": 2053,
+      "autores_unicos_disjuntos_val": 462,
+      "instancias_efectivas_disjuntas_val_max3": 545,
+      "candidatas_en_indice": 426,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 416,
+        "calibracion": 51,
+        "desarrollo": 36,
+        "piloto_maestros": 42
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 395,
+        "calibracion": 52,
+        "desarrollo": 51,
+        "piloto_maestros": 47
+      }
+    },
+    "monopatin": {
+      "imagenes_elegibles_total": 248,
+      "recortes_elegibles_total": 340,
+      "autores_unicos_total": 174,
+      "instancias_efectivas_total_max3": 222,
+      "autores_unicos_disjuntos_val": 74,
+      "instancias_efectivas_disjuntas_val_max3": 92,
+      "candidatas_en_indice": 92,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 64,
+        "calibracion": 13,
+        "desarrollo": 7,
+        "piloto_maestros": 8
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 63,
+        "calibracion": 8,
+        "desarrollo": 12,
+        "piloto_maestros": 9
+      }
+    },
+    "movil": {
+      "imagenes_elegibles_total": 2360,
+      "recortes_elegibles_total": 2914,
+      "autores_unicos_total": 974,
+      "instancias_efectivas_total_max3": 1421,
+      "autores_unicos_disjuntos_val": 265,
+      "instancias_efectivas_disjuntas_val_max3": 349,
+      "candidatas_en_indice": 349,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 260,
+        "calibracion": 25,
+        "desarrollo": 28,
+        "piloto_maestros": 36
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 238,
+        "calibracion": 35,
+        "desarrollo": 36,
+        "piloto_maestros": 40
+      }
+    },
+    "naranja": {
+      "imagenes_elegibles_total": 641,
+      "recortes_elegibles_total": 2383,
+      "autores_unicos_total": 508,
+      "instancias_efectivas_total_max3": 608,
+      "autores_unicos_disjuntos_val": 107,
+      "instancias_efectivas_disjuntas_val_max3": 110,
+      "candidatas_en_indice": 110,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 84,
+        "calibracion": 4,
+        "desarrollo": 12,
+        "piloto_maestros": 10
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 78,
+        "calibracion": 8,
+        "desarrollo": 11,
+        "piloto_maestros": 13
+      }
+    },
+    "pan": {
+      "imagenes_elegibles_total": 1345,
+      "recortes_elegibles_total": 2630,
+      "autores_unicos_total": 718,
+      "instancias_efectivas_total_max3": 977,
+      "autores_unicos_disjuntos_val": 149,
+      "instancias_efectivas_disjuntas_val_max3": 158,
+      "candidatas_en_indice": 158,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 127,
+        "calibracion": 13,
+        "desarrollo": 13,
+        "piloto_maestros": 5
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 116,
+        "calibracion": 21,
+        "desarrollo": 14,
+        "piloto_maestros": 7
+      }
+    },
+    "papel_higienico": {
+      "imagenes_elegibles_total": 126,
+      "recortes_elegibles_total": 178,
+      "autores_unicos_total": 100,
+      "instancias_efectivas_total_max3": 114,
+      "autores_unicos_disjuntos_val": 20,
+      "instancias_efectivas_disjuntas_val_max3": 21,
+      "candidatas_en_indice": 21,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 17,
+        "calibracion": 1,
+        "desarrollo": 2,
+        "piloto_maestros": 1
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 16,
+        "calibracion": 2,
+        "desarrollo": 2,
+        "piloto_maestros": 1
+      }
+    },
+    "paraguas": {
+      "imagenes_elegibles_total": 1309,
+      "recortes_elegibles_total": 2167,
+      "autores_unicos_total": 1046,
+      "instancias_efectivas_total_max3": 1237,
+      "autores_unicos_disjuntos_val": 300,
+      "instancias_efectivas_disjuntas_val_max3": 321,
+      "candidatas_en_indice": 321,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 245,
+        "calibracion": 22,
+        "desarrollo": 32,
+        "piloto_maestros": 22
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 220,
+        "calibracion": 38,
+        "desarrollo": 37,
+        "piloto_maestros": 26
+      }
+    },
+    "pastel": {
+      "imagenes_elegibles_total": 2373,
+      "recortes_elegibles_total": 3563,
+      "autores_unicos_total": 1385,
+      "instancias_efectivas_total_max3": 1912,
+      "autores_unicos_disjuntos_val": 353,
+      "instancias_efectivas_disjuntas_val_max3": 426,
+      "candidatas_en_indice": 400,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 313,
+        "calibracion": 30,
+        "desarrollo": 33,
+        "piloto_maestros": 50
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 287,
+        "calibracion": 48,
+        "desarrollo": 39,
+        "piloto_maestros": 52
+      }
+    },
+    "pelota": {
+      "imagenes_elegibles_total": 1593,
+      "recortes_elegibles_total": 2263,
+      "autores_unicos_total": 994,
+      "instancias_efectivas_total_max3": 1283,
+      "autores_unicos_disjuntos_val": 300,
+      "instancias_efectivas_disjuntas_val_max3": 351,
+      "candidatas_en_indice": 351,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 274,
+        "calibracion": 35,
+        "desarrollo": 30,
+        "piloto_maestros": 12
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 249,
+        "calibracion": 46,
+        "desarrollo": 42,
+        "piloto_maestros": 14
+      }
+    },
+    "peluche": {
+      "imagenes_elegibles_total": 626,
+      "recortes_elegibles_total": 930,
+      "autores_unicos_total": 453,
+      "instancias_efectivas_total_max3": 538,
+      "autores_unicos_disjuntos_val": 130,
+      "instancias_efectivas_disjuntas_val_max3": 148,
+      "candidatas_en_indice": 148,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 105,
+        "calibracion": 15,
+        "desarrollo": 19,
+        "piloto_maestros": 9
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 99,
+        "calibracion": 17,
+        "desarrollo": 22,
+        "piloto_maestros": 10
+      }
+    },
+    "perrito_caliente": {
+      "imagenes_elegibles_total": 249,
+      "recortes_elegibles_total": 306,
+      "autores_unicos_total": 163,
+      "instancias_efectivas_total_max3": 205,
+      "autores_unicos_disjuntos_val": 21,
+      "instancias_efectivas_disjuntas_val_max3": 21,
+      "candidatas_en_indice": 21,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 13,
+        "calibracion": 2,
+        "desarrollo": 3,
+        "piloto_maestros": 3
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 13,
+        "calibracion": 2,
+        "desarrollo": 3,
+        "piloto_maestros": 3
+      }
+    },
+    "pizza": {
+      "imagenes_elegibles_total": 916,
+      "recortes_elegibles_total": 1342,
+      "autores_unicos_total": 564,
+      "instancias_efectivas_total_max3": 765,
+      "autores_unicos_disjuntos_val": 104,
+      "instancias_efectivas_disjuntas_val_max3": 111,
+      "candidatas_en_indice": 111,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 71,
+        "calibracion": 16,
+        "desarrollo": 11,
+        "piloto_maestros": 13
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 65,
+        "calibracion": 19,
+        "desarrollo": 13,
+        "piloto_maestros": 14
+      }
+    },
+    "planta": {
+      "imagenes_elegibles_total": 6273,
+      "recortes_elegibles_total": 12252,
+      "autores_unicos_total": 3403,
+      "instancias_efectivas_total_max3": 4809,
+      "autores_unicos_disjuntos_val": 1091,
+      "instancias_efectivas_disjuntas_val_max3": 1280,
+      "candidatas_en_indice": 463,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 975,
+        "calibracion": 113,
+        "desarrollo": 88,
+        "piloto_maestros": 104
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 898,
+        "calibracion": 148,
+        "desarrollo": 115,
+        "piloto_maestros": 119
+      }
+    },
+    "platano": {
+      "imagenes_elegibles_total": 425,
+      "recortes_elegibles_total": 674,
+      "autores_unicos_total": 336,
+      "instancias_efectivas_total_max3": 392,
+      "autores_unicos_disjuntos_val": 92,
+      "instancias_efectivas_disjuntas_val_max3": 95,
+      "candidatas_en_indice": 95,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 70,
+        "calibracion": 10,
+        "desarrollo": 6,
+        "piloto_maestros": 9
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 67,
+        "calibracion": 9,
+        "desarrollo": 10,
+        "piloto_maestros": 9
+      }
+    },
+    "plato": {
+      "imagenes_elegibles_total": 2430,
+      "recortes_elegibles_total": 4905,
+      "autores_unicos_total": 1477,
+      "instancias_efectivas_total_max3": 1995,
+      "autores_unicos_disjuntos_val": 389,
+      "instancias_efectivas_disjuntas_val_max3": 436,
+      "candidatas_en_indice": 410,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 326,
+        "calibracion": 41,
+        "desarrollo": 32,
+        "piloto_maestros": 37
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 301,
+        "calibracion": 51,
+        "desarrollo": 41,
+        "piloto_maestros": 43
+      }
+    },
+    "portatil": {
+      "imagenes_elegibles_total": 2833,
+      "recortes_elegibles_total": 3448,
+      "autores_unicos_total": 1631,
+      "instancias_efectivas_total_max3": 2282,
+      "autores_unicos_disjuntos_val": 592,
+      "instancias_efectivas_disjuntas_val_max3": 690,
+      "candidatas_en_indice": 475,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 523,
+        "calibracion": 54,
+        "desarrollo": 54,
+        "piloto_maestros": 59
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 486,
+        "calibracion": 73,
+        "desarrollo": 66,
+        "piloto_maestros": 65
+      }
+    },
+    "raqueta": {
+      "imagenes_elegibles_total": 551,
+      "recortes_elegibles_total": 582,
+      "autores_unicos_total": 134,
+      "instancias_efectivas_total_max3": 207,
+      "autores_unicos_disjuntos_val": 43,
+      "instancias_efectivas_disjuntas_val_max3": 58,
+      "candidatas_en_indice": 58,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 41,
+        "calibracion": 3,
+        "desarrollo": 9,
+        "piloto_maestros": 5
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 38,
+        "calibracion": 5,
+        "desarrollo": 9,
+        "piloto_maestros": 6
+      }
+    },
+    "raton": {
+      "imagenes_elegibles_total": 452,
+      "recortes_elegibles_total": 533,
+      "autores_unicos_total": 247,
+      "instancias_efectivas_total_max3": 310,
+      "autores_unicos_disjuntos_val": 56,
+      "instancias_efectivas_disjuntas_val_max3": 59,
+      "candidatas_en_indice": 59,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 49,
+        "calibracion": 5,
+        "desarrollo": 2,
+        "piloto_maestros": 3
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 48,
+        "calibracion": 5,
+        "desarrollo": 3,
+        "piloto_maestros": 3
+      }
+    },
+    "regla": {
+      "imagenes_elegibles_total": 168,
+      "recortes_elegibles_total": 178,
+      "autores_unicos_total": 103,
+      "instancias_efectivas_total_max3": 129,
+      "autores_unicos_disjuntos_val": 21,
+      "instancias_efectivas_disjuntas_val_max3": 23,
+      "candidatas_en_indice": 23,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 15,
+        "calibracion": 2,
+        "desarrollo": 4,
+        "piloto_maestros": 2
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 13,
+        "calibracion": 2,
+        "desarrollo": 5,
+        "piloto_maestros": 3
+      }
+    },
+    "reloj": {
+      "imagenes_elegibles_total": 1401,
+      "recortes_elegibles_total": 1667,
+      "autores_unicos_total": 1006,
+      "instancias_efectivas_total_max3": 1241,
+      "autores_unicos_disjuntos_val": 275,
+      "instancias_efectivas_disjuntas_val_max3": 293,
+      "candidatas_en_indice": 293,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 221,
+        "calibracion": 23,
+        "desarrollo": 18,
+        "piloto_maestros": 31
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 209,
+        "calibracion": 28,
+        "desarrollo": 23,
+        "piloto_maestros": 33
+      }
+    },
+    "sandwich": {
+      "imagenes_elegibles_total": 581,
+      "recortes_elegibles_total": 857,
+      "autores_unicos_total": 345,
+      "instancias_efectivas_total_max3": 479,
+      "autores_unicos_disjuntos_val": 53,
+      "instancias_efectivas_disjuntas_val_max3": 55,
+      "candidatas_en_indice": 55,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 44,
+        "calibracion": 2,
+        "desarrollo": 3,
+        "piloto_maestros": 6
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 40,
+        "calibracion": 6,
+        "desarrollo": 3,
+        "piloto_maestros": 6
+      }
+    },
+    "sarten": {
+      "imagenes_elegibles_total": 560,
+      "recortes_elegibles_total": 806,
+      "autores_unicos_total": 412,
+      "instancias_efectivas_total_max3": 512,
+      "autores_unicos_disjuntos_val": 74,
+      "instancias_efectivas_disjuntas_val_max3": 76,
+      "candidatas_en_indice": 76,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 54,
+        "calibracion": 9,
+        "desarrollo": 7,
+        "piloto_maestros": 6
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 47,
+        "calibracion": 12,
+        "desarrollo": 10,
+        "piloto_maestros": 7
+      }
+    },
+    "secador": {
+      "imagenes_elegibles_total": 17,
+      "recortes_elegibles_total": 17,
+      "autores_unicos_total": 16,
+      "instancias_efectivas_total_max3": 17,
+      "autores_unicos_disjuntos_val": 3,
+      "instancias_efectivas_disjuntas_val_max3": 3,
+      "candidatas_en_indice": 3,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 2,
+        "calibracion": 0,
+        "desarrollo": 0,
+        "piloto_maestros": 1
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 2,
+        "calibracion": 0,
+        "desarrollo": 0,
+        "piloto_maestros": 1
+      }
+    },
+    "silla": {
+      "imagenes_elegibles_total": 14971,
+      "recortes_elegibles_total": 39241,
+      "autores_unicos_total": 6628,
+      "instancias_efectivas_total_max3": 10445,
+      "autores_unicos_disjuntos_val": 2610,
+      "instancias_efectivas_disjuntas_val_max3": 3332,
+      "candidatas_en_indice": 675,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 2548,
+        "calibracion": 252,
+        "desarrollo": 250,
+        "piloto_maestros": 282
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 2374,
+        "calibracion": 335,
+        "desarrollo": 313,
+        "piloto_maestros": 310
+      }
+    },
+    "snowboard": {
+      "imagenes_elegibles_total": 159,
+      "recortes_elegibles_total": 224,
+      "autores_unicos_total": 92,
+      "instancias_efectivas_total_max3": 120,
+      "autores_unicos_disjuntos_val": 26,
+      "instancias_efectivas_disjuntas_val_max3": 32,
+      "candidatas_en_indice": 32,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 24,
+        "calibracion": 3,
+        "desarrollo": 4,
+        "piloto_maestros": 1
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 18,
+        "calibracion": 9,
+        "desarrollo": 4,
+        "piloto_maestros": 1
+      }
+    },
+    "sofa": {
+      "imagenes_elegibles_total": 1504,
+      "recortes_elegibles_total": 1917,
+      "autores_unicos_total": 1087,
+      "instancias_efectivas_total_max3": 1342,
+      "autores_unicos_disjuntos_val": 279,
+      "instancias_efectivas_disjuntas_val_max3": 302,
+      "candidatas_en_indice": 302,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 234,
+        "calibracion": 18,
+        "desarrollo": 18,
+        "piloto_maestros": 32
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 215,
+        "calibracion": 28,
+        "desarrollo": 25,
+        "piloto_maestros": 34
+      }
+    },
+    "tabla_cortar": {
+      "imagenes_elegibles_total": 169,
+      "recortes_elegibles_total": 182,
+      "autores_unicos_total": 113,
+      "instancias_efectivas_total_max3": 141,
+      "autores_unicos_disjuntos_val": 23,
+      "instancias_efectivas_disjuntas_val_max3": 24,
+      "candidatas_en_indice": 24,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 15,
+        "calibracion": 5,
+        "desarrollo": 0,
+        "piloto_maestros": 4
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 14,
+        "calibracion": 4,
+        "desarrollo": 2,
+        "piloto_maestros": 4
+      }
+    },
+    "tabla_surf": {
+      "imagenes_elegibles_total": 339,
+      "recortes_elegibles_total": 498,
+      "autores_unicos_total": 209,
+      "instancias_efectivas_total_max3": 268,
+      "autores_unicos_disjuntos_val": 66,
+      "instancias_efectivas_disjuntas_val_max3": 81,
+      "candidatas_en_indice": 81,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 67,
+        "calibracion": 6,
+        "desarrollo": 2,
+        "piloto_maestros": 6
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 61,
+        "calibracion": 10,
+        "desarrollo": 3,
+        "piloto_maestros": 7
+      }
+    },
+    "tableta": {
+      "imagenes_elegibles_total": 475,
+      "recortes_elegibles_total": 550,
+      "autores_unicos_total": 295,
+      "instancias_efectivas_total_max3": 403,
+      "autores_unicos_disjuntos_val": 81,
+      "instancias_efectivas_disjuntas_val_max3": 101,
+      "candidatas_en_indice": 101,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 74,
+        "calibracion": 15,
+        "desarrollo": 2,
+        "piloto_maestros": 10
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 70,
+        "calibracion": 10,
+        "desarrollo": 11,
+        "piloto_maestros": 10
+      }
+    },
+    "taladro": {
+      "imagenes_elegibles_total": 112,
+      "recortes_elegibles_total": 133,
+      "autores_unicos_total": 69,
+      "instancias_efectivas_total_max3": 81,
+      "autores_unicos_disjuntos_val": 13,
+      "instancias_efectivas_disjuntas_val_max3": 14,
+      "candidatas_en_indice": 14,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 7,
+        "calibracion": 0,
+        "desarrollo": 1,
+        "piloto_maestros": 6
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 7,
+        "calibracion": 0,
+        "desarrollo": 1,
+        "piloto_maestros": 6
+      }
+    },
+    "taza": {
+      "imagenes_elegibles_total": 3043,
+      "recortes_elegibles_total": 4970,
+      "autores_unicos_total": 1874,
+      "instancias_efectivas_total_max3": 2555,
+      "autores_unicos_disjuntos_val": 504,
+      "instancias_efectivas_disjuntas_val_max3": 565,
+      "candidatas_en_indice": 445,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 416,
+        "calibracion": 43,
+        "desarrollo": 44,
+        "piloto_maestros": 62
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 389,
+        "calibracion": 50,
+        "desarrollo": 57,
+        "piloto_maestros": 69
+      }
+    },
+    "teclado": {
+      "imagenes_elegibles_total": 2334,
+      "recortes_elegibles_total": 2746,
+      "autores_unicos_total": 1350,
+      "instancias_efectivas_total_max3": 1870,
+      "autores_unicos_disjuntos_val": 413,
+      "instancias_efectivas_disjuntas_val_max3": 478,
+      "candidatas_en_indice": 413,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 370,
+        "calibracion": 40,
+        "desarrollo": 24,
+        "piloto_maestros": 44
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 345,
+        "calibracion": 55,
+        "desarrollo": 30,
+        "piloto_maestros": 48
+      }
+    },
+    "televisor": {
+      "imagenes_elegibles_total": 1579,
+      "recortes_elegibles_total": 1971,
+      "autores_unicos_total": 1126,
+      "instancias_efectivas_total_max3": 1421,
+      "autores_unicos_disjuntos_val": 295,
+      "instancias_efectivas_disjuntas_val_max3": 321,
+      "candidatas_en_indice": 321,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 242,
+        "calibracion": 21,
+        "desarrollo": 28,
+        "piloto_maestros": 30
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 233,
+        "calibracion": 24,
+        "desarrollo": 30,
+        "piloto_maestros": 34
+      }
+    },
+    "tenedor": {
+      "imagenes_elegibles_total": 730,
+      "recortes_elegibles_total": 957,
+      "autores_unicos_total": 534,
+      "instancias_efectivas_total_max3": 637,
+      "autores_unicos_disjuntos_val": 114,
+      "instancias_efectivas_disjuntas_val_max3": 121,
+      "candidatas_en_indice": 121,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 88,
+        "calibracion": 10,
+        "desarrollo": 14,
+        "piloto_maestros": 9
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 83,
+        "calibracion": 11,
+        "desarrollo": 16,
+        "piloto_maestros": 11
+      }
+    },
+    "tetera": {
+      "imagenes_elegibles_total": 388,
+      "recortes_elegibles_total": 463,
+      "autores_unicos_total": 315,
+      "instancias_efectivas_total_max3": 369,
+      "autores_unicos_disjuntos_val": 82,
+      "instancias_efectivas_disjuntas_val_max3": 94,
+      "candidatas_en_indice": 94,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 73,
+        "calibracion": 13,
+        "desarrollo": 4,
+        "piloto_maestros": 4
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 71,
+        "calibracion": 9,
+        "desarrollo": 10,
+        "piloto_maestros": 4
+      }
+    },
+    "tijeras": {
+      "imagenes_elegibles_total": 224,
+      "recortes_elegibles_total": 276,
+      "autores_unicos_total": 169,
+      "instancias_efectivas_total_max3": 196,
+      "autores_unicos_disjuntos_val": 43,
+      "instancias_efectivas_disjuntas_val_max3": 43,
+      "candidatas_en_indice": 43,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 31,
+        "calibracion": 5,
+        "desarrollo": 4,
+        "piloto_maestros": 3
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 30,
+        "calibracion": 3,
+        "desarrollo": 6,
+        "piloto_maestros": 4
+      }
+    },
+    "toalla": {
+      "imagenes_elegibles_total": 122,
+      "recortes_elegibles_total": 228,
+      "autores_unicos_total": 100,
+      "instancias_efectivas_total_max3": 120,
+      "autores_unicos_disjuntos_val": 19,
+      "instancias_efectivas_disjuntas_val_max3": 19,
+      "candidatas_en_indice": 19,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 13,
+        "calibracion": 3,
+        "desarrollo": 2,
+        "piloto_maestros": 1
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 11,
+        "calibracion": 5,
+        "desarrollo": 2,
+        "piloto_maestros": 1
+      }
+    },
+    "tomate": {
+      "imagenes_elegibles_total": 884,
+      "recortes_elegibles_total": 3190,
+      "autores_unicos_total": 577,
+      "instancias_efectivas_total_max3": 752,
+      "autores_unicos_disjuntos_val": 100,
+      "instancias_efectivas_disjuntas_val_max3": 107,
+      "candidatas_en_indice": 107,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 80,
+        "calibracion": 10,
+        "desarrollo": 9,
+        "piloto_maestros": 8
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 76,
+        "calibracion": 10,
+        "desarrollo": 13,
+        "piloto_maestros": 8
+      }
+    },
+    "tostadora": {
+      "imagenes_elegibles_total": 38,
+      "recortes_elegibles_total": 44,
+      "autores_unicos_total": 34,
+      "instancias_efectivas_total_max3": 38,
+      "autores_unicos_disjuntos_val": 8,
+      "instancias_efectivas_disjuntas_val_max3": 8,
+      "candidatas_en_indice": 8,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 5,
+        "calibracion": 2,
+        "desarrollo": 0,
+        "piloto_maestros": 1
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 4,
+        "calibracion": 3,
+        "desarrollo": 0,
+        "piloto_maestros": 1
+      }
+    },
+    "vela": {
+      "imagenes_elegibles_total": 610,
+      "recortes_elegibles_total": 1302,
+      "autores_unicos_total": 509,
+      "instancias_efectivas_total_max3": 587,
+      "autores_unicos_disjuntos_val": 166,
+      "instancias_efectivas_disjuntas_val_max3": 179,
+      "candidatas_en_indice": 179,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 141,
+        "calibracion": 12,
+        "desarrollo": 8,
+        "piloto_maestros": 18
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 132,
+        "calibracion": 15,
+        "desarrollo": 11,
+        "piloto_maestros": 21
+      }
+    },
+    "ventilador": {
+      "imagenes_elegibles_total": 575,
+      "recortes_elegibles_total": 906,
+      "autores_unicos_total": 428,
+      "instancias_efectivas_total_max3": 520,
+      "autores_unicos_disjuntos_val": 95,
+      "instancias_efectivas_disjuntas_val_max3": 103,
+      "candidatas_en_indice": 103,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 91,
+        "calibracion": 5,
+        "desarrollo": 4,
+        "piloto_maestros": 3
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 87,
+        "calibracion": 7,
+        "desarrollo": 6,
+        "piloto_maestros": 3
+      }
+    },
+    "zanahoria": {
+      "imagenes_elegibles_total": 407,
+      "recortes_elegibles_total": 726,
+      "autores_unicos_total": 292,
+      "instancias_efectivas_total_max3": 373,
+      "autores_unicos_disjuntos_val": 51,
+      "instancias_efectivas_disjuntas_val_max3": 58,
+      "candidatas_en_indice": 58,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 44,
+        "calibracion": 5,
+        "desarrollo": 6,
+        "piloto_maestros": 3
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 42,
+        "calibracion": 6,
+        "desarrollo": 5,
+        "piloto_maestros": 5
+      }
+    },
+    "zapato": {
+      "imagenes_elegibles_total": 6341,
+      "recortes_elegibles_total": 11913,
+      "autores_unicos_total": 3672,
+      "instancias_efectivas_total_max3": 5075,
+      "autores_unicos_disjuntos_val": 1223,
+      "instancias_efectivas_disjuntas_val_max3": 1383,
+      "candidatas_en_indice": 431,
+      "propuesta_75_8_8_9": {
+        "entrenamiento": 1046,
+        "calibracion": 110,
+        "desarrollo": 108,
+        "piloto_maestros": 119
+      },
+      "propuesta_70_10_10_10": {
+        "entrenamiento": 983,
+        "calibracion": 138,
+        "desarrollo": 135,
+        "piloto_maestros": 127
+      }
+    }
+  }
+}
