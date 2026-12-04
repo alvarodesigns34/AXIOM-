@@ -24,13 +24,13 @@ Base de trabajo `6cededb`, sincronizada al cierre con `86c4803`. La orden de pri
 
 ## F2-T1 · Ejecución autorizada
 
-Sincronizado con `f6c1220`. La recepción 1.0.0 y sus tres SHA-256 se verificaron sobre el registro copiado a `fabrica/entrenamiento/local/registro-t1/`. El registro contiene 14.434 filas, 32 clases certificadas y 10.379/2.322/1.733 filas en entrenamiento, calibración y desarrollo. Los controles del cargador sobre K3, atribuciones, licencias, agrupación y soporte de desconocidos pasaron.
+Sincronizado con `8b48e27`. La recepción 1.0.0 y sus tres SHA-256 se verificaron sobre el registro copiado a `fabrica/entrenamiento/local/registro-t1/`. El registro contiene 14.434 filas, 32 clases certificadas y 10.379/2.322/1.733 filas en entrenamiento, calibración y desarrollo. Los controles del cargador sobre K3, atribuciones, licencias, agrupación y soporte de desconocidos pasaron.
 
 - `9530d81` · Regenerador limitado al registro certificado y los hosts de F2-T1. `f14b21c` prueba la reconstrucción exacta y el rechazo de alteraciones en el original, el dHash y el PNG.
 - **CORe50 completo.** 718/718 SHA-256 válidos en `local/recortes-t1/`: 239 fotogramas locales y 479 recuperados del archivo oficial por rangos. Consumo registrado: 37.265.797 bytes de red y 9,46 s de CPU para el intento de regeneración, incluida la verificación del registro. La copia y el registro de descarga quedan fuera de Git.
 - **Open Images pendiente de red.** El proxy de Cloud devuelve 403 al abrir el túnel HTTPS a `open-images-dataset.s3.amazonaws.com`. El intento quedó antes del primer original. Los vectores, el entrenamiento y la decisión T1 aún están pendientes.
 
-- **CI.** Pasa el validador de carril y el humo T1. La suite del evaluador falla al esperar F2 desautorizada tras su activación. Se reprodujo localmente y se remitió a Claude. [Relevo](../solicitudes/codex-20261204-f2-t1-acceso-y-ci.md)
+- **CI.** Claude corrigió la prueba heredada en `53daead`. Pasan el validador de carril, las 68 pruebas del evaluador y la CI de integración. [CI](https://github.com/alvarodesigns34/AXIOM-/actions/runs/47438150608)
 
 **Siguiente acción.** Con el host de Open Images habilitado en el entorno, reanudar el regenerador sobre `local/recortes-t1/` y ejecutar el script T1 con la recepción integrada. Aplicar los criterios congelados y publicar el informe incluso si no hay combinación elegible. G7 se aplica a la cabeza exacta si se exporta. [Comandos](../../fabrica/entrenamiento/laboratorio/README.md#regeneración-del-registro-f2-t1-100)
 
