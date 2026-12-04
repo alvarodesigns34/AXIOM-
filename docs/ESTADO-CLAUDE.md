@@ -33,6 +33,16 @@ con la CI completa en verde y prueba de humo contra la web publicada), como pidi
 - **F0 bloqueado solo por A3.2** (antigravity): defectos de privacidad, red y presupuesto en la receta de Open
   Images. A0.2 es recomendable. Plan y decisiones del propietario en `docs/axiom3/plan-f1-f2.md` §1, §2.4 y §6.
 
+- **2026-12-04 (madrugada): F1-K5 cerrado.**
+  - Compromisos publicados. Solo excluye lo sellado: los fotogramas permitidos de CORe50 se conservan.
+  - Particiones de F1 v2.0 prerregistradas, por autor en train y validation, sin cambiar los criterios.
+  - Listos el contrato `fila-f1/1`, el auditor K3 y el tipo de evaluación de S3.
+  - Decisiones para antigravity en `coordinacion/solicitudes/claude-20261204-f1-decisiones-antigravity.md`.
+  - **Pendiente del propietario:** autorizar o no el CDN `us.gcp.cdn.hf.co`. Sin él, OWLv2 queda fuera y SigLIP2
+    se descarga por GCS.
+- **2026-12-04 (noche): F1-K1 (S2 v1.2, 3503 recortes, vectores de producción) y F1-K4 (S3, 450 imágenes de
+  ObjectNet) integrados.** F1-K5 en curso: S2 y S3 listas, falta S1. Punto de control en
+  `coordinacion/estado/claude.md`.
 - **2026-12-04 (tarde): F0 cerrada y F1 activada** tras integrar A3.2, A0.2 y el laboratorio de codex. Punto de
   control en `coordinacion/estado/claude.md`.
 - **2026-12-04: dirección técnica autónoma.**

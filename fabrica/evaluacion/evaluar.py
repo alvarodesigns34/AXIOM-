@@ -119,7 +119,7 @@ def comparar_bucle(r: dict, ref: dict) -> dict:
     return out
 
 
-TIPOS_CABEZA = ('recortes_abiertos', 'core50_a0_t1')
+TIPOS_CABEZA = ('recortes_abiertos', 'core50_a0_t1', 'objectnet_t1')
 
 
 def cabeza_registrada(ruta: Path) -> tuple[dict, str]:
@@ -141,15 +141,33 @@ def cabeza_registrada(ruta: Path) -> tuple[dict, str]:
 
 def filas_t1(prot: dict) -> list[dict]:
     """Filas del protocolo T1 en el orden de evaluación (S2: todas; CORe50: las de la partición indicada)."""
+    if prot['tipo'] == 'objectnet_t1':
+        # S3: manifiesto privado del evaluador (local/, fuera de git). Id = nombre de la imagen sin extensión.
+        filas = [json.loads(l) for l in (axiom3.RAIZ / prot['manifiesto_local']).read_text(encoding='utf-8').splitlines() if l.strip()]
+        for f in filas:
+            f['_id'] = Path(f['ruta']).stem
+        return filas
     ruta = axiom3.RAIZ / (prot['recortes'] if prot['tipo'] == 'recortes_abiertos' else prot['manifiesto'])
     filas = [json.loads(l) for l in ruta.read_text(encoding='utf-8').splitlines() if l.strip()]
-    return filas if prot['tipo'] == 'recortes_abiertos' else [f for f in filas if f['particion'] == prot['particion']]
+    if prot['tipo'] != 'recortes_abiertos':
+        return [f for f in filas if f['particion'] == prot['particion']]
+    # S2: el id es la línea del JSONL base («s2-<línea>») y no cambia al excluir recortes (v1.2: `excluidos`).
+    for i, f in enumerate(filas):
+        f['_id'] = f's2-{i:05d}'
+    if prot.get('excluidos'):
+        fuera = set(json.loads((axiom3.RAIZ / prot['excluidos']).read_text(encoding='utf-8'))['ids'])
+        if not fuera <= {f['_id'] for f in filas}:
+            raise ValueError('la lista de excluidos nombra recortes que no están en el JSONL base')
+        filas = [f for f in filas if f['_id'] not in fuera]
+    return filas
 
 
 def elementos_t1(prot: dict, vocabulario: list[str]) -> tuple[list[str], list[str], list[str]]:
     """(ids, etiquetas, grupos) del protocolo, en orden. La etiqueta es una clase o «desconocido».
 
-    - recortes_abiertos (S2): id «s2-<línea>» (posición en el JSONL de recortes, desde 0); grupo = imagen.
+    - recortes_abiertos (S2): id «s2-<línea>» (posición en el JSONL base, desde 0, estable aunque se excluyan
+      recortes); grupo = imagen.
+    - objectnet_t1 (S3): imágenes del manifiesto privado, sin el borde; grupo = imagen; sin desconocidos.
     - core50_a0_t1: filas de la partición indicada del manifiesto A0; las clases del protocolo marcadas como
       desconocidas se etiquetan «desconocido»; grupo = instancia física (clase y objeto), porque los fotogramas de
       un mismo objeto en una sesión no son independientes.
@@ -157,7 +175,10 @@ def elementos_t1(prot: dict, vocabulario: list[str]) -> tuple[list[str], list[st
     import t1
     filas = filas_t1(prot)
     if prot['tipo'] == 'recortes_abiertos':
-        return ([f's2-{i:05d}' for i in range(len(filas))], [f['clase'] for f in filas], [f['imagen'] for f in filas])
+        return ([f['_id'] for f in filas], [f['clase'] for f in filas], [f['imagen'] for f in filas])
+    if prot['tipo'] == 'objectnet_t1':
+        # Todas las clases son conocidas (no hay desconocidos: el AUROC no aplica); cada imagen es su propio grupo.
+        return ([f['_id'] for f in filas], [f['clase'] for f in filas], [f['_id'] for f in filas])
     desconocidas = set(prot['desconocidas'])
     if desconocidas & set(vocabulario):
         raise ValueError('una clase desconocida del protocolo está en el vocabulario de la cabeza')

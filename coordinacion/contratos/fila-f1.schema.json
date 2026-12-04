@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "axiom3/fila-f1/1",
+  "title": "Fila de un manifiesto o paquete de vectores de F1 (antigravity → evaluador → codex)",
+  "description": "Una fila por recorte, en el mismo orden que el .npy del paquete (vectores.schema.json). Particiones: fabrica/comun/particiones_f1.py y coordinacion/contratos/particiones-f1.json. Nunca contiene imágenes ni datos de lo sellado.",
+  "type": "object",
+  "required": ["conjunto", "id", "fuente", "particion", "particiones_version", "grupo", "instancia_fisica", "clase",
+               "caja", "sha256", "dhash", "licencia", "origen_etiqueta", "privacidad"],
+  "additionalProperties": false,
+  "properties": {
+    "conjunto": {"enum": ["openimages-v7", "core50"]},
+    "id": {"type": "string", "minLength": 1, "description": "Único en el paquete. Open Images: «<ImageID>#<n>»; CORe50: ruta del fotograma."},
+    "fuente": {"enum": ["openimages-v7-train", "openimages-v7-validation", "core50"]},
+    "particion": {"enum": ["entrenamiento", "calibracion", "desarrollo", "piloto_maestros"]},
+    "particiones_version": {"const": "2.0"},
+    "grupo": {"type": "string", "pattern": "^(autor:[0-9a-f]{64}|core50:o[0-9]+)$",
+              "description": "Unidad de independencia. Open Images: «autor:» + sha256(clave_autor). CORe50: el objeto físico."},
+    "cubeta": {"type": "integer", "minimum": 0, "maximum": 999, "description": "Open Images: particiones_f1.cubeta_de_resumen(grupo)."},
+    "instancia_fisica": {"type": "string", "pattern": "^(oi:[0-9a-f]{16}|core50:o[0-9]+)$",
+                         "description": "Open Images: la imagen; CORe50: el objeto. Es lo que cuenta A-F1-4."},
+    "imagen": {"type": "string", "description": "Open Images: ImageID."},
+    "sesion": {"type": "integer", "minimum": 1, "maximum": 11, "description": "CORe50. Nunca 3, 7, 10 ni 11."},
+    "objeto": {"type": "integer", "minimum": 1, "maximum": 50},
+    "clase": {"type": "string", "description": "id de la taxonomía (coordinacion/taxonomia/objetos.json)."},
+    "clase_origen": {"type": "string", "description": "LabelName de Open Images o categoría de CORe50."},
+    "caja": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 4, "maxItems": 4,
+             "description": "[XMin, XMax, YMin, YMax] normalizadas (CORe50: [0, 1, 0, 1])."},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Del recorte PNG, sin perfil ICC."},
+    "sha256_original": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "dhash": {"type": "string", "pattern": "^[0-9a-f]{16}$", "description": "huellas.dhash del original (CORe50: del fotograma)."},
+    "licencia": {"enum": ["https://creativecommons.org/licenses/by/2.0/", "CC-BY-4.0"]},
+    "origen_etiqueta": {"enum": ["humana-xclick", "humana-activemil", "humana-core50", "maestro"],
+                        "description": "En calibracion, desarrollo y piloto_maestros solo humana-xclick o humana-core50. «maestro» solo para clases que pasen A-F1-5, y nunca mezclada sin marca."},
+    "privacidad": {
+      "type": "object",
+      "required": ["apta", "metodo", "solape_persona", "interseccion_sensible"],
+      "properties": {
+        "apta": {"const": true},
+        "metodo": {"type": "string"},
+        "solape_persona": {"type": "number", "minimum": 0, "exclusiveMaximum": 0.1},
+        "interseccion_sensible": {"const": 0, "description": "Caras, cabezas y matrículas: cualquier intersección descarta."},
+        "segunda_opinion": {"type": "object", "description": "Detector no biométrico (EfficientDet-Lite0): modelo, umbral y resultado."}
+      }
+    },
+    "atribucion": {"type": "string", "description": "Ruta del archivo de atribuciones del paquete (CC BY): autor, perfil, página original y licencia por ImageID."},
+    "resumen_vector": {"type": "object"}
+  }
+}

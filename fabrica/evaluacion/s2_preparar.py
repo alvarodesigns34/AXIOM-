@@ -88,7 +88,9 @@ def procesar_imagen(datos: bytes, meta: dict, lineas: list[tuple[int, dict]], de
     tmp.mkdir(parents=True)
     try:
         for n, r in lineas:
-            rgb.crop(caja_px(r['caja'], w, h)).save(tmp / f's2-{n:05d}.png')
+            # Sin perfil ICC: PIL no lo aplica al decodificar (los píxeles no cambian) y algunos superan el límite
+            # de lectura de PIL (MAX_TEXT_CHUNK), lo que impediría vectorizar el recorte.
+            rgb.crop(caja_px(r['caja'], w, h)).save(tmp / f's2-{n:05d}.png', icc_profile=None)
         for p in sorted(tmp.iterdir()):
             p.replace(destino / p.name)
     finally:

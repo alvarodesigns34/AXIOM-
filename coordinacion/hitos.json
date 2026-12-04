@@ -435,7 +435,7 @@
       "fase": "F1",
       "tipo": "entrega",
       "titulo": "Referencia S2 en el entorno del evaluador",
-      "estado": "pendiente",
+      "estado": "integrada",
       "depende_de": [
         "F0-cierre"
       ],
@@ -443,7 +443,13 @@
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2",
         "docs/axiom3/plan-f1-f2.md §2.5"
-      ]
+      ],
+      "commits": {
+        "publicado": "3c957488a37c6f26115af84340d30dfc12b658a0",
+        "integrado": "3c957488a37c6f26115af84340d30dfc12b658a0"
+      },
+      "auditoria": "coordinacion/estado/claude.md",
+      "nota": "2026-12-04: 3333 imágenes y 3538 recortes de S2, 920 MB, ≈ 5,8 min de CPU; vectores de producción en lote 1 (50 ms por recorte). S2 v1.2 excluye 35 recortes girados. Accesos en fabrica/evaluacion/accesos-sellados.jsonl."
     },
     {
       "id": "F1-K2",
@@ -477,7 +483,8 @@
       "defectos_bloqueantes": [],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2"
-      ]
+      ],
+      "nota": "2026-12-04: auditor listo (fabrica/evaluacion/auditar_f1.py, contrato fila-f1/1 y particiones v2.0 prerregistradas). Pendiente de entregas reales de antigravity."
     },
     {
       "id": "F1-K4",
@@ -485,7 +492,7 @@
       "fase": "F1",
       "tipo": "entrega",
       "titulo": "S3: submuestra de ObjectNet por rangos, solo evaluador",
-      "estado": "pendiente",
+      "estado": "integrada",
       "depende_de": [
         "F0-cierre"
       ],
@@ -493,15 +500,21 @@
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2",
         "docs/axiom3/plan-f1-f2.md §2.5"
-      ]
+      ],
+      "commits": {
+        "publicado": "3c957488a37c6f26115af84340d30dfc12b658a0",
+        "integrado": "3c957488a37c6f26115af84340d30dfc12b658a0"
+      },
+      "auditoria": "coordinacion/estado/claude.md",
+      "nota": "2026-12-04: 450 imágenes de 90 clases (5 por clase, semilla 2026, correspondencia congelada s3/correspondencia.json). ≈ 2,27 GB de red frente a la estimación de 2 GB del plan, por bloques de 1 MB (corregido a 256 KB); dentro del límite autorizado de 20 GB."
     },
     {
       "id": "F1-K5",
       "carril": "claude",
       "fase": "F1",
       "tipo": "entrega",
-      "titulo": "Huellas dHash privadas de S1 y S2 (solo en el entorno del evaluador)",
-      "estado": "pendiente",
+      "titulo": "Huellas dHash privadas de S1, S2 y S3 (solo en el entorno del evaluador)",
+      "estado": "integrada",
       "depende_de": [
         "F0-cierre",
         "F1-K1"
@@ -510,7 +523,13 @@
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2",
         "docs/axiom3/plan-f1-f2.md §2.5"
-      ]
+      ],
+      "nota": "2026-12-04: huellas privadas de S1 (1600 selladas y 2800 permitidas, por rangos exactos), S2 (3333) y S3 (450); solo se publican los compromisos (fabrica/evaluacion/compromisos-huellas.json). Solo excluye lo sellado: distancia mínima permitido→sellado 9 > umbral 6; prueba de servicio 0/200 permitidos excluidos y 50/50 sellados detectados.",
+      "commits": {
+        "publicado": "884edf4a3afcb38a3982c9c3e3f4bb4c117e3290",
+        "integrado": "884edf4a3afcb38a3982c9c3e3f4bb4c117e3290"
+      },
+      "auditoria": "coordinacion/estado/claude.md"
     },
     {
       "id": "F1-E1",

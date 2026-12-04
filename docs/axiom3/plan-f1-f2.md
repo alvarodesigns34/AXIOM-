@@ -356,6 +356,32 @@ F1-D3 entrega el mismo formato que el paquete A0, que codex ya consume:
 
 Ninguno usa el desarrollo CORe50 s9 ya observado como prueba independiente.
 
+### 2.6 Particiones v2 por autor (prerregistradas el 2026-12-04)
+
+**Motivo.** Antigravity midió, solo con los metadatos de validation (sin imágenes ni modelos), que tras los filtros
+quedan 3 014 imágenes aptas. Al 25 %, solo 6 clases llegan a 30 en desarrollo y 1 a 100 en el piloto. Con la v1.1,
+A-F1-4 y A-F1-5 eran inalcanzables por construcción.
+
+**Diseño.** Contrato en `coordinacion/contratos/particiones-f1.json`; implementación común en
+`fabrica/comun/particiones_f1.py`, cuyo SHA-256 está fijado y comprobado por una prueba.
+
+- Train y validation se reparten por **autor** en cubetas globales:
+  - 0–699: entrenamiento, solo train;
+  - 700–799: calibración;
+  - 800–899: desarrollo;
+  - 900–999: piloto de maestros.
+- Validation nunca entrena.
+- Test (S2) nunca se usa, y los autores de S2 quedan excluidos de todo F1.
+- En evaluación solo cuentan cajas humanas `xclick` y una instancia por autor y clase. Así las unidades son
+  independientes y Wilson es válido.
+- CORe50 conserva su reparto por sesiones.
+
+**Lo que no cambia.** S2, A-F1-4, A-F1-5 y el resto de criterios de §2.2. Si con los metadatos de train no se alcanzan
+50 clases, se informa y no se bajan los umbrales.
+
+**Decisiones operativas** de contrato, transporte, privacidad, maestros y auditoría:
+`coordinacion/solicitudes/claude-20261204-f1-decisiones-antigravity.md`.
+
 ## 3. F2 · Entrenamiento de candidatos
 
 Hay tres objetivos, por orden de valor y de coste. **Se propone autorizar F2 por objetivos**, empezando por T1 y
