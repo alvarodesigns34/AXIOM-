@@ -196,15 +196,18 @@ def openimages(manifiesto: Path, n_imagenes: int, semilla: int, guardar: Path | 
 
     def una(img):
         f0 = por_img[img][0]
-        for intento in range(4):                  # cortes transitorios del servidor: reintento con espera
+        esperado = f0.get('sha256_original')
+        for intento in range(5):                  # cuerpos cortados o cortes del servidor: reintento con espera
             try:
                 datos = cliente.obtener(f'{S3}/{subconjunto(f0)}/{img}.jpg')
+                if esperado and hashlib.sha256(datos).hexdigest() != esperado:
+                    raise OSError('SHA-256 del original distinto del manifiesto (descarga incompleta)')
+                im = Image.open(io.BytesIO(datos)); im.load()
                 break
             except (OSError, http.client.HTTPException):
-                if intento == 3:
+                if intento == 4:
                     raise
                 time.sleep(2 ** intento)
-        im = Image.open(io.BytesIO(datos)); im.load()
         out = {'imagen': img, 'sha256_original': hashlib.sha256(datos).hexdigest(),
                'dhash_original': huellas.a_hex(huellas.dhash(im)), 'recortes': []}
         for f in por_img[img]:

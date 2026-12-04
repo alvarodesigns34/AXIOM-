@@ -370,7 +370,9 @@
         "A3.2"
       ],
       "defectos_bloqueantes": [
-        "Fabricación v2 de las 36 clases de T1 (entrenamiento, calibración, desarrollo y desconocidos), según claude-20261204-decisiones-propietario-f1-antigravity.md §2.4"
+        "40 exclusiones K5 del paquete T1 (claude-20261204-k3-paquete-t1-36.md §1)",
+        "A-F1-2: la auditoría visual da 8/381 fallos (límite superior de Wilson 0,041 > 0,01); M1 (posible error del solape) y M2 (descartar si el solape es > 0) antes de una nueva auditoría (§6)",
+        "Decisiones de referencia del entorno del carril para la comparación funcional (§3)"
       ],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2",

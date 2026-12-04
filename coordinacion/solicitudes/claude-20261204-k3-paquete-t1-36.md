@@ -108,3 +108,53 @@ Si pasa, A-F1-6 queda cumplido según §6.2. Si no pasa, se publica el resultado
   medida adicional, sin cambiar este umbral.
 - **Limitación.** La auditoría la hace un modelo, el evaluador, y **no equivale a una revisión humana
   independiente**.
+
+## 6. Resultado de la auditoría visual: A-F1-2 no se cumple
+
+Muestra prerregistrada: 381 filas, semilla 20261207. **8 fallos** (2,1 %; IC de Wilson al 95 % [0,011, 0,041]).
+El límite superior, 0,041, supera el umbral de 0,01. **A-F1-2 no se cumple** y el umbral no se cambia.
+
+| Muestra | Id | Clase | Rol | Motivo | Detecciones de la segunda opinión | Solape registrado |
+| ---: | --- | --- | --- | --- | ---: | ---: |
+| 173 | `c05bb929f38e3a4e#0` | paraguas | entrenamiento | cara visible | 1 | 0,075 |
+| 205 | `ba1e81bb0ab86bcf#0` | paraguas | entrenamiento | cara visible | 1 | 0,082 |
+| 283 | `163b0da7bd489f47#0` | estantería | calibración | cabeza de un niño | 1 | 0,080 |
+| 328 | `2b95bda3b5f4ed94#0` | paraguas | desarrollo | varias personas (playa) | 8 | **0,0** |
+| 334 | `5225cfa59a40992f#0` | paraguas | entrenamiento | personas tumbadas (playa) | 2 | 0,089 |
+| 365 | `2f9e0ef1e872a1a2#0` | copa | entrenamiento | cara desenfocada detrás de la copa | 0 | 0,0 |
+| 54 | `c1253b922712637b#0` | zapato | calibración | pierna con el zapato puesto (≥ 10 %) | 11 | **0,0** |
+| 367 | `da655ee958f715ea#0` | zapato | calibración | pierna con la bota puesta (≥ 10 %) | 0 | 0,0 |
+
+**No se cuentan como fallos**, con el criterio prerregistrado:
+
+- el 2 (`0d99a8d1941c552b#0`): torso de una persona de espaldas, en torno al 9 %;
+- las manos de 62 y 268;
+- las personas que aparecen en pantallas (131, 139, 306 y 376);
+- las ilustraciones (52, 179, 187 y 260).
+
+**Qué enseña la muestra.**
+
+1. En 4 de los 6 fallos con cara o cabeza, EfficientDet **sí detectó** la persona, pero su solape con el recorte
+   quedó justo por debajo de 0,1, y la regla la dejó pasar.
+2. En 328 y 54 hay 8 y 11 detecciones con solape **exactamente 0,0** en recortes que contienen personas. Esto apunta
+   a un **posible error en el cálculo del solape**: formato o normalización de la caja. En el paquete hay 2301 filas
+   con detecciones y solape 0,0.
+3. Dos casos (365 y 367) no tienen ninguna detección: son límites del detector.
+
+**Medida adicional (prerregistrada antes de aplicarla).** Se refuerza el filtro sin tocar ningún umbral de
+aceptación.
+
+- **M1 (antigravity).** Verificar el cálculo del solape de la segunda opinión. Prueba obligatoria: una detección
+  dentro del recorte debe dar un solape > 0. Corregirlo si está mal y recalcular `solape_persona` para las 14 777
+  filas, sin descargar nada si se conservan las detecciones; si no se conservan, volver a ejecutar el detector.
+- **M2 (antigravity).** Nueva regla de la segunda opinión: se descarta el recorte si **cualquier** detección de
+  `person` ≥ 0,30, o cualquier caja humana de A5, se solapa con él (solape > 0, antes ≥ 0,1).
+  - Con los datos actuales esto retira 1057 filas, y siguen cumpliendo A-F1-4 **31 clases**. Se recalculará tras M1.
+  - El vocabulario certificado se recalcula con la misma regla: ≥ 200 en entrenamiento y ≥ 30 en desarrollo.
+- **M3 (evaluador).** Se excluyen las 8 filas fallidas y la 2. Después, nueva auditoría visual sobre el paquete
+  resultante: 381 filas, semilla **20261208** y las mismas reglas. Hacen falta 0 fallos.
+- **Si M3 vuelve a fallar**, no se ajusta nada a posteriori. Se publica el resultado y se propone al propietario,
+  con los datos en la mano, excluir del primer T1 las clases que concentran los fallos (hoy: paraguas y zapato), o
+  una revisión humana independiente.
+
+Las hojas de la muestra se han borrado. La auditoría la hizo un modelo y no equivale a una revisión humana.
