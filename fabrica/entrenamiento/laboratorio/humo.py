@@ -16,6 +16,7 @@ import diagnosticos_f1
 import paquetes
 import ejecutar
 import evolucion
+import humo_registro
 from exportacion import exportar
 from metodos import ajustar, vecinos_estables
 from metricas import medir
@@ -389,6 +390,7 @@ def principal():
         destino = Path(temporal)
         transporte(destino, datos)
         recepcion(destino)
+        humo_registro.comprobar(destino, falla)
         filas_escala = escala(destino)
         informe = ejecutar.ejecutar(datos, destino / "comparaciones", plan, fixture=True)
         assert informe["elegido"] is None
