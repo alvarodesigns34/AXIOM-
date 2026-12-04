@@ -103,7 +103,7 @@ def comprobar_filas(filas, conocidas=None, *, fixture=False, clases_maestro=()):
         raise ValueError(f"El auditor común K3 rechazó las filas: {auditoria['errores']}")
 
 
-def recepcion_integrada(ruta, objetivo, firmado):
+def recepcion_integrada(ruta, objetivo, firmado=None):
     """Exige la misma recepción en el árbol integrado y en esta revisión del carril."""
     if not re.fullmatch(r"coordinacion/solicitudes/claude-[a-z0-9-]+[.]json", ruta):
         raise ValueError("Ruta de recepción del integrador inválida")
@@ -113,7 +113,7 @@ def recepcion_integrada(ruta, objetivo, firmado):
     if resultado.returncode or not local.is_file() or resultado.stdout != local.read_bytes():
         raise PermissionError("La recepción de Claude debe estar integrada y fusionada en el carril")
     evidencia = json.loads(resultado.stdout)
-    if evidencia.get("objetivo") != objetivo or evidencia.get("digests") != firmado:
+    if evidencia.get("objetivo") != objetivo or (firmado is not None and evidencia.get("digests") != firmado):
         raise PermissionError("La recepción del integrador no cubre este objetivo y estos archivos")
     return evidencia
 
@@ -164,83 +164,133 @@ def cargar_matriz(v, rutas, ids_esperados):
     return x, orden
 
 
-def cargar(carpeta, *, pliegues):
+def cargar(carpeta, *, pliegues, recepcion=None, recortes=None):
     fase = exigir_fase("F2", "Entrenamiento T1")
     carpeta = exigir_ruta(carpeta, LOCAL)
-    ident = exigir_ruta(carpeta / "entrega.json", carpeta)
-    if ident.stat().st_size > 64_000:
-        raise ValueError("Cabecera de entrega demasiado grande")
-    entrega = leer_json(ident)
-    if (
-        entrega.get("formato") != "axiom-codex-paquete-f2-v2"
-        or not re.fullmatch(r"\d+\.\d+\.\d+", entrega.get("version", ""))
-        or entrega.get("carril") != "antigravity"
-        or entrega.get("particiones_version") != particiones_f1.VERSION
-        or not HEX.fullmatch(entrega.get("auditoria_sha256", ""))
-    ):
-        raise ValueError("Falta identificación o auditoría de la entrega")
-    conjuntos = entrega["conjuntos"]
-    if (not isinstance(conjuntos, list) or not conjuntos or len(conjuntos) != len(set(conjuntos))
-            or set(conjuntos) - {"core50", "openimages-v7"}):
-        raise ValueError("Lista de conjuntos inválida")
-    rutas = {}
-    for nombre in ("auditoria.json", "manifiesto.jsonl", "vectores.json", "vectores.npy", "vectores.jsonl"):
-        rutas[nombre] = exigir_ruta(carpeta / nombre, carpeta)
-    if "openimages-v7" in conjuntos:
-        atribuciones = exigir_ruta(carpeta / "atribuciones.jsonl", carpeta)
-        rutas["atribuciones.jsonl"] = atribuciones
-        if axiom3.sha256_archivo(atribuciones) != entrega.get("atribuciones_sha256"):
-            raise ValueError("El archivo de atribuciones debe estar vinculado a la entrega")
-    limites = (int(fase["max_datos_gb"] * 10**9), 256_000_000)
-    if sum(r.stat().st_size for r in rutas.values()) > min(limites):
-        raise ValueError("El paquete vectorial supera el tope de esta receta")
-    if (rutas["auditoria.json"].stat().st_size > 64_000
-            or rutas["vectores.json"].stat().st_size > 64_000
-            or rutas["manifiesto.jsonl"].stat().st_size > 96_000_000
-            or rutas["vectores.jsonl"].stat().st_size > 8_000_000):
-        raise ValueError("Metadatos vectoriales demasiado grandes")
-    for nombre, campo in (("manifiesto.jsonl", "manifiesto_sha256"), ("vectores.json", "cabecera_sha256"),
-                          ("auditoria.json", "auditoria_sha256")):
-        if axiom3.sha256_archivo(rutas[nombre]) != entrega[campo]:
-            raise ValueError(f"{nombre}: SHA-256 incorrecto")
+    if recepcion is None:
+        raise PermissionError("Indica la recepción integrada del registro regenerable de T1")
+    evidencia = recepcion_integrada(recepcion, "F2-T1")
+    filas, digest = registro(carpeta, evidencia, pliegues)
+    validar_uso(evidencia)
 
-    digest_entrega = axiom3.sha256_archivo(ident)
-    evidencia = recepcion_integrada(entrega.get("recepcion", ""), "F2-T1", {"entrega_sha256": digest_entrega})
-    for conjunto in conjuntos:
-        axiom3.exigir_uso(conjunto, "entrenamiento")
-        if conjunto == "openimages-v7":
-            axiom3.exigir_uso(conjunto, "evaluacion")
-    auditoria = leer_json(rutas["auditoria.json"])
+    limite = int(fase["max_datos_gb"] * 10**9)
+    from regenerar import SUBCARPETA, regenerar
 
-    v = leer_json(rutas["vectores.json"])
+    if recortes is not None:
+        regenerar(carpeta, exigir_ruta(recortes, LOCAL), filas, digest, limite)
+
+    vectorial = exigir_ruta(carpeta / SUBCARPETA, carpeta)
+    v_rutas = {n: exigir_ruta(vectorial / n, vectorial) for n in (
+        "vectores.json", "vectores.npy", "vectores.jsonl", "regeneracion.json"
+    )}
+    if sum(r.stat().st_size for r in v_rutas.values()) > limite:
+        raise ValueError("Los vectores locales superan el presupuesto de datos")
+    v = leer_json(v_rutas["vectores.json"])
     Draft202012Validator(leer_json(RAIZ / "coordinacion/contratos/vectores.schema.json")).validate(v)
     ficha = leer_json(RAIZ / "coordinacion/registro/modelos/base-dinov2s-q8.json")
-    taxonomia = axiom3.taxonomia()
     if (v["espacio"] != ESPACIO or v["modelo"] != MODELO or v["dimension"] != 384
-            or not 1 <= v["filas"] <= 100_000 or v["normalizada_l2"] or v.get("aumento") != "ninguno"
-            or sorted(v.get("conjuntos", [])) != sorted(conjuntos) or entrega.get("lote") != 1
-            or entrega.get("taxonomia") != taxonomia["version"]
-            or entrega.get("extractor_sha256") != ficha["artefactos"][0]["sha256"]):
-        raise ValueError("El contrato requiere CLS crudo de producción en lote 1 y taxonomía exacta")
-    filas = _jsonl(rutas["manifiesto.jsonl"])
-    if {f["conjunto"] for f in filas} != set(conjuntos):
-        raise ValueError("La entrega y el manifiesto discrepan en los conjuntos usados")
-    comprobar_auditoria(auditoria, entrega["manifiesto_sha256"], filas)
-    piloto = auditoria.get("piloto") or {}
-    clases_maestro = piloto.get("pasan", ()) if piloto.get("umbral_congelado") else ()
-    comprobar_filas(filas, clases_maestro=clases_maestro)
-    if "openimages-v7" in conjuntos and any(
-        f.get("atribucion", "atribuciones.jsonl") != "atribuciones.jsonl"
-        for f in filas if f["conjunto"] == "openimages-v7"
-    ):
-        raise ValueError("Referencia de atribución que no pertenece al paquete")
-    comprobar_soporte(filas, pliegues)
-    x, _ = cargar_matriz(v, rutas, [f["id"] for f in filas])
+            or v["normalizada_l2"] or v.get("aumento") != "ninguno"
+            or sorted(v.get("conjuntos", [])) != sorted({f["conjunto"] for f in filas})):
+        raise ValueError("El contrato requiere CLS crudo de producción en lote 1")
+    regeneracion = leer_json(v_rutas["regeneracion.json"])
+    digest_cabecera = axiom3.sha256_archivo(v_rutas["vectores.json"])
+    comprobar_regeneracion(regeneracion, digest, digest_cabecera, ficha["artefactos"][0]["sha256"], len(filas))
+    if type(regeneracion.get("bytes_red")) is not int or not 0 <= regeneracion["bytes_red"] <= limite:
+        raise ValueError("La regeneración debe registrar los bytes de red dentro del presupuesto")
+    x, _ = cargar_matriz(v, v_rutas, [f["id"] for f in filas])
     return Paquete(x, tuple(filas), {
-        **entrega, "espacio": v["espacio"], "modelo": v["modelo"],
-        "entrega_sha256": digest_entrega, "vectores_sha256": v["npy"]["sha256"],
-        "recepcion": evidencia,
+        "espacio": v["espacio"], "modelo": v["modelo"], "recepcion": recepcion,
+        "version": evidencia["version"], "vocabulario": evidencia["vocabulario"],
+        "registro_sha256": digest, "cabecera_local_sha256": digest_cabecera,
+        "vectores_sha256": v["npy"]["sha256"], "regeneracion": regeneracion,
     })
+
+
+def registro(carpeta, evidencia, pliegues):
+    """Verifica el registro certificado antes de abrir o regenerar vectores."""
+    if (evidencia.get("formato") != "axiom-codex-registro-f2-v1"
+            or not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", evidencia.get("version", ""))
+            or evidencia.get("particiones_version") != particiones_f1.VERSION
+            or evidencia.get("taxonomia") != axiom3.taxonomia()["version"]):
+        raise ValueError("Identidad del registro F2 incompatible")
+    atribuciones = evidencia.get("archivo_atribuciones", "")
+    if not re.fullmatch(r"atribuciones(?:-[a-z0-9-]+)?[.]jsonl", atribuciones):
+        raise ValueError("Nombre de atribuciones incompatible")
+    nombres = ("manifiesto.jsonl", "auditoria.json", atribuciones)
+    digests = evidencia.get("digests", {})
+    if set(digests) != set(nombres) or any(not HEX.fullmatch(v) for v in digests.values()):
+        raise ValueError("La recepción integrada debe identificar manifiesto, K3 y atribuciones")
+    rutas = {n: exigir_ruta(carpeta / n, carpeta) for n in nombres}
+    limites = (96_000_000, 256_000, 24_000_000)
+    for (nombre, ruta), limite in zip(rutas.items(), limites, strict=True):
+        if ruta.stat().st_size > limite or axiom3.sha256_archivo(ruta) != digests[nombre]:
+            raise ValueError(f"Tamaño o SHA-256 incorrectos en {nombre}")
+
+    filas = _jsonl(rutas["manifiesto.jsonl"])
+    comprobar_auditoria(leer_json(rutas["auditoria.json"]), digests["manifiesto.jsonl"], filas)
+    comprobar_filas(filas)
+    comprobar_atribuciones(filas, _jsonl(rutas[atribuciones]), atribuciones)
+    if {f["conjunto"] for f in filas} != {"openimages-v7", "core50"}:
+        raise ValueError("El registro T1 reúne Open Images y el ajuste CORe50")
+    comprobar_vocabulario(filas, evidencia.get("vocabulario"))
+    comprobar_soporte(filas, pliegues)
+    return filas, digests
+
+
+def comprobar_vocabulario(filas, vocabulario):
+    """El vocabulario lo fija el integrador. CORe50 puede aportar ajuste dentro de él."""
+    activas = {c["id"] for c in axiom3.clases_activas()}
+    if (not isinstance(vocabulario, list) or not all(isinstance(c, str) for c in vocabulario)
+            or len(vocabulario) < 2 or len(set(vocabulario)) != len(vocabulario)
+            or not set(vocabulario) <= activas):
+        raise ValueError("Vocabulario certificado inválido")
+    ajuste = {f["clase"] for f in filas if f["particion"] == "entrenamiento"}
+    if not set(vocabulario) <= ajuste:
+        raise ValueError("Faltan clases certificadas en el ajuste")
+
+
+def comprobar_atribuciones(filas, atribuciones, nombre):
+    import fila_f1
+
+    por_imagen = {}
+    for a in atribuciones:
+        imagen = a.get("imagen")
+        if (not isinstance(imagen, str) or not re.fullmatch(r"[a-f0-9]{16}", imagen) or imagen in por_imagen
+                or a.get("licencia") != fila_f1.LICENCIA_OI
+                or any(not isinstance(a.get(k), str) or not a[k].strip()
+                       for k in ("autor", "perfil", "pagina_original", "cambios"))
+                or not isinstance(a.get("titulo"), str)):
+            raise ValueError("Atribución Open Images incompleta o duplicada")
+        por_imagen[imagen] = f'autor:{particiones_f1.resumen(particiones_f1.clave_autor(imagen, a["perfil"]))}'
+    imagenes = set()
+    for f in filas:
+        if f["conjunto"] == "openimages-v7":
+            imagen = f["imagen"]
+            if f.get("atribucion") != nombre or por_imagen.get(imagen) != f["grupo"]:
+                raise ValueError("Atribución ausente o incompatible con el grupo de autor")
+            imagenes.add(imagen)
+    if set(por_imagen) != imagenes:
+        raise ValueError("Las atribuciones deben corresponder al registro certificado")
+
+
+def validar_uso(evidencia):
+    axiom3.exigir_uso("core50", "entrenamiento")
+    axiom3.exigir_uso("openimages-v7", "evaluacion")
+    try:
+        axiom3.exigir_uso("openimages-v7", "entrenamiento")
+    except PermissionError:
+        ficha = axiom3.conjunto("openimages-v7")
+        if (ficha["licencia"]["verificada"] is not True or ficha["usos"]["entrenamiento"] != "condicionado"
+                or evidencia.get("openimages_entrenamiento_condicionado_verificado") is not True):
+            raise
+
+
+def comprobar_regeneracion(informe, registro_sha256, cabecera_sha256, extractor_sha256, n):
+    if (informe.get("registro_sha256") != registro_sha256
+            or informe.get("cabecera_local_sha256") != cabecera_sha256
+            or informe.get("extractor_sha256") != extractor_sha256 or informe.get("lote") != 1
+            or informe.get("hilos_ort") != 1 or informe.get("recortes_sha256_verificados") != n):
+        raise ValueError("La evidencia local no enlaza los vectores, los recortes y el registro certificado")
 
 
 def distribucion(filas):

@@ -55,6 +55,11 @@ def ejecutar(paquete, destino, plan, *, fixture=False):
                                    if l.startswith("model name")), platform.processor())
     universo = None if fixture else {c["id"] for c in axiom3.clases_activas()}
     x, y, grupos = separar(paquete, "entrenamiento", campo_grupo="instancia_fisica")
+    fuera = Counter()
+    if not fixture:
+        seleccion = np.isin(y, paquete.identidad["vocabulario"])
+        fuera = Counter(y[~seleccion].tolist())
+        x, y, grupos = x[seleccion], y[seleccion], grupos[seleccion]
     xc, yc, gc = separar(paquete, "calibracion")
     desconocidas = yc == DESCONOCIDO if plan.get("estratificacion_desconocidos", False) else None
     if not fixture:
@@ -128,8 +133,10 @@ def ejecutar(paquete, destino, plan, *, fixture=False):
     if opciones and not fixture:
         _, _, _, (hipotesis, modelo, politica) = min(opciones, key=lambda opcion: opcion[:3])
         logits, _ = modelo.puntuar(xc)
-        al_umbral = np.argsort(np.abs(logits.max(axis=1).astype(np.float64) - politica.global_), kind="stable")[:32]
-        muestras_paridad = np.unique(np.r_[np.arange(min(32, len(xc))), al_umbral])
+        muestras_paridad = np.arange(min(32, len(xc)))
+        if politica.global_ is not None:
+            al_umbral = np.argsort(np.abs(logits.max(axis=1).astype(np.float64) - politica.global_), kind="stable")[:32]
+            muestras_paridad = np.unique(np.r_[muestras_paridad, al_umbral])
         exportados = exportar(destino, modelo, politica, xc[muestras_paridad], procedencia,
                               version=plan["version"])
         xd, yd, gd = separar(paquete, "desarrollo")
@@ -144,6 +151,7 @@ def ejecutar(paquete, destino, plan, *, fixture=False):
         "sellado": False, "fixture": fixture, "paquete": paquete.identidad, "plan": plan,
         "criterios_sha256": axiom3.sha256_archivo(CRITERIOS), "entorno": procedencia,
         "particiones": distribucion(paquete.filas), "experimentos": resultados, "elegido": elegido,
+        "filas_ajuste_fuera_vocabulario_no_usadas": dict(sorted(fuera.items())),
         "cpu_s": process_time() - inicio + cpu_hijos, "cpu_hijos_s": cpu_hijos, "pared_s": monotonic() - reloj,
         "rss_max_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
         "rss_max_hijos_kib": hijos_despues.ru_maxrss,
@@ -167,6 +175,8 @@ def presupuesto_cpu(horas):
 def principal():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--paquete", type=Path, required=True)
+    p.add_argument("--recepcion")
+    p.add_argument("--recortes", type=Path)
     p.add_argument("--salida", type=lambda r: exigir_ruta(r, SALIDA), required=True)
     args = p.parse_args()
     fase = exigir_fase("F2", "Entrenamiento T1")
@@ -178,7 +188,8 @@ def principal():
     plan = json.loads(registrado)
     if len(plan["semillas"]) != 5 or plan["semilla_exportable"] != plan["semillas"][0]:
         raise ValueError("El plan real requiere cinco semillas y exportación prefijada")
-    informe = ejecutar(cargar(args.paquete, pliegues=plan["pliegues"]), args.salida, plan)
+    paquete = cargar(args.paquete, pliegues=plan["pliegues"], recepcion=args.recepcion, recortes=args.recortes)
+    informe = ejecutar(paquete, args.salida, plan)
     print(json.dumps({"elegido": informe["elegido"], "cpu_s": informe["cpu_s"]}, ensure_ascii=False))
 
 
