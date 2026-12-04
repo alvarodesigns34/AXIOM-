@@ -67,70 +67,32 @@
     }
   },
   "telemetria_lote1": {
-    "fase": "F1",
-    "extractor": "dinov2s-q8@1.0.0",
-    "extractor_sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb",
-    "espacio_vectorial": "dinov2s-q8-cls-v1",
-    "preprocesado_exacto": {
-      "tamano": 224,
-      "redimensionado": "directo a 224×224 sin recorte central",
-      "canales": "RGB",
-      "escala": "1/255",
-      "media": [
-        0.485,
-        0.456,
-        0.406
-      ],
-      "desviacion": [
-        0.229,
-        0.224,
-        0.225
-      ],
-      "filtro_interpolacion": "PIL.Image.Resampling.BICUBIC",
-      "espacio_color": "RGB",
-      "lote": 1,
-      "aumento": "ninguno",
-      "normalizada_l2": false
-    },
-    "hilos_ort": 1,
-    "vistas_totales": 1440,
-    "fragmentos_totales": 6,
-    "fragmentos_reutilizados": 6,
-    "fragmentos_corruptos_regenerados": 0,
-    "segundos_reloj": 0.064,
-    "segundos_cpu": 0.063,
-    "memoria_rss_max_mb": 68.45,
-    "latencia": {
-      "medidas": 0,
-      "media_ms": null,
-      "p50_ms": null,
-      "p90_ms": null,
-      "p99_ms": null,
-      "max_ms": null
-    },
-    "imagenes_por_segundo_medidas": null,
-    "proyeccion_40000_vistas_horas": null,
-    "verificacion_integridad": {
-      "ok": true,
-      "espacio": "dinov2s-q8-cls-v1",
-      "modelo": "dinov2s-q8@1.0.0",
-      "filas": 1440,
-      "dimension": 384,
-      "norma_min": 42.0636,
-      "norma_max": 48.9574
-    },
-    "cabecera_sha256": "118198753e867598aff0bfb0c703702e8688aa85f6ee9964333c94a40437e626",
-    "entorno": {
-      "cpu": "Intel(R) Xeon(R) CPU @ 2.30GHz",
-      "simd": [
-        "avx",
-        "avx2"
-      ],
-      "python": "3.12.16",
-      "onnxruntime": "1.24.4",
-      "numpy": "2.2.6",
-      "pillow": "11.2.1"
-    }
+    "reconstruida": true,
+    "reconstruida_desde": "fabrica/datos/vectorizacion/entrega-f1-d3.json",
+    "nota": "La telemetría original en frío de lote 1 se sobrescribió en la reanudación de lote 8 (defecto D-3) y se reconstruye aquí con las cifras exactas conservadas en entrega-f1-d3.json.",
+    "vistas_totales_original_frio": 1440,
+    "segundos_reloj_frio": 377.935,
+    "segundos_cpu_frio": 373.53,
+    "ms_por_imagen_media_frio": 262.18,
+    "memoria_rss_max_mb_frio": 177.2,
+    "historial_ejecuciones": [
+      {
+        "ejecucion": 1,
+        "tipo": "en_frio_reconstruida",
+        "fragmentos_reutilizados": 0,
+        "segundos_reloj": 377.935,
+        "segundos_cpu": 373.53,
+        "ms_por_imagen_media": 262.18,
+        "memoria_rss_max_mb": 177.2
+      },
+      {
+        "ejecucion": 2,
+        "tipo": "reanudacion_cache_fragmentos",
+        "fragmentos_reutilizados": 6,
+        "segundos_reloj": 0.064,
+        "segundos_cpu": 0.063
+      }
+    ]
   },
   "telemetria_lote_alternativo": {
     "lote_inferencia": 8,
@@ -158,5 +120,20 @@
     "onnxruntime": "1.24.4",
     "numpy": "2.2.6",
     "pillow": "11.2.1"
+  },
+  "version_v2_post_k5": {
+    "exclusiones_k5_aplicadas": [
+      "s5/o12/C_05_12_170.png",
+      "s5/o17/C_05_17_208.png"
+    ],
+    "filas_totales_v2": 1438,
+    "filas_ajuste_v2": 718,
+    "manifiesto_v2_sha256": "d45f0e4ce99263f9ee75eaa5df296b693ab0a54c0acc81f02974b92969c7d1df",
+    "manifiesto_ajuste_v2_sha256": "ad9486b711c956b0328f20d9f637952aec370d890a8fcb68f04de39ffa27cadd",
+    "candidatos_k5_sha256": "9171d76da117fc1eda4fcbca771aedbfdbeb3e327e9250b03112097038aa7a39",
+    "cabecera_lote1_1438_sha256": "05b48d8bf75f29190f3fa34e135fd4d3115cf7989b1f1473b763c91d27cce01e",
+    "vectores_lote1_1438_sha256": "f82cb2823281f131686da399ae05b49f9b83df436a8c12ada1e3e09867c80ba9",
+    "cabecera_lote1_718_sha256": "0fee440c6bcdbdda339b6044f025d07da00e22400b01e206c647b8488b216556",
+    "vectores_lote1_718_sha256": "6714f1bb3843acb61d5084535f74155e0225f3fc4dc85e15f9b0a4bf1e7fd110"
   }
 }
