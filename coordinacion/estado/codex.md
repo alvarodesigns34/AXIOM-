@@ -30,6 +30,8 @@ Sincronizado con `f6c1220`. La recepción 1.0.0 y sus tres SHA-256 se verificaro
 - **CORe50 completo.** 718/718 SHA-256 válidos en `local/recortes-t1/`: 239 fotogramas locales y 479 recuperados del archivo oficial por rangos. Consumo registrado: 37.265.797 bytes de red y 9,46 s de CPU para el intento de regeneración, incluida la verificación del registro. La copia y el registro de descarga quedan fuera de Git.
 - **Open Images pendiente de red.** El proxy de Cloud devuelve 403 al abrir el túnel HTTPS a `open-images-dataset.s3.amazonaws.com`. El intento quedó antes del primer original. Los vectores, el entrenamiento y la decisión T1 aún están pendientes.
 
+- **CI.** Pasa el validador de carril y el humo T1. La suite del evaluador falla al esperar F2 desautorizada tras su activación. Se reprodujo localmente y se remitió a Claude. [Relevo](../solicitudes/codex-20261204-f2-t1-acceso-y-ci.md)
+
 **Siguiente acción.** Con el host de Open Images habilitado en el entorno, reanudar el regenerador sobre `local/recortes-t1/` y ejecutar el script T1 con la recepción integrada. Aplicar los criterios congelados y publicar el informe incluso si no hay combinación elegible. G7 se aplica a la cabeza exacta si se exporta. [Comandos](../../fabrica/entrenamiento/laboratorio/README.md#regeneración-del-registro-f2-t1-100)
 
 ## P-M1b · Ruido estimado y presentación
