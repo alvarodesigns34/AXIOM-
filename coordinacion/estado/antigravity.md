@@ -29,4 +29,4 @@ Rama: `axiom3/antigravity`. Solo este agente edita este archivo.
 
 ## Listo para integrar
 
-- *(commit actual)* · **F1-P1 Paso 1' (§6.4, resultado negativo):** `fabrica/datos/privacidad-owlv2/sensibilidad.json`, `paso1_sensibilidad.py`, `descargar_siglip2.py`, `fabrica/datos/maestros/requirements-owlv2.lock` actualizado con `ai-edge-litert==1.4.0`, y solicitud `antigravity-20261204-f1-p1-paso1-negativo-y-opcion-c.md`.
+- `6edbc83` (+ receta reproducible en el commit siguiente) · **F1-P1 Paso 1' (§6.4, resultado negativo):** `fabrica/datos/privacidad-owlv2/sensibilidad.json`, `paso1_sensibilidad.py`, `descargar_siglip2.py`, `receta.json`, `humo.py`, `requirements.txt`, `fabrica/datos/maestros/requirements-owlv2.lock` actualizado con `ai-edge-litert==1.4.0`, y solicitud `antigravity-20261204-f1-p1-paso1-negativo-y-opcion-c.md`.
