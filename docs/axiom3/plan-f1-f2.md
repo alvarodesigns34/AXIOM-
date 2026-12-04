@@ -812,6 +812,68 @@ a 6 de §6.3 siguen igual.
 - La comprobación diagnóstica de antigravity sobre los 5 fallos de M3 (3 de 5 detectados) es *post hoc*, con n = 5,
   y no se usa como evidencia ni para elegir umbrales.
 
+### 6.5 F1-P1: opción C, la última alternativa automática (2026-12-04)
+
+**Hecho.** El paso 1' de §6.4 no pasó (`fabrica/datos/privacidad-owlv2/sensibilidad.json`, antigravity `6edbc83`).
+
+| Mitad B | Resultado | Exigido |
+| --- | ---: | ---: |
+| *Recall* total | 0,904 | ≥ 0,95 |
+| Límite inferior de Wilson | 0,862 | ≥ 0,92 |
+| *Recall* de cara o cabeza | 0,923 | ≥ 0,95 |
+| Negativos descartados | 39,8 % | — |
+
+SigLIP2 apenas aportó: 35 % por sí solo. Casi toda la sensibilidad la puso EfficientDet-Lite0, con un umbral bajo.
+Conforme a §6.4, queda **una única** alternativa automática con prerregistro propio. Si no pasa, el cierre depende de
+una revisión humana.
+
+**Decisión del director técnico.** Se elige la vía sin hosts nuevos, `storage.googleapis.com` (ya autorizado para
+antigravity). Son tres detectores no biométricos aplicados al recorte, unidos con O:
+
+| Detector | Qué hace | Puntuación y unidad |
+| --- | --- | --- |
+| **F** | MediaPipe `blaze_face_short_range.tflite` | Máxima de cara, sobre el recorte ampliado a 128 × 128. Solo cajas: nada de *embeddings* ni identificación. |
+| **P** | MediaPipe `efficientdet_lite2.tflite`, int8 | Máxima de la clase `person`, sobre el recorte a 448 × 448 |
+| **M** | MediaPipe *Selfie Multiclass* (256 × 256) | Fracción de píxeles del recorte clasificados como piel del cuerpo, piel de la cara, pelo o ropa |
+
+**Requisitos previos (paso 0''), antes de evaluar nada:**
+
+1. **Licencia de cada artefacto verificada en su ficha primaria, no solo en el repositorio de MediaPipe.**
+   - Se citan la URL y el texto de la licencia.
+   - Si alguna ficha no permite uso comercial, o no está clara, ese detector **se elimina antes de medir** y la unión
+     sigue con los que queden.
+2. **Revisión técnica:**
+   - el SHA-256 de cada archivo se registra al descargarlo y se fija;
+   - descarga en un solo salto; una redirección a otro host la detiene.
+3. **Coste** en 50 recortes de la población, con la semilla 20261209. El total previsto debe caber en **un trabajo ≤ 4 h
+   de CPU**.
+
+**Sensibilidad (paso 1''):**
+
+- La referencia es la misma de §6.4: 2281 imágenes, todas las elegibles, con las mismas mitades A y B y la misma
+  verdad de referencia.
+  - Esa lista ya está agotada.
+  - **La mitad B ya se usó una vez** para verificar otro filtro. No se ajustó nada en ella, pero esta segunda prueba
+    sobre B consta como limitación.
+- **Rejilla:**
+  - `t_F` ∈ {0,3, 0,4, 0,5, 0,6, 0,7};
+  - `t_P` ∈ {0,10, 0,15, 0,20, 0,30, 0,40};
+  - `t_M` ∈ {0,02, 0,05, 0,10, 0,15, 0,20}.
+- **Descarte:** `s_F ≥ t_F` **o** `s_P ≥ t_P` **o** `s_M ≥ t_M`.
+- **Elección en A y aceptación en B:** las mismas reglas y los mismos umbrales de §6.4.
+  - Entre los pares que cumplen en A, gana el que menos negativos descarta.
+  - Si hay empate, gana la combinación de umbrales más altos, por este orden: `t_M`, `t_P` y `t_F`.
+  - En B se exige *recall* total ≥ 0,95, un límite inferior de Wilson ≥ 0,92 y un *recall* de cara o cabeza ≥ 0,95.
+- Se publican además A y B por detector, y la tasa de descarte en negativos.
+
+**Si pasa:** se aplica como en el paso 2' de §6.4, en un solo trabajo. Después siguen los puntos 3 a 6 de §6.3.
+
+**Si no pasa: fin de las alternativas automáticas.**
+
+- A-F1-2 queda abierto, como **dependencia del propietario**, que necesita una revisión humana independiente.
+- No se prueban más modelos.
+- Lo que ya está hecho no se pierde: el paquete, los vectores y la preparación de T1 están listos para retomarse.
+
 ### D5 · Autorizar F2 (T1 y T2)
 
 Después de cumplir A-F1.
