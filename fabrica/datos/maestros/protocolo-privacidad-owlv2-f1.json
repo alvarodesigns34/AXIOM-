@@ -1,0 +1,59 @@
+{
+  "protocolo": "evaluacion-privacidad-owlv2-f1/1",
+  "hito": "A-F1-2-OWLv2",
+  "fecha_prerregistro": "2026-12-04",
+  "carril": "antigravity",
+  "base_autorizacion": [
+    "Mandato Maestro del propietario (§10: opciones 1+2 del dictamen 8fcdc24)",
+    "coordinacion/solicitudes/claude-20261204-k3-paquete-t1-36.md §8",
+    "coordinacion/presupuesto.json (ampliación CDN us.gcp.cdn.hf.co + torch CPU/transformers con --require-hashes)"
+  ],
+  "modelo": {
+    "id": "owlv2-base-patch16-ensemble@1.0.0",
+    "repo": "google/owlv2-base-patch16-ensemble",
+    "revision": "cfd3195ba4ea9592eec887ded089f4c08eff231d",
+    "artefacto": "model.safetensors",
+    "sha256_esperado": "e1e130b9e404cf91a75ad45644c1da9d7fa5284085eecc864266a6923efb99e7",
+    "licencia": "Apache-2.0",
+    "trust_remote_code": false,
+    "local_files_only": true,
+    "dispositivo": "cpu"
+  },
+  "consultas_fijas": [
+    "person",
+    "human face",
+    "human leg",
+    "human foot"
+  ],
+  "fases_evaluacion": {
+    "fase_1_rendimiento": {
+      "objetivo": "Medir latencia real (ms/recorte CPU y reloj), RSS máxima y proyectar el coste exacto en horas CPU a los 11 525 recortes de las 29 clases certificables + desconocidos (sin zapato ni guitarra).",
+      "muestra": "50 recortes deterministas de calibracion del paquete 8cdb2eaf... (sin zapato ni guitarra, orden por id)",
+      "criterio_presupuesto": "Si la proyección supera 1 trabajo de 4 h CPU, informar al director técnico (Claude) con cifras medidas y evaluar en paralelo una cascada eficiente (SigLIP2-B/16 224x224 -> OWLv2)."
+    },
+    "fase_2_sensibilidad_validation": {
+      "objetivo": "Medir el recall empírico de OWLv2 (y comparación directa con SigLIP2-B/16) sobre imágenes de Open Images V7 validation fuera de S2, estrictamente en memoria (0 imágenes persistidas en disco).",
+      "categorias_sensibles": {
+        "Person": "/m/01g317",
+        "Human face": "/m/0dzct",
+        "Human head": "/m/04hgtk",
+        "Human leg": "/m/035r7c",
+        "Human foot": "/m/031n1"
+      },
+      "muestreo_determinista": {
+        "orden": "particiones_f1.orden(ImageID) ascendente",
+        "imagenes_objetivo_por_categoria": 40,
+        "max_por_autor_y_categoria": 1
+      },
+      "rejilla_umbrales_owlv2": [0.05, 0.1, 0.15, 0.2, 0.25, 0.3],
+      "control_falsos_descartes": "Medir la tasa de descarte sobre los mismos 50 recortes de calibracion de la fase 1 para cada umbral de la rejilla."
+    },
+    "fase_3_diagnostico_fallos_m3": {
+      "objetivo": "Verificar si OWLv2 (y SigLIP2-B/16) sobre los recortes PNG locales detecta los 5 fallos claros de M3 (004c8cf01e26f754#0, 02098130462b5376#0, 3e7824f15cd6ea80#0, 3d536e05812982b0#0, 826b75cd4eb2bd38#0) con la regla fija antes de decidir su despliegue."
+    }
+  },
+  "privacidad_estricta": {
+    "imagenes_validation_persistidas_en_disco": 0,
+    "sin_reentrenamiento_ni_ajuste_sobre_m3": true
+  }
+}
