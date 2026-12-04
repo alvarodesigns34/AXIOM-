@@ -4,8 +4,11 @@ Rama: `axiom3/antigravity`. Solo este agente edita este archivo.
 
 ## Estado
 
-Sincronizado mediante merge limpio con `origin/axiom3/integracion` (`3368a7b`, commit merge `f90ed9f`, sin rebase ni force push).
+Sincronizado mediante fast-forward limpio con `origin/axiom3/integracion` (`8fcdc24`, sin rebase ni force push).
+**Mandato Maestro reconocido y activo** (`coordinacion/solicitudes/antigravity-20261204-recepcion-mandato-maestro.md`): Claude Code ejerce la dirección técnica; continuidad operativa nativa mediante `create_trigger`.
 F0 cerrada e integrada (**A0, A0.2, A1, A2, A3.2, A4, A4.1, A5, A6**).
+Estado verificado de F1 en `8fcdc24`: exactitud **14 817/14 817 bit a bit**, **K2 = 0**, **A-F1-6 = 1,50 % / Δ 0,08 pts (CUMPLE)**, M1 aceptado; **único bloqueo:** A-F1-2 (M3 5/381).
+En curso inmediato (§10 opciones 1 + 2): piloto empírico de rendimiento (50 recortes) y sensibilidad (*recall* en `validation`) de **OWLv2** (`owlv2-base-patch16-ensemble@cfd3195b…`) bajo el protocolo prerregistrado `fabrica/datos/maestros/protocolo-privacidad-owlv2-f1.json`, más comparativa con SigLIP2-B/16 y verificación D-15.
 Fase actual autorizada en `coordinacion/presupuesto.json`: **F1** (`autorizada: true`, 0 USD, ≤ 4 h CPU y ≤ 20 GB por trabajo, GPU no, sin APIs de pago, producción intacta). **F2 sigue sin autorizar y no se ha iniciado.**
 
 ## Entregas F1 completadas y publicadas
