@@ -65,3 +65,50 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0 \
   `ok: true` (`datos_identicos: true`, `filas_exactas_1e-3: 400`), compatible con `fabrica/entrenamiento/t1/datos.py`.
 - **Revisión de privacidad:** 60 fotogramas revisados manualmente (`revision-privacidad.json`, 0 rostros) + 400
   fotogramas revisados por el integrador en la auditoría de A0 (0 rostros ni texto personal).
+
+---
+
+## F1-D2 · Paquete ampliado de CORe50 (1 440 fotogramas reales, panel E1–E6)
+
+Generado de extremo a extremo con `fabrica/datos/pipeline/core50_f1.py` usando exclusivamente sesiones no selladas
+(`1, 2, 4, 5, 6, 8, 9`; 0 fotogramas de `3, 7, 10, 11`; 1 600 hashes sellados contrastados, 0 fugas).
+
+| Artefacto en git | Contenido | Filas | SHA-256 |
+| --- | --- | ---: | --- |
+| `manifiesto-f1-d2.jsonl` | Panel completo diagnóstico + ajuste (con `dhash` 9×8 LANCZOS, `grupo`, `particion`, `fuente`, `uso_previsto`, `resumen_vector` lote 1 y `resumen_vector_lote8`) | 1 440 | `858af764e94aafc909075724b547ed5d4b0655b5d6577dcb6cb61543383f7221` |
+| `manifiesto-f1-d2-solo-ajuste.jsonl` | Submanifiesto exclusivo de ajuste (`s1,2,4,5,6`, instancias 1–3, 8 clases conocidas; sin `s8`/`s9`) | 720 | `cc391773d3cb7b79881cb36c34ca80f11ac012c3317cdcec1ec7dc249dce6788` |
+| `entrega-f1-d2.json` | Resumen verificado, hashes de vectores lote 1 y lote 8, comparación emparejada E5 y telemetría real | — | Verificado en commit |
+
+### Particiones F1-D2 y separación diagnóstico vs ajuste
+
+- `entrenamiento` (ajuste): **720** filas (24 objetos físicos, 8 clases conocidas, sesiones `1, 2, 4, 5, 6`).
+- `calibracion` (diagnóstico E1–E6): **320** filas (40 objetos físicos, 10 clases, sesión `8`, instancias 1–4).
+- `desarrollo` (diagnóstico E1–E6): **320** filas (40 objetos físicos, 10 clases, sesión `9`, instancias 1–4).
+- `desarrollo_i5` (diagnóstico E1–E6): **80** filas (10 objetos físicos, 10 clases, sesión `9`, instancia 5).
+- Las referencias históricas **A0** (`manifiesto-a0-lote16.jsonl`) y **A0.2** (`manifiesto.jsonl`) permanecen intactas.
+
+### Mediciones reales F1-D2 (datos reales, `bias.csr.unibo.it` + `dinov2s-q8@1.0.0`)
+
+- **Descarga HTTP en frío (1 440 PNG):** `70 607 080` bytes acumulados (`18 179 737` B directorio central + `52 427 343` B en 1 440 PNG verificados por SHA-256).
+- **Vectorización real en lote 1 (en frío, 6 fragmentos reanudables de 240, 1 hilo ORT CPU):**
+  - Tiempo: **377,94 s reloj / 373,53 s CPU**; RSS máxima: **177,2 MB**.
+  - Latencia por imagen (1 440 medidas): media **262,18 ms**, `p50 = 258,55 ms`, `p90 = 274,77 ms`, `p99 = 315,23 ms`, `max = 351,50 ms` (**3,814 img/s**).
+  - Proyección a 40 000 vistas: **2,91 h CPU** (dentro del límite de 4 h CPU por trabajo en F1).
+  - `cabecera_lote1_sha256`: `118198753e867598aff0bfb0c703702e8688aa85f6ee9964333c94a40437e626`, `vectores_lote1_sha256`: `94043af013f2f3303421fed6067b1e276771d4d563da4799259c282a21eb8aee`.
+- **Vectorización alternativa emparejada (lote 8, para E5):** **336,57 s** (**233,7 ms/imagen**, RSS 239,71 MB), `vectores_lote8_sha256`: `7fd62a790478c701528115f5dd3a9041c0f3ced254658641b7412b0c9911f44d`.
+- **Comparación emparejada E5 (lote 1 vs lote 8 sobre las 1 440 imágenes reales):**
+  - `coseno_minimo`: **0,964324**, `coseno_p05`: **0,986997**, `coseno_mediana`: **0,992624**;
+  - `delta_componente_mediana`: **0,9179**, `delta_componente_max`: **1,7129**.
+  - Confirma empíricamente la necesidad de vectorización en lote 1 para producción.
+- **Estado de exclusiones selladas:** `fugas_sellados_exactas = 0`, `deduplicado_frente_a_sellados_k5 = false` (pendiente de verificación F1-K5/F1-K2 por el evaluador).
+
+### Regeneración F1-D2
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0 \
+  fabrica/datos/local/venv/bin/python fabrica/datos/pipeline/core50_f1.py \
+    --salida fabrica/datos/salida/core50-f1-d2 \
+    --imagenes fabrica/datos/local/core50-f1-d2 \
+    --lote-alternativo 8 --hilos 1 --tam-fragmento 240
+```
+

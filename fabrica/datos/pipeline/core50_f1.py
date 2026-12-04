@@ -383,6 +383,9 @@ def ejecutar_core50_f1(
     if publicar_resumen_en is not None:
         publicar_resumen_en.mkdir(parents=True, exist_ok=True)
         (publicar_resumen_en / "manifiesto-f1-d2.jsonl").write_text(man_texto, encoding="utf-8")
+        (publicar_resumen_en / "manifiesto-f1-d2-solo-ajuste.jsonl").write_text(
+            man_aj_ruta.read_text(encoding="utf-8"), encoding="utf-8"
+        )
         (publicar_resumen_en / "entrega-f1-d2.json").write_text(ent_texto, encoding="utf-8")
 
     return entrega
