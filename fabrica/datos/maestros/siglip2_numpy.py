@@ -89,10 +89,23 @@ def _l2_norm(x: np.ndarray) -> np.ndarray:
     return x / np.maximum(n, np.float32(1e-12))
 
 
-def _preparar_cache_torre_imagen(ruta_npz: Path, ruta_cache: Path) -> Path:
-    """Extrae únicamente la torre de imagen (~330 MB sin compresión) para carga rápida y RSS < 600 MB."""
-    if ruta_cache.is_file() and ruta_cache.stat().st_size > 100 * 1024 * 1024:
-        return ruta_cache
+def _preparar_cache_torre_imagen(ruta_npz: Path, ruta_cache: Path, *, sha_npz_esperado: str = SHA256_SIGLIP2_NPZ) -> Path:
+    """Extrae únicamente la torre de imagen (~330 MB sin compresión) con verificación SHA-256 obligatoria (D-12)."""
+    import json
+
+    ruta_meta = ruta_cache.with_suffix(".sha256.json")
+    if ruta_cache.is_file() and ruta_meta.is_file():
+        try:
+            meta = json.loads(ruta_meta.read_text(encoding="utf-8"))
+            if (
+                meta.get("origen_npz_sha256") == sha_npz_esperado
+                and meta.get("cache_sha256")
+                and axiom3.sha256_archivo(ruta_cache) == meta["cache_sha256"]
+            ):
+                return ruta_cache
+        except (OSError, json.JSONDecodeError, ValueError):
+            pass
+
     claves_img = {}
     with np.load(ruta_npz, allow_pickle=False) as z:
         for k in z.files:
@@ -100,23 +113,38 @@ def _preparar_cache_torre_imagen(ruta_npz: Path, ruta_cache: Path) -> Path:
                 claves_img[k] = np.ascontiguousarray(z[k], dtype=np.float32)
     tmp = ruta_cache.with_suffix(".tmp.npz")
     np.savez(tmp, **claves_img)
+    sha_cache = axiom3.sha256_archivo(tmp)
     os.replace(tmp, ruta_cache)
+    tmp_meta = ruta_meta.with_suffix(".json.part")
+    tmp_meta.write_text(
+        json.dumps({"origen_npz_sha256": sha_npz_esperado, "cache_sha256": sha_cache}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(tmp_meta, ruta_meta)
     return ruta_cache
 
 
 class SigLIP2NumPy:
     """Maestro SigLIP 2 ViT-B/16 224 en NumPy CPU float32 con pesos verificados por SHA-256."""
 
-    def __init__(self, ruta_npz: Path, ruta_tokenizer: Path, *, verificar_sha256: bool = True) -> None:
+    def __init__(
+        self,
+        ruta_npz: Path,
+        ruta_tokenizer: Path,
+        *,
+        verificar_sha256: bool = True,
+        sha256_tokenizer_esperado: str | None = SHA256_TOKENIZER,
+    ) -> None:
         ruta_npz = ruta_npz.resolve()
         ruta_tokenizer = ruta_tokenizer.resolve()
         if verificar_sha256:
             sha_npz = axiom3.sha256_archivo(ruta_npz)
             if sha_npz != SHA256_SIGLIP2_NPZ:
                 raise ValueError(f"SHA-256 inesperado para siglip2_b16_224.npz: {sha_npz}")
-            sha_tok = axiom3.sha256_archivo(ruta_tokenizer)
-            if sha_tok != SHA256_TOKENIZER:
-                raise ValueError(f"SHA-256 inesperado para gemma_tokenizer.model: {sha_tok}")
+            if sha256_tokenizer_esperado:
+                sha_tok = axiom3.sha256_archivo(ruta_tokenizer)
+                if sha_tok != sha256_tokenizer_esperado:
+                    raise ValueError(f"SHA-256 inesperado para tokenizador ({ruta_tokenizer.name}): {sha_tok}")
 
         import sentencepiece as spm
 
@@ -124,7 +152,11 @@ class SigLIP2NumPy:
         self.sp.Load(str(ruta_tokenizer))
         self._ruta_npz = ruta_npz
 
-        ruta_cache_img = _preparar_cache_torre_imagen(ruta_npz, ruta_npz.parent / "siglip2_b16_224_img_only.npz")
+        ruta_cache_img = _preparar_cache_torre_imagen(
+            ruta_npz,
+            ruta_npz.parent / "siglip2_b16_224_img_only.npz",
+            sha_npz_esperado=SHA256_SIGLIP2_NPZ,
+        )
         with np.load(ruta_cache_img, allow_pickle=False) as z:
             self.t_scale = np.float32(math.exp(float(z["params/t"].ravel()[0])))
             self.b_bias = np.float32(float(z["params/b"].ravel()[0]))
