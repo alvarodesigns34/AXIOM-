@@ -6,6 +6,7 @@
   "lote_inferencia": 16,
   "extractor": "dinov2s-q8@1.0.0",
   "extractor_sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb",
+  "manifiesto_archivo": "manifiesto-a0-lote16.jsonl",
   "manifiesto_sha256": "454cf7bb1700418ba0a0e633cbddac768807be97ea4c80b63fb7a647ae5e2720",
   "cabecera_sha256": "317a4603bf349bbe5a55086ea6a32210aed73ca182b0d7916d34d4a229cb1a92",
   "filas": 400,
@@ -22,5 +23,5 @@
     "dhash_min_contra_sellados": 9,
     "revision_visual_evaluador": "400 imágenes revisadas por el integrador (0 rostros ni texto personal)"
   },
-  "motivo_actualizacion_a0_1": "Se sustituye lote 16 por lote 1 (como el reconocimiento en vivo de la app), se reemplaza la paridad estricta 1e-3 por paridad en dos niveles (paridad_paquete.py), se derivan las certificaciones de evidencias verificables y se endurece el cliente HTTP."
+  "motivo_actualizacion_a0_2": "Se conserva íntegro el manifiesto A0 (manifiesto-a0-lote16.jsonl) para trazabilidad y paridad de C3, mientras A0.2 adopta lote 1 (como la app en directo), tope HTTP justificado de 45 MB validado en frío (>= 18 MB de directorio central ZIP + ~14,8 MB de PNG + margen), contabilidad acumulada de bytes entre ejecuciones y paridad en dos niveles."
 }
