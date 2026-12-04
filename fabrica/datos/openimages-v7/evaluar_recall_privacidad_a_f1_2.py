@@ -81,7 +81,7 @@ def seleccionar_muestra_validation(protocolo: dict) -> list[dict]:
     max_aut = int(protocolo["muestreo_determinista"]["max_por_autor_y_categoria"])
 
     excluidos_s2 = set(part.autores_s2())
-    ids_sellados = set(sellado.ids_prohibidos())
+    ids_sellados = {e["id"] for e in sellado.entradas() if e.get("conjunto") == oi.CONJUNTO and "id" in e}
 
     ruta_imgs = DIR_META / "validation-images-with-rotation.csv"
     ruta_cajas = DIR_META / "validation-annotations-bbox.csv"
@@ -108,7 +108,7 @@ def seleccionar_muestra_validation(protocolo: dict) -> list[dict]:
             rot = fila[i_rot].strip()
             if rot not in ("0", "0.0"):
                 continue
-            clave_aut = part.clave_autor(fila[i_url].strip(), fila[i_aut].strip(), img_id)
+            clave_aut = part.clave_autor(fila[i_url].strip(), fila[i_aut].strip()) or f"sin_autor:{img_id}"
             if clave_aut in excluidos_s2:
                 continue
             imgs_validas[img_id] = (clave_aut, part.orden(img_id))
@@ -176,7 +176,7 @@ def ejecutar_estudio(ruta_protocolo: Path = RUTA_PROTOCOLO, ruta_informe: Path =
     commit_proto = _commit_protocolo()
 
     oi.exigir_condiciones_openimages("validation", 1)
-    hosts_d2 = oi.hosts_autorizados_presupuesto("datos")
+    hosts_d2 = oi.hosts_autorizados_presupuesto(proposito="datos")
     oi.validar_host_autorizado(fab.BASE_URL_S3, hosts_d2, esquemas_permitidos=oi.ESQUEMAS_SOLO_HTTPS)
     topes = oi.resolver_topes_efectivos(
         bytes_prefijo_cajas=oi.MAX_BYTES_PREFIJO_CAJAS_F0,
