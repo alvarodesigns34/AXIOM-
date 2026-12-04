@@ -1,0 +1,58 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "mediapipe-selfie-multiclass-256",
+  "version": "1.0.0",
+  "carril": "antigravity",
+  "tarea": "maestro",
+  "estado": "experimento",
+  "fecha": "2026-12-04",
+  "arquitectura": "MediaPipe Multiclass Segmentation ViT (256×256, FP32, 6 clases de segmentación humana no biométrica)",
+  "origen": {
+    "padre": null,
+    "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite"
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "Apache-2.0",
+      "url": "https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Multiclass%20Segmentation.pdf",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-04",
+      "uso_comercial": true,
+      "restricciones": "Ficha primaria oficial de Google (Adel Ahmadyan, May 10, 2023), pág. 1 texto literal: «LICENSED UNDER Apache License, Version 2.0». Pág. 2: «Any form of surveillance or identity recognition is explicitly out of scope and not enabled by this technology»."
+    },
+    "codigo": {
+      "nombre": "Apache-2.0",
+      "url": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-04",
+      "uso_comercial": true,
+      "restricciones": "Apache License, Version 2.0."
+    },
+    "datos": []
+  },
+  "artefactos": [
+    {
+      "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite",
+      "formato": "tflite",
+      "precision": "fp32",
+      "bytes": 16371837,
+      "sha256": "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0"
+    }
+  ],
+  "interfaz": {
+    "entrada": {
+      "nombre": "input_29",
+      "forma": [1, 256, 256, 3],
+      "tipo": "float32"
+    },
+    "salida": {
+      "nombre": "Identity",
+      "forma": [1, 256, 256, 6],
+      "tipo": "float32"
+    },
+    "clases": "6 clases embebidas (labels.txt): 0=background, 1=hair, 2=body-skin, 3=face-skin, 4=clothes, 5=others"
+  },
+  "notas": "Detector M de la Opción C (docs/axiom3/plan-f1-f2.md §6.5). Descargado en un solo salto por storage.googleapis.com. TFLITE_METADATA embebida confirma normalización mean=[127.5], std=[127.5] (rango [-1, 1]). Solo se calcula la fracción de píxeles con argmax en {1, 2, 3, 4} (hair, body-skin, face-skin, clothes)."
+}
