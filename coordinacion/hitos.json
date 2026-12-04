@@ -637,7 +637,7 @@
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2"
       ],
-      "nota": "2026-12-04: no cerrable. A-F1-4 36/50 (decisión D1 del propietario), A-F1-6 sin canal de paridad (D2), maestros, K2 vectorial y residuo de privacidad pendientes. Ver coordinacion/solicitudes/claude-20261204-f1-aceptacion-y-propuesta-f2.md."
+      "nota": "2026-12-04: decisiones del propietario (plan §6.2). D1: A-F1-4 queda no cumplido (36/50) y el primer T1 se limita a 36 clases. D2: A-F1-6 por regeneración reproducible y estabilidad funcional (≤ 10 % y ≤ 1 punto, experimental). Pendiente: D-11, CORe50 de 718 filas, fabricación de las 36 clases, K2 vectorial, residuo de privacidad y recall de la segunda opinión. Orden: coordinacion/solicitudes/claude-20261204-decisiones-propietario-f1-antigravity.md"
     }
   ]
 }
