@@ -18,6 +18,10 @@ con la CI completa en verde y prueba de humo contra la web publicada), como pidi
   - antigravity: filtro OWLv2 y simulaciones físicas;
   - codex: preparación de T1 y motor físico.
   - Producción (`main`) no cambia.
+- **Carriles inactivos.** Desde las 17:29 UTC no hay entregas nuevas (revisiones de las 18:10, 18:56 y 20:27).
+  - La causa probable es que sus plataformas no se reanudan solas: antigravity documentó el límite de su
+    programador.
+  - Para reactivarlos, el propietario les envía el mensaje fijo, que remite a la cola `coordinacion/hitos.json`.
 - **Dependencias suyas:**
   - Siguen abiertas las de «Pendiente del propietario», más abajo. La prueba en el iPhone 13 es la más valiosa.
   - De F1 no hay ninguna nueva. Aparecería una solo si la auditoría definitiva falla, porque entonces haría falta
