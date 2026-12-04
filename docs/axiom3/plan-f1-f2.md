@@ -55,11 +55,11 @@ trabajo manual**, con licencia comprobada, sin personas, sin fugas hacia lo sell
 | F1-D2 | antigravity | CORe50 ampliado. Para E1 y E2 (§2.4): 8 fotogramas de las instancias 1–4 en las sesiones 8 y 9, sin tocar nunca las selladas. Para el ajuste: hasta 30 fotogramas por objeto en las sesiones 1, 2, 4, 5 y 6. Más fotogramas del mismo objeto **no añaden diversidad independiente**: CORe50 solo tiene 5 objetos por clase | ≈ 0,6 GB | < 0,5 h |
 | F1-D3 | antigravity | CLS de producción de F1-D1 y F1-D2 con `vectorizar.py --individual` (lote 1, como el reconocimiento en vivo) | ≈ 40 000 vistas | **≈ 40 min de CPU con un hilo**. Medido en F0 (A0.1, 400 fotogramas): 55,8 ms por imagen en lote 1 y 51,6 ms en lote 16, preprocesado incluido |
 | F1-D4 | antigravity | **Estudio de consenso de maestros** (OWLv2 y SigLIP2-B) con muestreo **estratificado por clase** sobre Open Images **validation**, con etiquetas humanas. Objetivo: n = 100 por clase, como mucho una instancia por imagen y clase. Con 500 imágenes al azar no llega ninguna clase a n ≥ 50 (§2.3) | ≈ 1 100–2 000 imágenes, ≈ 0,4 GB | 2–4 h de CPU (OWLv2-B, por medir en las primeras 50 imágenes; si se pasa, se reduce el número de clases y no el n) |
-| F1-K1 | claude | Descargar las 3361 imágenes de S2 **solo en el entorno del evaluador**, comprobar la licencia y calcular la referencia de producción en S2 | ≈ 0,5 GB | < 0,5 h |
-| F1-K2 | claude | Fugas y casi duplicados de F1-D1 frente a S2 y S1 (`sellado.py fugas` con vectores; coseno ≥ 0,97) | — | Minutos |
+| F1-K1 | claude | Descargar las 3333 imágenes de S2 v1.1 (3538 recortes) **solo en el entorno del evaluador** (`s2_preparar.py`), comprobar la licencia, medir la coincidencia con `OriginalMD5` y la rotación, recortar sin conservar el original, y calcular la referencia de producción con `vectorizar.py --individual --conjunto openimages --id-sin-extension` | 0,5–5,5 GB (§2.5) | 0,3–1 h |
+| F1-K2 | claude | Fugas y casi duplicados de F1-D1 frente a S1, S2 y S3 con `huellas.exclusiones`: SHA-256 exacto, dHash con Hamming ≤ 6 y coseno ≥ 0,97. Al carril solo vuelven sus ids a excluir y los recuentos por capa | — | Minutos |
 | F1-K3 | claude | Auditoría de cada entrega con `auditar.py` | — | Minutos por entrega |
-| F1-K4 | claude | S3: submuestra estratificada de ObjectNet por rangos HTTP (directorio central de 6,7 MB y extracción por entrada), solo en el entorno del evaluador; nunca para ajustar nada | ≤ 2 GB (≈ 450 imágenes de 3,9 MB de media) | < 0,5 h |
-| F1-K5 | claude | Huellas dHash de 64 bits de S1 y S2, publicadas para que la capa 2 de A6 funcione frente a lo sellado sin exponer imágenes | — | Minutos |
+| F1-K4 | claude | S3: submuestra estratificada de ObjectNet por rangos HTTP (`objectnet_rangos.py`: `listar`, correspondencia congelada por el integrador y `extraer`), solo en el entorno del evaluador; nunca para ajustar nada | ≤ 2 GB (≈ 450 imágenes de 3,9 MB de media) | < 0,5 h |
+| F1-K5 | claude | Huellas dHash de 64 bits de S1, S2 y S3, **privadas** en el entorno del evaluador. Solo se publica su compromiso (SHA-256 y número). Rediseñado el 2026-12-04: publicarlas dejaría sondear qué se parece a lo sellado, y los carriles no deben acceder a nada por ejemplo de lo sellado. La capa 2 de A6 funciona así: el carril envía los dHash de sus candidatas y recibe los ids a excluir | — | Minutos |
 
 **Transferencias medidas en F0.** Regenerar A0 en frío (400 fotogramas) recibe unos 32,8 MB: unos 18 MB del
 directorio central del zip de CORe50, que es un coste fijo por ejecución, y 14,2 MB de imágenes. En Open Images, el
@@ -204,6 +204,10 @@ por `sha256(ImageID)` en tres partes disjuntas:
 - 50–74: desarrollo de T1;
 - 75–99: piloto de maestros.
 
+**Corrección del 2026-12-04, antes de tener ningún dato de F1:** la clave de reparto pasa a ser
+`sha256(AuthorProfileURL)`, o `sha256(ImageID)` si la imagen no tiene autor. Un mismo fotógrafo suele retratar los
+mismos objetos y escenarios: separar por imagen dejaría sus fotos a ambos lados del corte (§2.5, diversidad).
+
 El entrenamiento sale de train. S2 es la partición test, sellada. CORe50: ajuste con s1, s2, s4, s5 y s6;
 calibración con s8; desarrollo con s9; las sesiones selladas 3, 7, 10 y 11 nunca se usan. Calibrar con varias
 instancias por clase es obligatorio: el criterio exige ≥ 100 aceptadas para que Wilson pueda pasar de 0,90.
@@ -219,6 +223,138 @@ instancias por clase es obligatorio: el criterio exige ≥ 100 aceptadas para qu
 
 **T3.** T1 clasifica recortes que da el usuario o la escena. La detección (T3) sigue siendo un objetivo
 estratégico. Depende de GPU gratuita autorizada y de licencias de esqueleto verificadas (§3.3).
+
+### 2.5 Preparación de F1 en profundidad (2026-12-04)
+
+Medido sin red con los metadatos oficiales de Open Images test y en la CPU del integrador. Ninguna cifra de aquí es
+del iPhone.
+
+**1. Coste real del procesado de imágenes**
+
+| Imagen JPEG | Decodificar y guardar 2 recortes PNG |
+| --- | ---: |
+| 1024 × 768, 0,35 MB | 54 ms de CPU |
+| 1600 × 1200, 0,86 MB | 128 ms |
+| 4000 × 3008, 6,1 MB | 838 ms (más unos 100 ms del dHash sobre la imagen entera) |
+
+- **Tamaño de S2.** El `OriginalSize` de las 3333 imágenes de S2 da una mediana de 0,79 MB, un p90 de 4,3 MB, un
+  máximo de 15,6 MB y un total de **5,53 GB**.
+  - `OriginalSize` es el archivo de Flickr. La copia del bucket puede ser menor, y el plan anterior suponía
+    ≈ 150 KB por imagen. **No está verificado.**
+  - Se planifica con el peor caso: 5,5 GB y unos 40 min de CPU para K1. Cabe en un trabajo de 4 h y 20 GB.
+- **Riesgo para F1-D1.** Con unas 20 000 imágenes de train y el tamaño medio de los originales (1,66 MB):
+  - descarga de unos 33 GB y de 0,7 a 4,7 h de decodificación;
+  - eso **supera el límite de un trabajo**;
+  - por tanto, F1-D1 se ejecuta en lotes por clases, cada uno con su tope de 20 GB y 4 h aplicado en el código.
+  - Antes, una medición con 200 imágenes fija el tamaño real de la copia del bucket.
+- **MD5.** `OriginalMD5` y `OriginalSize` describen el archivo de Flickr. Regla fijada antes de ver datos: el MD5
+  solo se exige cuando el tamaño descargado es igual a `OriginalSize`; en otro caso se registra como «no
+  aplicable». Esta regla sustituye al «descartar si no coincide» pedido en A3.2, que con copias reescaladas
+  descartaría todo.
+
+**2. Coste de la segunda opinión de privacidad (D-V)**
+
+- **OWLv2-B/16 a 960².** Son 3600 parches en 12 capas, del orden de 1 TFLOP por imagen. A 100–200 GFLOP/s efectivos
+  en CPU salen 5–11 s por imagen (estimación, se mide en las primeras 50). Para 20 000 imágenes serían 28–61 h:
+  **no cabe** en F1.
+- **Propuesta dentro de la condición 10** (filtrado no biométrico y su validación):
+  - **Cobertura total con el detector de producción**, EfficientDet-Lite0 (Apache-2.0, ficha verificada). Clase
+    «person» con umbral bajo; un recorte con cualquier intersección se descarta. Cuesta del orden de decenas de ms
+    por imagen. Sus pesos ya están en el repositorio (`public/models/detector.tflite`), así que no necesita ningún host
+    nuevo. Solo detecta personas: no manos sueltas ni matrículas. Hay que comprobar que su `sha256` coincide con
+    la ficha y que el intérprete TFLite cabe en el entorno de antigravity.
+  - **OWLv2 sobre una muestra aleatoria** de los recortes aceptados, del tamaño de la auditoría de §2.3 (≥ 381),
+    con «person», «human hand» y «license plate». Mide el residuo que dejan las anotaciones y EfficientDet.
+  - **Auditoría visual del integrador** sobre la misma muestra.
+- **Pendiente de medir:** si EfficientDet-Lite0 cabe en el tiempo de F1-D1. Si no cabe, se mantiene la muestra con
+  OWLv2 y la auditoría, y se declara la cobertura real.
+
+**3. Límites de la auditoría hecha por un modelo**
+
+La auditoría visual la hace Claude, que también diseñó el filtro. Eso **no equivale a una revisión humana
+independiente**:
+
+- no es independiente del diseño;
+- no hay medida de acuerdo entre revisores;
+- puede pasar por alto caras pequeñas, reflejos, texto diminuto o fondos con poca luz;
+- y sus errores pueden ser sistemáticos, no aleatorios.
+
+Medidas:
+
+- **Ante la duda, se descarta.** Un hallazgo dudoso cuenta como hallazgo en Wilson.
+- **El informe la llama «auditoría por modelo»**, nunca «revisión humana».
+- **Control humano opcional.** Las hojas de miniaturas quedan en el entorno del evaluador para que el propietario
+  revise una submuestra si quiere. Nada se publica.
+
+**4. Disponibilidad por clase**
+
+- Validation da 36 clases con n ≥ 50 y 21 con n ≥ 100 (§2.3).
+- Train tiene unas 42 veces más imágenes con cajas (1,74 M frente a 41,6 k), así que la mayoría de las clases con
+  cajas en validation tendrán cientos de candidatas en train **antes** de los filtros.
+- La cifra que cuenta se mide en F1-D1, antes de descargar imágenes, contando cajas que pasen privacidad, licencia
+  y exclusión de S2. A-F1-4 se evalúa con esa medida.
+
+**5. Diversidad de instancias**
+
+Una imagen distinta de Open Images no garantiza un objeto físico distinto. Controles:
+
+| Control | Regla | Dónde |
+| --- | --- | --- |
+| Autor | Como mucho 3 imágenes por `AuthorProfileURL` y clase en el entrenamiento; se publica el número efectivo de autores por clase | F1-D1 |
+| Casi duplicados internos | dHash con Hamming ≤ 6 o coseno ≥ 0,97 dentro de la clase: se conserva uno | F1-D1 y F1-D3 |
+| Secuencias | Mismo autor, misma clase y huellas cercanas cuentan como una sola instancia para A-F1-4 | F1-D1 |
+| Particiones | Por autor (corrección de §2.4) | F1-D1 y D4 |
+| S2 | 2694 autores para 3333 imágenes, con un máximo de 8 por autor. El IC agrupado de T1 v2 usa la imagen; el diagnóstico añade la sensibilidad por autor sin cambiar el criterio | K1 |
+
+Algunas clases de S2 tienen un solo autor: el diagnóstico las marca como no evaluables por separado.
+
+**6. Fugas y separación con lo sellado**
+
+- **Huellas.** Las de S1, S2 y S3 son privadas del evaluador (K5 rediseñado); solo se publica su compromiso.
+- **Respuesta a los carriles.** Envían SHA-256, dHash y, si los tienen, vectores, y reciben solo sus ids a excluir.
+- **Diagnóstico.** Los diagnósticos de lo sellado llevan `publicable: false` y no salen de `local/`.
+- **Rotación en S2.** 514 de 3538 recortes vienen de imágenes con `Rotation` vacía (451 imágenes) o distinta de 0
+  (34). Regla fijada antes de evaluar ningún candidato:
+  - en K1, el integrador comprueba visualmente si la caja enmarca el objeto en esas imágenes;
+  - los recortes que fallen salen de S2 en una v1.2 con su motivo;
+  - todo se decide sin mirar ninguna predicción.
+
+**7. Licencias, reproducibilidad y transporte**
+
+- **Licencias.** Cada imagen lleva en el manifiesto su URL de licencia, autor, página de origen y SHA-256. La
+  atribución se regenera por receta.
+- **Reproducibilidad.**
+  - Recetas con dependencias fijadas, SHA-256 de cada CSV de metadatos, semillas publicadas y una ejecución en
+    frío obligatoria (lección de A0.1).
+  - Los paquetes de vectores se aceptan por paridad completa, no por igualdad de bytes: la cuantización dinámica
+    depende de la CPU (§2.4).
+- **Transporte.** D1 no permite publicar nada derivado de Open Images. Para F2, codex necesitará los vectores de
+  F1-D3. Hay dos vías, a decidir en la propuesta de F2:
+  - que codex los regenere por receta con un host de Open Images autorizado: cuesta otra vez la descarga;
+  - o que autorices publicar vectores derivados de imágenes CC BY 2.0 con su atribución por imagen.
+
+  Hasta entonces, nada de Open Images sale del entorno de antigravity ni del evaluador.
+
+**8. Compatibilidad con codex**
+
+F1-D3 entrega el mismo formato que el paquete A0, que codex ya consume:
+
+- `vectores.npy`, `entrega.json`, el manifiesto con `resumen_vector` y el espacio `dinov2s-q8-cls-v1` en lote 1;
+- además, por fila, `grupo` (autor o instancia física), `particion` y `fuente`, para que codex pueda agrupar sus
+  particiones y sus IC sin ver nada sellado.
+
+**9. E1–E6 entre F1 y F2**
+
+| | Qué | Fase | Motivo |
+| --- | --- | --- | --- |
+| E1 | Sesión frente a instancia | F1 | Solo mide, con los datos nuevos de F1-D2 |
+| E5 | Evaluación en lote 1 | F1 | Solo mide, con F1-D3 |
+| E2 | Calibración con varias instancias | F2 | Ajusta una calibración |
+| E3 | Líneas base 1-NN, k-NN y logística | F2 | Entrena |
+| E4 | Calibración por grupos | F2 | Ajusta |
+| E6 | Techo de la representación | F2 | Entrena sondas |
+
+Ninguno usa el desarrollo CORe50 s9 ya observado como prueba independiente.
 
 ## 3. F2 · Entrenamiento de candidatos
 
@@ -406,6 +542,42 @@ No por ahora: T1 y T2 caben en CPU. Se replantea para T3.
 - **Resultado esperado:** informe A-F1-1 a A-F1-8.
 - **Parada:** «Para F1», un incumplimiento de A-F1-2 o A-F1-7, o un host no autorizado.
 - **Frase sugerida:** «Autorizo F1 con el plan del 2026-12-03, D1, D2, D-P y D-V».
+
+### 6.1 Registro de la autorización condicionada de F1 (2026-12-04)
+
+El propietario autorizó F1 **de forma condicionada**: plan del 2026-12-03, con D1, D2, D-P y D-V. Las 13 condiciones
+están registradas literalmente en `coordinacion/presupuesto.json` (`fases.F1.autorizacion_condicionada`).
+
+**Estado: no activada.** Faltan las condiciones 1 y 2: A3.2 no está publicada y, por tanto, F0 no está cerrada.
+
+**Verificación de compatibilidad con las reglas vigentes (condición 3).** La autorización es compatible:
+
+- Gasto y cómputo: 0 USD, sin GPU, y 4 h de CPU y 20 GB por trabajo. Coinciden con `presupuesto.json` para F1.
+- Producción: no toca `main`, producción, Supabase ni Cloudflare.
+- Fases: no autoriza F2–F4.
+- Mistral: no lo usa.
+- Privacidad: D-V excluye lo biométrico, igual que A5.
+- S2: el adelanto de su preparación a F1 queda en el evaluador.
+
+Se aplican cuatro precisiones conservadoras:
+
+- **D2, CDN de Hugging Face.** El plan dice «huggingface.co y su CDN de LFS», sin nombrar el host. Por la
+  condición 8, ese CDN no se usa hasta que el propietario nombre su host exacto. Si los pesos de OWLv2 o SigLIP2 lo
+  necesitan, F1-D4 se para en ese punto y se pregunta; no se buscan rutas alternativas.
+- **Licencias de los maestros.** Antes de descargar un modelo, el integrador vuelve a comprobar su licencia en la
+  ficha primaria y en `coordinacion/registro/maestros`.
+- **ObjectNet (F1-K4).** Su licencia prohíbe redistribuir y entrenar. Solo se usa en el evaluador, y nada se
+  publica en D1.
+- **Auditoría de privacidad (D-V).** La hace un modelo y no equivale a una revisión humana independiente
+  (§2.3, limitaciones). Cualquier caso dudoso se descarta.
+
+**Activación.** Solo cuando `hitos.json` marque A3.2 y F0-cierre como `integrada`. Entonces el integrador:
+
+1. pone `autorizada = true`, la referencia de esta autorización y `fase_actual = F1`;
+2. lo deja escrito en `coordinacion/estado/claude.md`;
+3. empieza por F1-K1, K3 y K4, que no dependen de otros carriles.
+
+`validar.mjs` rechaza en CI cualquier activación anterior.
 
 ### D5 · Autorizar F2 (T1 y T2)
 

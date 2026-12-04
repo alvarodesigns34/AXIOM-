@@ -18,6 +18,11 @@ Quien entrena no evalúa y quien produce los datos no elige el conjunto final. E
 | `estadistica.py` | Exactitud equilibrada, bootstrap emparejado por conglomerados objeto×sesión, Wilson, ECE y AUROC. |
 | `evaluar.py` | Orquesta una evaluación y publica un resultado (`resultado.schema.json`) con commit y entorno. Raciona los protocolos sellados y anota cada consulta en `consultas.jsonl`. |
 | `t1.py` | Métricas y criterios prerregistrados de T1 (cobertura correcta, precisión con Wilson y bootstrap por grupos, AUROC, ECE). `evaluar.py --cabeza` los aplica en `s2-final` y en `t1-core50-a0-desarrollo` (no sellado, IC por instancia física). |
+| `red_segura.py` | Transporte de F1 del evaluador: solo HTTPS a los hosts de D2, sin redirecciones, con topes por respuesta y total (nunca por encima de la fase) y rangos verificados. Sin la fase autorizada no abre conexiones. |
+| `s2_preparar.py` | F1-K1: imágenes de S2 solo en el evaluador. Comprueba la licencia, registra `OriginalMD5`, la rotación y EXIF, recorta sin conservar el original y guarda las huellas privadas. Se puede reanudar y no deja recortes huérfanos. |
+| `huellas.py` | F1-K2 y K5: dHash de 64 bits, casi duplicados por tres capas y respuesta publicable con **solo** los ids del carril a excluir. Las huellas de lo sellado no salen de `local/`; se publica su compromiso SHA-256. |
+| `objectnet_rangos.py` | F1-K4: S3 por rangos HTTP sobre el zip ZipCrypto de 184 GB. Lista las clases, selecciona por estratos de forma reproducible con una correspondencia congelada y extrae a `local/`. |
+| `t1_diagnostico.py` | Diagnóstico de una cabeza T1 que **no** cambia decisiones. Calcula: confusiones; riesgo-cobertura (AURC); abstención por clase; estratos por dominio, instancia, sesión y escala, con su estabilidad; clases pequeñas; fiabilidad; representación (1-NN fuera del grupo); y coste. Emite alertas sobre defectos concretos. Con `evaluar.py --diagnostico` se escribe en la caché local; en un protocolo sellado lleva `publicable: false` y no sale de ella. |
 | `paridad_paquete.py` | Paridad de un paquete regenerado: datos exactos y envolvente de vectores frente a la referencia en git; con `--vectores-referencia`, coseno fila a fila y, con `--cabeza`, estabilidad de decisiones. |
 | `decidir.py` | Aplica G1–G10 a un candidato frente a la referencia y escribe la decisión. Un criterio sin evidencia queda «sin evaluar» y la decisión es `pedir_evidencia`. |
 | `s2_openimages.py` | Selección reproducible de S2 sobre Open Images V7 test: metadatos oficiales fijados por SHA-256, privacidad, licencia por imagen y semilla publicada. `--comprobar` verifica la selección publicada. |
@@ -45,6 +50,20 @@ Coste medido en este contenedor (CPU, sin GPU):
   de 0,25 h por trabajo; ver `coordinacion/estado/claude.md`). Por eso los vectores se guardan en caché y un
   candidato puede entregar su paquete de vectores (`origen_vectores: paquete`);
 - S1-K5 sobre vectores en caché: segundos; S1-bucle: ≈ 3 min de CPU.
+
+## Diagnóstico de C3 en el desarrollo CORe50 (2026-12-04, no sellado)
+
+`evaluar.py --protocolo t1-core50-a0-desarrollo --cabeza … --vectores … --diagnostico`. Es la misma consulta
+del desarrollo ya observado, y solo sirve para diagnosticar.
+
+- **Precisión por clase sugerida.** Las de «bombilla» y «mando» bajan a 0,33: aparecen 15 y 12 veces, respectivamente.
+- **Desconocidos.** 7 de los 16 se nombran «bombilla» y 4, «mando». Es el principal origen del rechazo de 4/16.
+- **Instancias.** La cobertura va de 0,25 (móvil) a 1,0 (adaptador). Con una instancia por clase, ninguna clase es
+  evaluable por separado (8 fotogramas en 1 grupo).
+- **Fiabilidad.** Con confianza de 0,66, el acierto es 0,07 (n = 15). La sobreconfianza se concentra en la franja
+  media: de ahí el ECE de 0,267.
+- **Representación.** No es medible aquí: cada clase tiene una sola instancia. E1 la medirá con F1-D2.
+- **Coste.** Cabeza de 17 KB (JSON) y 12,6 KB (ONNX); 7 µs por aplicación en la CPU del evaluador.
 
 ## Resultados de referencia (S1, reproducidos el 2026-12-03)
 

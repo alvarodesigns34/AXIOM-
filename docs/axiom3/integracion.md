@@ -125,3 +125,35 @@ comprueba. Pasar a `main` exige además G10 y la autorización del propietario.
 | Ajuste «Modelos experimentales» y componente de hipótesis | Diseñado. Se implementa cuando exista una cabeza con decisión favorable |
 | Cabeza T1 real | Pendiente de que Codex la entrene en CORe50 (sesiones 1, 2, 4, 5, 6, 8 y 9) y de que el evaluador la mida |
 | Protocolo de evaluación de T1 | S1 no mide T1, que no cambia el extractor. Mientras no exista S2, T1 se mide en desarrollo con CORe50. Su mejora se demuestra en S2 sellado (G4) |
+
+## 5. Coherencia de producto y migración de memoria (preparación de F2, 2026-12-04)
+
+**Objetivo de producto:** una plataforma de inteligencia visual adaptativa en iPhone, iPad y escritorio. Cada
+capacidad tiene una pieza responsable, y ninguna pieza nueva sustituye a la memoria del usuario.
+
+| Capacidad | Hoy (2.0) | Pieza de 3.0 | Condición para no romper la experiencia |
+| --- | --- | --- | --- |
+| Objetos conocidos con conocimiento previo | Solo lo enseñado | T1: «parece X», detrás del ajuste experimental | Lo enseñado manda: si la memoria reconoce, T1 no contradice |
+| Conocido frente a desconocido | Umbral k-NN de la memoria | Abstención de T1 (AUROC y rechazo medidos en S2) | Ante la duda, T1 se abstiene: nunca nombra lo que no sabe |
+| Escenas | Escena unificada y fusión de evidencias | T3 (aplazado) mejora las regiones | La interfaz de cajas no cambia |
+| Aprender de la evidencia | Enseñanza, confirmaciones y correcciones locales | La memoria sigue siendo local | Nada sale del dispositivo sin decisión del usuario |
+| Conocimiento estructurado | Memoria de conocimiento versionada | Sin cambio en F2 | Se migra con las reglas de §2.2 |
+| Mejora medible | Evolución y autoconocimiento | Evaluador independiente (S1, S2 y S3) | Solo se activa lo que gana en S2 sin regresión en S1 |
+| Experimentos físicos seguros | Laboratorio | Sin cambio | Sin funciones de riesgo |
+
+**T3 no se abandona.** Se mantiene su contrato y su forma de integración (§2.3), pero no se entrena sin GPU
+autorizada ni licencias de esqueleto verificadas.
+
+**Protocolo de migración de memoria para T2.** Los criterios están congelados antes de entrenar ningún candidato.
+Se ejecutan sobre una memoria de prueba sintética y sobre una copia exportada de la memoria del propietario, solo
+si él lo decide.
+
+1. **Ningún concepto se pierde.** Mismo número de conceptos, ejemplos y miniaturas antes y después; los conceptos
+   sin miniatura siguen en el espacio anterior.
+2. **Lo enseñado se sigue reconociendo.** Con la memoria migrada, el acierto k-NN en dejar-uno-fuera por ejemplo
+   no cae más de 2 puntos frente al espacio de producción. El límite inferior del IC por concepto debe ser
+   ≥ −0,05.
+3. **Vuelta atrás exacta.** Al desactivar el ajuste, los vectores del espacio de producción son byte a byte los
+   anteriores.
+4. **Interrupción.** Una migración cortada a mitad deja la memoria utilizable en el espacio anterior.
+5. **Coste.** El tiempo de migración por concepto se mide en Chromium. En iPhone no se afirma nada sin S4.

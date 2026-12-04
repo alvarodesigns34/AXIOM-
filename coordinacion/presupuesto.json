@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "fecha": "2026-12-03",
+  "fecha": "2026-12-04",
   "fase_actual": "F0",
   "descripcion": "Límites que ningún agente puede superar sin autorización expresa del propietario. Ampliarlos es una decisión del propietario, nunca de un agente.",
   "economico": {
@@ -31,7 +31,50 @@
       "max_cpu_horas_por_trabajo": 4,
       "max_datos_gb": 20,
       "gpu": false,
-      "plan": "docs/axiom3/plan-f1-f2.md"
+      "plan": "docs/axiom3/plan-f1-f2.md",
+      "autorizacion_condicionada": {
+        "fecha": "2026-12-04",
+        "referencia": "Mensaje del propietario «AXIOM 3.0 — Dirección técnica autónoma, cierre de F0 y supervisión integral de F1», §11. Registro: docs/axiom3/plan-f1-f2.md §6.1",
+        "estado": "pendiente_de_condiciones",
+        "alcance": "F1 conforme al plan del 2026-12-03, con D1, D2, D-P y D-V",
+        "hitos_requeridos": [
+          "A3.2",
+          "F0-cierre"
+        ],
+        "condiciones": [
+          "1. A3.2 supera la auditoría independiente del integrador y queda integrada.",
+          "2. F0 está técnicamente completada.",
+          "3. El integrador verifica la compatibilidad con las reglas vigentes y la registra antes de activar F1.",
+          "4. Gasto permitido: 0 USD.",
+          "5. Cada trabajo de F1: máximo 4 h de CPU y 20 GB.",
+          "6. Sin GPU.",
+          "7. D1: solo artefactos públicos, auditados y legalmente redistribuibles en GitHub Releases. Nunca imágenes, datos privados, conjuntos sellados, ObjectNet ni datos o derivados de Open Images sin redistribución autorizada.",
+          "8. D2: solo los destinos concretos aprobados en el plan. Un CDN o destino adicional no claramente autorizado no se usa.",
+          "9. D-P: piloto estratificado de maestros locales del plan.",
+          "10. D-V: solo filtrado de privacidad no biométrico y su validación.",
+          "11. La preparación de S2 se restringe al evaluador y a los objetivos autorizados de F1.",
+          "12. F2, F3 y F4 siguen sin autorización.",
+          "13. main, producción, Supabase y Cloudflare permanecen intactos."
+        ],
+        "hosts_d2": {
+          "antigravity": [
+            "bias.csr.unibo.it",
+            "storage.googleapis.com",
+            "open-images-dataset.s3.amazonaws.com",
+            "huggingface.co"
+          ],
+          "claude": [
+            "bias.csr.unibo.it",
+            "storage.googleapis.com",
+            "open-images-dataset.s3.amazonaws.com",
+            "huggingface.co",
+            "objectnet.dev"
+          ],
+          "codex": [],
+          "excluidos": "El CDN de LFS de huggingface.co: el plan no nombra su host concreto, así que no está claramente autorizado (condición 8). Si la descarga de pesos lo necesita, se pide su nombre exacto al propietario."
+        },
+        "activacion": "Solo el integrador, cuando A3.2 y F0-cierre estén «integrada» en coordinacion/hitos.json. Entonces: autorizada = true, autorizacion_propietario = esta referencia, fase_actual = F1. El validador rechaza activarla antes."
+      }
     },
     "F2": {
       "nombre": "Entrenamiento de candidatos",
