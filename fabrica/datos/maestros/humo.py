@@ -18,7 +18,9 @@ def main() -> None:
     salida = args.salida.resolve()
     salida.mkdir(parents=True, exist_ok=True)
 
-    suite = unittest.TestLoader().discover(str(CARPETA), pattern="test_maestros.py")
+    import test_maestros
+
+    suite = unittest.TestLoader().loadTestsFromModule(test_maestros)
     resultado = unittest.TextTestRunner(verbosity=2).run(suite)
     if not resultado.wasSuccessful():
         sys.exit(1)

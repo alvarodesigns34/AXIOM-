@@ -1,33 +1,28 @@
-"""Receta endurecida de descarga selectiva y manifiesto de Open Images V7 (carril antigravity, A3.2).
+"""Receta endurecida de descarga selectiva y manifiesto de Open Images V7 (carril antigravity, A3.2 / F1-D1).
 
 Garantías aplicadas en código:
 1. Partición: solo permite 'train' y 'validation'; rechaza 'test' (reservada para S2 sellado).
-2. Red autorizada y protección frente a redirecciones: en F0 solo se permite 'storage.googleapis.com'
-   (el servidor de imágenes S3 no está autorizado todavía y requiere autorización expresa de F1). Todas las
-   peticiones HTTP utilizan un HTTPRedirectHandler seguro que valida el host y esquema de cualquier
-   redirección 3xx contra la lista autorizada antes de seguirla.
+2. Solo HTTPS por defecto y hosts autorizados leídos de coordinacion/presupuesto.json:
+   - En F0: solo 'storage.googleapis.com'.
+   - En F1 autorizada: leídos dinámicamente de fases.F1.autorizacion_condicionada.hosts_d2.antigravity.
+   - Todas las peticiones HTTP utilizan _ManejadorRedireccionSegura, que valida esquema (solo https por
+     defecto) y host de cualquier redirección 3xx antes de seguirla.
 3. Topes vinculados a coordinacion/presupuesto.json: ningún parámetro CLI (--max-bytes-total,
    --bytes-prefijo-cajas, --max-bytes-imagenes-csv, --max-bytes-imagen) puede superar los topes de la fase
    actual autorizada en presupuesto.json; siempre se aplica min(parametro, tope_fase).
-4. Lectura por rangos HTTP estricta (206 obligatorio): tanto el prefijo de cajas como el CSV de imágenes
-   se leen por rangos HTTP acotados con comprobación obligatoria de HTTP 206, Content-Length <= rango pedido
-   y parada temprana al encontrar todos los ImageID o alcanzar el tope efectivo.
-5. Presupuesto compartido entre hilos: PresupuestoBytes comprueba y suma bajo un mismo cerrojo. Con
-   max_workers=4 y lectura en bloques de 64 KB, el margen máximo en vuelo sobre el cuerpo antes del
-   registro es <= 4 * 64 KB = 256 KB (sin contar cabeceras HTTP ni sobrecarga TLS).
-6. Integridad y trazabilidad del original: calcula en memoria sha256_original de los bytes descargados
-   (que se conserva en la fila del manifiesto como sha256 y sha256_original para deduplicación contra
-   conjuntos sellados), verifica OriginalMD5 (base64 del MD5) cuando consta en el CSV y registra el sha256
-   propio de cada recorte dentro de su entrada en 'recortes'.
-7. Orientación verificada: según el anuncio oficial de Open Images (2018-05-17), las cajas se anotaron
-   sobre la imagen del sensor sin rotar y Rotation indica los grados antihorarios a aplicar. En el piloto
-   solo se acepta Rotation == 0.0; cualquier otro valor (90, 180, 270, vacío o nan) se descarta con el
-   motivo 'rotacion_no_verificada'.
-8. Privacidad conservadora A5 y escritura transaccional: si cualquier anotación del subárbol sensible de
-   una imagen tiene coordenadas inválidas, se descarta la imagen entera ('caja_sensible_invalida').
-   Además, los recortes de una imagen se escriben en un directorio temporal dedicado y solo se mueven de
-   forma atómica si todos los recortes tienen éxito; ante cualquier error se borran todos los temporales y
-   restos parciales.
+4. Lectura por rangos HTTP estricta (206 obligatorio) con Content-Length <= rango y parada temprana.
+5. Presupuesto compartido entre hilos (PresupuestoBytes) con margen máximo en vuelo <= 4 * 64 KB = 256 KB.
+6. Trazabilidad y verificación OriginalMD5 condicionada a OriginalSize (precisión 2026-12-04):
+   - Calcula siempre sha256_original en memoria (conservado en sha256 y sha256_original).
+   - Si len(cuerpo) == OriginalSize (o OriginalSize ausente) y OriginalMD5 viene informado, valida el MD5
+     en base64 y descarta con 'md5_original_invalido' si difiere.
+   - Si len(cuerpo) != OriginalSize (copia reescalada del bucket), registra md5_aplicable=False sin descartar.
+   - Calcula dhash 9x8 LANCZOS (fabrica/evaluacion/huellas.py) sobre el original en memoria y cada recorte.
+7. Orientación verificada: solo acepta Rotation == 0.0 (fuente oficial 2018-05-17-rotation-information.html).
+8. Privacidad conservadora A5 y guardado transaccional con etiquetas separadas:
+   - Cualquier caja sensible con coordenadas inválidas descarta la imagen entera ('caja_sensible_invalida').
+   - Nunca persiste en disco una imagen completa con cajas sensibles (solo recortes aceptados).
+   - Distingue 'imagen_corrupta' (decodificación) de 'error_guardado_recorte' (escritura atómica en disco).
 """
 from __future__ import annotations
 
@@ -83,6 +78,7 @@ TAM_BLOQUE_RANGO_CSV = 4 * 1024 * 1024  # 4 MB por petición Range
 LADO_MIN = 0.08
 AREA_MIN = 0.01
 
+ESQUEMAS_SOLO_HTTPS = ("https",)
 HOSTS_AUTORIZADOS_F0 = frozenset({"storage.googleapis.com"})
 
 URLS_OFICIALES = {
@@ -135,12 +131,43 @@ class PresupuestoBytes:
             self.consumidos += cantidad
 
 
-def validar_host_autorizado(url: str, hosts_autorizados: frozenset[str] = HOSTS_AUTORIZADOS_F0) -> str:
-    """Rechaza cualquier URL cuyo esquema o host no esté en la lista autorizada."""
+def hosts_autorizados_presupuesto(
+    ruta_presupuesto: Path = RUTA_PRESUPUESTO,
+    *,
+    carril: str = "antigravity",
+) -> frozenset[str]:
+    """Lee los hosts D2 autorizados para la fase actual directamente desde coordinacion/presupuesto.json."""
+    datos = json.loads(ruta_presupuesto.read_text(encoding="utf-8"))
+    fase_actual = datos["fase_actual"]
+    info_fase = datos["fases"][fase_actual]
+    if not info_fase.get("autorizada"):
+        raise PermissionError(f"La fase actual «{fase_actual}» no está autorizada en {ruta_presupuesto}.")
+    if fase_actual == "F0":
+        return HOSTS_AUTORIZADOS_F0
+    hosts_d2 = info_fase.get("autorizacion_condicionada", {}).get("hosts_d2", {}).get(carril)
+    if not isinstance(hosts_d2, list) or not hosts_d2:
+        raise PermissionError(
+            f"No constan hosts D2 autorizados para el carril «{carril}» en la fase «{fase_actual}» ({ruta_presupuesto})."
+        )
+    return frozenset(h.strip().lower() for h in hosts_d2 if isinstance(h, str) and h.strip())
+
+
+def validar_host_autorizado(
+    url: str,
+    hosts_autorizados: frozenset[str] = HOSTS_AUTORIZADOS_F0,
+    *,
+    esquemas_permitidos: tuple[str, ...] = ESQUEMAS_SOLO_HTTPS,
+) -> str:
+    """Rechaza cualquier URL cuyo esquema o host no esté en la lista autorizada (solo HTTPS por defecto)."""
     partes = urlparse(url)
+    esquema = (partes.scheme or "").lower()
     host = (partes.hostname or "").lower()
-    if partes.scheme not in ("http", "https") or not host:
+    if not esquema or not host:
         raise ErrorHttpOpenImages(f"URL inválida: {url!r}")
+    if esquema not in esquemas_permitidos:
+        raise PermissionError(
+            f"Esquema «{esquema}» no autorizado para {url!r} (permitidos: {esquemas_permitidos})."
+        )
     if host not in hosts_autorizados:
         raise PermissionError(
             f"Host «{host}» no autorizado (autorizados: {sorted(hosts_autorizados)}). "
@@ -150,16 +177,18 @@ def validar_host_autorizado(url: str, hosts_autorizados: frozenset[str] = HOSTS_
 
 
 class _ManejadorRedireccionSegura(urllib.request.HTTPRedirectHandler):
-    """Valida el host y esquema de toda redirección HTTP 3xx antes de seguirla."""
+    """Valida el esquema (solo HTTPS por defecto) y el host de toda redirección HTTP 3xx antes de seguirla."""
 
     def __init__(
         self,
         hosts_autorizados: frozenset[str],
         *,
+        esquemas_permitidos: tuple[str, ...] = ESQUEMAS_SOLO_HTTPS,
         max_redirecciones: int = MAX_REDIRECCIONES,
     ) -> None:
         super().__init__()
         self.hosts_autorizados = hosts_autorizados
+        self.esquemas_permitidos = esquemas_permitidos
         self.max_redirecciones = max_redirecciones
         self.redirecciones_vistas = 0
 
@@ -170,7 +199,11 @@ class _ManejadorRedireccionSegura(urllib.request.HTTPRedirectHandler):
                 f"Demasiadas redirecciones HTTP ({self.redirecciones_vistas} > {self.max_redirecciones})"
             )
         destino = urljoin(req.full_url, newurl)
-        validar_host_autorizado(destino, self.hosts_autorizados)
+        validar_host_autorizado(
+            destino,
+            self.hosts_autorizados,
+            esquemas_permitidos=self.esquemas_permitidos,
+        )
         return super().redirect_request(req, fp, code, msg, headers, destino)
 
 
@@ -179,10 +212,13 @@ def _abrir_http_seguro(
     *,
     hosts_autorizados: frozenset[str],
     timeout: int,
+    esquemas_permitidos: tuple[str, ...] = ESQUEMAS_SOLO_HTTPS,
 ):
-    """Abre una petición HTTP validando la URL inicial y cualquier redirección 3xx."""
-    validar_host_autorizado(req.full_url, hosts_autorizados)
-    opener = urllib.request.build_opener(_ManejadorRedireccionSegura(hosts_autorizados))
+    """Abre una petición HTTP validando la URL inicial y cualquier redirección 3xx (solo HTTPS por defecto)."""
+    validar_host_autorizado(req.full_url, hosts_autorizados, esquemas_permitidos=esquemas_permitidos)
+    opener = urllib.request.build_opener(
+        _ManejadorRedireccionSegura(hosts_autorizados, esquemas_permitidos=esquemas_permitidos)
+    )
     return opener.open(req, timeout=timeout)
 
 
@@ -197,11 +233,13 @@ def limites_fase_presupuesto(ruta_presupuesto: Path = RUTA_PRESUPUESTO) -> dict:
     if max_datos_gb is None or float(max_datos_gb) <= 0:
         raise PermissionError(f"La fase «{fase_actual}» no declara max_datos_gb > 0 en {ruta_presupuesto}.")
     tope_fase_bytes = int(float(max_datos_gb) * 1024 * 1024 * 1024)
+    max_cpu_s = float(info_fase.get("max_cpu_horas_por_trabajo") or 0.25) * 3600.0
 
     if fase_actual == "F0":
         return {
             "fase": fase_actual,
             "tope_presupuesto_fase_bytes": tope_fase_bytes,
+            "max_cpu_segundos": max_cpu_s,
             "max_bytes_total": min(MAX_BYTES_TOTAL_F0, tope_fase_bytes),
             "max_bytes_prefijo_cajas": min(MAX_BYTES_PREFIJO_CAJAS_F0, tope_fase_bytes),
             "max_bytes_imagenes_csv": min(MAX_BYTES_IMAGENES_CSV_F0, tope_fase_bytes),
@@ -211,8 +249,9 @@ def limites_fase_presupuesto(ruta_presupuesto: Path = RUTA_PRESUPUESTO) -> dict:
     return {
         "fase": fase_actual,
         "tope_presupuesto_fase_bytes": tope_fase_bytes,
+        "max_cpu_segundos": max_cpu_s,
         "max_bytes_total": tope_fase_bytes,
-        "max_bytes_prefijo_cajas": min(2 * 1024 * 1024 * 1024, tope_fase_bytes),
+        "max_bytes_prefijo_cajas": min(3 * 1024 * 1024 * 1024, tope_fase_bytes),
         "max_bytes_imagenes_csv": min(700 * 1024 * 1024, tope_fase_bytes),
         "max_bytes_imagen": min(MAX_BYTES_POR_IMAGEN, tope_fase_bytes),
         "max_imagenes": 50_000,
@@ -252,6 +291,7 @@ def resolver_topes_efectivos(
     return {
         "fase": lim["fase"],
         "tope_presupuesto_fase_bytes": lim["tope_presupuesto_fase_bytes"],
+        "max_cpu_segundos": lim["max_cpu_segundos"],
         "max_bytes_total": total_ef,
         "bytes_prefijo_cajas": prefijo_ef,
         "max_bytes_imagenes_csv": csv_ef,
@@ -323,10 +363,11 @@ def leer_rango_http(
     *,
     presupuesto: PresupuestoBytes,
     hosts_autorizados: frozenset[str] = HOSTS_AUTORIZADOS_F0,
+    esquemas_permitidos: tuple[str, ...] = ESQUEMAS_SOLO_HTTPS,
     timeout: int = 60,
 ) -> tuple[bytes, int | None]:
-    """Lee un rango HTTP exigiendo código 206, Content-Length <= rango, redirección segura y presupuesto."""
-    validar_host_autorizado(url, hosts_autorizados)
+    """Lee un rango HTTP exigiendo código 206, Content-Length <= rango, HTTPS/host seguro y presupuesto."""
+    validar_host_autorizado(url, hosts_autorizados, esquemas_permitidos=esquemas_permitidos)
     if inicio < 0 or fin < inicio:
         raise ErrorHttpOpenImages(f"Rango inválido: {inicio}-{fin}")
     esperado = fin - inicio + 1
@@ -336,7 +377,9 @@ def leer_rango_http(
         url,
         headers={"Range": f"bytes={inicio}-{fin}", "User-Agent": "AXIOM3-DataFactory/1.0"},
     )
-    with _abrir_http_seguro(req, hosts_autorizados=hosts_autorizados, timeout=timeout) as resp:
+    with _abrir_http_seguro(
+        req, hosts_autorizados=hosts_autorizados, esquemas_permitidos=esquemas_permitidos, timeout=timeout
+    ) as resp:
         status = getattr(resp, "status", resp.getcode())
         if status == 200:
             raise ErrorHttpOpenImages(
@@ -386,6 +429,7 @@ def descargar_archivo_acotado(
     usar_rango: bool = False,
     sha_esperado: str | None = None,
     hosts_autorizados: frozenset[str] = HOSTS_AUTORIZADOS_F0,
+    esquemas_permitidos: tuple[str, ...] = ESQUEMAS_SOLO_HTTPS,
     timeout: int = 60,
 ) -> Path:
     """Descarga un archivo pequeño completo o un prefijo por rango HTTP (206 obligatorio)."""
@@ -400,12 +444,15 @@ def descargar_archivo_acotado(
                     max_bytes - 1,
                     presupuesto=presupuesto,
                     hosts_autorizados=hosts_autorizados,
+                    esquemas_permitidos=esquemas_permitidos,
                     timeout=timeout,
                 )
                 parcial.write_bytes(datos)
             else:
                 req = urllib.request.Request(url, headers={"User-Agent": "AXIOM3-DataFactory/1.0"})
-                with _abrir_http_seguro(req, hosts_autorizados=hosts_autorizados, timeout=timeout) as resp, parcial.open("wb") as out:
+                with _abrir_http_seguro(
+                    req, hosts_autorizados=hosts_autorizados, esquemas_permitidos=esquemas_permitidos, timeout=timeout
+                ) as resp, parcial.open("wb") as out:
                     cl = _parsear_content_length(resp.headers, obligatorio=False)
                     if cl is not None:
                         if cl > max_bytes:
@@ -484,17 +531,32 @@ def leer_metadatos_imagenes_por_rangos(
     max_bytes_csv: int = MAX_BYTES_IMAGENES_CSV_F0,
     tam_bloque: int = TAM_BLOQUE_RANGO_CSV,
     hosts_autorizados: frozenset[str] = HOSTS_AUTORIZADOS_F0,
+    esquemas_permitidos: tuple[str, ...] = ESQUEMAS_SOLO_HTTPS,
     timeout: int = 60,
+    ruta_csv_local: Path | None = None,
 ) -> tuple[dict[str, dict], dict]:
-    """Lee el CSV oficial de imágenes por rangos HTTP (206) con tope duro y parada temprana.
-
-    Nota empírica verificada sobre train-images-boxable-with-rotation.csv (638 MB): sus filas no siguen
-    orden alfabético por ImageID (fila 1: 4fa8054781a4c382). Esta función detiene la lectura en cuanto
-    reúne todos los ids_objetivo o alcanza max_bytes_csv (coste máximo en peor caso: archivo completo).
-    """
+    """Lee el CSV oficial de imágenes (desde caché local si existe o por rangos HTTP 206 con tope duro)."""
     encontradas: dict[str, dict] = {}
     if not ids_objetivo:
         return encontradas, {"bytes_leidos": 0, "parada": "sin_objetivos"}
+
+    if ruta_csv_local is not None and ruta_csv_local.is_file():
+        with ruta_csv_local.open(encoding="utf-8", errors="ignore", newline="") as fh:
+            lector = csv.DictReader(fh)
+            for fila in lector:
+                img_id = fila.get("ImageID", "")
+                if img_id in ids_objetivo:
+                    if fila.get("Subset") and fila["Subset"] != particion:
+                        continue
+                    encontradas[img_id] = _extraer_meta_fila_imagen(fila)
+                    if len(encontradas) == len(ids_objetivo):
+                        break
+        return encontradas, {
+            "bytes_leidos": 0,
+            "parada": "cache_local",
+            "encontradas": len(encontradas),
+            "solicitadas": len(ids_objetivo),
+        }
 
     offset = 0
     pendiente = b""
@@ -513,6 +575,7 @@ def leer_metadatos_imagenes_por_rangos(
                 offset + pedir - 1,
                 presupuesto=presupuesto,
                 hosts_autorizados=hosts_autorizados,
+                esquemas_permitidos=esquemas_permitidos,
                 timeout=timeout,
             )
         except urllib.error.HTTPError as exc:
@@ -614,8 +677,10 @@ def seleccionar_candidatos(
     particion: str,
     limite: int,
     semilla: int = SEMILLA_DEFECTO,
+    max_por_autor_clase: int = 3,
+    autores_excluidos: set[str] | None = None,
 ) -> tuple[list[dict], dict]:
-    """Aplica licencia, autor, orientación verificada (Rotation == 0.0), privacidad conservadora A5 y exclusión S2."""
+    """Aplica licencia, autor, orientación Rotation == 0.0, privacidad conservadora A5, tope/autor y exclusión S2."""
     mid_a_clase: dict[str, str] = {}
     for clase_tax, lista in mapeo["clases_detalle"].items():
         for elem in lista:
@@ -635,6 +700,7 @@ def seleccionar_candidatos(
     no_sellados, desc_sellados, _ = deduplicar.filtrar_exactos(candidatos_ids)
     ids_limpios = [c["id"] for c in no_sellados]
 
+    excl_aut = autores_excluidos or set()
     estad = Counter()
     estad["imagenes_selladas_descartadas"] = len(desc_sellados)
     reg_priv = privacidad.RegistroDescartes()
@@ -647,6 +713,7 @@ def seleccionar_candidatos(
             continue
         licencia_raw = (meta.get("License") or "").strip()
         autor_raw = (meta.get("Author") or "").strip()
+        autor_perfil = (meta.get("AuthorProfileURL") or "").strip() or autor_raw
         if not licencia_raw:
             estad["imagenes_sin_licencia_declarada"] += 1
             continue
@@ -655,6 +722,9 @@ def seleccionar_candidatos(
             continue
         if licencia_raw != LICENCIA_CC_BY_2:
             estad["imagenes_sin_cc_by_2"] += 1
+            continue
+        if autor_perfil in excl_aut:
+            estad["imagenes_autor_excluido_particion"] += 1
             continue
         if not rotacion_verificada_cero(meta.get("Rotation")):
             estad["imagenes_rotacion_no_verificada"] += 1
@@ -668,8 +738,6 @@ def seleccionar_candidatos(
             if m in mids_sensibles:
                 caja_s = _parsear_caja_openimages(f)
                 if caja_s is None:
-                    # Política conservadora A3.2: una anotación sensible con coordenadas inválidas
-                    # impide verificar la privacidad de cualquier recorte; se descarta la imagen entera.
                     estad["cajas_coordenadas_invalidas"] += 1
                     estad["imagenes_caja_sensible_invalida"] += 1
                     caja_sensible_invalida = True
@@ -729,7 +797,9 @@ def seleccionar_candidatos(
             "licencia": "CC-BY-2.0",
             "licencia_url": licencia_raw,
             "autor": autor_raw,
-            "autor_perfil": (meta.get("AuthorProfileURL") or "").strip(),
+            "autor_perfil": autor_perfil,
+            "grupo": autor_perfil,
+            "fuente": "humana_conjunto",
             "url_origen": meta.get("OriginalLandingURL", ""),
             "original_size": tam_orig,
             "original_md5": (meta.get("OriginalMD5") or "").strip(),
@@ -749,15 +819,25 @@ def seleccionar_candidatos(
         colas[cl] = [lista[i] for i in perm]
 
     elegidas: list[dict] = []
+    conteo_autor_clase: Counter = Counter()
     clases_ordenadas = sorted(colas)
     while len(elegidas) < limite and clases_ordenadas:
         siguientes = []
         for cl in clases_ordenadas:
             if len(elegidas) >= limite:
                 break
-            if colas[cl]:
-                elegidas.append(colas[cl].pop(0))
-            if colas[cl]:
+            cola = colas[cl]
+            while cola:
+                cand = cola.pop(0)
+                ap = cand.get("autor_perfil") or cand.get("autor", "")
+                if max_por_autor_clase > 0 and ap and conteo_autor_clase[(cl, ap)] >= max_por_autor_clase:
+                    estad["imagenes_descartadas_tope_autor"] += 1
+                    continue
+                elegidas.append(cand)
+                if ap:
+                    conteo_autor_clase[(cl, ap)] += 1
+                break
+            if cola:
                 siguientes.append(cl)
         clases_ordenadas = siguientes
 
@@ -859,7 +939,6 @@ def _guardar_recortes_en_disco(
             "recortes": recortes_guardados,
         }
 
-    # Solo permitido cuando la imagen NO tiene ninguna caja sensible y se desactiva solo_recortes.
     dir_part = dir_img / particion
     dir_part.mkdir(parents=True, exist_ok=True)
     rel = f"{particion}/{img_id}.jpg"
@@ -922,15 +1001,18 @@ def descargar_una_imagen(
     base_url_imagenes: str,
     presupuesto: PresupuestoBytes,
     hosts_autorizados: frozenset[str] = HOSTS_AUTORIZADOS_F0,
+    esquemas_permitidos: tuple[str, ...] = ESQUEMAS_SOLO_HTTPS,
     max_bytes_imagen: int = MAX_BYTES_POR_IMAGEN,
     solo_recortes: bool = True,
     timeout: int = 30,
 ) -> tuple[dict | None, str | None]:
-    """Descarga una imagen validando host/redirecciones, Content-Type, presupuesto, MD5, SHA-256 original y guardado atómico."""
-    particion = entrada["particion"]
+    """Descarga una imagen en memoria, verifica integridad/MD5/SHA-256 y guarda recortes atómicamente."""
+    particion_origen = entrada.get("particion_origen") or entrada["particion"]
+    if particion_origen not in ("train", "validation"):
+        particion_origen = "train" if entrada["particion"] == "entrenamiento" else "validation"
     img_id = entrada["id"]
-    url = f"{base_url_imagenes.rstrip('/')}/{particion}/{img_id}.jpg"
-    validar_host_autorizado(url, hosts_autorizados)
+    url = f"{base_url_imagenes.rstrip('/')}/{particion_origen}/{img_id}.jpg"
+    validar_host_autorizado(url, hosts_autorizados, esquemas_permitidos=esquemas_permitidos)
 
     cuerpo: bytes | None = None
     ultimo_error = "error_desconocido"
@@ -939,7 +1021,12 @@ def descargar_una_imagen(
         try:
             presupuesto.comprobar_disponible(1)
             req = urllib.request.Request(url, headers={"User-Agent": "AXIOM3-DataFactory/1.0"})
-            with _abrir_http_seguro(req, hosts_autorizados=hosts_autorizados, timeout=timeout) as resp:
+            with _abrir_http_seguro(
+                req,
+                hosts_autorizados=hosts_autorizados,
+                esquemas_permitidos=esquemas_permitidos,
+                timeout=timeout,
+            ) as resp:
                 ct = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
                 if not ct.startswith("image/"):
                     return None, "content_type_invalido"
@@ -964,9 +1051,12 @@ def descargar_una_imagen(
                     presupuesto.registrar(len(bloque))
                     buf.write(bloque)
                 cuerpo = buf.getvalue()
+                if cl is not None and len(cuerpo) < cl:
+                    ultimo_error = "transferencia_parcial"
+                    cuerpo = None
+                    continue
                 break
         except PermissionError:
-            # Una redirección hacia un host no autorizado es siempre un bloqueo fatal.
             raise
         except ErrorHttpOpenImages:
             return None, "presupuesto_agotado"
@@ -998,8 +1088,13 @@ def descargar_una_imagen(
         return None, "md5_original_invalido"
 
     try:
-        with Image.open(io.BytesIO(cuerpo)) as im:
-            im.load()
+        im = Image.open(io.BytesIO(cuerpo))
+        im.load()
+    except Exception:
+        return None, "imagen_corrupta"
+
+    try:
+        with im:
             fila = _guardar_recortes_en_disco(
                 im,
                 entrada,
@@ -1011,10 +1106,51 @@ def descargar_una_imagen(
                 solo_recortes=solo_recortes,
             )
     except Exception:
-        return None, "imagen_corrupta"
+        return None, "error_guardado_recorte"
 
     fila["url_descarga"] = url
     return fila, None
+
+
+def _estadisticas_descargadas(descargadas: list[dict]) -> dict:
+    if not descargadas:
+        return {
+            "bytes_por_imagen": None,
+            "md5_aplicables": 0,
+            "md5_no_aplicables_reescaladas": 0,
+            "calidad_recortes_px": None,
+        }
+    tams = np.asarray([int(f["bytes_original"]) for f in descargadas], dtype=np.float64)
+    lados_min = [
+        min(int(r["ancho"]), int(r["alto"]))
+        for f in descargadas
+        for r in f.get("recortes", [])
+        if "ancho" in r and "alto" in r
+    ]
+    areas_px = [
+        int(r["ancho"]) * int(r["alto"])
+        for f in descargadas
+        for r in f.get("recortes", [])
+        if "ancho" in r and "alto" in r
+    ]
+    return {
+        "bytes_por_imagen": {
+            "media": round(float(tams.mean()), 1),
+            "p50": round(float(np.percentile(tams, 50)), 1),
+            "p90": round(float(np.percentile(tams, 90)), 1),
+            "p99": round(float(np.percentile(tams, 99)), 1),
+            "max": int(tams.max()),
+            "total_originales_descargados": int(tams.sum()),
+        },
+        "md5_aplicables": sum(1 for f in descargadas if f.get("md5_aplicable")),
+        "md5_no_aplicables_reescaladas": sum(1 for f in descargadas if not f.get("md5_aplicable")),
+        "calidad_recortes_px": {
+            "lado_min_px": int(min(lados_min)) if lados_min else 0,
+            "lado_mediana_px": round(float(np.median(lados_min)), 1) if lados_min else 0.0,
+            "lado_p10_px": round(float(np.percentile(lados_min, 10)), 1) if lados_min else 0.0,
+            "area_mediana_px": round(float(np.median(areas_px)), 1) if areas_px else 0.0,
+        },
+    }
 
 
 def ejecutar(
@@ -1030,19 +1166,30 @@ def ejecutar(
     max_bytes_total: int = MAX_BYTES_TOTAL_F0,
     max_bytes_imagen: int = MAX_BYTES_POR_IMAGEN,
     base_url_imagenes: str | None = None,
-    hosts_autorizados: frozenset[str] = HOSTS_AUTORIZADOS_F0,
+    hosts_autorizados: frozenset[str] | None = None,
+    esquemas_permitidos: tuple[str, ...] = ESQUEMAS_SOLO_HTTPS,
     urls: dict[str, str] | None = None,
     comprobar_sha_oficiales: bool = True,
     solo_recortes: bool = True,
     ruta_presupuesto: Path = RUTA_PRESUPUESTO,
+    max_por_autor_clase: int = 3,
+    autores_excluidos: set[str] | None = None,
 ) -> dict:
+    t_reloj0 = time.monotonic()
+    t_cpu0 = time.process_time()
+
     exigir_condiciones_openimages(particion, limite, ruta_presupuesto=ruta_presupuesto)
+    hosts_ef = (
+        hosts_autorizados
+        if hosts_autorizados is not None
+        else hosts_autorizados_presupuesto(ruta_presupuesto)
+    )
     if base_url_imagenes is None:
         raise PermissionError(
-            "No se especificó --base-url-imagenes autorizado. En F0 el servidor S3 de Open Images "
-            "no está autorizado; usa la prueba de humo sin red (humo.py) hasta autorización de F1."
+            "No se especificó --base-url-imagenes autorizado. En F0 el servidor S3 no está autorizado; "
+            "en F1 pasa --base-url-imagenes https://open-images-dataset.s3.amazonaws.com."
         )
-    validar_host_autorizado(base_url_imagenes, hosts_autorizados)
+    validar_host_autorizado(base_url_imagenes, hosts_ef, esquemas_permitidos=esquemas_permitidos)
 
     topes = resolver_topes_efectivos(
         bytes_prefijo_cajas=bytes_prefijo_cajas,
@@ -1062,7 +1209,8 @@ def ejecutar(
         presupuesto=presupuesto,
         max_bytes=min(1 * 1024 * 1024, topes["max_bytes_total"]),
         sha_esperado=SHA256_OFICIALES["oidv7-class-descriptions-boxable.csv"] if comprobar_sha_oficiales else None,
-        hosts_autorizados=hosts_autorizados,
+        hosts_autorizados=hosts_ef,
+        esquemas_permitidos=esquemas_permitidos,
     )
     ruta_jer = descargar_archivo_acotado(
         urls_uso["jerarquia"],
@@ -1070,7 +1218,8 @@ def ejecutar(
         presupuesto=presupuesto,
         max_bytes=min(2 * 1024 * 1024, topes["max_bytes_total"]),
         sha_esperado=SHA256_OFICIALES["bbox_labels_600_hierarchy.json"] if comprobar_sha_oficiales else None,
-        hosts_autorizados=hosts_autorizados,
+        hosts_autorizados=hosts_ef,
+        esquemas_permitidos=esquemas_permitidos,
     )
     jerarquia = json.loads(ruta_jer.read_text(encoding="utf-8"))
 
@@ -1080,17 +1229,22 @@ def ejecutar(
         presupuesto=presupuesto,
         max_bytes=topes["bytes_prefijo_cajas"],
         usar_rango=True,
-        hosts_autorizados=hosts_autorizados,
+        hosts_autorizados=hosts_ef,
+        esquemas_permitidos=esquemas_permitidos,
     )
     cajas_por_img = leer_cajas_prefijo(ruta_cajas, truncado=True)
 
+    # Si ya existe el CSV oficial en caché local de dir_meta, lo reutiliza sin repetir red.
+    csv_local_posible = dir_meta / f"{particion}-images-with-rotation.csv"
     meta_imgs, info_meta_csv = leer_metadatos_imagenes_por_rangos(
         urls_uso[f"{particion}_imagenes"],
         set(cajas_por_img),
         particion,
         presupuesto=presupuesto,
         max_bytes_csv=topes["max_bytes_imagenes_csv"],
-        hosts_autorizados=hosts_autorizados,
+        hosts_autorizados=hosts_ef,
+        esquemas_permitidos=esquemas_permitidos,
+        ruta_csv_local=csv_local_posible if csv_local_posible.is_file() else None,
     )
 
     elegidas, info_sel = seleccionar_candidatos(
@@ -1101,6 +1255,8 @@ def ejecutar(
         particion=particion,
         limite=limite,
         semilla=semilla,
+        max_por_autor_clase=max_por_autor_clase,
+        autores_excluidos=autores_excluidos,
     )
 
     descargadas: list[dict] = []
@@ -1112,7 +1268,8 @@ def ejecutar(
             dir_imagenes,
             base_url_imagenes=base_url_imagenes,
             presupuesto=presupuesto,
-            hosts_autorizados=hosts_autorizados,
+            hosts_autorizados=hosts_ef,
+            esquemas_permitidos=esquemas_permitidos,
             max_bytes_imagen=topes["max_bytes_imagen"],
             solo_recortes=solo_recortes,
         )
@@ -1139,6 +1296,9 @@ def ejecutar(
     clases_cubiertas = sorted({r["clase"] for f in descargadas for r in f["recortes"]})
     total_recortes = sum(len(f["recortes"]) for f in descargadas)
     total_bytes_disco = sum(f["bytes"] for f in descargadas)
+    t_reloj = round(time.monotonic() - t_reloj0, 3)
+    t_cpu = round(time.process_time() - t_cpu0, 3)
+    telemetria_imgs = _estadisticas_descargadas(descargadas)
 
     resumen = {
         "conjunto": CONJUNTO,
@@ -1146,9 +1306,12 @@ def ejecutar(
         "particion": particion,
         "semilla": semilla,
         "limite_solicitado": limite,
+        "hosts_autorizados": sorted(hosts_ef),
+        "esquemas_permitidos": list(esquemas_permitidos),
         "imagenes_candidatas": len(elegidas),
         "imagenes_descargadas": len(descargadas),
         "imagenes_no_disponibles": sum(errores_descarga.values()),
+        "tasa_aceptacion": round(len(descargadas) / max(1, len(elegidas)), 4),
         "errores_descarga_por_tipo": dict(sorted(errores_descarga.items())),
         "recortes_aceptados": total_recortes,
         "clases_cubiertas": len(clases_cubiertas),
@@ -1161,9 +1324,12 @@ def ejecutar(
         "tope_presupuesto_fase_bytes": topes["tope_presupuesto_fase_bytes"],
         "topes_acotados_por_fase": topes["topes_acotados_por_fase"],
         "margen_bloques_en_vuelo_bytes": MAX_WORKERS_DESCARGA * TAM_BLOQUE_LECTURA,
+        "segundos_reloj": t_reloj,
+        "segundos_cpu": t_cpu,
         "fugas_sellados": len(fugas),
         "manifiesto_sha256": axiom3.sha256_archivo(man_ruta),
         "lectura_csv_imagenes": info_meta_csv,
+        **telemetria_imgs,
         **info_sel,
     }
     res_tmp = salida / ".resumen.json.part"
@@ -1175,13 +1341,13 @@ def ejecutar(
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--particion", default="train", help="Partición autorizada: train o validation (nunca test)")
-    ap.add_argument("--limite", type=int, default=100, help="Número máximo de imágenes (<= 200 en F0)")
+    ap.add_argument("--limite", type=int, default=100, help="Número máximo de imágenes (<= 200 en F0; <= 50 000 en F1)")
     ap.add_argument("--semilla", type=int, default=SEMILLA_DEFECTO)
     ap.add_argument("--bytes-prefijo-cajas", type=int, default=MAX_BYTES_PREFIJO_CAJAS_F0)
     ap.add_argument("--max-bytes-imagenes-csv", type=int, default=MAX_BYTES_IMAGENES_CSV_F0)
     ap.add_argument("--max-bytes-total", type=int, default=MAX_BYTES_TOTAL_F0)
     ap.add_argument("--max-bytes-imagen", type=int, default=MAX_BYTES_POR_IMAGEN)
-    ap.add_argument("--base-url-imagenes", default=None, help="URL base autorizada para imágenes (pendiente de F1)")
+    ap.add_argument("--base-url-imagenes", default=None, help="URL base HTTPS autorizada (en F1: https://open-images-dataset.s3.amazonaws.com)")
     ap.add_argument("--salida", type=Path, default=RAIZ / "fabrica" / "datos" / "salida" / "openimages-humo")
     ap.add_argument("--metadatos", type=Path, default=RAIZ / "fabrica" / "datos" / "local" / "openimages-v7" / "meta")
     ap.add_argument("--imagenes", type=Path, default=RAIZ / "fabrica" / "datos" / "local" / "openimages-v7" / "imagenes")

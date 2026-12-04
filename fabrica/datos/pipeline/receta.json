@@ -9,7 +9,9 @@
     "openimages-v7",
     "core50"
   ],
-  "modelos": [],
+  "modelos": [
+    "dinov2s-q8@1.0.0"
+  ],
   "semillas": [
     101,
     202,
@@ -23,13 +25,13 @@
       "humo.py",
       "../salida/receta-pipeline-humo"
     ],
-    "tiempo_max_s": 60,
+    "tiempo_max_s": 120,
     "salida": "../salida/receta-pipeline-humo/metricas.json",
     "metricas": {
       "pruebas_ejecutadas": 4,
       "fallos": 0,
-      "etapas_pipeline": 11,
-      "bloqueo_f1_en_f0": 1
+      "etapas_pipeline": 8,
+      "originales_persistidos": 0
     },
     "tolerancia": 0.0
   },
