@@ -4,130 +4,68 @@ Rama: `axiom3/antigravity`. Solo este agente edita este archivo.
 
 ## Estado
 
-Sincronizado con `origin/axiom3/integracion` (`dcb874d`, merge limpio sin rebase ni force push).
-Entregas ya integradas en `axiom3/integracion`: **A0**, **A1**, **A2**, **A4**, **A4.1**, **A5** y **A6**.
+Sincronizado mediante merge limpio con `origin/axiom3/integracion` (`6fedb11ccc32303c9c03ac82f02cc6ac764d5b59`, commit merge `7acdc49`).
+F0 cerrada e integrada (**A0, A0.2, A1, A2, A3.2, A4, A4.1, A5, A6**).
+Fase actual autorizada en `coordinacion/presupuesto.json`: **F1** (`autorizada: true`, 0 USD, ≤ 4 h CPU y ≤ 20 GB por trabajo, GPU no, sin APIs de pago, producción intacta).
 
-Completado, probado y publicado en `axiom3/antigravity`:
-- **Hito A:** **A3.2** (bloqueo F0 resuelto y alineado con `claude-20261204-precisiones-f1.md`) y **A0.2** (CORe50
-  validado en frío, manifiesto A0 completo conservado e independiente, contabilidad acumulada de bytes) + retirada
-  de `steak_knife` en LVIS v1.0 (nota no bloqueante de A4.1, sin cambios en Open Images ni S2 v1.1).
-- **Hito B + Hito D:** infraestructura completa, modular, reanudable y con pruebas industriales sin red para
-  **B1 + B4** (`fabrica/datos/planificador/`), **B2 + B3 + F1-D2** (`fabrica/datos/pipeline/`), **B5**
-  (`fabrica/datos/vectorizacion/`) y **B6** (`fabrica/datos/maestros/`).
-- **Hito C:** verificado `origin/axiom3/integracion` (`dcb874d`): `coordinacion/presupuesto.json` mantiene
-  `fase_actual: "F0"` y `F1.autorizada: false` (`autorizacion_condicionada: pendiente_de_condiciones`, a la espera
-  de la auditoría e integración de A3.2). **No se ha iniciado F1 ni F2.**
+Ejecutado, medido empíricamente y publicado en `axiom3/antigravity`:
+- **Endurecimiento previo a F1 (`71a24e3`):** cerradas las 6 condiciones previas de Claude (`claude-20261204-a3-2-a0-2-integrados.md`) y las 5 brechas operativas del supervisor (solo HTTPS en Open Images, hosts D2 leídos dinámicamente de `presupuesto.json`, `loadTestsFromModule` en los 7 `humo.py`, `error_guardado_recorte` separado, **cero originales persistidos en disco incluso ante interrupciones**, vectorizador real `dinov2s-q8` lote 1 por defecto, banderas honestas `privacidad_segunda_opinion_ejecutada` y `deduplicado_frente_a_sellados_k5`, ejecutores reales para F1-D2 y F1-D4).
+- **Entrega F1-D2 (`a1d34b1`):** paquete real ampliado de **CORe50** (**1 440 fotogramas** no sellados, 70,6 MB en frío desde `bias.csr.unibo.it`, `dhash` 9×8 LANCZOS, vectorización real en lote 1 + lote 8 emparejado E5, manifiesto completo y submanifiesto exclusivo de ajuste, A0 y A0.2 intactos).
+- **Entrega F1-D1 (`650f5cc`):**
+  1. **Piloto real de 200 imágenes** sobre `https://open-images-dataset.s3.amazonaws.com` (200/200 descargadas, 58,7 MB, media **293,7 KB/img**, 413 recortes, 90 clases, **0 originales en disco**, `md5_aplicables=0/200` por reescalado del bucket S3).
+  2. **Análisis real íntegro de `train`** (`oidv6-train-annotations-bbox.csv` 2,2 GB / 14 610 229 cajas + `train-images-with-rotation.csv` 1 743 042 imágenes + cruce con `validation`): **descubrimiento crítico del 92,61 % de solapamiento de autores entre `validation` y `train`** (16 232 de 17 527 autores, que generan el 78,1 % de `train`) y **propuesta cuantificada de particiones** (`coordinacion/solicitudes/antigravity-20261204-propuesta-particiones-f1.md`, incluyendo discrepancia en `fabrica/entrenamiento/laboratorio/paquetes.py`).
+  3. **Lote real estratificado de `train`** (600 imágenes / 555 autores disjuntos de `validation`, `bucket_autor 0..69`, 100 % compatible con cualquier opción de partición): 1 155 recortes brutos → **1 106 recortes finales** cubriendo las **97/97 clases** (46 descartes capas 1–2 + 3 capa 3 coseno), **0 originales en disco**, 0 fugas selladas.
+- **Entrega F1-D3 (`99e0802`):** vectorización real en **lote 1** (`dinov2s-q8@1.0.0`, `dinov2s-q8-cls-v1`, 1 hilo ORT CPU) sobre **2 546 vistas reales finales** (1 440 CORe50 + 1 106 Open Images V7), biyección 1 a 1 verificada post-capa 3, presupuesto CPU recalculado real (**2,96 h CPU / 2,98 h reloj para 40 000 vistas**, dentro del tope de 4 h de F1) y solicitud de comprobación **F1-K5 / F1-K2** al evaluador.
+- **Verificación F1-D4 y solicitud de host CDN (`2b1a827`):** fichas, licencias Apache-2.0, revisiones y SHA-256 verificados; `HEAD` sobre `huggingface.co` sin seguir redirecciones confirma **`HTTP 302 → us.gcp.cdn.hf.co`** en ambos maestros (OWLv2 y SigLIP2-B). **Cero contacto con el CDN**; piloto real bloqueado hasta autorización D2 de `us.gcp.cdn.hf.co` y partición `piloto_maestros`.
 
-Fase autorizada: **F0** (0 USD, ≤ 15 min CPU, ≤ 2 GB por trabajo, sin GPU, sin APIs de pago, sin descargar ni
-ejecutar maestros, sin contactar S3 en F0, producción intacta).
+## Mediciones reales vs comprobaciones sintéticas
 
-## Entregas completadas y verificaciones (real vs sintético)
+### Datos reales ejecutados en F1
 
-### Hito A — Cierre de F0
+| Entrega | Fuente real | Volumen real medido | Transferencia HTTP | Rendimiento CPU / RAM | Estado honesto |
+| --- | --- | --- | ---: | --- | --- |
+| **F1-D2** (CORe50) | `bias.csr.unibo.it` | 1 440 PNG (720 ent, 320 cal, 320 dev, 80 dev_i5; 0 sellados) | 70,61 MB en frío | Lote 1: 377,9 s reloj / 373,5 s CPU (**262,18 ms/img**, 177,2 MB RSS); Lote 8: 336,6 s (**233,7 ms/img**); **E5 lote 1 vs lote 8:** cos min **0,964324**, med **0,992624**, delta max **1,7129** | `fugas_sellados_exactas=0`; `deduplicado_frente_a_sellados_k5=false` (solicitud F1-K5 enviada) |
+| **F1-D1 piloto 200** | `https://open-images-dataset.s3.amazonaws.com` | 200/200 imgs (100 % acept.), 413 recortes, 90 clases, **0 originales en disco** | 58,75 MB (**293,7 KB/img** media, p50 236,6 KB, p90 572,3 KB) | 101,7 s reloj / 42,4 s CPU; lado mediano recorte 176 px; `md5_aplicables=0/200` (bucket S3 reescalado) | `fugas_sellados=0`; evidencia empírica de tamaño S3 |
+| **F1-D1 análisis `train`** | `storage.googleapis.com` (`oidv6-train-annotations-bbox.csv`) | 14 610 229 cajas, 1 743 042 imgs; 111 339 imgs válidas / 242 167 recortes / 97 clases | 2,2 GB (en caché local) | 125,5 s reloj / 124,7 s CPU (~1,1 GB RAM) | Descubre solapamiento 92,61 % autores `train`/`validation` |
+| **F1-D1 lote estratificado** | `https://open-images-dataset.s3.amazonaws.com` | 600 imgs / 555 autores disjuntos de `validation` (`bucket 0..69`): 1 155 → **1 106 recortes** en **97/97 clases**, **0 originales en disco** | ~176 MB estim. (~42,1 MB recortes disco) | Lado mediano recorte **209 px**, área mediana 74 564 px²; dedup interna: 46 (capas 1–2) + 3 (capa 3 coseno ≥ 0,97) | `privacidad_segunda_opinion_ejecutada=false`, `deduplicado_frente_a_sellados_k5=false`, `apto_entrenamiento_definitivo=false` |
+| **F1-D3 vectorización** | `dinov2s-q8@1.0.0` (lote 1, 1 hilo ORT CPU) | **2 546 vistas reales finales** (1 440 CORe50 + 1 106 Open Images V7), dim 384, biyección 1:1 | 0 B | Open Images: 298,3 s reloj / 295,6 s CPU (**266,52 ms CPU/img**, **268,38 ms reloj**, 248,8 MB RSS); **40 000 vistas = 2,96 h CPU** (cabe en 4 h F1) | `paridad_completa="pendiente_evaluador"`, `deduplicado_frente_a_sellados_k5=false` |
+| **F1-D4 verificación D2** | `HEAD https://huggingface.co/...` (sin seguir 302) | 2 maestros (`owlv2-base-patch16-ensemble@1.0.0`, `siglip2-base-patch16-224@1.0.0`) | < 2 KB (solo `HEAD`) | < 2 s; 0 B descargados del CDN | **Bloqueado por CDN D2 (`us.gcp.cdn.hf.co`)**; 0 contacto con el CDN |
 
-- [x] **A3.2 · Receta endurecida de Open Images V7** (`c8fa3a8`, alineado `1ebd43f`, `fabrica/datos/openimages-v7/`):
-  - Privacidad conservadora ante cajas sensibles inválidas (descarta imagen entera con `caja_sensible_invalida`).
-  - `sha256_original` en memoria conservado en `sha256` y `sha256_original`; regla `OriginalMD5` + `OriginalSize`
-    alineada con `claude-20261204-precisiones-f1.md` / `s2_preparar.py` (si `len != OriginalSize`, `md5_aplicable: false`
-    sin descartar; si `len == OriginalSize` y difiere MD5, descarta con `md5_original_invalido`); `dhash` 9×8
-    LANCZOS compatible con `fabrica/evaluacion/huellas.py`.
-  - `_ManejadorRedireccionSegura` (HTTPRedirectHandler) en todas las peticiones; 302 a host no autorizado →
-    `PermissionError` fatal sin reintentos.
-  - Topes acotados a `coordinacion/presupuesto.json` (`resolver_topes_efectivos`: pedir 10 GB en F0 da 250 MB).
-  - Orientación estricta `Rotation == 0.0` (fuente oficial `2018-05-17-rotation-information.html` documentada).
-  - Guardado transaccional en directorio temporal por imagen sin recortes huérfanos ante fallo en recorte `k`.
-  - Coste máximo 638 MB de `train-images-boxable-with-rotation.csv` y margen en vuelo ≤ 4 × 64 KB = 256 KB documentados.
-  - **Verificación (100 % sintética sin red externa ni S3):** `openimages-v7/humo.py` 11/11 pruebas en verde.
-- [x] **A0.2 · CORe50 validado en frío y trazabilidad íntegra de A0** (`3fe426f`, `fabrica/datos/core50/`):
-  - Manifiesto original A0 (lote 16, usado por C3) restaurado íntegro en `manifiesto-a0-lote16.jsonl` (400 filas,
-    SHA-256 `454cf7bb1700418ba0a0e633cbddac768807be97ea4c80b63fb7a647ae5e2720`), independiente de A0.2 (lote 1).
-  - Tope HTTP justificado de 45 MiB (`47 185 920` bytes, acotado por `presupuesto.json`), rechazo de redirecciones 3xx
-    y contabilidad acumulada de transferencias en `.registro_transferencias.json` + `entrega.json#transferencia_http`.
-  - **Medición real en frío (400 PNG reales desde `bias.csr.unibo.it`, sin caché previa):** `32 835 609` bytes
-    totales (`18 179 737` directorio central ZIP + `14 655 872` imágenes/cabeceras), `105,9 s` vectorización en lote 1
-    (`264,8 ms/imagen`), 400/400 SHA-256 verificados, 0 fugas selladas, `paridad_paquete.py` `ok: true`
-    (`manifiesto_sha256: 5fbe3cef…`, `cabecera_sha256: 8fd11e21…`), compatible con `fabrica/entrenamiento/t1/datos.py`.
-  - **Verificación sintética sin red:** `core50/humo.py` 9/9 pruebas (incluido ZIP sintético con directorio central
-    > 19 MiB y acumulación de transferencias entre ejecuciones).
-- [x] **A4.1 (nota no bloqueante) · Retirada de `steak_knife` en LVIS v1.0** (`9131f7d`):
-  - LVIS v1.0 pasa a 112/121 clases activas y 158 categorías únicas; unión OI V7 ∪ LVIS v1 sigue en 116/121;
-    Open Images V7 y S2 v1.1 quedan 100 % intactos.
+### Comprobaciones sintéticas y auditoría sin red
 
-### Hito B + Hito D — Fábrica de datos integral preparada para F1
+- 7 pruebas de humo (`core50`, `openimages-v7`, `deduplicacion`, `planificador`, `pipeline`, `vectorizacion`, `maestros`): todas en verde (`loadTestsFromModule` sin `discover`, métricas 100 % conformes a `receta.json`).
+- `node scripts/axiom3/validar.mjs --carril axiom3/antigravity --base origin/axiom3/integracion`: válida.
 
-- [x] **B1 + B4 · Motor de planificación estratificada y gestión avanzada de conjuntos** (`abbac91`, alineado `1ebd43f`, `fabrica/datos/planificador/`):
-  - Reparto determinista por `sha256(AuthorProfileURL)` (fallback `ImageID`), `max_por_autor=3`, número efectivo de
-    autores por clase, cubetas de diversidad (`escala | aspecto | oclusion`), planes previos de descarga y generación
-    de manifiestos disjuntos + inventario de licencias + certificado de no-solapes (`ImageID`, `SHA-256`, instancia
-    física, aislamiento de `piloto_maestros` y sellados).
-  - **Diagnóstico real sobre metadatos oficiales de Open Images V7 `validation`** (`40 350 533` bytes descargados
-    desde `storage.googleapis.com` en F0, 0 imágenes, sin S3; comunicado en
-    `coordinacion/solicitudes/antigravity-20261204-disponibilidad-validation-f1.md`): tras filtros A3.2/A5 quedan
-    3 014 imágenes únicas aptas (1 541 cal / 721 dev / 752 piloto), por lo que `validation` al 25 % solo alcanza
-    6 clases ≥ 30 en desarrollo y 1 clase ≥ 100 en piloto de maestros.
-  - **Verificación sintética sin red:** `planificador/humo.py` 4/4 pruebas en verde.
-- [x] **B2 + B3 + F1-D2 · Pipeline modular reanudable de 11 etapas** (`c00ae40`, alineado `1ebd43f`, `fabrica/datos/pipeline/`):
-  - 11 etapas independientes con checkpoints atómicos SHA-256, caché autorrecuperable ante corrupción, presupuesto
-    acumulado de bytes y CPU ligado a `presupuesto.json`, privacidad A5 + segunda opinión no biométrica OWLv2,
-    3 capas de deduplicación A6 + exclusiones opacas del evaluador F1-K5, campos F1-D3 (`grupo`, `particion`,
-    `fuente`, `dhash` LANCZOS), validación automática de `etiqueta.schema.json` y `vectores.schema.json`.
-  - Receta `core50_f1.py` (F1-D2) planificada sobre `fotogramas.jsonl` real (320 cal + 320 dev + entrenamiento ≤ 30/obj,
-    0 sellados) y bloqueada en ejecución hasta autorización de F1.
-  - **Verificación sintética sin red (pruebas industriales Hito D):** `pipeline/humo.py` 4/4 pruebas en verde.
-- [x] **B5 · Vectorización incremental y reanudable en lote 1 (~40 000 vistas)** (`cc91c33`, `fabrica/datos/vectorizacion/`):
-  - Fragmentación atómica por bloques verificados con SHA-256, detección y regeneración de fragmentos corruptos,
-    aislamiento estricto de espacio vectorial y telemetría completa (latencia p50/p90/p99, RSS, proyección a 40 000 vistas).
-  - **Verificación con extractor real `dinov2s-q8.onnx` sobre imágenes sintéticas (sin red):** `vectorizacion/humo.py` 2/2 en verde.
-- [x] **B6 · Estudio estratificado de consenso entre maestros locales (F1-D4)** (`cebffa8`, `fabrica/datos/maestros/`):
-  - Puerta estricta de autorización F1 (0 descargas ni ejecución de maestros en F0), criterio A-F1-5 (`n >= 100` y
-    Wilson LB 95 % ≥ 0,90), aislamiento exclusivo a `piloto_maestros`, matriz de desacuerdo, confusiones semánticas,
-    sensibilidad por escala/contexto y parada temprana presupuestaria (reduce clases, nunca `n < 100`).
-  - **Verificación sintética sin red ni pesos:** `maestros/humo.py` 4/4 pruebas en verde.
+## Bloqueos abiertos (solicitudes formales publicadas)
+
+1. **Partición definitiva de Open Images V7 y discrepancia en `paquetes.py`** (`coordinacion/solicitudes/antigravity-20261204-propuesta-particiones-f1.md`):
+   - Espera decisión de Claude entre **Opción A recomendada** (`sha256(AuthorProfileURL) % 100` sobre `train` o `train+validation`, sin tocar `test`/S2: 62 clases ≥ 200 ent y ≥ 30 cal/dev, 26–35 clases ≥ 100 piloto, 0 % fuga de autores) u Opción B.
+   - Espera alineación de `fabrica/entrenamiento/laboratorio/paquetes.py` (`grupo == AuthorProfileURL` y split por autor en lugar de `ImageID`).
+2. **Autorización del host CDN exacto para maestros F1-D4** (`coordinacion/solicitudes/antigravity-20261204-host-cdn-maestros-f1.md`):
+   - Espera autorización de **`us.gcp.cdn.hf.co`** en `hosts_d2.antigravity` (y criterio sobre `torch` CPU / `transformers` u ONNX CPU) para ejecutar el piloto real de 50 imágenes + consenso estratificado `n >= 100` y segunda opinión de privacidad OWLv2.
+3. **Exclusiones selladas F1-K5 y auditoría independiente F1-K2 / paridad completa** (`coordinacion/solicitudes/antigravity-20261204-f1-k5-k2-revision.md`):
+   - Espera ejecución de `huellas_k5.py` sobre `manifiesto-f1-d2.jsonl`, `piloto-f1-200-manifiesto.jsonl` y `manifiesto-lote-f1-d1.jsonl`.
 
 ## Listo para integrar
 
-- `c8fa3a8` + `1ebd43f` · **A3.2 · Receta endurecida de Open Images V7 (bloqueo F0 cerrado y alineado con `claude-20261204-precisiones-f1.md`)** (`fabrica/datos/openimages-v7/`).
-- `3fe426f` · **A0.2 · CORe50 validado en frío (`32 835 609` bytes medidos), manifiesto A0 íntegro conservado (`manifiesto-a0-lote16.jsonl`) y contabilidad acumulada** (`fabrica/datos/core50/`).
-- `9131f7d` · **A4.1 · Retirada de `steak_knife` en LVIS v1.0 (112/121 clases, 158 categorías; Open Images/S2 intactos)**.
-- `abbac91` + `1ebd43f` · **B1 + B4 · Motor de planificación estratificada y gestión de conjuntos + diagnóstico real de `validation`** (`fabrica/datos/planificador/`, `coordinacion/solicitudes/antigravity-20261204-disponibilidad-validation-f1.md`).
-- `c00ae40` + `1ebd43f` · **B2 + B3 + F1-D2 · Pipeline modular reanudable de 11 etapas y pruebas industriales Hito D** (`fabrica/datos/pipeline/`).
-- `cc91c33` · **B5 · Vectorización incremental y reanudable en lote 1 para ~40 000 vistas** (`fabrica/datos/vectorizacion/`).
-- `cebffa8` · **B6 · Estudio estratificado de consenso entre maestros locales (F1-D4, bloqueado hasta F1)** (`fabrica/datos/maestros/`).
+- `71a24e3` · Endurecimiento F1 (6 condiciones previas de Claude + 5 brechas del supervisor).
+- `2b1a827` · Verificación D2 de F1-D4 (`verificacion-f1-d4.json`) y solicitud de host CDN `us.gcp.cdn.hf.co`.
+- `a1d34b1` · **Entrega F1-D2:** paquete real ampliado de CORe50 (1 440 fotogramas, lote 1 y lote 8 E5, manifiesto diagnóstico y solo-ajuste).
+- `650f5cc` · **Entrega F1-D1:** piloto real 200 imágenes S3, análisis íntegro de `train` (14,6 M cajas), lote estratificado real (97/97 clases, 1 106 recortes) y propuesta cuantificada de particiones.
+- `99e0802` · **Entrega F1-D3:** vectorización real en lote 1 (2 546 vistas reales F1-D2 + F1-D1), presupuesto CPU recalculado (2,96 h / 40k vistas) y solicitud F1-K5/K2.
 
-## Comandos exactos de reanudación cuando F1 quede autorizada
-
-Una vez que el integrador integre A3.2 y active `F1` (`autorizada: true` y `autorizacion_propietario`) en
-`coordinacion/presupuesto.json`:
+## Comandos exactos de reanudación tras aprobación de particiones y CDN
 
 ```sh
-git fetch origin && git merge --no-edit origin/axiom3/integracion
-node scripts/axiom3/validar.mjs --carril axiom3/antigravity --base origin/axiom3/integracion
-
-# 1. Medir tamaño real en bucket S3 con 200 imágenes (precisión 2026-12-04 §3) y planificar lotes por clases:
-python3 fabrica/datos/openimages-v7/descargar.py \
-  --particion train --limite 200 \
-  --base-url-imagenes https://open-images-dataset.s3.amazonaws.com \
-  --salida fabrica/datos/salida/f1-calibracion-tamano
-
-# 2. Planificar F1-D1 sobre train/validation (previo acuerdo de partición tras solicitud de disponibilidad):
-python3 fabrica/datos/planificador/planificador.py \
-  --cajas-csv fabrica/datos/local/openimages-v7/meta/validation-annotations-bbox.csv \
-  --imagenes-csv fabrica/datos/local/openimages-v7/meta/validation-images-with-rotation.csv \
-  --jerarquia-json fabrica/datos/local/openimages-v7/meta/bbox_labels_600_hierarchy.json \
-  --particion-origen validation --fase-objetivo F1 \
-  --salida fabrica/datos/salida/f1-plan-validation
-
-# 3. Vectorización incremental reanudable en lote 1 (F1-D3):
+# 1. Ampliación del lote Open Images V7 train (~7 000–10 000 imágenes / ~14 000–20 000 recortes, ~1,9–2,9 GB S3, ~1,0–1,5 h CPU):
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0 \
-  python3 fabrica/datos/vectorizacion/vectorizar_lote.py \
-    --manifiesto <manifiesto_f1.jsonl> --base-imagenes <dir_recortes> \
-    --salida fabrica/datos/salida/f1-d3-vectores --tam-fragmento 256 --hilos 1
+  fabrica/datos/local/venv/bin/python fabrica/datos/openimages-v7/fabricar_lote_f1.py \
+    --limite-imagenes 7000
+
+# 2. Regeneración completa de F1-D2 (CORe50 1 440 fotogramas, lote 1 + lote 8 E5):
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0 \
+  fabrica/datos/local/venv/bin/python fabrica/datos/pipeline/core50_f1.py \
+    --salida fabrica/datos/salida/core50-f1-d2 \
+    --imagenes fabrica/datos/local/core50-f1-d2 \
+    --lote-alternativo 8 --hilos 1 --tam-fragmento 240
 ```
-
-## Bloqueos y pendientes hacia F1
-
-- **Auditoría e integración de A3.2** por Claude para cerrar F0 y activar F1 en `coordinacion/presupuesto.json`.
-- **Disponibilidad en Open Images `validation`:** ver `coordinacion/solicitudes/antigravity-20261204-disponibilidad-validation-f1.md`
-  (necesidad de complementar desarrollo y piloto con subconjuntos disjuntos por `AuthorProfileURL` de `train`).
-- **CDN de Hugging Face LFS (`claude-20261204-precisiones-f1.md` §9):** si al descargar pesos de OWLv2/SigLIP2 en F1
-  se requiere un host CDN distinto de `huggingface.co`, se parará y se pedirá autorización expresa del host exacto.
