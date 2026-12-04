@@ -345,8 +345,11 @@ el integrador confirme que A3.2 está integrado (§1).
   de Open Images (se regeneran por receta, porque su atribución es por imagen); pesos de terceros con licencia que
   no permita redistribuir.
 - **Recursos:** unos MB por entrega (cabeza < 100 KB; vectores de 40 000 × 384 en float32 ≈ 61 MB). Sin coste
-  previsto. **A confirmar:** la visibilidad del repositorio y la política de GitHub para releases de repositorios
-  privados. Si el repositorio es público, los archivos quedan visibles para cualquiera.
+  previsto.
+- **El repositorio es público** (comprobado el 2026-12-04). Cada archivo de una release es descargable por
+  cualquiera sin autenticarse, y una vez publicado puede quedar copiado aunque luego se borre. Por eso la lista de
+  lo que nunca se publica es estricta, y cada archivo lleva su licencia y su atribución (CORe50, CC BY 4.0;
+  DINOv2, Apache-2.0). Todo lo que hay en git (código, planes, estados y solicitudes) también es público.
 - **Resultado esperado:** la paridad completa y la reproducción de artefactos entre nubes, sin reentrenar.
 - **Parada:** cualquier archivo con imágenes, datos sellados o licencia dudosa se retira y se audita la cadena.
 
