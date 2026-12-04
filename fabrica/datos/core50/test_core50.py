@@ -1,15 +1,19 @@
-"""Pruebas de regresión y casos adversos de A0.1 (sin red externa)."""
+"""Pruebas de regresión y casos adversos de A0.2 (sin red externa)."""
 from __future__ import annotations
 
+import hashlib
 import http.server
+import io
 import json
 import sys
 import tempfile
 import threading
 import unittest
+import zipfile
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 CARPETA = Path(__file__).resolve().parent
 RAIZ = CARPETA.parents[2]
@@ -38,7 +42,13 @@ class _ServidorPrueba:
         self.servidor.server_close()
 
 
-class PruebasRegresionA01(unittest.TestCase):
+def _png_bytes(color: tuple[int, int, int]) -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", (32, 32), color).save(buf, format="PNG")
+    return buf.getvalue()
+
+
+class PruebasRegresionA02(unittest.TestCase):
     def test_http_200_a_range_falla_inmediatamente_sin_reintentos(self) -> None:
         peticiones = {"n": 0}
 
@@ -125,6 +135,152 @@ class PruebasRegresionA01(unittest.TestCase):
             finally:
                 cliente.cerrar()
 
+    def test_referencia_a0_lote16_integra_redireccion_y_tope_fase(self) -> None:
+        # 1. Manifiesto A0 completo conservado e íntegro para paridad de C3.
+        self.assertTrue(preparar.MANIFIESTO_A0_JSONL.is_file())
+        ref_a0 = json.loads(preparar.REFERENCIA_A0_JSON.read_text(encoding="utf-8"))
+        self.assertEqual(ref_a0["manifiesto_archivo"], "manifiesto-a0-lote16.jsonl")
+        self.assertEqual(axiom3.sha256_archivo(preparar.MANIFIESTO_A0_JSONL), ref_a0["manifiesto_sha256"])
+        filas_a0 = paridad_paquete.leer_manifiesto(preparar.MANIFIESTO_A0_JSONL)
+        self.assertEqual(len(filas_a0), 400)
+        self.assertIn("resumen_vector", filas_a0[0])
+
+        # 2. Tope de fase acota peticiones mayores (10 GB -> 45 MB en F0).
+        self.assertEqual(preparar.tope_descarga_fase(10 * 1024**3), preparar.MAX_BYTES_DESCARGA_F0)
+
+        # 3. Redirección 302 falla de inmediato sin reintentos.
+        peticiones = {"n": 0}
+
+        class Manejador302(http.server.BaseHTTPRequestHandler):
+            def do_HEAD(self):
+                peticiones["n"] += 1
+                self.send_response(302)
+                self.send_header("Location", "http://otro-servidor.invalid/core50.zip")
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        with _ServidorPrueba(Manejador302) as url:
+            cliente = preparar._ClienteHttpPersistente(url, timeout=5)
+            try:
+                with self.assertRaises(preparar.ErrorHttpProtocolo) as ctx:
+                    cliente.tamano()
+                self.assertIn("Redirección", str(ctx.exception))
+                self.assertEqual(peticiones["n"], 1)
+            finally:
+                cliente.cerrar()
+
+    def test_zip_directorio_central_18mb_en_frio_y_contabilidad_acumulada(self) -> None:
+        """Simula un directorio central ZIP >= 18 MB en frío y verifica tope 45 MB y bytes acumulados."""
+        png1 = _png_bytes((20, 80, 180))
+        png2 = _png_bytes((190, 60, 40))
+        sha1 = hashlib.sha256(png1).hexdigest()
+        sha2 = hashlib.sha256(png2).hexdigest()
+
+        # Construye un ZIP válido con >= 19 MB de directorio central usando comentarios de 64 KB por entrada.
+        zip_buf = io.BytesIO()
+        comentario_64k = b"C" * 65000
+        with zipfile.ZipFile(zip_buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("core50_128x128/s1/o1/C_01_01_001.png", png1)
+            zf.writestr("core50_128x128/s1/o1/C_01_01_002.png", png2)
+            for idx in range(310):
+                zi = zipfile.ZipInfo(f"core50_128x128/s99/o99/relleno_{idx:04d}.txt")
+                zi.comment = comentario_64k
+                zf.writestr(zi, b"")
+        zip_bytes = zip_buf.getvalue()
+        self.assertGreater(len(zip_bytes), 19 * 1024 * 1024)
+
+        class ManejadorZipRangos(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def do_HEAD(self):
+                self.send_response(200)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Length", str(len(zip_bytes)))
+                self.end_headers()
+
+            def do_GET(self):
+                rng = self.headers.get("Range", "")
+                espec = rng.replace("bytes=", "").strip()
+                partes = [p.strip() for p in espec.split(",") if p.strip()]
+                if len(partes) == 1:
+                    a, b = [int(x) for x in partes[0].split("-")]
+                    b = min(b, len(zip_bytes) - 1)
+                    trozo = zip_bytes[a : b + 1]
+                    self.send_response(206)
+                    self.send_header("Content-Length", str(len(trozo)))
+                    self.send_header("Content-Range", f"bytes {a}-{b}/{len(zip_bytes)}")
+                    self.end_headers()
+                    self.wfile.write(trozo)
+                    return
+
+                frontera = b"AXIOMBOUNDARY123"
+                cuerpo_partes = []
+                for p in partes:
+                    a, b = [int(x) for x in p.split("-")]
+                    b = min(b, len(zip_bytes) - 1)
+                    trozo = zip_bytes[a : b + 1]
+                    cuerpo_partes.append(
+                        b"--" + frontera + b"\r\n"
+                        + f"Content-Range: bytes {a}-{b}/{len(zip_bytes)}\r\n\r\n".encode("ascii")
+                        + trozo + b"\r\n"
+                    )
+                cuerpo_partes.append(b"--" + frontera + b"--\r\n")
+                payload = b"".join(cuerpo_partes)
+                self.send_response(206)
+                self.send_header("Content-Type", f"multipart/byteranges; boundary={frontera.decode('ascii')}")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *args):
+                pass
+
+        seleccion = [
+            {"id": "s1/o1/C_01_01_001.png", "sha256": sha1},
+            {"id": "s1/o1/C_01_01_002.png", "sha256": sha2},
+        ]
+
+        with _ServidorPrueba(ManejadorZipRangos) as url, tempfile.TemporaryDirectory() as tmp:
+            dir_frio = Path(tmp) / "frio"
+            # 1. Con tope insuficiente (18 MB), debe abortar con ErrorHttpProtocolo.
+            with self.assertRaises(preparar.ErrorHttpProtocolo):
+                preparar.descargar_seleccion(
+                    seleccion,
+                    dir_frio,
+                    url=url,
+                    max_bytes_total=18 * 1024 * 1024,
+                )
+
+            # 2. En un directorio limpio con el tope de A0.2 (45 MB), descarga en frío correctamente.
+            dir_ok = Path(tmp) / "ok"
+            n1, b1, info1 = preparar.descargar_seleccion(
+                seleccion,
+                dir_ok,
+                url=url,
+                max_bytes_total=preparar.MAX_BYTES_DESCARGA_F0,
+            )
+            self.assertEqual(n1, 2)
+            self.assertGreaterEqual(info1["bytes_directorio_central_ejecucion"], 18 * 1024 * 1024)
+            self.assertEqual(info1["bytes_acumulados"], b1)
+            self.assertEqual(info1["ejecuciones_con_descarga"], 1)
+
+            # 3. En caché (0 bytes en esta ejecución), mantiene los bytes acumulados de la descarga inicial.
+            n2, b2, info2 = preparar.descargar_seleccion(seleccion, dir_ok, url=url)
+            self.assertEqual(n2, 0)
+            self.assertEqual(b2, 0)
+            self.assertEqual(info2["bytes_acumulados"], b1)
+            self.assertEqual(info2["ejecuciones_con_descarga"], 1)
+
+            # 4. Si se borra un archivo y se completa en una segunda ejecución, suma ambas transferencias.
+            (dir_ok / "s1/o1/C_01_01_002.png").unlink()
+            n3, b3, info3 = preparar.descargar_seleccion(seleccion, dir_ok, url=url)
+            self.assertEqual(n3, 1)
+            self.assertGreater(b3, 18 * 1024 * 1024)
+            self.assertEqual(info3["bytes_acumulados"], b1 + b3)
+            self.assertEqual(info3["ejecuciones_con_descarga"], 2)
+
     def test_evidencia_privacidad_derivada_y_casos_adversos(self) -> None:
         seleccion, _ = preparar.seleccionar_fotogramas()
         ok, ev = preparar.evaluar_evidencia_privacidad(seleccion, preparar.REVISION_PRIVACIDAD_JSON)
@@ -135,22 +291,18 @@ class PruebasRegresionA01(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             ruta = Path(tmp) / "rev.json"
-            # Caso 1: archivo inexistente
             ok_ausente, _ = preparar.evaluar_evidencia_privacidad(seleccion, ruta)
             self.assertFalse(ok_ausente)
 
-            # Caso 2: muestra insuficiente (< 50)
             base = json.loads(preparar.REVISION_PRIVACIDAD_JSON.read_text(encoding="utf-8"))
             corta = dict(base, total_revisados=10, fotogramas_revisados=base["fotogramas_revisados"][:10])
             ruta.write_text(json.dumps(corta), encoding="utf-8")
             self.assertFalse(preparar.evaluar_evidencia_privacidad(seleccion, ruta)[0])
 
-            # Caso 3: hallazgo de rostro
             con_rostro = dict(base, rostros_detectados=1)
             ruta.write_text(json.dumps(con_rostro), encoding="utf-8")
             self.assertFalse(preparar.evaluar_evidencia_privacidad(seleccion, ruta)[0])
 
-            # Caso 4: ID fuera de la selección autorizada (p. ej. sesión sellada s10)
             fuera = dict(base, fotogramas_revisados=["s10/o1/falso.png", *base["fotogramas_revisados"][1:]])
             ruta.write_text(json.dumps(fuera), encoding="utf-8")
             self.assertFalse(preparar.evaluar_evidencia_privacidad(seleccion, ruta)[0])
@@ -166,12 +318,10 @@ class PruebasRegresionA01(unittest.TestCase):
         self.assertEqual(ev["metodo"], "sha256_e_id_exactos")
         self.assertEqual(ev["fugas_sellados"], 0)
 
-        # Inyecta un ID de sesión sellada s10
         malas_id = list(filas)
         malas_id[0] = {**malas_id[0], "id": "s10/o1/C_10_01_018.png"}
         self.assertFalse(preparar.evaluar_evidencia_deduplicacion(malas_id, hashes_sellados)[0])
 
-        # Inyecta un SHA-256 de una sesión sellada
         un_hash_sellado = next(iter(hashes_sellados))
         malas_sha = list(filas)
         malas_sha[0] = {**malas_sha[0], "sha256": un_hash_sellado}
@@ -179,7 +329,6 @@ class PruebasRegresionA01(unittest.TestCase):
 
     def test_paridad_dos_niveles_acepta_envolvente_y_rechaza_datos_distintos(self) -> None:
         ref_filas = paridad_paquete.leer_manifiesto(CARPETA / "manifiesto.jsonl")
-        # Construye vectores sintéticos con la norma y primeros 4 componentes de la referencia + desplazamiento controlado.
         with tempfile.TemporaryDirectory() as tmp:
             paq = Path(tmp)
             ids = [f["id"] for f in ref_filas]
@@ -220,7 +369,6 @@ class PruebasRegresionA01(unittest.TestCase):
                     encoding="utf-8",
                 )
 
-            # 1. Desplazamiento de 0.35 en los 4 primeros componentes (fuera de 1e-3, pero dentro de envolvente q8).
             vecs_otra_cpu = base_vecs.copy()
             vecs_otra_cpu[:, :4] += 0.35
             escribir_paquete(vecs_otra_cpu, ref_filas)
@@ -228,14 +376,12 @@ class PruebasRegresionA01(unittest.TestCase):
             self.assertTrue(res_ok["ok"])
             self.assertEqual(res_ok["vectores"]["filas_exactas_1e-3"], 0)
 
-            # 2. Desplazamiento de 2.0 (fuera de envolvente 1.5) -> debe fallar.
             vecs_rotos = base_vecs.copy()
             vecs_rotos[:, 0] += 2.0
             escribir_paquete(vecs_rotos, ref_filas)
             with self.assertRaises(ValueError):
                 preparar.comprobar_contra_referencia(paq)
 
-            # 3. Cambio mínimo en un campo de datos (sesión alterada) -> debe fallar siempre.
             filas_malas = [dict(f) for f in ref_filas]
             filas_malas[0]["sesion"] = 2
             escribir_paquete(base_vecs, filas_malas)

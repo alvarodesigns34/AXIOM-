@@ -1,5 +1,5 @@
 {
-  "version_paquete": "A0.1",
+  "version_paquete": "A0.2",
   "conjunto": "core50",
   "carril": "antigravity",
   "receta": "fabrica/datos/core50/receta.json",
@@ -41,6 +41,24 @@
     "archivo_muestra_sha256": "546e3f8ba55a2e7acc62c6533c2dcab138dbb78df220e130ed47529c7b657fc7",
     "nota": "Se revisaron visualmente los fotogramas muestreados cubriendo las 10 clases, las 7 sesiones no selladas (1, 2, 4, 5, 6, 8, 9) y las 5 instancias (1-5). Solo aparece la mano del operador sujetando el objeto (ya declarado en base-core50); cero rostros ni contenido personal."
   },
+  "transferencia_http": {
+    "bytes_ejecucion_actual": 32835609,
+    "bytes_directorio_central_ejecucion": 18179737,
+    "bytes_imagenes_zip_ejecucion": 14655872,
+    "archivos_descargados_ejecucion": 400,
+    "bytes_acumulados": 32835609,
+    "bytes_directorio_central_acumulados": 18179737,
+    "bytes_imagenes_zip_acumulados": 14655872,
+    "archivos_descargados_acumulados": 400,
+    "ejecuciones_con_descarga": 1,
+    "tope_bytes_por_ejecucion": 47185920,
+    "desglose_tope": {
+      "tope_bytes": 47185920,
+      "directorio_central_estimado_bytes": 18874368,
+      "imagenes_400_png_y_cabeceras_estimado_bytes": 15728640,
+      "margen_operativo_bytes": 12582912
+    }
+  },
   "entorno_generacion": {
     "cpu": "Intel(R) Xeon(R) CPU @ 2.30GHz",
     "simd": [
@@ -57,6 +75,7 @@
     "commit_antigravity": "00f816f",
     "commit_integracion": "340900b",
     "lote_inferencia": 16,
+    "manifiesto_archivo": "manifiesto-a0-lote16.jsonl",
     "manifiesto_sha256": "454cf7bb1700418ba0a0e633cbddac768807be97ea4c80b63fb7a647ae5e2720",
     "cabecera_sha256": "317a4603bf349bbe5a55086ea6a32210aed73ca182b0d7916d34d4a229cb1a92",
     "archivo": "referencia-a0-lote16.json"

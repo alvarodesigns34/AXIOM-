@@ -1,15 +1,14 @@
-"""Receta reproducible del paquete CORe50 para T1 (carril antigravity, A0.1).
+"""Receta reproducible del paquete CORe50 para T1 (carril antigravity, A0.2).
 
 Descarga por rangos HTTP/1.1 persistentes únicamente los 400 fotogramas autorizados del zip oficial
-de CORe50 (128×128, ~15 MB, tope estricto de 25 MB), comprueba su SHA-256 contra
-fabrica/comun/core50/fotogramas.jsonl, rechaza toda sesión o huella sellada y calcula los vectores
-CLS crudos en lote 1 (una inferencia por imagen, como el reconocimiento en vivo de la app) con el
-extractor de producción dinov2s-q8@1.0.0.
+de CORe50 (128×128, tope justificado de 45 MB en F0: ~18 MB de directorio central ZIP + ~14,8 MB de
+los 400 PNG y cabeceras MIME + ~12,2 MB de margen), comprueba su SHA-256 contra
+fabrica/comun/core50/fotogramas.jsonl, registra los bytes acumulados entre ejecuciones en
+entrega.json, rechaza toda sesión o huella sellada y calcula los vectores CLS crudos en lote 1 (una
+inferencia por imagen, como el reconocimiento en vivo de la app) con dinov2s-q8@1.0.0.
 
-La paridad frente a la referencia publicada se comprueba en dos niveles mediante
-fabrica/evaluacion/paridad_paquete.py:
-- Datos: coincidencia exacta y fatal.
-- Vectores: envolvente numérica entre CPUs/entornos para cuantización dinámica q8.
+Se conserva íntegro el manifiesto original A0 (lote 16, usado por C3) en manifiesto-a0-lote16.jsonl
+junto con referencia-a0-lote16.json, de forma independiente a la referencia A0.2 (lote 1).
 
 Uso desde la raíz del repositorio:
     python3 fabrica/datos/core50/preparar.py --salida fabrica/entrenamiento/local/core50-f0
@@ -29,6 +28,7 @@ import time
 import zipfile
 import zlib
 from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -44,13 +44,17 @@ import paridad_paquete  # noqa: E402
 import sellado  # noqa: E402
 import vectorizar  # noqa: E402
 
+VERSION_PAQUETE = "A0.2"
 URL_CORE50 = "http://bias.csr.unibo.it/maltoni/download/core50/core50_128x128.zip"
+RUTA_PRESUPUESTO = RAIZ / "coordinacion" / "presupuesto.json"
 EXTRACTOR = "dinov2s-q8@1.0.0"
 ESPACIO = "dinov2s-q8-cls-v1"
 ARTEFACTO_EXTRACTOR = RAIZ / "public" / "models" / "dinov2s-q8.onnx"
 FOTOGRAMAS_JSONL = RAIZ / "fabrica" / "comun" / "core50" / "fotogramas.jsonl"
 REVISION_PRIVACIDAD_JSON = CARPETA / "revision-privacidad.json"
 REFERENCIA_A0_JSON = CARPETA / "referencia-a0-lote16.json"
+MANIFIESTO_A0_JSONL = CARPETA / "manifiesto-a0-lote16.jsonl"
+ARCHIVO_REGISTRO_TRANSFERENCIAS = ".registro_transferencias.json"
 
 SESIONES_AJUSTE = frozenset({1, 2, 4, 5, 6})
 SESIONES_SELLADAS = frozenset({3, 7, 10, 11})
@@ -59,12 +63,37 @@ INDICES_AJUSTE = (2, 5)  # 2 fotogramas interiores equiespaciados por captura (8
 MAX_FILAS = 512
 MIN_MUESTRA_PRIVACIDAD = 50
 LOTE_DEFECTO = 1  # Una inferencia por imagen, igual que el reconocimiento en vivo (src/perception/live.ts).
-MAX_BYTES_DESCARGA_F0 = 25 * 1024 * 1024  # Tope duro F0 (~15 MB de 400 PNG + directorio central ZIP)
+# Tope justificado por medida real en frío: ~18 MB directorio central ZIP + ~14,8 MB de 400 PNG y cabeceras + ~12,2 MB margen.
+MAX_BYTES_DESCARGA_F0 = 45 * 1024 * 1024  # 45 MB (47 185 920 bytes << 2 GB de F0)
+DESGLOSE_TOPE_F0 = {
+    "tope_bytes": MAX_BYTES_DESCARGA_F0,
+    "directorio_central_estimado_bytes": 18 * 1024 * 1024,
+    "imagenes_400_png_y_cabeceras_estimado_bytes": 15 * 1024 * 1024,
+    "margen_operativo_bytes": 12 * 1024 * 1024,
+}
 MARGEN_MULTIPART_POR_RANGO = 2048  # Cabeceras MIME por parte en multipart/byteranges
 
 
 class ErrorHttpProtocolo(ValueError):
     """Error fatal de protocolo o límite HTTP (no debe reintentarse)."""
+
+
+def tope_descarga_fase(
+    solicitado: int = MAX_BYTES_DESCARGA_F0,
+    *,
+    ruta_presupuesto: Path = RUTA_PRESUPUESTO,
+) -> int:
+    """Acota el tope de descarga HTTP al mínimo entre solicitado, MAX_BYTES_DESCARGA_F0 y presupuesto.json."""
+    if solicitado <= 0:
+        raise ValueError(f"El tope de descarga debe ser > 0, recibido {solicitado}")
+    datos = json.loads(ruta_presupuesto.read_text(encoding="utf-8"))
+    fase = datos["fase_actual"]
+    info = datos["fases"][fase]
+    if not info.get("autorizada"):
+        raise PermissionError(f"Fase «{fase}» no autorizada en {ruta_presupuesto}")
+    tope_fase = int(float(info["max_datos_gb"]) * 1024 * 1024 * 1024)
+    techo = MAX_BYTES_DESCARGA_F0 if fase == "F0" else tope_fase
+    return min(int(solicitado), techo, tope_fase)
 
 
 def mapa_clases_core50() -> dict[str, str]:
@@ -252,7 +281,7 @@ def evaluar_evidencia_deduplicacion(
 
 
 class _ClienteHttpPersistente:
-    """Cliente HTTP/1.1 persistente (keep-alive) con comprobaciones estrictas de rangos y tope de bytes."""
+    """Cliente HTTP/1.1 persistente (keep-alive) con comprobaciones estrictas de rangos, redirecciones y tope."""
 
     def __init__(
         self,
@@ -268,7 +297,7 @@ class _ClienteHttpPersistente:
         self.ruta = partes.path + (f"?{partes.query}" if partes.query else "")
         self.esquema = partes.scheme
         self.timeout = timeout
-        self.max_bytes_total = max_bytes_total
+        self.max_bytes_total = int(max_bytes_total)
         self.bytes_descargados = 0
         self.conn = None
 
@@ -307,7 +336,7 @@ class _ClienteHttpPersistente:
                 )
             if self.bytes_descargados + leidos > self.max_bytes_total:
                 raise ErrorHttpProtocolo(
-                    f"La descarga acumulada supera el tope F0 de {self.max_bytes_total} bytes"
+                    f"La descarga acumulada supera el tope de {self.max_bytes_total} bytes"
                 )
             trozos.append(bloque)
         self.bytes_descargados += leidos
@@ -328,6 +357,12 @@ class _ClienteHttpPersistente:
                 resp = conn.getresponse()
                 hdrs = {k.lower(): v for k, v in resp.getheaders()}
                 status = resp.status
+
+                if 300 <= status < 400:
+                    self.cerrar()
+                    raise ErrorHttpProtocolo(
+                        f"Redirección HTTP {status} no autorizada hacia {hdrs.get('location', '<desconocida>')}"
+                    )
 
                 if espera_rango:
                     if status == 200:
@@ -490,6 +525,73 @@ def _extraer_entrada_zip(info: zipfile.ZipInfo, bloque: bytes) -> bytes:
     return datos
 
 
+def _cargar_registro_transferencias(dir_imagenes: Path) -> dict:
+    ruta = dir_imagenes / ARCHIVO_REGISTRO_TRANSFERENCIAS
+    if ruta.is_file():
+        try:
+            datos = json.loads(ruta.read_text(encoding="utf-8"))
+            if isinstance(datos, dict) and isinstance(datos.get("ejecuciones"), list):
+                return datos
+        except Exception:
+            pass
+    return {
+        "bytes_http_acumulados": 0,
+        "bytes_directorio_central_acumulados": 0,
+        "bytes_imagenes_zip_acumulados": 0,
+        "archivos_descargados_acumulados": 0,
+        "ejecuciones_con_descarga": 0,
+        "ejecuciones": [],
+    }
+
+
+def _actualizar_registro_transferencias(
+    dir_imagenes: Path,
+    *,
+    archivos_descargados: int,
+    bytes_http: int,
+    bytes_directorio_central: int,
+    bytes_imagenes_zip: int,
+    url: str,
+    tope_bytes: int,
+) -> dict:
+    """Persiste de forma atómica el histórico acumulado de transferencias HTTP para dir_imagenes."""
+    reg = _cargar_registro_transferencias(dir_imagenes)
+    if bytes_http > 0 or archivos_descargados > 0:
+        reg["bytes_http_acumulados"] += bytes_http
+        reg["bytes_directorio_central_acumulados"] += bytes_directorio_central
+        reg["bytes_imagenes_zip_acumulados"] += bytes_imagenes_zip
+        reg["archivos_descargados_acumulados"] += archivos_descargados
+        reg["ejecuciones_con_descarga"] += 1
+        reg["ejecuciones"].append(
+            {
+                "fecha_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "archivos_descargados": archivos_descargados,
+                "bytes_http_descargados": bytes_http,
+                "bytes_directorio_central": bytes_directorio_central,
+                "bytes_imagenes_zip": bytes_imagenes_zip,
+                "url": url,
+            }
+        )
+        ruta = dir_imagenes / ARCHIVO_REGISTRO_TRANSFERENCIAS
+        tmp = dir_imagenes / f"{ARCHIVO_REGISTRO_TRANSFERENCIAS}.part"
+        tmp.write_text(json.dumps(reg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        os.replace(tmp, ruta)
+
+    return {
+        "bytes_ejecucion_actual": bytes_http,
+        "bytes_directorio_central_ejecucion": bytes_directorio_central,
+        "bytes_imagenes_zip_ejecucion": bytes_imagenes_zip,
+        "archivos_descargados_ejecucion": archivos_descargados,
+        "bytes_acumulados": reg["bytes_http_acumulados"],
+        "bytes_directorio_central_acumulados": reg["bytes_directorio_central_acumulados"],
+        "bytes_imagenes_zip_acumulados": reg["bytes_imagenes_zip_acumulados"],
+        "archivos_descargados_acumulados": reg["archivos_descargados_acumulados"],
+        "ejecuciones_con_descarga": reg["ejecuciones_con_descarga"],
+        "tope_bytes_por_ejecucion": tope_bytes,
+        "desglose_tope": DESGLOSE_TOPE_F0,
+    }
+
+
 def descargar_seleccion(
     seleccion: list[dict],
     dir_imagenes: Path,
@@ -497,15 +599,19 @@ def descargar_seleccion(
     usar_core50_fetch: bool = False,
     url: str = URL_CORE50,
     max_bytes_total: int = MAX_BYTES_DESCARGA_F0,
-) -> tuple[int, int]:
-    """Garantiza que los 400 fotogramas existen en dir_imagenes y pasan la verificación SHA-256.
+    ruta_presupuesto: Path = RUTA_PRESUPUESTO,
+) -> tuple[int, int, dict]:
+    """Garantiza que los fotogramas existen en dir_imagenes, pasan SHA-256 y contabiliza bytes acumulados.
 
-    Devuelve (archivos_descargados, bytes_http_descargados).
+    Devuelve (archivos_descargados, bytes_http_descargados, resumen_transferencia).
     """
+    tope_efectivo = tope_descarga_fase(max_bytes_total, ruta_presupuesto=ruta_presupuesto)
     dir_imagenes.mkdir(parents=True, exist_ok=True)
     faltan = {item["id"]: item for item in seleccion if not (dir_imagenes / item["id"]).is_file()}
     descargados = 0
     bytes_http = 0
+    bytes_dir_central = 0
+    bytes_imgs_zip = 0
 
     if faltan and usar_core50_fetch:
         subprocess.run(
@@ -516,7 +622,7 @@ def descargar_seleccion(
         faltan = {item["id"]: item for item in seleccion if not (dir_imagenes / item["id"]).is_file()}
 
     if faltan:
-        cliente = _ClienteHttpPersistente(url, max_bytes_total=max_bytes_total)
+        cliente = _ClienteHttpPersistente(url, max_bytes_total=tope_efectivo)
         try:
             z = zipfile.ZipFile(io.BufferedReader(_ArchivoHttp(cliente), buffer_size=1 << 22))
             por_rel: dict[str, zipfile.ZipInfo] = {}
@@ -528,6 +634,7 @@ def descargar_seleccion(
                     rel = "/".join(partes[-3:])
                     if rel in faltan:
                         por_rel[rel] = info
+            bytes_dir_central = cliente.bytes_descargados
             ausentes = sorted(set(faltan) - set(por_rel))
             if ausentes:
                 raise FileNotFoundError(f"Faltan {len(ausentes)} fotogramas en el zip oficial: {ausentes[:5]}")
@@ -556,7 +663,21 @@ def descargar_seleccion(
                     os.replace(parcial, destino)
                     descargados += 1
             bytes_http = cliente.bytes_descargados
+            bytes_imgs_zip = bytes_http - bytes_dir_central
         finally:
+            # Incluso si la descarga se interrumpe a mitad, contabiliza lo ya transferido.
+            if cliente.bytes_descargados > 0 and bytes_http == 0:
+                bytes_http = cliente.bytes_descargados
+                bytes_imgs_zip = max(0, bytes_http - bytes_dir_central)
+                _actualizar_registro_transferencias(
+                    dir_imagenes,
+                    archivos_descargados=descargados,
+                    bytes_http=bytes_http,
+                    bytes_directorio_central=bytes_dir_central,
+                    bytes_imagenes_zip=bytes_imgs_zip,
+                    url=url,
+                    tope_bytes=tope_efectivo,
+                )
             cliente.cerrar()
 
     for item in seleccion:
@@ -568,7 +689,17 @@ def descargar_seleccion(
             raise ValueError(
                 f"Integridad rota en {item['id']}: esperado {item['sha256']}, obtenido {sha_real}"
             )
-    return descargados, bytes_http
+
+    resumen_trans = _actualizar_registro_transferencias(
+        dir_imagenes,
+        archivos_descargados=descargados,
+        bytes_http=bytes_http,
+        bytes_directorio_central=bytes_dir_central,
+        bytes_imagenes_zip=bytes_imgs_zip,
+        url=url,
+        tope_bytes=tope_efectivo,
+    )
+    return descargados, bytes_http, resumen_trans
 
 
 def vectorizar_originales(rutas: list[Path], *, lote: int = LOTE_DEFECTO, hilos: int = 1) -> tuple[np.ndarray, dict]:
@@ -657,14 +788,18 @@ def preparar(
     hilos: int = 1,
     lote: int = LOTE_DEFECTO,
     ruta_revision: Path = REVISION_PRIVACIDAD_JSON,
+    max_bytes_total: int = MAX_BYTES_DESCARGA_F0,
 ) -> dict:
     seleccion, hashes_sellados = seleccionar_fotogramas()
     privacidad_ok, evidencia_priv = evaluar_evidencia_privacidad(seleccion, ruta_revision)
     if not privacidad_ok:
         raise ValueError(f"La evidencia de privacidad no cumple los requisitos: {evidencia_priv}")
 
-    descargados, bytes_http = descargar_seleccion(
-        seleccion, dir_imagenes, usar_core50_fetch=usar_core50_fetch
+    descargados, bytes_http, info_trans = descargar_seleccion(
+        seleccion,
+        dir_imagenes,
+        usar_core50_fetch=usar_core50_fetch,
+        max_bytes_total=max_bytes_total,
     )
 
     rutas = [dir_imagenes / item["id"] for item in seleccion]
@@ -719,7 +854,9 @@ def preparar(
 
     manifiesto_ruta = salida / "manifiesto.jsonl"
     manifiesto_texto = "".join(json.dumps(f, ensure_ascii=False) + "\n" for f in filas_manifiesto)
-    manifiesto_ruta.write_text(manifiesto_texto, encoding="utf-8")
+    man_tmp = salida / ".manifiesto.jsonl.part"
+    man_tmp.write_text(manifiesto_texto, encoding="utf-8")
+    os.replace(man_tmp, manifiesto_ruta)
 
     extractor_sha = axiom3.sha256_archivo(ARTEFACTO_EXTRACTOR)
     cabecera_sha = axiom3.sha256_archivo(salida / "vectores.json")
@@ -728,18 +865,22 @@ def preparar(
     trazabilidad_a0 = None
     if REFERENCIA_A0_JSON.is_file():
         ref_a0 = json.loads(REFERENCIA_A0_JSON.read_text(encoding="utf-8"))
+        man_a0_presente = MANIFIESTO_A0_JSONL.is_file()
+        if man_a0_presente and axiom3.sha256_archivo(MANIFIESTO_A0_JSONL) != ref_a0["manifiesto_sha256"]:
+            raise ValueError("manifiesto-a0-lote16.jsonl no coincide con el SHA-256 oficial de A0")
         trazabilidad_a0 = {
             "version": ref_a0["version"],
             "commit_antigravity": ref_a0["commit_antigravity"],
             "commit_integracion": ref_a0["commit_integracion"],
             "lote_inferencia": ref_a0["lote_inferencia"],
+            "manifiesto_archivo": MANIFIESTO_A0_JSONL.name if man_a0_presente else None,
             "manifiesto_sha256": ref_a0["manifiesto_sha256"],
             "cabecera_sha256": ref_a0["cabecera_sha256"],
             "archivo": REFERENCIA_A0_JSON.name,
         }
 
     entrega = {
-        "version_paquete": "A0.1",
+        "version_paquete": VERSION_PAQUETE,
         "conjunto": "core50",
         "carril": "antigravity",
         "receta": "fabrica/datos/core50/receta.json",
@@ -755,13 +896,16 @@ def preparar(
         "hashes_sellados_contrastados": evidencia_dedup["hashes_sellados_contrastados"],
         "evidencia_deduplicacion": evidencia_dedup,
         "revision_privacidad": evidencia_priv,
+        "transferencia_http": info_trans,
         "entorno_generacion": info_entorno(),
     }
     if trazabilidad_a0:
         entrega["version_anterior_a0"] = trazabilidad_a0
 
     entrega_texto = json.dumps(entrega, ensure_ascii=False, indent=2) + "\n"
-    (salida / "entrega.json").write_text(entrega_texto, encoding="utf-8")
+    ent_tmp = salida / ".entrega.json.part"
+    ent_tmp.write_text(entrega_texto, encoding="utf-8")
+    os.replace(ent_tmp, salida / "entrega.json")
 
     if actualizar_referencia:
         (CARPETA / "manifiesto.jsonl").write_text(manifiesto_texto, encoding="utf-8")
@@ -771,11 +915,12 @@ def preparar(
         paridad = comprobar_contra_referencia(salida)
 
     return {
-        "version_paquete": "A0.1",
+        "version_paquete": VERSION_PAQUETE,
         "filas": len(filas_manifiesto),
         "filas_por_particion": entrega["filas_por_particion"],
         "descargados": descargados,
         "bytes_http_descargados": bytes_http,
+        "transferencia_http": info_trans,
         "fugas_sellados": evidencia_dedup["fugas_sellados"],
         "manifiesto_sha256": manifiesto_sha,
         "cabecera_sha256": cabecera_sha,
@@ -810,6 +955,12 @@ def main() -> None:
     )
     ap.add_argument("--hilos", type=int, default=1, help="Hilos intra-op de ONNX Runtime CPU (1 por defecto)")
     ap.add_argument("--lote", type=int, default=LOTE_DEFECTO, help="Tamaño de lote de inferencia (1 por defecto)")
+    ap.add_argument(
+        "--max-bytes-total",
+        type=int,
+        default=MAX_BYTES_DESCARGA_F0,
+        help="Tope máximo de bytes HTTP por ejecución (acotado al tope de fase en presupuesto.json)",
+    )
     args = ap.parse_args()
     resultado = preparar(
         args.salida.resolve(),
@@ -818,6 +969,7 @@ def main() -> None:
         actualizar_referencia=args.actualizar_referencia,
         hilos=args.hilos,
         lote=args.lote,
+        max_bytes_total=args.max_bytes_total,
     )
     print(json.dumps(resultado, ensure_ascii=False, indent=2))
 
