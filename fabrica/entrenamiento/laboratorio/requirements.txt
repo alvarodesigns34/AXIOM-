@@ -1,1 +1,2 @@
 -r ../plantilla/requirements.txt
+pillow==11.2.1

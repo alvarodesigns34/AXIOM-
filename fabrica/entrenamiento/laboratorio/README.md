@@ -41,21 +41,24 @@ El bootstrap usa la unidad de independencia de cada fila: autor en Open Images v
 
 El plan 0.2.0 selecciona con calibración cruzada, repartiendo grupos que contienen desconocidos entre los cinco pliegues, y mide el desarrollo fresco una vez con el JSON exacto tras congelar. Aplica internamente las cifras v2 como filtro conservador. La evaluación oficial y la promoción siguen en manos de Claude. La regla puede terminar sin candidato. Si varias configuraciones cumplen, ordena por mediana de cobertura correcta, menor ECE y orden declarado. La semilla exportada sigue fijada de antemano. El contrato de cabeza 1 solo admite función afín, umbral global sobre máximo y sigmoide; el exportador rechaza conversiones aproximadas. El ONNX emite las puntuaciones. La política que acompaña al ONNX y la cabeza JSON conservan la misma abstención y calibración. Se contrastan puntuaciones, decisiones y confianza con la implementación TypeScript real.
 
-## Entrada T1 con particiones v2
+## Entrada T1 con regeneración local
 
-La raíz debe estar bajo `fabrica/entrenamiento/local/`. Se consume el transporte ya autorizado. Las comprobaciones de entrada usan el [esquema de fila](../../../coordinacion/contratos/fila-f1.schema.json) y el [auditor K3](../../evaluacion/auditar_f1.py) sin sus huellas privadas. El auditor común recalcula la cubeta de autor, aplica la lista pública de exclusión por autor y comprueba licencias, privacidad, topes y solapes. CORe50 aporta solamente el submanifiesto de 720 filas de ajuste en s1, s2, s4, s5 y s6. El piloto de maestros queda fuera del paquete. Los ejemplos de maestro del ajuste requieren elegibilidad F1-D4 para su clase en el informe K3.
+El registro certificado se prepara bajo `fabrica/entrenamiento/local/`. El integrador vincula el manifiesto combinado, el informe K3 y las atribuciones a una recepción en `coordinacion/solicitudes/claude-*.json` que debe estar en integración. La recepción fija el vocabulario de candidatos. Los ejemplos de ajuste fuera de ese vocabulario quedan sin usar, incluidos los de CORe50. Las filas de evaluación conservan sus etiquetas y las clases conocidas fuera del vocabulario siguen distinguiéndose de los desconocidos explícitos. El primer T1 usa etiquetas humanas.
 
-| Archivo | Contenido que verifica la receta |
+| Campo de la recepción | Valor |
 | --- | --- |
-| `manifiesto.jsonl` | `fila-f1/1` y `particiones_version: "2.0"`. En Open Images, `autor:<sha256>` es el grupo y `oi:<ImageID>` la instancia física. En CORe50 se usa `core50:o<N>`. |
-| `vectores.json`, `vectores.npy`, `vectores.jsonl` | Cabecera del contrato, SHA-256, 384 componentes float32 LE contiguos, CLS crudo en lote 1 del extractor exacto, sin aumento. Se verifican valores finitos y no nulos en bloques. Los IDs deben coincidir en el mismo orden del manifiesto. |
-| `auditoria.json` | Informe oficial K3 con huellas, estado conforme, cero exclusiones exactas y dHash, recuentos y hash del manifiesto exactos. La conformidad global del integrador cubre también la paridad vectorial y los requisitos de fase. |
-| `atribuciones.jsonl` | Obligatorio si hay Open Images. Antigravity conserva las atribuciones por ImageID fuera de Git y el integrador verifica que cubren las filas. El selector comprueba el SHA-256 del archivo y las referencias de las filas. |
-| `entrega.json` | `formato: "axiom-codex-paquete-f2-v2"`, `version` semver, `carril: "antigravity"`, `conjuntos`, `taxonomia`, `particiones_version`, `lote: 1`, `extractor_sha256`, `manifiesto_sha256`, `cabecera_sha256`, `auditoria_sha256`, `atribuciones_sha256` si procede y `recepcion`. |
+| `formato` | `axiom-codex-registro-f2-v1` |
+| `objetivo` | `F2-T1` |
+| `version` | Semver del registro certificado |
+| `taxonomia`, `particiones_version` | Taxonomía activa y particiones v2 |
+| `vocabulario` | IDs de categorías certificados por el integrador |
+| `archivo_atribuciones` | Nombre real del archivo referenciado por las filas de Open Images |
+| `openimages_entrenamiento_condicionado_verificado` | `true` si la ficha mantiene el uso condicionado y Claude certifica el cumplimiento para este paquete |
+| `digests` | SHA-256 indexados por nombre de `manifiesto.jsonl`, `auditoria.json` y el archivo de atribuciones |
 
-`recepcion` apunta al JSON de conformidad en `coordinacion/solicitudes/claude-*.json` ya integrado y fusionado. El JSON contiene `objetivo: "F2-T1"` y `digests: {"entrega_sha256": "<SHA-256 de entrega.json>"}`. Puede enlazar en otro campo el veredicto K3 ya publicado. Así se vincula el veredicto independiente a los bytes del transporte sin publicar atribuciones, manifiestos privados ni vectores en el carril Codex.
+`manifiesto.jsonl` combina solo las particiones Open Images certificadas y las filas certificadas de ajuste de CORe50. `auditoria.json` es el informe K3 con huellas para ese manifiesto exacto, recuentos y exclusiones vacías. El informe puede acompañarse de enlaces al dictamen de privacidad y K2 en la recepción. La verificación local vuelve a aplicar el [auditor común](../../evaluacion/auditar_f1.py) sin huellas privadas. Verifica una atribución CC BY 2.0 por ImageID, su grupo canónico y que el nombre del archivo coincide con el de la fila. El comprobador exige soporte de desconocidos explícitos y conserva el prerregistro 0.2.0.
 
-La ficha actual de Open Images marca entrenamiento como condicionado. Claude debe registrar cómo habilitar el uso concreto bajo la comprobación común `axiom3.exigir_uso`. El auditor actual solo acepta clases de la taxonomía. Para T1 hacen falta también desconocidos no personales explícitos, anotados independientemente en calibración y desarrollo con autores disjuntos y controles completos. La propuesta requiere actualización integrada de K3 y acuerdo sobre el procedimiento antes de leer vectores. La receta exige al menos cinco grupos con desconocidos en calibración y dos en desarrollo para poder operar. Estos mínimos solo permiten ejecutar el cálculo y no acreditan calidad ni sustituyen los criterios del integrador.
+El acuerdo A-F1-6 usa registros certificados y regeneración en el entorno de cada consumidor. Codex vuelve a ejecutar el extractor registrado con lote 1 y un hilo, tras verificar el SHA-256 de los bytes de cada recorte que va a consumir. La cabecera, los vectores, los IDs y `regeneracion.json` quedan en `regenerado/` bajo el directorio del registro. El cargador relaciona todos sus hashes con el registro firmado y comprueba dimensiones, finitud y coincidencia exacta del orden. Los hashes de los vectores se calculan localmente y pueden variar entre CPU. [Decisión A-F1-6](../../../coordinacion/solicitudes/claude-20261204-decisiones-propietario-f1-antigravity.md)
 
 ## Panel diagnóstico E1–E6
 
@@ -72,28 +75,20 @@ La ficha actual de Open Images marca entrenamiento como condicionado. Claude deb
 
 Los puntajes de modelos de distintos pliegues de E2 pueden cambiar de escala. El diagnóstico estima la transferencia de esa regla en el panel y requiere corroboración con datos frescos para elegir un candidato. La comparación E1 refleja las sesiones e instancias de su muestra, con cambios de entorno inseparables dentro de cada sesión.
 
-Para reanudar E1 y E5 en F1, Claude debe aprobar el componente CORe50 de F1-D2 y su referencia en lote 1 de F1-D3, incluidas las exclusiones aplicables y el transporte local. En `local/panel-f1-d2/` se esperan `entrega.json` (D2), `entrega-f1-d3.json`, el `manifiesto.jsonl` diagnóstico histórico que conserva el ordinal de instancia, y los tríos de vectores bajo `lote1/` y `lote8/`. La recepción tiene `objetivo: "F1-E1-E5"` y en `digests` contiene `entrega_sha256` y `entrega_d3_sha256`. El ejecutor verifica que D3 identifica el mismo manifiesto y lote 1 que D2. E1 marca explícitamente las vistas que ya entraron en C3; la instancia 5 completa es referencia histórica. E5 mide el cambio de decisiones contra lote 1, con desglose de las vistas nuevas, sin reajustar la cabeza.
-
-```bash
-base=fabrica/entrenamiento
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0 \
-  "$base/local/venv/bin/python" "$base/laboratorio/diagnosticos_f1.py" \
-  --carpeta "$base/local/panel-f1-d2" \
-  --recepcion coordinacion/solicitudes/claude-20261204-e1-e5.json \
-  --cabeza-c3 "$base/salida/t1-core50-f0/cabeza.json" \
-  --manifiesto-c3 "$base/local/core50-f0/manifiesto.jsonl" \
-  --salida "$base/salida/diagnosticos-e1-e5-f1.json"
-```
-
-[Informe de coste y estado de los diagnósticos](resultados-f1.md)
+El evaluador ejecutó E1 y E5 con vectores propios de CORe50, excluyó las dos filas K5 y publicó el resultado. E1 estimó un cambio de cobertura correcta de s9 menos s8 de −2,08 puntos en los 24 grupos conocidos emparejados (IC 95 % de −8,33 a +4,69). E5 observó 26 cambios en 1.438 decisiones al pasar de lote 1 a 8, incluidos ocho cambios de abstención. La comparación E5 mide sensibilidad al lote en el entorno del evaluador. La comparación A-F1-6 de la referencia entre entornos se informa por separado. [Resultados E1/E5](../../evaluacion/e1e5-f1.json) · [Comparación A-F1-6](../../evaluacion/comparacion-entornos-t1-36.json)
 
 ## Arranque de T1 en F2
 
-Tras autorización registrada de F2, sincronización con integración, aceptación del paquete y aprobación del prerregistro, la ejecución completa arranca con una instrucción:
+Tras la certificación de F1 y la activación registrada de F2-T1 por Claude, sincroniza el carril. El comando usa recortes regenerados localmente por la ruta de datos autorizada. En el directorio de recortes, Open Images conserva el árbol `openimages-v7/<partición>/recortes/<ImageID>_<n>.png` y CORe50 `core50/<id de fotograma>`. La vectorización y el entrenamiento se ejecutan juntos:
 
 ```bash
-bash fabrica/entrenamiento/laboratorio/ejecutar-f2.sh fabrica/entrenamiento/local/paquete-f2 fabrica/entrenamiento/salida/t1-f2-01
+base=fabrica/entrenamiento
+bash "$base/laboratorio/ejecutar-f2.sh" \
+  "$base/local/registro-t1" coordinacion/solicitudes/claude-20261204-recepcion-t1.json \
+  "$base/salida/t1-f2-01" "$base/local/recortes-t1"
 ```
+
+Si el registro ya contiene sus vectores locales comprobados, omite el cuarto argumento. El comando consume archivos locales y registra su propia regeneración. La descarga de las fuentes y la validación de su licencia y privacidad corresponden a la receta y al alcance aprobado por Claude.
 
 La puerta de fase se ejecuta antes de cargar el paquete. Compara los bytes del plan local con la copia de `origin/axiom3/integracion`. El lanzador limita hilos y horas de CPU y registra configuración, entorno, hashes, particiones y métricas por semilla, además de RSS máxima acumulada y tiempo. Escribe el resultado y, si hay una combinación elegible y representable, la cabeza congelada y el filtro T1 v2 en desarrollo fresco. El contraste Python, ONNX y TypeScript usa filas de calibración prefijadas e incluye las próximas al umbral. El ONNX y la política acompañante quedan identificados por sus hashes junto al JSON. Si el filtro de desarrollo falla, se conserva el resultado. Para una eventual revisión independiente, Claude recibe informe, hashes, ficha de procedencia, exportaciones y medición G7 de los archivos exactos en Chromium WASM de un hilo. El carril de evaluación ejecuta los protocolos reservados y decide la promoción. La ruta ejecuta T1. T2 conserva recetas de adaptación de CPU probadas en fixtures, sujetas al visto bueno de su propio objetivo antes de ejecutar datos reales. [T2, R8, T3 y evolución](arquitectura.md)
 
