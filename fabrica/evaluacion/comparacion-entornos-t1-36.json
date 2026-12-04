@@ -1,0 +1,23 @@
+{
+ "filas": 4055,
+ "decisiones_distintas": 61,
+ "fraccion_distintas": 0.015043,
+ "aciertos_conocidas": [
+  0.832039,
+  0.832816
+ ],
+ "delta_aciertos_puntos": 0.0776,
+ "por_rol": {
+  "calibracion": {
+   "n": 2322,
+   "distintas": 41
+  },
+  "desarrollo": {
+   "n": 1733,
+   "distintas": 20
+  }
+ },
+ "cumple_10pct": true,
+ "cumple_1punto": true,
+ "tolerancia": "plan §6.2 (experimental, no apta por sí sola para producción)"
+}
