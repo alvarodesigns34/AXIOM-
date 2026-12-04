@@ -93,7 +93,7 @@ def limite_inferior_wilson(aciertos: int, n: int, z: float = Z_95) -> float:
 def exigir_autorizacion_maestros_f1(ruta_presupuesto: Path = RUTA_PRESUPUESTO) -> dict:
     """Valida autorización F1, fichas, licencias verificadas, revisiones y SHA-256 de OWLv2 y SigLIP2-B."""
     lim = motor.exigir_fase_autorizada("F1", ruta_presupuesto=ruta_presupuesto)
-    hosts_d2 = oi_descargar.hosts_autorizados_presupuesto(ruta_presupuesto)
+    hosts_d2 = oi_descargar.hosts_autorizados_presupuesto(ruta_presupuesto, proposito="maestros")
     reg_dir = RAIZ / "coordinacion" / "registro" / "modelos"
     fichas = {}
     for nombre_archivo, id_esperado in (
@@ -124,14 +124,56 @@ def exigir_autorizacion_maestros_f1(ruta_presupuesto: Path = RUTA_PRESUPUESTO) -
     return {"limites_f1": lim, "hosts_d2": sorted(hosts_d2), "maestros_verificados": fichas}
 
 
+def validar_salto_cdn_maestro(
+    url_origen: str,
+    url_destino: str,
+    hosts_autorizados: frozenset[str],
+    *,
+    modelo: str,
+    urls_registradas: set[str] | None = None,
+) -> str:
+    """Permite únicamente un salto 302 desde huggingface.co/<repo>/resolve/<rev>/<archivo> registrado a us.gcp.cdn.hf.co."""
+    orig = urlparse(url_origen)
+    dest = urlparse(url_destino)
+    host_orig = (orig.hostname or "").lower()
+    host_dest = (dest.hostname or "").lower()
+    if orig.scheme != "https" or dest.scheme != "https":
+        raise ErrorHostMaestroNoAutorizado(
+            f"Redirección no HTTPS rechazada para {modelo}: {url_origen} -> {url_destino}",
+            host_detectado=host_dest,
+            modelo=modelo,
+        )
+    if urls_registradas is not None and url_origen not in urls_registradas:
+        raise ErrorHostMaestroNoAutorizado(
+            f"URL de origen no registrada en fichas de maestros: {url_origen}",
+            host_detectado=host_orig,
+            modelo=modelo,
+        )
+    if host_orig != "huggingface.co" or "/resolve/" not in orig.path:
+        raise ErrorHostMaestroNoAutorizado(
+            f"Solo se admite redirección a CDN desde huggingface.co/<repo>/resolve/<rev>/<archivo>, recibido {url_origen}",
+            host_detectado=host_dest,
+            modelo=modelo,
+        )
+    if host_dest != "us.gcp.cdn.hf.co" or host_dest not in hosts_autorizados:
+        raise ErrorHostMaestroNoAutorizado(
+            f"El maestro {modelo} redirige al host «{host_dest}» no permitido para salto único CDN "
+            f"(hosts autorizados: {sorted(hosts_autorizados)}). Se detiene sin contactar el CDN.",
+            host_detectado=host_dest,
+            modelo=modelo,
+        )
+    return host_dest
+
+
 def inspeccionar_destino_head_sin_seguir(
     url: str,
     hosts_autorizados: frozenset[str],
     *,
     modelo: str,
     timeout: int = 15,
+    urls_registradas: set[str] | None = None,
 ) -> dict:
-    """Hace HEAD a la URL autorizada SIN seguir redirecciones y valida si Location está en hosts_d2."""
+    """Hace HEAD a la URL autorizada SIN seguir redirecciones y valida el salto único de CDN si hay 3xx."""
     oi_descargar.validar_host_autorizado(url, hosts_autorizados)
     p = urlparse(url)
     conn = http.client.HTTPSConnection(p.hostname, p.port or 443, timeout=timeout)
@@ -145,18 +187,15 @@ def inspeccionar_destino_head_sin_seguir(
         conn.close()
 
     if 300 <= status < 400 and location:
-        dest = urlparse(location)
-        host_dest = (dest.hostname or "").lower()
-        autorizado = dest.scheme == "https" and host_dest in hosts_autorizados
-        if not autorizado:
-            raise ErrorHostMaestroNoAutorizado(
-                f"El maestro {modelo} redirige (HTTP {status}) al host «{host_dest}» no incluido en "
-                f"hosts_d2 ({sorted(hosts_autorizados)}). Se detiene sin contactar el CDN.",
-                host_detectado=host_dest,
-                modelo=modelo,
-            )
-        return {"status": status, "host_destino": host_dest, "autorizado": True}
-    return {"status": status, "host_destino": p.hostname, "autorizado": True}
+        host_dest = validar_salto_cdn_maestro(
+            url,
+            location,
+            hosts_autorizados,
+            modelo=modelo,
+            urls_registradas=urls_registradas,
+        )
+        return {"status": status, "host_destino": host_dest, "autorizado": True, "salto_unico_cdn": True}
+    return {"status": status, "host_destino": p.hostname, "autorizado": True, "salto_unico_cdn": False}
 
 
 def verificar_pesos_locales_o_red(
@@ -168,6 +207,7 @@ def verificar_pesos_locales_o_red(
     """Comprueba si los pesos verificados por SHA-256 ya existen en disco o si su descarga respeta hosts_d2."""
     auth = exigir_autorizacion_maestros_f1(ruta_presupuesto)
     hosts_d2 = frozenset(auth["hosts_d2"])
+    urls_reg = {m["url_pesos"] for m in auth["maestros_verificados"].values()}
     estado = {}
     for modelo_id, meta in auth["maestros_verificados"].items():
         ruta_local = dir_pesos / modelo_id.replace("@", "_") / "model.safetensors"
@@ -175,7 +215,9 @@ def verificar_pesos_locales_o_red(
             estado[modelo_id] = {"disponible_local": True, "ruta": str(ruta_local), "sha256_verificado": True}
             continue
         if inspeccionar_red:
-            red_info = inspeccionar_destino_head_sin_seguir(meta["url_pesos"], hosts_d2, modelo=modelo_id)
+            red_info = inspeccionar_destino_head_sin_seguir(
+                meta["url_pesos"], hosts_d2, modelo=modelo_id, urls_registradas=urls_reg
+            )
             estado[modelo_id] = {"disponible_local": False, "descarga_autorizada": True, **red_info}
         else:
             estado[modelo_id] = {"disponible_local": False, "descarga_autorizada": False}

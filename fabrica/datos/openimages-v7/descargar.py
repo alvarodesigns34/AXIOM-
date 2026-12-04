@@ -131,12 +131,26 @@ class PresupuestoBytes:
             self.consumidos += cantidad
 
 
+HOSTS_DATOS_PERMITIDOS = frozenset(
+    {"bias.csr.unibo.it", "storage.googleapis.com", "open-images-dataset.s3.amazonaws.com"}
+)
+
+
 def hosts_autorizados_presupuesto(
     ruta_presupuesto: Path = RUTA_PRESUPUESTO,
     *,
     carril: str = "antigravity",
+    proposito: str = "datos",
 ) -> frozenset[str]:
-    """Lee los hosts D2 autorizados para la fase actual directamente desde coordinacion/presupuesto.json."""
+    """Lee los hosts D2 autorizados para la fase actual desde coordinacion/presupuesto.json filtrados por propósito.
+
+    - proposito='datos' (por defecto): solo hosts de conjuntos de datos (bias.csr.unibo.it,
+      storage.googleapis.com, open-images-dataset.s3.amazonaws.com). Nunca incluye us.gcp.cdn.hf.co ni
+      huggingface.co para descargas de imágenes o metadatos de entrenamiento.
+    - proposito='maestros': hosts autorizados en presupuesto.json para el cargador de modelos maestros.
+    """
+    if proposito not in ("datos", "maestros"):
+        raise ValueError(f"Propósito de host inválido: {proposito!r}")
     datos = json.loads(ruta_presupuesto.read_text(encoding="utf-8"))
     fase_actual = datos["fase_actual"]
     info_fase = datos["fases"][fase_actual]
@@ -149,7 +163,10 @@ def hosts_autorizados_presupuesto(
         raise PermissionError(
             f"No constan hosts D2 autorizados para el carril «{carril}» en la fase «{fase_actual}» ({ruta_presupuesto})."
         )
-    return frozenset(h.strip().lower() for h in hosts_d2 if isinstance(h, str) and h.strip())
+    todos = frozenset(h.strip().lower() for h in hosts_d2 if isinstance(h, str) and h.strip())
+    if proposito == "datos":
+        return todos & HOSTS_DATOS_PERMITIDOS
+    return todos
 
 
 def validar_host_autorizado(

@@ -41,20 +41,46 @@ class PruebasConsensoMaestrosB6(unittest.TestCase):
             self.assertIn(consenso.MAESTRO_OWLV2, auth["maestros_verificados"])
             self.assertIn(consenso.MAESTRO_SIGLIP2, auth["maestros_verificados"])
 
-            # 3. Una redirección 302 a us.gcp.cdn.hf.co (fuera de hosts_d2) lanza ErrorHostMaestroNoAutorizado.
+            # 3. Una redirección 302 a us.gcp.cdn.hf.co sin estar autorizado en hosts_d2 lanza ErrorHostMaestroNoAutorizado.
             resp_falsa = mock.MagicMock()
             resp_falsa.status = 302
             resp_falsa.getheader.return_value = "https://us.gcp.cdn.hf.co/blob/xyz"
             conn_falsa = mock.MagicMock()
             conn_falsa.getresponse.return_value = resp_falsa
+            url_reg = auth["maestros_verificados"][consenso.MAESTRO_OWLV2]["url_pesos"]
             with mock.patch("http.client.HTTPSConnection", return_value=conn_falsa):
                 with self.assertRaises(consenso.ErrorHostMaestroNoAutorizado) as ctx:
                     consenso.inspeccionar_destino_head_sin_seguir(
-                        "https://huggingface.co/google/owlv2-base-patch16-ensemble/resolve/main/model.safetensors",
+                        url_reg,
                         frozenset({"huggingface.co"}),
                         modelo=consenso.MAESTRO_OWLV2,
+                        urls_registradas={url_reg},
                     )
                 self.assertEqual(ctx.exception.host_detectado, "us.gcp.cdn.hf.co")
+
+                # 4. Con us.gcp.cdn.hf.co autorizado en maestros, admite SOLO URL registrada y rechaza otro CDN o URL ajena.
+                ok_cdn = consenso.inspeccionar_destino_head_sin_seguir(
+                    url_reg,
+                    frozenset({"huggingface.co", "us.gcp.cdn.hf.co"}),
+                    modelo=consenso.MAESTRO_OWLV2,
+                    urls_registradas={url_reg},
+                )
+                self.assertTrue(ok_cdn["autorizado"] and ok_cdn["salto_unico_cdn"])
+                with self.assertRaises(consenso.ErrorHostMaestroNoAutorizado):
+                    consenso.inspeccionar_destino_head_sin_seguir(
+                        "https://huggingface.co/otro/repo/resolve/main/model.safetensors",
+                        frozenset({"huggingface.co", "us.gcp.cdn.hf.co"}),
+                        modelo=consenso.MAESTRO_OWLV2,
+                        urls_registradas={url_reg},
+                    )
+                resp_falsa.getheader.return_value = "https://us.aws.cdn.hf.co/blob/xyz"
+                with self.assertRaises(consenso.ErrorHostMaestroNoAutorizado):
+                    consenso.inspeccionar_destino_head_sin_seguir(
+                        url_reg,
+                        frozenset({"huggingface.co", "us.gcp.cdn.hf.co"}),
+                        modelo=consenso.MAESTRO_OWLV2,
+                        urls_registradas={url_reg},
+                    )
 
     def test_wilson_y_ejecutor_piloto_completo(self) -> None:
         entradas: list[dict] = []
