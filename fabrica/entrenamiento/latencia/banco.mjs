@@ -1,4 +1,5 @@
 import * as ort from '/ort/ort.wasm.min.mjs';
+import {loadHead, suggest} from '/prior.mjs';
 
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.proxy = false;
@@ -86,8 +87,11 @@ async function inferir(sesion, imagen) {
     if (salida.dims.join(',') !== '1,257,384') throw new Error('La salida debe ser [1, 257, 384]');
     const cls = salida.data.slice(0, 384);
     if (!cls.every(Number.isFinite)) throw new Error('CLS no finito');
-    if (sesion.cabeza) await clasificar(sesion, cls);
-    return cls;
+    const inicio = performance.now();
+    const decision = sesion.cabeza
+      ? await clasificar(sesion, cls)
+      : sesion.cabeza_json ? suggest(sesion.cabeza_json, cls) : null;
+    return {cls, decision, cabeza_ms: decision ? performance.now() - inicio : null};
   } finally {
     entrada.dispose();
     for (const salida of Object.values(resultado ?? {})) salida.dispose();
@@ -105,21 +109,104 @@ async function clasificar(sesion, cls) {
       throw new Error('La cabeza no devuelve una similitud finita por cada clase');
     }
     const indice = valores.indexOf(Math.max(...valores));
-    return umbral !== null && valores[indice] >= umbral ? clases[indice] : null;
+    const [a, b] = sesion.politica.confianza_top1_sigmoide ?? [0, 0];
+    const z = Math.max(-40, Math.min(40, a + b * valores[indice]));
+    return {
+      classId: umbral !== null && valores[indice] >= umbral ? clases[indice] : null,
+      best: clases[indice], score: valores[indice], confidence: 1 / (1 + Math.exp(-z)),
+    };
   } finally {
     entrada.dispose();
     for (const salida of Object.values(salidas ?? {})) salida.dispose();
   }
 }
 
-window.medir = async ({variantes, repeticiones, calentamientos}) => {
+function percentiles(muestras) {
+  return {p50_ms: percentil(muestras, .5), p90_ms: percentil(muestras, .9), p95_ms: percentil(muestras, .95)};
+}
+
+function maxComponente(a, b) {
+  let max = 0;
+  for (let i = 0; i < a.length; i++) max = Math.max(max, Math.abs(a[i] - b[i]));
+  return max;
+}
+
+async function ejecutarLote(extractor, imagenes, n) {
+  const grupo = Array.from({length: n}, (_, i) => imagenes[i % imagenes.length]);
+  const datos = new Float32Array(n * 3 * lado * lado);
+  grupo.forEach((imagen, i) => {
+    const muestra = tensor(imagen);
+    datos.set(muestra.data, i * 3 * lado * lado);
+    muestra.dispose();
+  });
+  const entrada = new ort.Tensor('float32', datos, [n, 3, lado, lado]);
+  const inicio = performance.now();
+  let resultados;
+  try {
+    resultados = await extractor.run({pixel_values: entrada});
+    const salida = resultados.last_hidden_state;
+    if (salida.dims.join(',') !== `${n},257,384`) throw new Error('La salida no conserva el lote');
+    const primerCLS = salida.data.slice(0, 384);
+    if (!primerCLS.every(Number.isFinite)) throw new Error('CLS no finito');
+    return {ms: performance.now() - inicio, cls: primerCLS};
+  } finally {
+    entrada.dispose();
+    for (const salida of Object.values(resultados ?? {})) salida.dispose();
+  }
+}
+
+async function comprobarLotes(extractor, imagenes, lotes, cabeza) {
+  if (!lotes.length) return null;
+  const resultados = new Map(Array.from(new Set([1, ...lotes]), n => [n, []]));
+  for (let i = 0; i < imagenes.length; i++) {
+    const vistas = imagenes.slice(i).concat(imagenes.slice(0, i));
+    for (const n of resultados.keys()) resultados.get(n).push(await ejecutarLote(extractor, vistas, n));
+  }
+  const base = resultados.get(1);
+  return Object.fromEntries([...resultados].map(([n, mediciones]) => {
+    const similitudes = mediciones.map(({cls}, i) => coseno(cls, base[i].cls));
+    return [n, {
+      muestra: mediciones.length, ...percentiles(mediciones.map(v => v.ms)),
+      coseno_minimo: Math.min(...similitudes), coseno_mediano: percentil(similitudes, .5),
+      error_componente_max: Math.max(...mediciones.map(({cls}, i) => maxComponente(cls, base[i].cls))),
+      cambios_decision: cabeza ? mediciones.filter(
+        ({cls}, i) => suggest(cabeza, cls).classId !== suggest(cabeza, base[i].cls).classId,
+      ).length : null,
+    }];
+  }));
+}
+
+async function capturarR8(extractor, imagenes) {
+  const partes = [];
+  const codificar = datos => new Uint8Array(datos.buffer, datos.byteOffset, datos.byteLength).toBase64();
+  for (const [i, imagen] of imagenes.slice(0, 2).entries()) {
+    const entrada = tensor(imagen);
+    let resultado;
+    try {
+      resultado = await extractor.run({pixel_values: entrada});
+      const cls = resultado.last_hidden_state.data.slice(0, 384);
+      partes.push({id: `dibujo-${i}`, entrada: codificar(entrada.data), cls: codificar(cls)});
+    } finally {
+      entrada.dispose();
+      for (const tensor of Object.values(resultado ?? {})) tensor.dispose();
+    }
+  }
+  return {formato: 'base64-float32-le', lote: 1, muestras: partes};
+}
+
+window.medir = async ({variantes, repeticiones, calentamientos, lotes = [], capturar = false}) => {
   const imagenes = objetos();
   const sesiones = new Map();
   const crear = ruta => ort.InferenceSession.create(ruta, {executionProviders: ['wasm'], graphOptimizationLevel: 'all'});
   try {
     for (const variante of variantes) {
-      if (!sesiones.has(variante.extractor)) sesiones.set(variante.extractor, await crear(variante.extractor));
+      const reutilizado = sesiones.has(variante.extractor);
+      const inicioExtractor = performance.now();
+      if (!reutilizado) sesiones.set(variante.extractor, await crear(variante.extractor));
+      variante.inicializacion = {extractor_ms: reutilizado ? null : performance.now() - inicioExtractor,
+        extractor_reutilizado: reutilizado, cabeza_ms: null};
       variante.extractor = sesiones.get(variante.extractor);
+      const inicioCabeza = performance.now();
       if (variante.cabeza) {
         const urlCabeza = variante.cabeza;
         variante.cabeza = await crear(urlCabeza);
@@ -128,6 +215,14 @@ window.medir = async ({variantes, repeticiones, calentamientos}) => {
         if (!respuesta.ok) throw new Error('No se pudo cargar la política T1');
         variante.politica = await respuesta.json();
       }
+      if (variante.cabeza_json) {
+        const respuesta = await fetch(variante.cabeza_json);
+        if (!respuesta.ok) throw new Error('No se pudo cargar la cabeza JSON');
+        variante.cabeza_json = await loadHead(await respuesta.json(), {espacio: variante.espacio});
+      }
+      if (variante.cabeza || variante.cabeza_json) variante.inicializacion.cabeza_ms = performance.now() - inicioCabeza;
+      variante.tiempos_cabeza = [];
+      variante.decisiones = [];
       variante.tiempos = [];
       variante.cls = [];
     }
@@ -136,20 +231,30 @@ window.medir = async ({variantes, repeticiones, calentamientos}) => {
       for (let j = 0; j < variantes.length; j++) {
         const variante = variantes[(i + j) % variantes.length];
         const inicio = performance.now();
-        const cls = await inferir(variante, imagenes[i % imagenes.length]);
+        const {cls, decision, cabeza_ms} = await inferir(variante, imagenes[i % imagenes.length]);
         const ms = performance.now() - inicio;
         if (i >= calentamientos) {
           variante.tiempos.push(ms);
           variante.cls.push(cls);
+          variante.decisiones.push(decision);
+          if (cabeza_ms !== null) variante.tiempos_cabeza.push(cabeza_ms);
         }
       }
     }
     const referencia = variantes[0];
     const p90 = percentil(referencia.tiempos, 0.9);
-    const metricas = Object.fromEntries(variantes.map(({id, tiempos, cls}) => {
+    const metricas = Object.fromEntries(variantes.map(({id, tiempos, cls, tiempos_cabeza, inicializacion, decisiones}) => {
+      const repeticiones = cls.slice(imagenes.length);
+      const diferencia = repeticiones.length
+        ? Math.max(...repeticiones.map((x, i) => maxComponente(x, cls[i % imagenes.length]))) : null;
+      const cambios = repeticiones.length && decisiones[0]
+        ? decisiones.slice(imagenes.length).filter((d, i) => d.classId !== decisiones[i % imagenes.length].classId).length
+        : null;
       const cosenos = cls.map((vector, i) => coseno(vector, referencia.cls[i]));
       return [id, {
-        p50_ms: percentil(tiempos, 0.5), p90_ms: percentil(tiempos, 0.9),
+        ...percentiles(tiempos), inicializacion, estabilidad: {error_componente_max: diferencia, cambios_decision: cambios},
+        cabeza: tiempos_cabeza.length ? {...percentiles(tiempos_cabeza), muestras_ms: tiempos_cabeza} : null,
+        incremento_pareado: id === referencia.id ? null : percentiles(tiempos.map((ms, i) => ms - referencia.tiempos[i])),
         p90_relativo: percentil(tiempos, 0.9) / p90,
         coseno_mediano: percentil(cosenos, 0.5), coseno_minimo: Math.min(...cosenos),
         tiempos_ms: tiempos,
@@ -159,7 +264,18 @@ window.medir = async ({variantes, repeticiones, calentamientos}) => {
     const coseno_fp32_q8_minimo = exportados.length === 2
       ? Math.min(...exportados[0].cls.map((cls, i) => coseno(cls, exportados[1].cls[i])))
       : null;
-    return {metricas, coseno_fp32_q8_minimo};
+    const json = variantes.find(v => v.cabeza_json);
+    const onnx = variantes.find(v => v.cabeza);
+    const equivalencia_cabezas = json && onnx ? {
+      n: onnx.decisiones.length,
+      cambios_clase: onnx.decisiones.filter((d, i) => d.classId !== json.decisiones[i].classId).length,
+      cambios_top1: onnx.decisiones.filter((d, i) => d.best !== json.decisiones[i].best).length,
+      error_puntuacion_max: Math.max(...onnx.decisiones.map((d, i) => Math.abs(d.score - json.decisiones[i].score))),
+      error_confianza_max: Math.max(...onnx.decisiones.map((d, i) => Math.abs(d.confidence - json.decisiones[i].confidence))),
+    } : null;
+    const sensibilidad_lotes = await comprobarLotes(referencia.extractor, imagenes, lotes, json?.cabeza_json);
+    const captura_r8 = capturar ? await capturarR8(referencia.extractor, imagenes) : null;
+    return {metricas, coseno_fp32_q8_minimo, equivalencia_cabezas, sensibilidad_lotes, ...(captura_r8 ? {captura_r8} : {})};
   } finally {
     await Promise.all([...sesiones.values()].map(sesion => sesion.release()));
   }
