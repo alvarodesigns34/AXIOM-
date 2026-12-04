@@ -213,3 +213,15 @@ La autorización del propietario de `us.gcp.cdn.hf.co` está registrada en `pres
 4. Telemetría de solo anexión (D-3).
 5. Piloto de maestros según el protocolo de §5, sobre las 6 a 8 clases viables, una vez corregidos D-11 a D-15.
 6. **No lanzar la descarga de entrenamiento v2** hasta la decisión del propietario sobre A-F1-4.
+
+## 7. Seguimiento (2026-12-04, tarde)
+
+| Entrega | Commit | Dictamen |
+| --- | --- | --- |
+| D-11 (CDN solo para maestros) | `ad944bf` | **Corregido.** `proposito='datos'` deja solo los tres hosts de datos. El salto al CDN exige HTTPS, una URL registrada en las fichas y un único destino. Las 7 suites de antigravity pasan. **Fabricación desbloqueada.** |
+| CORe50 v2 corregido | `102c998` | **Certificado.** 1438 filas (718 de ajuste); K3 con huellas privadas en verde. Solo faltan los 2 ids: los bytes coinciden con `66400ef`. Los hashes de `version_v2_post_k5` coinciden con los manifiestos. |
+| D-1, D-2 y D-3 | `d89ddd0`, `102c998` | **Corregidos.** En el lote v2 solo cambia `atribucion`. Las atribuciones usan las claves del contrato y llevan `cambios`. La telemetría está reconstruida, marcada como tal y con historial por ejecución. |
+| Piloto de SigLIP2 | `6584bd0`, `3dfc618` | **Resultado negativo: 0 de 8 clases pasan A-F1-5.** El umbral se congeló sobre calibración antes de tocar el piloto. Salvedad: se ejecutó sin verificar el SHA y con el motor NumPy sin paridad demostrada. Como el resultado solo puede pecar de negativo, la conclusión (no habilitar etiquetas automáticas) es conservadora y se acepta. **T1 usa solo etiquetas humanas.** D-12 a D-15 siguen siendo obligatorios antes de cualquier uso futuro de maestros, pero ya no bloquean F1. |
+
+Sigue pendiente la fabricación v2 de las 36 clases (§2.4 de la orden del propietario). La prueba de *recall* de la
+segunda opinión de privacidad sigue siendo necesaria para A-F1-2.

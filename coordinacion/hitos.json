@@ -370,9 +370,7 @@
         "A3.2"
       ],
       "defectos_bloqueantes": [
-        "Falta el entrenamiento v2 (en espera de la decisión D1 del propietario sobre A-F1-4: 36/50)",
-        "D-1 y D-2: referencia y campos del archivo de atribuciones",
-        "D-11: el CDN de maestros admitido por el motor de datos"
+        "Fabricación v2 de las 36 clases de T1 (entrenamiento, calibración, desarrollo y desconocidos), según claude-20261204-decisiones-propietario-f1-antigravity.md §2.4"
       ],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2",
@@ -382,11 +380,12 @@
       "commits": {
         "publicado": [
           "650f5ccaf74cdf92f027e13ff2e6fa50fd5e0a23",
-          "3fc273d11d11aa0e3696e8e11e13e39b2ff04065"
+          "3fc273d11d11aa0e3696e8e11e13e39b2ff04065",
+          "d89ddd043db37f04386629d2da27150dbb27ab41"
         ]
       },
       "auditoria": "coordinacion/solicitudes/claude-20261204-k3-dictamen-f1.md",
-      "nota": "2026-12-04: el lote de 1106 recortes (650f5cc) no es válido con v2 (95 recortes de autores de S2, 23 cajas -1, JPEG). El lote v2 de calibración y piloto (3fc273d, 1805) pasa K3: contrato, roles, K5 0, cajas oficiales xclick y privacidad A5, 69/69 PNG bit a bit."
+      "nota": "2026-12-04: el lote de 1106 recortes (650f5cc) no es válido con v2 (95 recortes de autores de S2, 23 cajas -1, JPEG). El lote v2 de calibración y piloto (3fc273d, 1805) pasa K3: contrato, roles, K5 0, cajas oficiales xclick y privacidad A5, 69/69 PNG bit a bit. D-1, D-2 (d89ddd0) y D-11 (ad944bf) corregidos y auditados."
     },
     {
       "id": "F1-D2",
@@ -394,26 +393,25 @@
       "fase": "F1",
       "tipo": "entrega",
       "titulo": "CORe50 ampliado (E1 y ajuste), sin sesiones selladas",
-      "estado": "cambios_solicitados",
+      "estado": "integrada",
       "depende_de": [
         "F0-cierre",
         "A0"
       ],
-      "defectos_bloqueantes": [
-        "Excluir 2 ids de K5 (s5/o12/C_05_12_170.png, s5/o17/C_05_17_208.png) de los manifiestos de 1440 y 720 filas",
-        "D-3: telemetría de solo anexión"
-      ],
+      "defectos_bloqueantes": [],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2"
       ],
       "commits": {
         "publicado": [
           "a1d34b1875414b4847928ee01c4d97fda79ed426",
-          "66400ef57fdeaf11b362ae09993e87e7313fd7be"
-        ]
+          "66400ef57fdeaf11b362ae09993e87e7313fd7be",
+          "102c998a93b8b1cf87ff41548428516bf4e881a8"
+        ],
+        "integrado": "273b07ba7ef02766430450780c64ec0504bcbc4e"
       },
       "auditoria": "coordinacion/solicitudes/claude-20261204-k3-dictamen-f1.md",
-      "nota": "2026-12-04: v2 (66400ef) 1440/1440 conforme; datos exactos 1440/1440 (SHA y dHash)."
+      "nota": "2026-12-04: CERTIFICADO. 1438 filas (718 de ajuste) tras quitar los 2 ids de K5; K3 con huellas privadas en verde; bytes idénticos a 66400ef (0 cambios de sha, dhash, rol, clase o grupo). Manifiestos d45f0e4c… y de ajuste ad9486b7…. Telemetría D-3 reconstruida con historial por ejecución."
     },
     {
       "id": "F1-D3",
@@ -441,18 +439,12 @@
       "fase": "F1",
       "tipo": "entrega",
       "titulo": "Piloto estratificado de maestros (OWLv2, SigLIP2) en la parte «piloto» de validation",
-      "estado": "cambios_solicitados",
+      "estado": "integrada",
       "depende_de": [
         "F0-cierre",
         "A3.2"
       ],
-      "defectos_bloqueantes": [
-        "D-11: CDN solo para el cargador de maestros",
-        "D-12: SHA-256 antes de cada carga y de la caché",
-        "D-13: licencia del tokenizador de SigLIP2 sin fuente primaria",
-        "D-14: sentencepiece sin fijar",
-        "D-15: paridad del motor NumPy frente a transformers"
-      ],
+      "defectos_bloqueantes": [],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2",
         "docs/axiom3/plan-f1-f2.md §2.5",
@@ -461,11 +453,13 @@
       "commits": {
         "publicado": [
           "2b1a82716f4d0ed69159c859c68a529911347e44",
-          "3fc273d11d11aa0e3696e8e11e13e39b2ff04065"
-        ]
+          "6584bd08de8de1055349f4e695fc638f8ada25f5",
+          "3dfc61869b1315387e9a0c5dd6dedf663b432b41"
+        ],
+        "integrado": "273b07ba7ef02766430450780c64ec0504bcbc4e"
       },
       "auditoria": "coordinacion/solicitudes/claude-20261204-k3-dictamen-f1.md",
-      "nota": "2026-12-04: el propietario autorizó us.gcp.cdn.hf.co solo para los artefactos registrados de OWLv2 y SigLIP2-B (presupuesto.json). Piloto real aún sin ejecutar."
+      "nota": "2026-12-04: RESULTADO NEGATIVO. Piloto real de SigLIP2 sobre piloto_maestros v2 con un umbral congelado antes sobre calibración (6584bd0): 0/8 clases pasan A-F1-5 (ninguna llega a 100 etiquetas aceptadas; planta 39 con Wilson LI 0,91). No se habilita el etiquetado automático: T1 usa solo etiquetas humanas. Salvedad: ejecutado con verificar_sha256=False y motor NumPy sin paridad demostrada; el resultado solo puede pecar de negativo, así que la conclusión es conservadora. D-12 a D-15 siguen siendo obligatorios antes de cualquier uso futuro de maestros. OWLv2 no se ejecutó."
     },
     {
       "id": "F1-K1",
@@ -580,7 +574,7 @@
       "fase": "F1",
       "tipo": "entrega",
       "titulo": "Diagnóstico sesión frente a instancia con la cabeza C3 congelada (sin entrenar)",
-      "estado": "en_curso",
+      "estado": "integrada",
       "depende_de": [
         "F0-cierre",
         "F1-D2"
@@ -590,9 +584,11 @@
         "docs/axiom3/plan-f1-f2.md §2.2"
       ],
       "commits": {
-        "publicado": "01ba81cecaa377207caa61e65c6e4922fa70f93a"
+        "publicado": "01ba81cecaa377207caa61e65c6e4922fa70f93a",
+        "integrado": "273b07ba7ef02766430450780c64ec0504bcbc4e"
       },
-      "nota": "2026-12-04: ejecutado por el evaluador con vectores regenerados (sin transporte) y medir_panel de codex. Cobertura correcta s8 0,948 frente a s9 0,927; delta por grupo -0,021 (IC95 -0,083 a 0,047, 24 grupos). Instancia 5: 0,688. Descriptivo, sin selección. Se integra cuando F1-D2 quede corregido (los 2 ids ya se excluyeron en esta medición)."
+      "nota": "2026-12-04: ejecutado por el evaluador con vectores regenerados (sin transporte) y medir_panel de codex. Cobertura correcta s8 0,948 frente a s9 0,927; delta por grupo -0,021 (IC95 -0,083 a 0,047, 24 grupos). Instancia 5: 0,688. Descriptivo, sin selección. Medido sobre las mismas 1438 filas del F1-D2 certificado.",
+      "auditoria": "fabrica/evaluacion/e1e5-f1.json"
     },
     {
       "id": "F1-E5",
