@@ -6,6 +6,30 @@ Ramas: `axiom3/claude` (trabajo) y `axiom3/integracion` (integración). Solo est
 
 F1 en curso (activada el 2026-12-04). F0 cerrada.
 
+### Punto de control (2026-12-04, noche): mandato maestro, dirección técnica
+
+- **Acuse del mandato maestro.** Claude asume la dirección técnica. Gobernanza en `docs/axiom3/gobernanza.md`,
+  hoja de ruta en `docs/axiom3/hoja-de-ruta.md` y cola central en `coordinacion/hitos.json`, con prioridad, rama,
+  límites, autorización y siguiente acción.
+- **Carriles ampliados:**
+  - codex tiene ahora `fabrica/motor/`, el motor físico-matemático en TS puro;
+  - antigravity tiene `fabrica/simulaciones/`;
+  - contrato nuevo `simulacion-fisica/1`.
+- **Cajas oficiales del paquete completo, limpias:** 14 817 recortes, 0 intersecciones y un solape máximo con persona
+  de 0,099949. El residuo de M3 está fuera de las anotaciones.
+- **A-F1-2 resuelto de forma estructural**, con el plan §6.3 prerregistrado:
+  - 29 clases;
+  - OWLv2 con sensibilidad A/B validada antes de aplicarse;
+  - recuento A-F1-4 una sola vez;
+  - auditoría definitiva única, con semilla 20261209;
+  - si falla, revisión humana como dependencia del propietario, sin remuestreo.
+- **Órdenes** (`coordinacion/solicitudes/claude-20261204-mandato-ordenes.md`):
+  - antigravity: F1-P1 (prioridad 1), P-S1 e investigación de fuentes con autor;
+  - codex: C-T1P (prioridad 2) y P-M1; F2-T1 queda en cola.
+- **Siguiente acción exacta:** revisar `origin/axiom3/antigravity` y `origin/axiom3/codex`. Auditar los pasos 0 y 1
+  de F1-P1 cuando se publiquen. Mientras tanto, preparar la integración P-I1 y la herramienta de muestreo de
+  F1-A2.
+
 ### Punto de control (2026-12-04, tarde): auditoría de datos reales e integración
 
 - **Autorización del propietario (§1):** `us.gcp.cdn.hf.co`, solo para los artefactos registrados de OWLv2 y

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "descripcion": "Registro de hitos de AXIOM 3.0. Lo mantiene solo el integrador (claude). Estados: pendiente → en_curso → publicada (commit en la rama del carril) → auditada o cambios_solicitados → integrada (commit en axiom3/integracion). descartada cierra un hito sin integrarlo. Los carriles anuncian sus entregas en su archivo de estado y con commits «Entrega <id>: …»; el integrador actualiza este registro. `node scripts/axiom3/tablero.mjs` muestra el estado y `node scripts/axiom3/validar.mjs` comprueba su coherencia. «entregas» lista los identificadores de commit «Entrega <id>» que cubre un hito cuando no coinciden con su id.",
+  "descripcion": "Registro de hitos de AXIOM 3.0. Lo mantiene solo el integrador (claude). Estados: pendiente → en_curso → publicada (commit en la rama del carril) → auditada o cambios_solicitados → integrada (commit en axiom3/integracion). descartada cierra un hito sin integrarlo. Los carriles anuncian sus entregas en su archivo de estado y con commits «Entrega <id>: …»; el integrador actualiza este registro. `node scripts/axiom3/tablero.mjs` muestra el estado y `node scripts/axiom3/validar.mjs` comprueba su coherencia. «entregas» lista los identificadores de commit «Entrega <id>» que cubre un hito cuando no coinciden con su id. Desde el 2026-12-04 es también la cola central de trabajo del mandato (docs/axiom3/gobernanza.md): las tareas abiertas llevan prioridad (1 = máxima), rama, límites, autorización y siguiente_accion.",
   "parada": {
     "regla": "docs/axiom3/plan-f1-f2.md §4",
     "condiciones": [
@@ -370,12 +370,13 @@
         "A3.2"
       ],
       "defectos_bloqueantes": [
-        "A-F1-2: M3 da 5/381 fallos claros (límite superior de Wilson 0,030; pesimista 9/381, 0,044 > 0,01). Pendiente la decisión del propietario: excluir zapato y guitarra, filtro OWLv2 y/o revisión humana (claude-20261204-k3-paquete-t1-36.md §8)"
+        "A-F1-2: M3 da 5/381 fallos claros (Wilson sup. 0,030 > 0,01). Resolución autorizada por el mandato §10 y prerregistrada en docs/axiom3/plan-f1-f2.md §6.3: 29 clases (sin zapato ni guitarra), filtro OWLv2 (F1-P1) y auditoría definitiva única (F1-A2)."
       ],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2",
         "docs/axiom3/plan-f1-f2.md §2.5",
-        "coordinacion/solicitudes/claude-20261204-precisiones-f1.md"
+        "coordinacion/solicitudes/claude-20261204-precisiones-f1.md",
+        "docs/axiom3/plan-f1-f2.md §6.3"
       ],
       "commits": {
         "publicado": [
@@ -385,7 +386,11 @@
         ]
       },
       "auditoria": "coordinacion/solicitudes/claude-20261204-k3-dictamen-f1.md",
-      "nota": "2026-12-04: el lote de 1106 recortes (650f5cc) no es válido con v2 (95 recortes de autores de S2, 23 cajas -1, JPEG). El lote v2 de calibración y piloto (3fc273d, 1805) pasa K3: contrato, roles, K5 0, cajas oficiales xclick y privacidad A5, 69/69 PNG bit a bit. D-1, D-2 (d89ddd0) y D-11 (ad944bf) corregidos y auditados. b4756bd: 13 716 filas tras K5, M2 y M3; K3 en verde y 31 clases certificables; A-F1-6 entre entornos: 1,50 % de decisiones distintas y Δ 0,08 puntos (cumple)."
+      "nota": "2026-12-04: el lote de 1106 recortes (650f5cc) no es válido con v2 (95 recortes de autores de S2, 23 cajas -1, JPEG). El lote v2 de calibración y piloto (3fc273d, 1805) pasa K3: contrato, roles, K5 0, cajas oficiales xclick y privacidad A5, 69/69 PNG bit a bit. D-1, D-2 (d89ddd0) y D-11 (ad944bf) corregidos y auditados. b4756bd: 13 716 filas tras K5, M2 y M3; K3 en verde y 31 clases certificables; A-F1-6 entre entornos: 1,50 % de decisiones distintas y Δ 0,08 puntos (cumple).",
+      "prioridad": 1,
+      "rama": "axiom3/antigravity",
+      "siguiente_accion": "Se cierra con F1-P1: paquete filtrado publicado y auditado.",
+      "limites": "0 USD; ≤ 4 h de CPU y ≤ 20 GB por trabajo; sin GPU; solo hosts de presupuesto.json"
     },
     {
       "id": "F1-D2",
@@ -429,9 +434,14 @@
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2",
         "docs/axiom3/plan-f1-f2.md §2.5",
-        "coordinacion/solicitudes/claude-20261204-precisiones-f1.md"
+        "coordinacion/solicitudes/claude-20261204-precisiones-f1.md",
+        "docs/axiom3/plan-f1-f2.md §6.3"
       ],
-      "nota": "2026-12-04: 99e0802 es un piloto (2546 vistas de un lote no válido con v2). El extractor es determinista en el entorno del evaluador; la paridad por fila espera la decisión D2 del propietario."
+      "nota": "2026-12-04: 99e0802 es un piloto (2546 vistas de un lote no válido con v2). El extractor es determinista en el entorno del evaluador; la paridad por fila espera la decisión D2 del propietario.",
+      "prioridad": 2,
+      "rama": "axiom3/antigravity",
+      "siguiente_accion": "Los vectores de lote 1 de b4756bd se reutilizan para las filas que sobrevivan a F1-P1; se cierra con el manifiesto filtrado.",
+      "limites": "0 USD; ≤ 4 h de CPU y ≤ 20 GB por trabajo; sin GPU; solo hosts de presupuesto.json"
     },
     {
       "id": "F1-D4",
@@ -500,7 +510,11 @@
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2",
         "docs/axiom3/plan-f1-f2.md §2.5"
-      ]
+      ],
+      "nota": "2026-12-04: K2 vectorial sobre b4756bd (13 716 filas): 0 casi duplicados frente a S1, S2 y S3 (fabrica/evaluacion/local; publicado en claude-20261204-k3-paquete-t1-36.md §7). Vale para cualquier subconjunto; se cierra cuando F1-D3 se integre.",
+      "prioridad": 2,
+      "rama": "axiom3/claude",
+      "siguiente_accion": "Cerrar al integrar F1-D3 (sin cálculo nuevo)."
     },
     {
       "id": "F1-K3",
@@ -608,7 +622,10 @@
       "commits": {
         "publicado": "01ba81cecaa377207caa61e65c6e4922fa70f93a"
       },
-      "nota": "2026-12-04: en el entorno del evaluador, lote 1 frente a lote 8: coseno mínimo 0,964, mediana 0,9925; 26/1438 decisiones de C3 cambian (12 en i5). La paridad entre entornos frente al carril espera la decisión D2 del propietario. 2026-12-04: comparación funcional entre entornos en el paquete T1 (plan §6.2): 61/4055 decisiones distintas, Δ aciertos 0,08 puntos. Cumple."
+      "nota": "2026-12-04: en el entorno del evaluador, lote 1 frente a lote 8: coseno mínimo 0,964, mediana 0,9925; 26/1438 decisiones de C3 cambian (12 en i5). La paridad entre entornos frente al carril espera la decisión D2 del propietario. 2026-12-04: comparación funcional entre entornos en el paquete T1 (plan §6.2): 61/4055 decisiones distintas, Δ aciertos 0,08 puntos. Cumple.",
+      "prioridad": 3,
+      "rama": "axiom3/claude",
+      "siguiente_accion": "Repetir la comparación entre entornos con el vocabulario final (§6.3 punto 5) y cerrar."
     },
     {
       "id": "F1-aceptacion",
@@ -627,13 +644,191 @@
         "F1-K2",
         "F1-K3",
         "F1-K4",
-        "F1-K5"
+        "F1-K5",
+        "F1-P1",
+        "F1-A2"
       ],
       "defectos_bloqueantes": [],
       "criterios": [
-        "docs/axiom3/plan-f1-f2.md §2.2"
+        "docs/axiom3/plan-f1-f2.md §2.2",
+        "docs/axiom3/plan-f1-f2.md §6.3"
       ],
-      "nota": "2026-12-04: decisiones del propietario (plan §6.2). D1: A-F1-4 queda no cumplido (36/50) y el primer T1 se limita a 36 clases. D2: A-F1-6 por regeneración reproducible y estabilidad funcional (≤ 10 % y ≤ 1 punto, experimental). Pendiente: D-11, CORe50 de 718 filas, fabricación de las 36 clases, K2 vectorial, residuo de privacidad y recall de la segunda opinión. Orden: coordinacion/solicitudes/claude-20261204-decisiones-propietario-f1-antigravity.md"
+      "nota": "2026-12-04: decisiones del propietario (plan §6.2). D1: A-F1-4 queda no cumplido (36/50) y el primer T1 se limita a 36 clases. D2: A-F1-6 por regeneración reproducible y estabilidad funcional (≤ 10 % y ≤ 1 punto, experimental). Pendiente: D-11, CORe50 de 718 filas, fabricación de las 36 clases, K2 vectorial, residuo de privacidad y recall de la segunda opinión. Orden: coordinacion/solicitudes/claude-20261204-decisiones-propietario-f1-antigravity.md",
+      "prioridad": 1,
+      "rama": "axiom3/claude",
+      "siguiente_accion": "Tras F1-A2: certificar F1 y el manifiesto de T1 y registrar la autorización F2-T1 (§6.3 punto 6)."
+    },
+    {
+      "id": "F1-P1",
+      "carril": "antigravity",
+      "fase": "F1",
+      "tipo": "entrega",
+      "titulo": "Filtro de privacidad OWLv2: coste, sensibilidad validada (A/B) y aplicación al paquete de 29 clases",
+      "estado": "pendiente",
+      "depende_de": [
+        "F1-D4"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §6.3",
+        "coordinacion/solicitudes/claude-20261204-mandato-ordenes.md"
+      ],
+      "contratos": [
+        "axiom3/fila-f1/1"
+      ],
+      "prioridad": 1,
+      "rama": "axiom3/antigravity",
+      "limites": "Un trabajo ≤ 4 h de CPU y ≤ 20 GB, sin trocear; sin GPU; 0 USD",
+      "autorizacion": "Mandato maestro §10 (opción 2); CDN us.gcp.cdn.hf.co solo para el artefacto OWLv2 registrado (presupuesto.json, ampliaciones)",
+      "siguiente_accion": "Paso 0 (coste en 50 imágenes) y paso 1 (sensibilidad A/B); publicar antes de aplicar al paquete."
+    },
+    {
+      "id": "F1-A2",
+      "carril": "claude",
+      "fase": "F1",
+      "tipo": "entrega",
+      "titulo": "Auditoría visual definitiva del residuo (n = 381, semilla 20261209, 0 fallos)",
+      "estado": "pendiente",
+      "depende_de": [
+        "F1-P1"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §6.3",
+        "coordinacion/solicitudes/claude-20261204-k3-paquete-t1-36.md §5"
+      ],
+      "prioridad": 1,
+      "rama": "axiom3/claude",
+      "limites": "0 USD; ≤ 4 h de CPU y ≤ 20 GB por trabajo; sin GPU; solo hosts de presupuesto.json",
+      "autorizacion": "Mandato maestro §10",
+      "siguiente_accion": "Auditar F1-P1; si pasa, muestrear y revisar una sola vez. Si falla: dependencia del propietario (revisión humana), sin remuestreo."
+    },
+    {
+      "id": "C-T1P",
+      "carril": "codex",
+      "fase": "F1",
+      "tipo": "entrega",
+      "titulo": "Preparación de T1 con vocabulario parametrizado y ensayo de extremo a extremo con fixtures",
+      "estado": "pendiente",
+      "depende_de": [
+        "C-lab"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "coordinacion/solicitudes/claude-20261204-mandato-ordenes.md (Codex 1)",
+        "fabrica/entrenamiento/laboratorio/plan-f2.json 0.2.0 (criterios congelados)"
+      ],
+      "prioridad": 2,
+      "rama": "axiom3/codex",
+      "limites": "Solo fixtures sintéticos; humo ≤ 15 min de CPU; 0 USD; sin red",
+      "autorizacion": "Mandato maestro §5 y §11",
+      "siguiente_accion": "Parametrizar N clases y ensayar el flujo completo con fixtures fila-f1."
+    },
+    {
+      "id": "P-M1",
+      "carril": "codex",
+      "fase": "F1",
+      "tipo": "producto",
+      "titulo": "Motor físico-matemático: calibración con incertidumbre, unidades, ajuste y selección de modelos",
+      "estado": "pendiente",
+      "depende_de": [],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "coordinacion/solicitudes/claude-20261204-mandato-ordenes.md (Codex 2)"
+      ],
+      "contratos": [
+        "axiom3/simulacion-fisica/1"
+      ],
+      "prioridad": 3,
+      "rama": "axiom3/codex",
+      "limites": "TS puro en fabrica/motor/; sin dependencias; 0 USD",
+      "autorizacion": "Mandato maestro §5, §14 y §30.4",
+      "siguiente_accion": "Homografía DLT con covarianza y pruebas de cobertura Monte Carlo."
+    },
+    {
+      "id": "P-S1",
+      "carril": "antigravity",
+      "fase": "F1",
+      "tipo": "producto",
+      "titulo": "Simulaciones físicas con verdad de referencia (contrato simulacion-fisica/1)",
+      "estado": "pendiente",
+      "depende_de": [],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "coordinacion/solicitudes/claude-20261204-mandato-ordenes.md (Antigravity 2)"
+      ],
+      "contratos": [
+        "axiom3/simulacion-fisica/1"
+      ],
+      "prioridad": 3,
+      "rama": "axiom3/antigravity",
+      "limites": "≤ 5 MB de casos; cómputo trivial; sin red; 0 USD",
+      "autorizacion": "Mandato maestro §5 y §30.4",
+      "siguiente_accion": "Generador determinista y ~300 casos, incluidos casos sin escala."
+    },
+    {
+      "id": "P-I1",
+      "carril": "claude",
+      "fase": "F1",
+      "tipo": "producto",
+      "titulo": "Integración de producto: motor físico en el laboratorio y nivel de evidencia visible",
+      "estado": "pendiente",
+      "depende_de": [
+        "P-M1"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/hoja-de-ruta.md (etapas 3 y 4)",
+        "docs/axiom3/gobernanza.md (nivel de evidencia)"
+      ],
+      "prioridad": 4,
+      "rama": "axiom3/claude",
+      "limites": "Sin cambios en main; 0 USD",
+      "autorizacion": "Mandato maestro §12 y §26",
+      "siguiente_accion": "Auditar P-M1 e integrarlo en src/lab sustituyendo lo necesario de motion.ts."
+    },
+    {
+      "id": "F2-T1",
+      "carril": "codex",
+      "fase": "F2",
+      "tipo": "entrega",
+      "titulo": "T1: cabeza de conocimiento previo sobre dinov2s-q8 con etiquetas humanas",
+      "estado": "pendiente",
+      "depende_de": [
+        "F1-aceptacion",
+        "C-T1P"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §3.1",
+        "fabrica/entrenamiento/laboratorio/plan-f2.json 0.2.0"
+      ],
+      "prioridad": 1,
+      "rama": "axiom3/codex",
+      "limites": "Los de F2 en presupuesto.json al autorizarse; hosts de regeneración: open-images-dataset.s3.amazonaws.com y bias.csr.unibo.it",
+      "autorizacion": "Pendiente: la registra Claude al cerrar F1 (mandato §5 y §10)",
+      "siguiente_accion": "Esperar F1-aceptacion."
+    },
+    {
+      "id": "F2-T1-E",
+      "carril": "claude",
+      "fase": "F2",
+      "tipo": "entrega",
+      "titulo": "Evaluación sellada única de los candidatos T1 (G1–G10) e integración experimental",
+      "estado": "pendiente",
+      "depende_de": [
+        "F2-T1"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §3.1",
+        "docs/axiom3/integracion.md"
+      ],
+      "prioridad": 1,
+      "rama": "axiom3/claude",
+      "limites": "Una consulta sellada, registrada en accesos-sellados.jsonl",
+      "autorizacion": "Mandato maestro §5",
+      "siguiente_accion": "Esperar F2-T1."
     }
   ]
 }
