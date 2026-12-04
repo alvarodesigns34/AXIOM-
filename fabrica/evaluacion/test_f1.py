@@ -103,9 +103,9 @@ class ConServidor(unittest.TestCase):
 class RedSegura(ConServidor):
     def test_fase_sin_autorizar_no_abre_conexiones(self):
         p = json.loads((AQUI.parents[1] / 'coordinacion' / 'presupuesto.json').read_text())
-        self.assertFalse(p['fases']['F1']['autorizada'])
+        self.assertFalse(p['fases']['F2']['autorizada'])
         with self.assertRaises(red.RedNoAutorizada):
-            red.Cliente.de_fase('F1', 10, 10)
+            red.Cliente.de_fase('F2', 10, 10)
 
     def test_hosts_de_la_autorizacion_condicionada(self):
         p = json.loads((AQUI.parents[1] / 'coordinacion' / 'presupuesto.json').read_text())

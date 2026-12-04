@@ -1,7 +1,7 @@
 {
   "version": 1,
   "fecha": "2026-12-04",
-  "fase_actual": "F0",
+  "fase_actual": "F1",
   "descripcion": "Límites que ningún agente puede superar sin autorización expresa del propietario. Ampliarlos es una decisión del propietario, nunca de un agente.",
   "economico": {
     "usd_autorizados_axiom3": 0,
@@ -26,7 +26,7 @@
     },
     "F1": {
       "nombre": "Piloto de la fábrica de datos",
-      "autorizada": false,
+      "autorizada": true,
       "computo": "CPU",
       "max_cpu_horas_por_trabajo": 4,
       "max_datos_gb": 20,
@@ -35,7 +35,7 @@
       "autorizacion_condicionada": {
         "fecha": "2026-12-04",
         "referencia": "Mensaje del propietario «AXIOM 3.0 — Dirección técnica autónoma, cierre de F0 y supervisión integral de F1», §11. Registro: docs/axiom3/plan-f1-f2.md §6.1",
-        "estado": "pendiente_de_condiciones",
+        "estado": "activada",
         "alcance": "F1 conforme al plan del 2026-12-03, con D1, D2, D-P y D-V",
         "hitos_requeridos": [
           "A3.2",
@@ -73,7 +73,16 @@
           "codex": [],
           "excluidos": "El CDN de LFS de huggingface.co: el plan no nombra su host concreto, así que no está claramente autorizado (condición 8). Si la descarga de pesos lo necesita, se pide su nombre exacto al propietario."
         },
-        "activacion": "Solo el integrador, cuando A3.2 y F0-cierre estén «integrada» en coordinacion/hitos.json. Entonces: autorizada = true, autorizacion_propietario = esta referencia, fase_actual = F1. El validador rechaza activarla antes."
+        "activacion": "Solo el integrador, cuando A3.2 y F0-cierre estén «integrada» en coordinacion/hitos.json. Entonces: autorizada = true, autorizacion_propietario = esta referencia, fase_actual = F1. El validador rechaza activarla antes.",
+        "activada": {
+          "fecha": "2026-12-04",
+          "por": "claude",
+          "evidencia": "coordinacion/solicitudes/claude-20261204-a3-2-a0-2-integrados.md"
+        }
+      },
+      "autorizacion_propietario": {
+        "fecha": "2026-12-04",
+        "referencia": "Autorización condicionada del propietario (mensaje «AXIOM 3.0 — Dirección técnica autónoma…», §11), activada por el integrador al cumplirse las condiciones 1–3: A3.2 integrada (merge 0b76cb5), F0-cierre integrado y compatibilidad registrada en docs/axiom3/plan-f1-f2.md §6.1."
       }
     },
     "F2": {

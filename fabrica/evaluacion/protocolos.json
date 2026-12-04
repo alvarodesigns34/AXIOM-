@@ -95,7 +95,7 @@
         "semilla": 12345,
         "grupos": "imagen"
       },
-      "estado": "Sellado. Las imágenes se descargan solo en F3, para evaluar, con la receta y la licencia comprobada por imagen.",
+      "estado": "Sellado. Desde F1 (autorización del 2026-12-04, D4) las imágenes se descargan solo en el entorno del evaluador (F1-K1, s2_preparar.py) para la referencia de producción y la deduplicación; nunca salen de fabrica/evaluacion/local/. Ningún candidato se evalúa en S2 fuera de las consultas racionadas y registradas.",
       "correccion": "fabrica/evaluacion/s2/correccion-v1.1.json",
       "historial": [
         {

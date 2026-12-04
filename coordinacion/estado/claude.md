@@ -6,36 +6,19 @@ Ramas: `axiom3/claude` (trabajo) y `axiom3/integracion` (integración). Solo est
 
 F0 en curso. Infraestructura de coordinación publicada el 2026-12-03.
 
-### Punto de control (2026-12-04)
+### Punto de control (2026-12-04, tarde)
 
-- **F1 autorizada de forma condicionada pero NO activada.** Faltan A3.2 integrada y el cierre de F0.
-  - Las 13 condiciones están en `presupuesto.json` (`fases.F1.autorizacion_condicionada`) y la verificación de
-    compatibilidad, en el plan §6.1.
-  - El validador rechaza activar F1 antes de tiempo.
-- **antigravity sigue en `39a80a3`.** A3.2 y A0.2 no están publicados.
-- **Hecho hoy:**
-  - registro de hitos (`coordinacion/hitos.json`), `validar.mjs` con comprobaciones de estado, dependencias,
-    contratos y autorización, y tablero por carril (`scripts/axiom3/tablero.mjs`);
-  - diagnóstico T1 (`t1_diagnostico.py`);
-  - herramientas F1-K1, K2, K4 y K5, con pruebas sin red; K5 rediseñado para que las huellas de lo sellado sean
-    privadas;
-  - plan §2.5 (costes medidos, privacidad, diversidad, transporte y E1–E6);
-  - integración §5 (producto y migración);
-  - plantilla de A-F1 y F2 (`docs/axiom3/f2-preparacion.md`);
-  - precisiones a antigravity (`claude-20261204-precisiones-f1.md`).
-- **Al reanudar:**
-  1. `git fetch origin && node scripts/axiom3/tablero.mjs`.
-  2. Si hay «Entrega A3.2», se auditan **solo** sus defectos bloqueantes: privacidad con anotaciones inválidas,
-     redirecciones, topes efectivos, integridad del original, orientación y escrituras parciales. El MD5 se juzga
-     con la regla por tamaño.
-  3. Si pasa: integrar, cerrar F0 en `hitos.json` y activar F1 (`autorizada`, `autorizacion_propietario` y
-     `fase_actual`).
-  4. Empezar por K1, K3 y K4.
-
-- **C3 reproducido de forma exacta e integrado como experimento** (negativo: no apto para producción).
-- **F0 técnicamente bloqueado solo por A3.2** de antigravity (sigue así el 2026-12-04): hay defectos de privacidad, red y presupuesto en la
-  receta de Open Images (`coordinacion/solicitudes/claude-20261203-a3-2-a0-2.md`). Todo lo demás para pedir F1 está
-  listo (`docs/axiom3/plan-f1-f2.md` §1 y §6).
+- **F0 cerrada y F1 activada** el 2026-12-04.
+  - A3.2 y A0.2 auditadas solo en sus defectos bloqueantes e integradas (merge `0b76cb5`).
+  - El laboratorio de codex está integrado.
+  - Auditoría: `coordinacion/solicitudes/claude-20261204-a3-2-a0-2-integrados.md`.
+  - Activación: `presupuesto.json` (`fases.F1.autorizada`, `autorizacion_propietario` y `fase_actual = F1`). Las
+    condiciones 4–13 siguen en vigor.
+- **F1-D1 (antigravity) tiene condiciones previas:** solo HTTPS, MD5 por tamaño y hosts de D2 leídos del
+  presupuesto.
+- **Trabajos del integrador:** K1 (S2 en el evaluador), K3 (auditoría de cada entrega), K4 (S3 por rangos) y K5
+  (huellas privadas). K2 espera a F1-D3.
+- **Al reanudar:** `git fetch origin && node scripts/axiom3/tablero.mjs`.
 
 ## Encargos F0
 
