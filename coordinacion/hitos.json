@@ -364,17 +364,29 @@
       "fase": "F1",
       "tipo": "entrega",
       "titulo": "Recortes de Open Images V7 train con licencia, privacidad, exclusión de S2 y diversidad controlada",
-      "estado": "pendiente",
+      "estado": "cambios_solicitados",
       "depende_de": [
         "F0-cierre",
         "A3.2"
       ],
-      "defectos_bloqueantes": [],
+      "defectos_bloqueantes": [
+        "Falta el entrenamiento v2 (en espera de la decisión D1 del propietario sobre A-F1-4: 36/50)",
+        "D-1 y D-2: referencia y campos del archivo de atribuciones",
+        "D-11: el CDN de maestros admitido por el motor de datos"
+      ],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2",
         "docs/axiom3/plan-f1-f2.md §2.5",
         "coordinacion/solicitudes/claude-20261204-precisiones-f1.md"
-      ]
+      ],
+      "commits": {
+        "publicado": [
+          "650f5ccaf74cdf92f027e13ff2e6fa50fd5e0a23",
+          "3fc273d11d11aa0e3696e8e11e13e39b2ff04065"
+        ]
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261204-k3-dictamen-f1.md",
+      "nota": "2026-12-04: el lote de 1106 recortes (650f5cc) no es válido con v2 (95 recortes de autores de S2, 23 cajas -1, JPEG). El lote v2 de calibración y piloto (3fc273d, 1805) pasa K3: contrato, roles, K5 0, cajas oficiales xclick y privacidad A5, 69/69 PNG bit a bit."
     },
     {
       "id": "F1-D2",
@@ -382,15 +394,26 @@
       "fase": "F1",
       "tipo": "entrega",
       "titulo": "CORe50 ampliado (E1 y ajuste), sin sesiones selladas",
-      "estado": "pendiente",
+      "estado": "cambios_solicitados",
       "depende_de": [
         "F0-cierre",
         "A0"
       ],
-      "defectos_bloqueantes": [],
+      "defectos_bloqueantes": [
+        "Excluir 2 ids de K5 (s5/o12/C_05_12_170.png, s5/o17/C_05_17_208.png) de los manifiestos de 1440 y 720 filas",
+        "D-3: telemetría de solo anexión"
+      ],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2"
-      ]
+      ],
+      "commits": {
+        "publicado": [
+          "a1d34b1875414b4847928ee01c4d97fda79ed426",
+          "66400ef57fdeaf11b362ae09993e87e7313fd7be"
+        ]
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261204-k3-dictamen-f1.md",
+      "nota": "2026-12-04: v2 (66400ef) 1440/1440 conforme; datos exactos 1440/1440 (SHA y dHash)."
     },
     {
       "id": "F1-D3",
@@ -409,7 +432,8 @@
         "docs/axiom3/plan-f1-f2.md §2.2",
         "docs/axiom3/plan-f1-f2.md §2.5",
         "coordinacion/solicitudes/claude-20261204-precisiones-f1.md"
-      ]
+      ],
+      "nota": "2026-12-04: 99e0802 es un piloto (2546 vistas de un lote no válido con v2). El extractor es determinista en el entorno del evaluador; la paridad por fila espera la decisión D2 del propietario."
     },
     {
       "id": "F1-D4",
@@ -417,17 +441,31 @@
       "fase": "F1",
       "tipo": "entrega",
       "titulo": "Piloto estratificado de maestros (OWLv2, SigLIP2) en la parte «piloto» de validation",
-      "estado": "pendiente",
+      "estado": "cambios_solicitados",
       "depende_de": [
         "F0-cierre",
         "A3.2"
       ],
-      "defectos_bloqueantes": [],
+      "defectos_bloqueantes": [
+        "D-11: CDN solo para el cargador de maestros",
+        "D-12: SHA-256 antes de cada carga y de la caché",
+        "D-13: licencia del tokenizador de SigLIP2 sin fuente primaria",
+        "D-14: sentencepiece sin fijar",
+        "D-15: paridad del motor NumPy frente a transformers"
+      ],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2",
         "docs/axiom3/plan-f1-f2.md §2.5",
         "coordinacion/solicitudes/claude-20261204-precisiones-f1.md"
-      ]
+      ],
+      "commits": {
+        "publicado": [
+          "2b1a82716f4d0ed69159c859c68a529911347e44",
+          "3fc273d11d11aa0e3696e8e11e13e39b2ff04065"
+        ]
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261204-k3-dictamen-f1.md",
+      "nota": "2026-12-04: el propietario autorizó us.gcp.cdn.hf.co solo para los artefactos registrados de OWLv2 y SigLIP2-B (presupuesto.json). Piloto real aún sin ejecutar."
     },
     {
       "id": "F1-K1",
@@ -476,7 +514,7 @@
       "fase": "F1",
       "tipo": "entrega",
       "titulo": "Auditoría reproducible de cada entrega de F1",
-      "estado": "pendiente",
+      "estado": "integrada",
       "depende_de": [
         "F0-cierre"
       ],
@@ -484,7 +522,12 @@
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2"
       ],
-      "nota": "2026-12-04: auditor listo (fabrica/evaluacion/auditar_f1.py, contrato fila-f1/1 y particiones v2.0 prerregistradas). Pendiente de entregas reales de antigravity."
+      "nota": "2026-12-04: dictamen de a890d08 y 3fc273d; disponibilidad v2 independiente (36/50 en A-F1-4, idéntica a 4b43237); reproductor fila-f1 y auditoría de cajas oficiales.",
+      "commits": {
+        "publicado": "26c9067b49967818c0b19ebb299f8e91491e24e2",
+        "integrado": "26c9067b49967818c0b19ebb299f8e91491e24e2"
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261204-k3-dictamen-f1.md"
     },
     {
       "id": "F1-K4",
@@ -585,7 +628,8 @@
       "defectos_bloqueantes": [],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2"
-      ]
+      ],
+      "nota": "2026-12-04: no cerrable. A-F1-4 36/50 (decisión D1 del propietario), A-F1-6 sin canal de paridad (D2), maestros, K2 vectorial y residuo de privacidad pendientes. Ver coordinacion/solicitudes/claude-20261204-f1-aceptacion-y-propuesta-f2.md."
     }
   ]
 }
