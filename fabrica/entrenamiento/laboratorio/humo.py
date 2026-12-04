@@ -2,6 +2,7 @@
 import hashlib
 from pathlib import Path
 import tempfile
+from subprocess import CompletedProcess
 from unittest.mock import patch
 
 import numpy as np
@@ -12,6 +13,7 @@ from calibracion import Politica, pliegues, intervalo
 from deteccion import propuestas, sugerir_regiones
 import diagnosticos
 import diagnosticos_f1
+import paquetes
 import ejecutar
 import evolucion
 from exportacion import exportar
@@ -167,6 +169,22 @@ def contrato_f1():
     falla(lambda: comprobar_auditoria({**informe, "exclusiones": {}}, informe["manifiesto_sha256"], filas))
 
 
+def recepcion(destino):
+    ruta = "coordinacion/solicitudes/claude-fixture.json"
+    esperado = {"objetivo": "F2-T1", "digests": {"entrega_sha256": "a" * 64}}
+    local = destino / ruta
+    escribir_json(local, esperado)
+    integrado = local.read_bytes()
+    with patch.object(paquetes, "RAIZ", destino), patch.object(
+        paquetes.subprocess, "run", return_value=CompletedProcess([], 0, stdout=integrado)
+    ):
+        assert paquetes.recepcion_integrada(ruta, "F2-T1", esperado["digests"]) == esperado
+        falla(lambda: paquetes.recepcion_integrada(ruta, "F1-E1-E5", esperado["digests"]), PermissionError)
+        falla(lambda: paquetes.recepcion_integrada(ruta, "F2-T1", {"entrega_sha256": "b" * 64}), PermissionError)
+        escribir_json(local, {**esperado, "local": True})
+        falla(lambda: paquetes.recepcion_integrada(ruta, "F2-T1", esperado["digests"]), PermissionError)
+
+
 def exactitud_optimizaciones():
     similitud = np.random.default_rng(42).integers(0, 5, size=(128, 27)).astype(np.float32)
     for k in (1, 5, 27):
@@ -319,9 +337,12 @@ def exportaciones(destino, paquete, plan):
                     x_panel.append(xc[j])
             panel = np.array(x_panel)
             diag = diagnosticos_f1.medir_panel(leer_json(carpeta / "cabeza.json"), filas, panel, panel,
-                                              remuestreos=64)
+                                              remuestreos=64, historicas={filas[-1]["id"]})
             assert diag["E1"]["grupos_emparejados_s8_s9"] == 2
             assert diag["E1"]["s9_instancia_5"]["n_desconocidas"] == 1
+            assert diag["E1"]["s9_instancia_5"]["fotogramas_ya_usados_en_c3"] == 1
+            assert diag["E1"]["delta_s9_menos_s8_cobertura_correcta_macro_grupo"]["valor"] == 0
+            assert diag["E5"]["n_fotogramas_nuevos"] == 5
             assert diag["E5"]["n"] == 6 and diag["E5"]["cambios_decision"] == 0
     return res
 
@@ -367,6 +388,7 @@ def principal():
     with tempfile.TemporaryDirectory(prefix="laboratorio-", dir=SALIDA) as temporal:
         destino = Path(temporal)
         transporte(destino, datos)
+        recepcion(destino)
         filas_escala = escala(destino)
         informe = ejecutar.ejecutar(datos, destino / "comparaciones", plan, fixture=True)
         assert informe["elegido"] is None
