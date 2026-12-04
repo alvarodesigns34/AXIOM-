@@ -45,18 +45,19 @@ class PruebasTaxonomiaA41(unittest.TestCase):
         self._comprobar_invariantes(self.lvis, "lvis-v1")
         self.assertEqual(self.oi["resumen"]["clases_mapeadas"], 97)
         self.assertEqual(self.oi["resumen"]["clases_origen_asignadas"], 125)
-        self.assertEqual(self.lvis["resumen"]["clases_mapeadas"], 113)
-        self.assertEqual(self.lvis["resumen"]["clases_origen_asignadas"], 159)
+        self.assertEqual(self.lvis["resumen"]["clases_mapeadas"], 112)
+        self.assertEqual(self.lvis["resumen"]["clases_origen_asignadas"], 158)
 
     def test_regresion_errores_semanticos_lvis(self) -> None:
         self.assertNotIn("peine", self.lvis["clases"])
         self.assertIn("peine", self.lvis["sin_equivalente"])
+        self.assertNotIn("cuchillo_cocina", self.lvis["clases"])
+        self.assertIn("cuchillo_cocina", self.lvis["sin_equivalente"])
         asignadas_lvis = {x for lista in self.lvis["clases"].values() for x in lista}
-        for retirada in ("hairbrush", "crock_pot", "pillow", "knife"):
+        for retirada in ("hairbrush", "crock_pot", "pillow", "knife", "steak_knife"):
             self.assertNotIn(retirada, asignadas_lvis, f"Categoría dudosa/errónea sigue asignada: {retirada}")
         self.assertEqual(self.lvis["clases"]["olla"], ["pot", "saucepan"])
         self.assertEqual(self.lvis["clases"]["cojin"], ["cushion"])
-        self.assertEqual(self.lvis["clases"]["cuchillo_cocina"], ["steak_knife"])
 
     def test_regresion_descripcion_subarboles_openimages(self) -> None:
         self.assertNotIn("excluidos_subarboles", self.oi)

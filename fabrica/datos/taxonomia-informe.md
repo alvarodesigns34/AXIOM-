@@ -11,8 +11,8 @@ Actualizado el 2026-12-03 tras la auditoría de A4 (`claude-20261203-correccione
 2. **LVIS · casos dudosos retirados:**
    - `olla`: se retira `crock_pot` (olla eléctrica de cocción lenta); se mantienen `pot` y `saucepan`.
    - `cojin`: se retira `pillow` (almohada de cama); se mantiene `cushion`.
-   - `cuchillo_cocina`: se retira `knife` genérico (coherente con excluir `Knife` genérico en Open Images y la regla §3.5); se mantiene `steak_knife`.
-3. **Recuento exacto de LVIS:** pasa de 163 asignaciones únicas (en A4, erróneamente citadas como 159 en el estado anterior) a **159 asignaciones únicas** sobre **113/121** clases activas.
+   - `cuchillo_cocina`: se retiran `knife` genérico (coherente con excluir `Knife` genérico en Open Images y la regla §3.5) y `steak_knife` (cubierto de mesa, no cuchillo de cocina); pasa a `sin_equivalente` en LVIS v1.0 (Open Images V7 conserva `Kitchen knife`).
+3. **Recuento exacto de LVIS:** pasa de 163 asignaciones únicas (en A4) a **158 asignaciones únicas** sobre **112/121** clases activas (9 sin equivalente).
 4. **Open Images V7 · descripción exacta de subárboles vetados:** `excluidos_subarboles` pasa a llamarse `subarboles_vetados_salvo_mapeo_explicito`, declarando las 8 excepciones mapeadas explícitamente (`mochila`, `bolso`, `maleta`, `paraguas`, `gafas`, `zapato`, `guante_beisbol` y `peluche`). Las **125 clases OI asignadas en `clases` no cambian**, por lo que S2 v1.1 sigue alineado sin necesidad de nueva versión.
 
 ## Resumen de cobertura sobre las 121 clases activas
@@ -20,7 +20,7 @@ Actualizado el 2026-12-03 tras la auditoría de A4 (`claude-20261203-correccione
 | Conjunto | Clases activas cubiertas | Clases sin equivalente | Categorías de origen asignadas (únicas) |
 | --- | ---: | ---: | ---: |
 | Open Images V7 (entrenamiento) | 97 / 121 | 24 | 125 |
-| LVIS v1.0 | 113 / 121 | 8 | 159 |
+| LVIS v1.0 | 112 / 121 | 9 | 158 |
 | Unión (OI V7 ∪ LVIS v1) | 116 / 121 | 5 | — |
 
 ## Clases de la taxonomía sin equivalente en Open Images V7 ni en LVIS v1 (5 clases)
@@ -62,10 +62,11 @@ Actualizado el 2026-12-03 tras la auditoría de A4 (`claude-20261203-correccione
 | `cargador` | cargador | phone charger | No | No | Sin clase boxable oficial en OI V7. |
 | `cable` | cable | cable | No | No | Sin clase boxable oficial en OI V7. |
 
-## Clases sin equivalente en LVIS v1.0 (8 clases)
+## Clases sin equivalente en LVIS v1.0 (9 clases)
 
 | Id | Español | Inglés | ¿En Open Images V7? | Observación |
 | --- | --- | --- | --- | --- |
+| `cuchillo_cocina` | cuchillo de cocina | kitchen knife | `Kitchen knife` | Retirados `knife` genérico (§3.5) y `steak_knife` (cubierto de mesa, no cuchillo de cocina). |
 | `perrito_caliente` | perrito caliente | hot dog | `Hot dog` | Solo existe salchicha general, no perrito caliente. |
 | `tableta` | tableta | tablet computer | `Tablet computer` | Sin categoría oficial equivalente en las 1203 de LVIS v1.0. |
 | `planta` | planta en maceta | potted plant | `Houseplant` | Designan la maceta/jardinera, no la planta doméstica. |
