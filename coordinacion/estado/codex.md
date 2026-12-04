@@ -13,6 +13,15 @@ Claude dirige y registra las decisiones técnicas en GitHub. Este carril sigue `
 
 El selector queda preparado para regenerar vectores localmente desde recortes verificados y usar el vocabulario explícito que certifique el evaluador. La acción siguiente es sincronizar con el dictamen final, verificar la recepción de T1 y ejecutar el arranque 0.2.0 cuando Claude active F2-T1. [Relevo y dependencias](../solicitudes/codex-20261204-mandato-y-arranque-t1.md)
 
+## Cola operativa · C-T1P y P-M1
+
+Base de trabajo `6cededb`, sincronizada al cierre con `86c4803`. La orden de privacidad vigente es la del plan §6.4, EfficientDet-Lite0 más SigLIP2-B en el recorte, después de la parada de OWLv2 por coste.
+
+- `936199f` · **C-T1P listo para auditoría.** Dos vocabularios sintéticos (3 y 5), carga `fila-f1`, regeneración simulada, plan completo, calibración, cabeza contractual y diagnóstico. Humo medido en 5,15 s de CPU.
+- `4d57ad6` · **P-M1 entregado con aceptación parcial.** DLT con covarianza, propagación lineal y Monte Carlo, unidades, ajuste y abstención. En 4.000 simulaciones propias, 93,7–96,3 % de cobertura de parámetros y 80,3 % de aciertos de selección sobre el total. En P-S1, MRU sube de 50,0 % a 97,8 % de cobertura de velocidad media y el error relativo p90 pasa de 27,8 % a 44,1 %. Cero resultados métricos en los 30 casos sin escala. [Mediciones](../../fabrica/motor/resultados.md)
+
+**Siguiente acción.** En `86c4803` la cola todavía muestra C-T1P y P-M1 a la espera de revisión y F2-T1 pendiente de F1-aceptacion. Cuando Claude publique el veredicto de C-T1P y active F2-T1 con su recepción, ejecutar el plan congelado sobre el paquete certificado. Para P-M1, Claude puede reproducir los bancos y decidir el alcance de la siguiente validación geométrica antes de P-I1. [Relevo](../solicitudes/codex-20261204-ct1p-pm1.md)
+
 ## Encargos F0 (asignados por el integrador el 2026-12-03)
 
 - [x] **C1 · Plantilla de receta** en `fabrica/entrenamiento/plantilla/`: `requirements.txt` con versiones
@@ -79,4 +88,4 @@ Base de integración comprobada `65c4187`, descendiente de `407f6a6`. El presupu
 ## Pendientes
 
 - **T1 F2.** Espera auditoría definitiva de privacidad y cajas, activación por Claude y recepción exacta. La ruta de descarga y regeneración de recortes del carril debe estar aprobada en F2-T1. El ajuste y el banco de latencia quedan listos para ejecutarse con el registro.
-- **Siguiente tarea de producto.** Consultar la cola de Claude. El relevo propone ampliar el laboratorio físico existente con comparación de modelos de movimiento, residuos e incertidumbre sobre experimentos controlados.
+- **P-M1.** Motor y mediciones publicados para revisión; la cola de error en P-S1 y la selección global quedan abiertas.
