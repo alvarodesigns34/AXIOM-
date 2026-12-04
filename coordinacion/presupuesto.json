@@ -1,7 +1,7 @@
 {
   "version": 1,
   "fecha": "2026-12-04",
-  "fase_actual": "F1",
+  "fase_actual": "F2",
   "descripcion": "Límites que ningún agente puede superar sin autorización expresa del propietario. Ampliarlos es una decisión del propietario, nunca de un agente.",
   "economico": {
     "usd_autorizados_axiom3": 0,
@@ -127,13 +127,52 @@
     },
     "F2": {
       "nombre": "Entrenamiento de candidatos",
-      "autorizada": false,
+      "autorizada": true,
       "computo": "CPU o GPU gratuita ya disponible",
       "max_cpu_horas_por_trabajo": 8,
       "max_datos_gb": 50,
-      "gpu": "solo si es gratuita y el propietario lo autoriza",
+      "gpu": false,
       "plan": "docs/axiom3/plan-f1-f2.md",
-      "nota": "Se propone autorizar por objetivos: T1 y T2 en CPU primero; T3 (detector) en una autorización posterior."
+      "nota": "Se propone autorizar por objetivos: T1 y T2 en CPU primero; T3 (detector) en una autorización posterior.",
+      "alcance": "Solo T1 (cabeza de conocimiento previo sobre dinov2s-q8) en CPU. T2, T3 y GPU siguen sin autorizar.",
+      "autorizacion_propietario": {
+        "fecha": "2026-12-04",
+        "referencia": "Mandato maestro del propietario (§5 y §10: Claude puede certificar F1 y autorizar F2-T1) y decisión del propietario del 2026-12-04 de aceptar el residuo de privacidad («me da exactamente igual que axiom reconozca humanos también… seguimos»). Registro: docs/axiom3/plan-f1-f2.md §6.6",
+        "registrada_por": "claude"
+      },
+      "autorizacion_condicionada": {
+        "fecha": "2026-12-04",
+        "referencia": "docs/axiom3/plan-f1-f2.md §6.6",
+        "estado": "activada",
+        "alcance": "F2-T1 con coordinacion/solicitudes/claude-20261204-recepcion-t1.json y el prerregistro fabrica/entrenamiento/laboratorio/plan-f2.json 0.2.0",
+        "hitos_requeridos": [
+          "F1-aceptacion"
+        ],
+        "condiciones": [
+          "1. 0 USD; sin GPU; ≤ 8 h de CPU y ≤ 50 GB por trabajo; los trabajos no se trocean para eludir el límite.",
+          "2. Datos: solo el registro certificado (manifiesto, K3 y atribuciones con los SHA-256 de la recepción). Ninguna imagen, recorte ni vector se publica ni se redistribuye.",
+          "3. Prerregistro congelado: rejilla, semillas, criterios y regla de elección sin cambios; los resultados negativos se publican.",
+          "4. Conjuntos sellados (S1, S2, S3): solo el evaluador, una sola evaluación del candidato elegido, registrada en accesos-sellados.jsonl.",
+          "5. Sin producción, main, Supabase ni Cloudflare. La integración en la app es experimental y la decide el evaluador.",
+          "6. T2, T3, GPU y etiquetado automático siguen sin autorizar."
+        ],
+        "hosts_d2": {
+          "codex": [
+            "open-images-dataset.s3.amazonaws.com",
+            "bias.csr.unibo.it"
+          ],
+          "claude": [
+            "bias.csr.unibo.it",
+            "storage.googleapis.com",
+            "open-images-dataset.s3.amazonaws.com",
+            "huggingface.co",
+            "objectnet.dev"
+          ],
+          "antigravity": [],
+          "excluidos": "Cualquier otro host. Una redirección a otro host detiene la descarga."
+        },
+        "activada": "2026-12-04"
+      }
     },
     "F3": {
       "nombre": "Evaluación independiente e integración en pruebas",
