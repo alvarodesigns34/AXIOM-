@@ -153,12 +153,20 @@ def t2_y_evolucion(destino):
     x = rng.normal(0, .15, (len(clases), 8)).astype(np.float32)
     x[np.arange(len(x)), clases] += 1
     grupos = np.arange(len(x))
-    pares = np.array([[i, (i + 1) % 4 + 4 * (i // 4)] for i in range(len(x))]
-                    + [[i, (i + 4) % len(x)] for i in range(len(x))])
+    instancias = np.arange(len(x)) // 2
+    sesiones = np.tile([1, 2], len(x) // 2)
+    pares, positivos = adaptacion.pares_por_instancia(clases, instancias, sesiones, 17)
+    assert np.all(instancias[pares[positivos, 0]] == instancias[pares[positivos, 1]])
+    assert np.all(sesiones[pares[positivos, 0]] != sesiones[pares[positivos, 1]])
+    referencias = np.eye(4)[clases] * 5
+    vocabulario = CLASES[:-1]
+    maestros = adaptacion.alinear_logits(referencias[:, ::-1], vocabulario[::-1], vocabulario)
+    np.testing.assert_array_equal(maestros, referencias)
+    falla(lambda: adaptacion.alinear_logits(referencias, vocabulario, ["a", "b", "c", "d"]))
     objetivos = [
-        ("metrica", pares, clases[pares[:, 0]] == clases[pares[:, 1]], .2),
+        ("metrica", pares, positivos, .2),
         ("contrastiva", clases, .2),
-        ("destilacion", np.eye(4)[clases] * 5, np.eye(8, 4, dtype=np.float32), 1.0),
+        ("destilacion", maestros, np.eye(8, 4, dtype=np.float32), 1.0),
     ]
     descartes = {}
     for objetivo in objetivos:
@@ -171,6 +179,11 @@ def t2_y_evolucion(destino):
     np.testing.assert_array_equal(proyeccion.a, np.eye(8))
     np.testing.assert_array_equal(adaptacion.fusionar_lora(np.zeros((3, 4)), np.ones((2, 4)),
                                                         np.ones((3, 2)), 2), 2)
+    qkv = np.arange(36, dtype=np.float32).reshape(9, 4)
+    baja = (np.ones((2, 4), dtype=np.float32), np.ones((3, 2), dtype=np.float32))
+    fusionado = adaptacion.fusionar_qv(qkv, baja, baja, 2)
+    np.testing.assert_array_equal(fusionado[3:6], qkv[3:6])
+    np.testing.assert_array_equal(fusionado[:3], qkv[:3] + 2)
     ruta = destino / "adaptador.onnx"
     ficha = adaptacion.exportar_adaptador(ruta, a, ESPACIO)
     sesion = sesion_cpu(ruta)
