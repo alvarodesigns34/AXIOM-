@@ -4,16 +4,26 @@ import {signal} from '@preact/signals';
 import {planarCalibration, estimateMotion, type Calibration, type MotionResult, type Pt, type Sample} from './motion.ts';
 import {tracks, latestFrame, boost} from '../perception/live.ts';
 import {journal} from '../memory/db.ts';
+import {calibrarConToques, medir, type Medida} from './medida.ts';
+import type {Calibracion} from '../../fabrica/motor/geometria.ts';
 
 export type LabMode = 'setup' | 'marking' | 'armed' | 'recording' | 'done';
-export interface LabState {mode: LabMode; marks: Pt[]; width: number; height: number; trackId: number | null; samples: number; message: string; result: MotionResult | null; points: Sample[]}
+export interface LabState {mode: LabMode; marks: Pt[]; width: number; height: number; trackId: number | null; samples: number; message: string; result: MotionResult | null; points: Sample[]; medida: Medida | null}
 
-const initial: LabState = {mode: 'setup', marks: [], width: 0.297, height: 0.21, trackId: null, samples: 0, message: '', result: null, points: []};
+const initial: LabState = {mode: 'setup', marks: [], width: 0.297, height: 0.21, trackId: null, samples: 0, message: '', result: null, points: [], medida: null};
 export const lab = signal<LabState>(initial);
-const prompts = ['Toca la esquina superior izquierda del rectángulo.', 'Toca la esquina superior derecha.', 'Toca la esquina inferior derecha.',
-  'Toca la esquina inferior izquierda.', 'Toca el centro del rectángulo (marca de control).'];
+// Cada esquina se marca dos veces (dos pasadas) para medir la precisión real del toque (P-I1).
+const corners = ['superior izquierda', 'superior derecha', 'inferior derecha', 'inferior izquierda'];
+const prompts = [
+  ...corners.map((c, i) => (i ? 'Toca la esquina ' : 'Primera pasada: toca la esquina ') + c + (i ? '.' : ' del rectángulo.')),
+  ...corners.map((c, i) => (i ? 'Toca otra vez la esquina ' : 'Segunda pasada: toca otra vez la esquina ') + c + '.'),
+  'Toca el centro del rectángulo (marca de control).'];
+export const TAPS = prompts.length;
 
 let calibration: Calibration | null = null;
+let motor: Calibracion | null = null;
+let frameSize = {w: 1, h: 1};
+let pixels: {t: number; x: number; y: number}[] = [];
 let anchors: (Float32Array | null)[] = [];
 let points: Sample[] = [];
 let unsubscribe: (() => void) | null = null;
@@ -39,13 +49,13 @@ function patch(frame: HTMLCanvasElement, p: Pt) {
 
 export function begin(width: number, height: number) {
   stopWatching();
-  calibration = null; points = [];
+  calibration = null; motor = null; points = []; pixels = [];
   lab.value = {...initial, width, height, mode: 'marking'};
 }
 
 export function reset(message = '') {
   stopWatching();
-  calibration = null; points = [];
+  calibration = null; motor = null; points = []; pixels = [];
   lab.value = {...initial, width: lab.value.width, height: lab.value.height, message};
 }
 
@@ -54,14 +64,20 @@ export function tap(point: Pt, trackId: number | null): boolean {
   const s = lab.value;
   if (s.mode === 'marking') {
     const marks = [...s.marks, point];
-    if (marks.length < 5) { set({marks}); return true; }
+    if (marks.length < TAPS) { set({marks}); return true; }
     try {
-      calibration = planarCalibration(marks.slice(0, 4), s.width, s.height, point);
       const frame = latestFrame;
       if (!frame) throw new Error('Abre la cámara antes de calibrar.');
-      anchors = marks.slice(0, 4).map(m => patch(frame, m));
+      const mean = [0, 1, 2, 3].map(i => ({x: (marks[i]!.x + marks[i + 4]!.x) / 2, y: (marks[i]!.y + marks[i + 4]!.y) / 2}));
+      calibration = planarCalibration(mean, s.width, s.height, point);
+      frameSize = {w: frame.width, h: frame.height};
+      const taps = [0, 1, 2, 3].map(i => [marks[i]!, marks[i + 4]!].map(m => ({x: m.x * frameSize.w, y: m.y * frameSize.h})));
+      const motorCal = calibrarConToques(taps, s.width, s.height);
+      if (!motorCal.ok) throw new Error(motorCal.motivo);
+      motor = motorCal.cal;
+      anchors = mean.map(m => patch(frame, m));
       if (anchors.some(a => !a)) throw new Error('Las esquinas necesitan contraste (usa un folio sobre una mesa oscura) y estar lejos del borde de la imagen.');
-      set({marks, mode: 'armed', message: 'Calibrado (error de control ' + (calibration.residual * 100).toFixed(1) + ' cm). Toca el objeto que vas a mover.'});
+      set({marks: [...mean, point], mode: 'armed', message: 'Calibrado (error de control ' + (calibration.residual * 100).toFixed(1) + ' cm; toque ±' + motorCal.sigmaToque.toFixed(1) + ' px). Toca el objeto que vas a mover.'});
     } catch (e) {
       set({marks: [], mode: 'marking', message: (e as Error).message});
     }
@@ -69,7 +85,7 @@ export function tap(point: Pt, trackId: number | null): boolean {
   }
   if (s.mode === 'armed') {
     if (trackId === null) { set({message: 'Toca un objeto detectado (con recuadro). Si no aparece, prueba con otro objeto.'}); return true; }
-    points = [];
+    points = []; pixels = [];
     set({trackId, mode: 'recording', samples: 0, message: 'Registrando. Mantén el teléfono quieto y mueve el objeto sobre el plano.'});
     boost.value = true;
     watch();
@@ -102,6 +118,7 @@ function watch() {
     if (!calibration.inside(contact)) { if (last) void finish(); return; }
     if (last && t.time <= last.time) return;
     points.push({...calibration.rectify(contact), time: t.time});
+    pixels.push({t: t.time, x: contact.x * frameSize.w, y: contact.y * frameSize.h});
     lastWall = performance.now() / 1000;
     set({samples: points.length});
     if (points.length >= 240) void finish();
@@ -115,6 +132,8 @@ export async function finish() {
   if (lab.value.mode !== 'recording' || !calibration) return;
   stopWatching();
   const result = estimateMotion(points, calibration);
-  set({mode: 'done', result, points: [...points], message: result.valid ? '' : result.reason});
-  await journal({kind: 'evaluation', detail: {lab: true, valid: result.valid, samples: points.length, ...(result.valid ? {speed: result.speed, sigma: result.sigma} : {})}});
+  const medida = result.valid ? medir(motor, pixels) : null;
+  set({mode: 'done', result, medida, points: [...points], message: result.valid ? '' : result.reason});
+  await journal({kind: 'evaluation', detail: {lab: true, valid: result.valid, samples: points.length, medida: medida?.tipo ?? null,
+    ...(medida?.tipo === 'cifra' ? {speed: medida.valor, ic95: medida.ic95} : {})}});
 }

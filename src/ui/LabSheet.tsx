@@ -1,7 +1,8 @@
 // Laboratorio de movimiento: panel compacto que deja la imagen libre para marcar el rectángulo y elegir el objeto.
 import {useState} from 'preact/hooks';
 import {Sheet, type VideoRef} from './Sheets.tsx';
-import {lab, begin, reset, finish, prompt} from '../lab/lab.ts';
+import {lab, begin, reset, finish, prompt, TAPS} from '../lab/lab.ts';
+import type {Medida} from '../lab/medida.ts';
 import {cameraState, close} from '../app/state.ts';
 import {download} from '../core/diagnostics.ts';
 
@@ -27,7 +28,7 @@ export function LabSheet(_: {videoRef: VideoRef}) {
       </>}
       {(s.mode === 'marking' || s.mode === 'armed') && <>
         <p class="answer-title">{prompt()}</p>
-        {s.mode === 'marking' && <div class="meter accent"><i style={{width: (s.marks.length / 5 * 100) + '%'}} /></div>}
+        {s.mode === 'marking' && <div class="meter accent"><i style={{width: (s.marks.length / TAPS * 100) + '%'}} /></div>}
         {s.message && s.mode === 'marking' && <p style={{color: 'var(--danger)'}}>{s.message}</p>}
         <button class="btn ghost" onClick={() => reset()}>Empezar de nuevo</button>
       </>}
@@ -37,15 +38,12 @@ export function LabSheet(_: {videoRef: VideoRef}) {
         <button class="btn primary" onClick={() => void finish()}>Terminar</button>
       </>}
       {s.mode === 'done' && s.result && (s.result.valid ? <>
-        <div class="stats">
-          <div><strong>{fmt(s.result.speed, 2)}</strong><span>m/s media</span></div>
-          <div><strong>±{fmt(2 * s.result.sigma, 2)}</strong><span>m/s (2σ)</span></div>
-          <div><strong>{fmt(s.result.path, 2)}</strong><span>m recorridos</span></div>
-        </div>
+        <Resultado medida={s.medida} path={s.result.path} />
         <Trajectory points={s.result.smoothed} raw={s.points} width={s.width} height={s.height} />
         <p class="faint num">{s.result.samples} observaciones en {fmt(s.result.duration, 1)} s · pico suavizado {fmt(s.result.peak, 2)} m/s · {Math.round(s.result.outliers * 100)} % de detecciones atípicas.
-          La incertidumbre combina la dispersión del detector y el error de la marca de control; supone movimiento sobre el plano calibrado.</p>
-        <div class="row"><button class="btn grow" onClick={() => download('axiom-ensayo.json', {result: s.result, raw: s.points, rectangle: {width: s.width, height: s.height}})}>Exportar ensayo</button>
+          Supone movimiento sobre el plano calibrado.</p>
+        <p class="faint">Experimental: probado con simulaciones, aún no validado con medidas reales en este dispositivo.</p>
+        <div class="row"><button class="btn grow" onClick={() => download('axiom-ensayo.json', {result: s.result, medida: s.medida, raw: s.points, rectangle: {width: s.width, height: s.height}})}>Exportar ensayo</button>
           <button class="btn primary grow" onClick={() => reset()}>Nueva medida</button></div>
       </> : <>
         <p class="answer-title">Sin medida fiable</p>
@@ -54,6 +52,27 @@ export function LabSheet(_: {videoRef: VideoRef}) {
       </>)}
     </Sheet>
   );
+}
+
+/** Velocidad media con su intervalo al 95 % solo si es precisa (regla P-M1b); si no, se dice por qué. */
+function Resultado({medida, path}: {medida: Medida | null; path: number}) {
+  const recorrido = <div><strong>{fmt(path, 2)}</strong><span>m recorridos</span></div>;
+  if (medida?.tipo === 'cifra') return <>
+    <div class="stats">
+      <div><strong>{fmt(medida.valor, 2)}</strong><span>m/s media</span></div>
+      <div><strong class="num">{fmt(medida.ic95[0], 2)}–{fmt(medida.ic95[1], 2)}</strong><span>m/s (IC 95 %)</span></div>
+      {recorrido}
+    </div>
+    <p class="muted">Movimiento compatible con {medida.hipotesis === 'ambiguo' ? 'varias hipótesis (ambiguo)' : medida.hipotesis} (hipótesis).</p>
+  </>;
+  const texto = medida?.tipo === 'falta_escala' ? 'Falta escala' : medida?.tipo === 'invalida' ? 'Sin medida fiable' : 'Medida poco precisa';
+  return <>
+    <div class="stats"><div><strong>{texto}</strong><span>velocidad media</span></div>{recorrido}</div>
+    <p class="muted">{medida?.tipo === 'poco_precisa'
+      ? 'El intervalo de confianza supera el ±25 %: acerca la cámara, usa un rectángulo mayor o marca las esquinas con más cuidado.'
+        + (medida.hipotesis !== 'ambiguo' ? ' Movimiento compatible con ' + medida.hipotesis + ' (hipótesis).' : '')
+      : medida?.tipo === 'invalida' ? 'El motor no pudo ajustar la trayectoria (' + medida.motivo + ').' : ''}</p>
+  </>;
 }
 
 function Trajectory({points, raw, width, height}: {points: {x: number; y: number}[]; raw: {x: number; y: number}[]; width: number; height: number}) {
