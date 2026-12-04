@@ -158,3 +158,29 @@ aceptación.
   una revisión humana independiente.
 
 Las hojas de la muestra se han borrado. La auditoría la hizo un modelo y no equivale a una revisión humana.
+
+## 7. Exactitud completa y K2 vectorial (evaluador)
+
+- **Regeneración completa** de las 14 817 filas, con el SHA de cada original verificado y reintentos:
+
+  | Comprobación | Resultado |
+  | --- | --- |
+  | SHA-256 del original | 13 628 / 13 628 |
+  | dHash del original | 13 628 / 13 628 |
+  | SHA-256 del PNG de los recortes | **14 817 / 14 817, idénticos bit a bit** |
+  | Coste | 2133 s de CPU, 3,9 GB de red y 6,0 GiB de RSS máximo |
+
+  Vectores en lote 1 solo en `local/`. SHA-256 del `.npy`: `f44bb237…` (no se publica).
+- **K2 vectorial** (coseno ≥ 0,97, `k2_f1.py`) sobre las 14 777 filas que quedan tras K5:
+
+  | Conjunto sellado | Vectores sellados | Casi duplicados |
+  | --- | ---: | ---: |
+  | S1 (sesiones selladas) | 1600 | **0** |
+  | S2 | 3538 | **0** |
+  | S3 | 450 | **0** |
+
+- **Control.** Las 40 filas excluidas por dHash tienen un coseno máximo de 0,945 frente a S2, de 0,58 frente a S1 y de
+  0,62 frente a S3. Son colisiones casuales de dHash. Se mantienen excluidas porque así lo fija la regla
+  prerregistrada.
+- **Referencia de centroides del evaluador** (§3): 4395 decisiones en calibración y desarrollo. Esperan las del
+  entorno del carril para la comparación funcional.
