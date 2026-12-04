@@ -1,0 +1,58 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "mediapipe-blazeface-short-range",
+  "version": "1.0.0",
+  "carril": "antigravity",
+  "tarea": "maestro",
+  "estado": "experimento",
+  "fecha": "2026-12-04",
+  "arquitectura": "MediaPipe BlazeFace Short-Range (SSD-like CNN, 128×128, pesos FP16, detección no biométrica de caras)",
+  "origen": {
+    "padre": null,
+    "url": "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite"
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "Apache-2.0",
+      "url": "https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-04",
+      "uso_comercial": true,
+      "restricciones": "Ficha primaria oficial de Google (June 9, 2021, SHA-256 PDF cd335c06fc0de7807cd815a0777a697932598bcdb28fa98adaaabf847485f758), pág. 1 texto literal: «LICENSED UNDER Apache License, Version 2.0». También confirmado en https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range/raw/main/README.md («license: apache-2.0»). Pág. 2: «Any form of surveillance or identity recognition is explicitly out of scope and not enabled by this technology»."
+    },
+    "codigo": {
+      "nombre": "Apache-2.0",
+      "url": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-04",
+      "uso_comercial": true,
+      "restricciones": "Apache License, Version 2.0."
+    },
+    "datos": []
+  },
+  "artefactos": [
+    {
+      "url": "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+      "formato": "tflite",
+      "precision": "fp16",
+      "bytes": 229746,
+      "sha256": "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f"
+    }
+  ],
+  "interfaz": {
+    "entrada": {
+      "nombre": "input",
+      "forma": [1, 128, 128, 3],
+      "tipo": "float32"
+    },
+    "salida": {
+      "nombre": "classificators",
+      "forma": [1, 896, 1],
+      "tipo": "float32"
+    },
+    "clases": "1 clase (cara, solo cajas y confianza sin embeddings biométricos)"
+  },
+  "notas": "Detector F de la Opción C (docs/axiom3/plan-f1-f2.md §6.5). Descargado en un solo salto por storage.googleapis.com (host ya autorizado en presupuesto.json). TFLITE_METADATA embebida confirma normalización mean=[127.5], std=[127.5] (rango [-1, 1]). Solo se usa el máximo de sigmoid(classificators) para descartar recortes con cara; sin reconocimiento facial ni embeddings."
+}

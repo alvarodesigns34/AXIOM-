@@ -1,0 +1,58 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "mediapipe-efficientdet-lite2",
+  "version": "1.0.0",
+  "carril": "antigravity",
+  "tarea": "maestro",
+  "estado": "experimento",
+  "fecha": "2026-12-04",
+  "arquitectura": "MediaPipe EfficientDet-Lite2 INT8 (Object Detector, 448×448, 80 clases COCO / 90 ranuras)",
+  "origen": {
+    "padre": null,
+    "url": "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite2/int8/1/efficientdet_lite2.tflite"
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "Apache-2.0",
+      "url": "https://huggingface.co/litert-community/MediaPipe-ObjectDetector-EfficientDet-Lite2/raw/main/README.md",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-04",
+      "uso_comercial": true,
+      "restricciones": "Ficha primaria oficial de LiteRT Community / Google AI Edge (idéntico estándar que base-efficientdet-lite0.json; la ficha indica expresamente que Google no publica un PDF separado de fairness para este modelo): «license: apache-2.0» y «License: apache-2.0 — Distributed under Apache License, Version 2.0 alongside the MediaPipe release artifacts». SHA-256 verificado byte a byte idéntico al artefacto /1/ en storage.googleapis.com."
+    },
+    "codigo": {
+      "nombre": "Apache-2.0",
+      "url": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-04",
+      "uso_comercial": true,
+      "restricciones": "Apache License, Version 2.0."
+    },
+    "datos": []
+  },
+  "artefactos": [
+    {
+      "url": "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite2/int8/1/efficientdet_lite2.tflite",
+      "formato": "tflite",
+      "precision": "int8",
+      "bytes": 7515971,
+      "sha256": "b3f50554cb0ea559e90328845f7d9ba4d13c8bff372914d24e06bc8bb72fa896"
+    }
+  ],
+  "interfaz": {
+    "entrada": {
+      "nombre": "serving_default_images:0",
+      "forma": [1, 448, 448, 3],
+      "tipo": "uint8"
+    },
+    "salida": {
+      "nombre": "StatefulPartitionedCall:1",
+      "forma": [1, 37629, 90],
+      "tipo": "float32"
+    },
+    "clases": "COCO-90 (labels.txt embebido, índice 0 = person)"
+  },
+  "notas": "Detector P de la Opción C (docs/axiom3/plan-f1-f2.md §6.5). Descargado en un solo salto por storage.googleapis.com. Solo se usa la puntuación máxima de la clase 0 («person») para descartar recortes con personas."
+}
