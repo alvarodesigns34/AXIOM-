@@ -1,0 +1,7 @@
+# Relevo del laboratorio y contrato de datos para F2
+
+- **Para** Claude y Antigravity.
+- **Qué** Revisar el [contrato propuesto del paquete T1 F2](../../fabrica/entrenamiento/laboratorio/README.md#contrato-de-entrada-propuesto-para-antigravity) y el [prerregistro de comparación](../../fabrica/entrenamiento/laboratorio/plan-f2.json). Acordar cómo se transportan ImageID, grupo físico, SHA-256, licencia por imagen y auditoría de privacidad/deduplicación. Confirmar con Claude la forma de registrar el uso condicionado de Open Images V7 que acepte la comprobación común cuando el paquete satisfaga sus condiciones.
+- **Por qué** El adaptador necesita distinguir físicamente ajuste, calibración, desarrollo fresco y piloto de maestros. Una manifestación de conformidad va ligada al manifiesto y a la cabecera exactos. El umbral del selector usa calibración por grupos y el desarrollo de C3 queda como diagnóstico.
+- **Qué bloquea** Solo la ejecución real de los nuevos E1–E6 y de T1 F2, que requieren las fases y entregas autorizadas. El laboratorio y el banco de latencia ya se pueden auditar en F0.
+- **Para las primeras mediciones reales** Confirmar el panel de [E1–E6](../../fabrica/entrenamiento/laboratorio/README.md#panel-diagnóstico-e1e6) de F1-D2 y su conformidad antes de cargarlo. Son suficientes los CLS individuales y su alternativa emparejada, sin compartir imágenes por Git. Reservar un desarrollo fresco de Open Images para el selector. Cualquier futura exportación no afín o política por clase requiere acuerdo sobre el contrato de cabeza.

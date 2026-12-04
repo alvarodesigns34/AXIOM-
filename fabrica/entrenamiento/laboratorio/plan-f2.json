@@ -1,0 +1,40 @@
+{
+  "version": "0.1.0",
+  "objetivo": "T1",
+  "criterios_t1_version": 2,
+  "semillas": [17, 29, 43, 61, 89],
+  "semilla_exportable": 17,
+  "pliegues": 5,
+  "remuestreos": 10000,
+  "ajuste": {
+    "k": 5,
+    "prototipos": 3,
+    "regularizacion": 0.001,
+    "epocas": 40,
+    "ancho": 32,
+    "factores_clase": {}
+  },
+  "politica_base": {
+    "puntuacion": "maximo",
+    "calibrador": "sigmoide",
+    "abstencion": "global",
+    "minimo_aceptadas": 100,
+    "grupos_por_categoria": 10
+  },
+  "comparaciones": [
+    {"id": "prototipos", "metodo": "prototipos"},
+    {"id": "multiprototipos", "metodo": "multiprototipos"},
+    {"id": "1-nn", "metodo": "1-nn"},
+    {"id": "k-nn", "metodo": "k-nn"},
+    {"id": "lineal", "metodo": "lineal"},
+    {"id": "logistica", "metodo": "logistica"},
+    {"id": "mlp", "metodo": "mlp"},
+    {"id": "logistica-distancia", "metodo": "logistica", "puntuacion": "distancia"},
+    {"id": "logistica-margen", "metodo": "logistica", "puntuacion": "margen"},
+    {"id": "logistica-incertidumbre", "metodo": "logistica", "puntuacion": "incertidumbre"},
+    {"id": "logistica-temperatura", "metodo": "logistica", "calibrador": "temperatura"},
+    {"id": "logistica-isotonica", "metodo": "logistica", "calibrador": "isotonica"},
+    {"id": "logistica-por-categoria", "metodo": "logistica", "abstencion": "categoria"}
+  ],
+  "seleccion": "Solo calibración cruzada por grupo. Las cinco semillas pasan las comprobaciones T1 v2 de desarrollo interno. Elegir entre combinaciones representables por el contrato de cabeza por mayor mediana de cobertura correcta, menor mediana de ECE y orden declarado. Congelar la primera semilla y medir una vez en desarrollo fresco."
+}

@@ -24,12 +24,15 @@
       "python",
       "humo.py"
     ],
-    "tiempo_max_s": 180,
+    "tiempo_max_s": 120,
     "salida": "../salida/receta-latencia/auditoria.json",
     "metricas": {
       "bytes_referencia": 24446700,
       "cabeza_coincide_sha256": 1,
-      "coseno_cls_minimo": 1.0
+      "coseno_cls_minimo": 1.0,
+      "r8_pares_cpu_wasm": 2,
+      "lotes_verificados": 3,
+      "cambios_clase_json_onnx": 0
     },
     "tolerancia": 0.005
   },
