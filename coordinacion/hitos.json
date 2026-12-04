@@ -812,7 +812,7 @@
       "fase": "F1",
       "tipo": "producto",
       "titulo": "Integración de producto: motor físico en el laboratorio y nivel de evidencia visible",
-      "estado": "pendiente",
+      "estado": "publicada",
       "depende_de": [
         "P-M1"
       ],
@@ -826,7 +826,13 @@
       "rama": "axiom3/claude",
       "limites": "Sin cambios en main; 0 USD",
       "autorizacion": "Director técnico, coordinacion/solicitudes/claude-20261204-auditoria-pm1b.md (experimental; sin producción)",
-      "siguiente_accion": "Integrar fabrica/motor en src/lab: dos toques por esquina como mínimo con lupa, regla P-M1b, hipótesis como hipótesis, rótulo experimental y prueba P-S1 en test/unit."
+      "siguiente_accion": "Medir la dispersión real de los toques en el iPhone 13 (propietario) y añadir la lupa al marcar; después, aceptación independiente.",
+      "commits": {
+        "publicado": [
+          "6838d7fe4f10027cda882bddd63d2aa65fcce828"
+        ]
+      },
+      "nota": "Integrado en src/lab (medida.ts, lab.ts, LabSheet). Prueba P-S1 por la integración: toques de 1 px → 72 cifras, cobertura 0,972, p90 0,078; de 2 px → 64, 0,953, 0,095; de 3 px → 35, 0,914, 0,079 (59 calibraciones repetidas); de 4 px → 15, 0,867. 0 cifras sin escala. La lupa al marcar queda pendiente. Pruebas e2e no ejecutables en este entorno (versión de navegador); queda la CI."
     },
     {
       "id": "F2-T1",
