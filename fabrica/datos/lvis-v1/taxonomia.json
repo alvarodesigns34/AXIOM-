@@ -12,9 +12,9 @@
   },
   "resumen": {
     "clases_taxonomia_activas": 121,
-    "clases_mapeadas": 113,
-    "clases_sin_equivalente": 8,
-    "clases_origen_asignadas": 159
+    "clases_mapeadas": 112,
+    "clases_sin_equivalente": 9,
+    "clases_origen_asignadas": 158
   },
   "clases": {
     "taza": [
@@ -40,9 +40,6 @@
     ],
     "cuchara": [
       "spoon"
-    ],
-    "cuchillo_cocina": [
-      "steak_knife"
     ],
     "sarten": [
       "frying_pan"
@@ -476,14 +473,6 @@
         "nombre": "spoon",
         "synset": "spoon.n.01",
         "frecuencia": "f"
-      }
-    ],
-    "cuchillo_cocina": [
-      {
-        "id": 1010,
-        "nombre": "steak_knife",
-        "synset": "steak_knife.n.01",
-        "frecuencia": "r"
       }
     ],
     "sarten": [
@@ -1586,14 +1575,15 @@
     ]
   },
   "sin_equivalente": [
-    "perrito_caliente",
-    "tableta",
-    "planta",
-    "peine",
     "adaptador_enchufe",
-    "regleta",
+    "cable",
     "cargador",
-    "cable"
+    "cuchillo_cocina",
+    "peine",
+    "perrito_caliente",
+    "planta",
+    "regleta",
+    "tableta"
   ],
   "ambiguas_descartadas": {
     "planta": {

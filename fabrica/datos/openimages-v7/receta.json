@@ -28,8 +28,8 @@
       "fallos": 0,
       "clases_mapeadas_openimages": 97,
       "clases_origen_openimages": 125,
-      "clases_mapeadas_lvis": 113,
-      "clases_origen_lvis": 159,
+      "clases_mapeadas_lvis": 112,
+      "clases_origen_lvis": 158,
       "s3_bloqueado_en_f0": 1
     },
     "tolerancia": 0.0
