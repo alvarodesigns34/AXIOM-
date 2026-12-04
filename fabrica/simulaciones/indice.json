@@ -1,0 +1,2718 @@
+{
+  "contrato": "simulacion-fisica/1",
+  "semilla_maestra": 20261204,
+  "total_casos": 300,
+  "casos_sin_escala": 30,
+  "casos_por_modelo": {
+    "reposo": 50,
+    "mru": 50,
+    "mrua": 50,
+    "proyectil": 50,
+    "pendulo": 50,
+    "caida_con_arrastre": 50
+  },
+  "bytes_totales_casos": 2202991,
+  "megabytes_totales_casos": 2.101,
+  "casos": [
+    {
+      "id": "reposo-001",
+      "modelo": "reposo",
+      "semilla": 20261204,
+      "sin_escala": true,
+      "observaciones": 64,
+      "sigma_px": 2.375,
+      "bytes": 6587
+    },
+    {
+      "id": "reposo-002",
+      "modelo": "reposo",
+      "semilla": 20261205,
+      "sin_escala": false,
+      "observaciones": 96,
+      "sigma_px": 0.556,
+      "bytes": 9619
+    },
+    {
+      "id": "reposo-003",
+      "modelo": "reposo",
+      "semilla": 20261206,
+      "sin_escala": false,
+      "observaciones": 84,
+      "sigma_px": 0.587,
+      "bytes": 8429
+    },
+    {
+      "id": "reposo-004",
+      "modelo": "reposo",
+      "semilla": 20261207,
+      "sin_escala": false,
+      "observaciones": 53,
+      "sigma_px": 2.251,
+      "bytes": 5645
+    },
+    {
+      "id": "reposo-005",
+      "modelo": "reposo",
+      "semilla": 20261208,
+      "sin_escala": false,
+      "observaciones": 51,
+      "sigma_px": 2.042,
+      "bytes": 5420
+    },
+    {
+      "id": "reposo-006",
+      "modelo": "reposo",
+      "semilla": 20261209,
+      "sin_escala": false,
+      "observaciones": 42,
+      "sigma_px": 1.04,
+      "bytes": 4627
+    },
+    {
+      "id": "reposo-007",
+      "modelo": "reposo",
+      "semilla": 20261210,
+      "sin_escala": false,
+      "observaciones": 35,
+      "sigma_px": 1.327,
+      "bytes": 3881
+    },
+    {
+      "id": "reposo-008",
+      "modelo": "reposo",
+      "semilla": 20261211,
+      "sin_escala": false,
+      "observaciones": 39,
+      "sigma_px": 1.62,
+      "bytes": 4256
+    },
+    {
+      "id": "reposo-009",
+      "modelo": "reposo",
+      "semilla": 20261212,
+      "sin_escala": false,
+      "observaciones": 50,
+      "sigma_px": 4.928,
+      "bytes": 5343
+    },
+    {
+      "id": "reposo-010",
+      "modelo": "reposo",
+      "semilla": 20261213,
+      "sin_escala": false,
+      "observaciones": 25,
+      "sigma_px": 4.023,
+      "bytes": 2988
+    },
+    {
+      "id": "reposo-011",
+      "modelo": "reposo",
+      "semilla": 20261214,
+      "sin_escala": true,
+      "observaciones": 123,
+      "sigma_px": 1.484,
+      "bytes": 12007
+    },
+    {
+      "id": "reposo-012",
+      "modelo": "reposo",
+      "semilla": 20261215,
+      "sin_escala": false,
+      "observaciones": 35,
+      "sigma_px": 0.669,
+      "bytes": 3930
+    },
+    {
+      "id": "reposo-013",
+      "modelo": "reposo",
+      "semilla": 20261216,
+      "sin_escala": false,
+      "observaciones": 65,
+      "sigma_px": 0.317,
+      "bytes": 6749
+    },
+    {
+      "id": "reposo-014",
+      "modelo": "reposo",
+      "semilla": 20261217,
+      "sin_escala": false,
+      "observaciones": 92,
+      "sigma_px": 2.451,
+      "bytes": 9164
+    },
+    {
+      "id": "reposo-015",
+      "modelo": "reposo",
+      "semilla": 20261218,
+      "sin_escala": false,
+      "observaciones": 73,
+      "sigma_px": 1.074,
+      "bytes": 7475
+    },
+    {
+      "id": "reposo-016",
+      "modelo": "reposo",
+      "semilla": 20261219,
+      "sin_escala": false,
+      "observaciones": 103,
+      "sigma_px": 2.334,
+      "bytes": 10366
+    },
+    {
+      "id": "reposo-017",
+      "modelo": "reposo",
+      "semilla": 20261220,
+      "sin_escala": false,
+      "observaciones": 40,
+      "sigma_px": 1.926,
+      "bytes": 4425
+    },
+    {
+      "id": "reposo-018",
+      "modelo": "reposo",
+      "semilla": 20261221,
+      "sin_escala": false,
+      "observaciones": 72,
+      "sigma_px": 1.144,
+      "bytes": 7389
+    },
+    {
+      "id": "reposo-019",
+      "modelo": "reposo",
+      "semilla": 20261222,
+      "sin_escala": false,
+      "observaciones": 50,
+      "sigma_px": 5.399,
+      "bytes": 5277
+    },
+    {
+      "id": "reposo-020",
+      "modelo": "reposo",
+      "semilla": 20261223,
+      "sin_escala": false,
+      "observaciones": 113,
+      "sigma_px": 3.282,
+      "bytes": 11214
+    },
+    {
+      "id": "reposo-021",
+      "modelo": "reposo",
+      "semilla": 20261224,
+      "sin_escala": true,
+      "observaciones": 51,
+      "sigma_px": 1.41,
+      "bytes": 5279
+    },
+    {
+      "id": "reposo-022",
+      "modelo": "reposo",
+      "semilla": 20261225,
+      "sin_escala": false,
+      "observaciones": 150,
+      "sigma_px": 0.618,
+      "bytes": 14499
+    },
+    {
+      "id": "reposo-023",
+      "modelo": "reposo",
+      "semilla": 20261226,
+      "sin_escala": false,
+      "observaciones": 74,
+      "sigma_px": 0.417,
+      "bytes": 7566
+    },
+    {
+      "id": "reposo-024",
+      "modelo": "reposo",
+      "semilla": 20261227,
+      "sin_escala": false,
+      "observaciones": 76,
+      "sigma_px": 1.965,
+      "bytes": 7824
+    },
+    {
+      "id": "reposo-025",
+      "modelo": "reposo",
+      "semilla": 20261228,
+      "sin_escala": false,
+      "observaciones": 105,
+      "sigma_px": 1.517,
+      "bytes": 10256
+    },
+    {
+      "id": "reposo-026",
+      "modelo": "reposo",
+      "semilla": 20261229,
+      "sin_escala": false,
+      "observaciones": 65,
+      "sigma_px": 2.288,
+      "bytes": 6784
+    },
+    {
+      "id": "reposo-027",
+      "modelo": "reposo",
+      "semilla": 20261230,
+      "sin_escala": false,
+      "observaciones": 134,
+      "sigma_px": 1.792,
+      "bytes": 13150
+    },
+    {
+      "id": "reposo-028",
+      "modelo": "reposo",
+      "semilla": 20261231,
+      "sin_escala": false,
+      "observaciones": 80,
+      "sigma_px": 1.853,
+      "bytes": 8042
+    },
+    {
+      "id": "reposo-029",
+      "modelo": "reposo",
+      "semilla": 20261232,
+      "sin_escala": false,
+      "observaciones": 53,
+      "sigma_px": 4.512,
+      "bytes": 5595
+    },
+    {
+      "id": "reposo-030",
+      "modelo": "reposo",
+      "semilla": 20261233,
+      "sin_escala": false,
+      "observaciones": 81,
+      "sigma_px": 5.262,
+      "bytes": 8106
+    },
+    {
+      "id": "reposo-031",
+      "modelo": "reposo",
+      "semilla": 20261234,
+      "sin_escala": true,
+      "observaciones": 135,
+      "sigma_px": 1.384,
+      "bytes": 13281
+    },
+    {
+      "id": "reposo-032",
+      "modelo": "reposo",
+      "semilla": 20261235,
+      "sin_escala": false,
+      "observaciones": 147,
+      "sigma_px": 0.6,
+      "bytes": 14362
+    },
+    {
+      "id": "reposo-033",
+      "modelo": "reposo",
+      "semilla": 20261236,
+      "sin_escala": false,
+      "observaciones": 33,
+      "sigma_px": 0.616,
+      "bytes": 3745
+    },
+    {
+      "id": "reposo-034",
+      "modelo": "reposo",
+      "semilla": 20261237,
+      "sin_escala": false,
+      "observaciones": 56,
+      "sigma_px": 2.315,
+      "bytes": 5768
+    },
+    {
+      "id": "reposo-035",
+      "modelo": "reposo",
+      "semilla": 20261238,
+      "sin_escala": false,
+      "observaciones": 103,
+      "sigma_px": 1.869,
+      "bytes": 10274
+    },
+    {
+      "id": "reposo-036",
+      "modelo": "reposo",
+      "semilla": 20261239,
+      "sin_escala": false,
+      "observaciones": 126,
+      "sigma_px": 2.237,
+      "bytes": 12531
+    },
+    {
+      "id": "reposo-037",
+      "modelo": "reposo",
+      "semilla": 20261240,
+      "sin_escala": false,
+      "observaciones": 39,
+      "sigma_px": 1.826,
+      "bytes": 4338
+    },
+    {
+      "id": "reposo-038",
+      "modelo": "reposo",
+      "semilla": 20261241,
+      "sin_escala": false,
+      "observaciones": 57,
+      "sigma_px": 2.063,
+      "bytes": 5990
+    },
+    {
+      "id": "reposo-039",
+      "modelo": "reposo",
+      "semilla": 20261242,
+      "sin_escala": false,
+      "observaciones": 130,
+      "sigma_px": 3.743,
+      "bytes": 12894
+    },
+    {
+      "id": "reposo-040",
+      "modelo": "reposo",
+      "semilla": 20261243,
+      "sin_escala": false,
+      "observaciones": 49,
+      "sigma_px": 4.223,
+      "bytes": 5132
+    },
+    {
+      "id": "reposo-041",
+      "modelo": "reposo",
+      "semilla": 20261244,
+      "sin_escala": true,
+      "observaciones": 94,
+      "sigma_px": 1.666,
+      "bytes": 9325
+    },
+    {
+      "id": "reposo-042",
+      "modelo": "reposo",
+      "semilla": 20261245,
+      "sin_escala": false,
+      "observaciones": 133,
+      "sigma_px": 0.362,
+      "bytes": 13061
+    },
+    {
+      "id": "reposo-043",
+      "modelo": "reposo",
+      "semilla": 20261246,
+      "sin_escala": false,
+      "observaciones": 114,
+      "sigma_px": 0.559,
+      "bytes": 11411
+    },
+    {
+      "id": "reposo-044",
+      "modelo": "reposo",
+      "semilla": 20261247,
+      "sin_escala": false,
+      "observaciones": 41,
+      "sigma_px": 1.514,
+      "bytes": 4492
+    },
+    {
+      "id": "reposo-045",
+      "modelo": "reposo",
+      "semilla": 20261248,
+      "sin_escala": false,
+      "observaciones": 31,
+      "sigma_px": 1.931,
+      "bytes": 3556
+    },
+    {
+      "id": "reposo-046",
+      "modelo": "reposo",
+      "semilla": 20261249,
+      "sin_escala": false,
+      "observaciones": 42,
+      "sigma_px": 1.419,
+      "bytes": 4546
+    },
+    {
+      "id": "reposo-047",
+      "modelo": "reposo",
+      "semilla": 20261250,
+      "sin_escala": false,
+      "observaciones": 74,
+      "sigma_px": 2.401,
+      "bytes": 7556
+    },
+    {
+      "id": "reposo-048",
+      "modelo": "reposo",
+      "semilla": 20261251,
+      "sin_escala": false,
+      "observaciones": 149,
+      "sigma_px": 1.711,
+      "bytes": 14543
+    },
+    {
+      "id": "reposo-049",
+      "modelo": "reposo",
+      "semilla": 20261252,
+      "sin_escala": false,
+      "observaciones": 93,
+      "sigma_px": 3.316,
+      "bytes": 9428
+    },
+    {
+      "id": "reposo-050",
+      "modelo": "reposo",
+      "semilla": 20261253,
+      "sin_escala": false,
+      "observaciones": 94,
+      "sigma_px": 4.336,
+      "bytes": 9427
+    },
+    {
+      "id": "mru-001",
+      "modelo": "mru",
+      "semilla": 20262204,
+      "sin_escala": true,
+      "observaciones": 136,
+      "sigma_px": 1.765,
+      "bytes": 13229
+    },
+    {
+      "id": "mru-002",
+      "modelo": "mru",
+      "semilla": 20262205,
+      "sin_escala": false,
+      "observaciones": 108,
+      "sigma_px": 0.432,
+      "bytes": 10711
+    },
+    {
+      "id": "mru-003",
+      "modelo": "mru",
+      "semilla": 20262206,
+      "sin_escala": false,
+      "observaciones": 109,
+      "sigma_px": 0.418,
+      "bytes": 10769
+    },
+    {
+      "id": "mru-004",
+      "modelo": "mru",
+      "semilla": 20262207,
+      "sin_escala": false,
+      "observaciones": 53,
+      "sigma_px": 1.1,
+      "bytes": 5619
+    },
+    {
+      "id": "mru-005",
+      "modelo": "mru",
+      "semilla": 20262208,
+      "sin_escala": false,
+      "observaciones": 100,
+      "sigma_px": 1.212,
+      "bytes": 9927
+    },
+    {
+      "id": "mru-006",
+      "modelo": "mru",
+      "semilla": 20262209,
+      "sin_escala": false,
+      "observaciones": 37,
+      "sigma_px": 1.916,
+      "bytes": 4139
+    },
+    {
+      "id": "mru-007",
+      "modelo": "mru",
+      "semilla": 20262210,
+      "sin_escala": false,
+      "observaciones": 87,
+      "sigma_px": 2.204,
+      "bytes": 8849
+    },
+    {
+      "id": "mru-008",
+      "modelo": "mru",
+      "semilla": 20262211,
+      "sin_escala": false,
+      "observaciones": 33,
+      "sigma_px": 1.272,
+      "bytes": 3787
+    },
+    {
+      "id": "mru-009",
+      "modelo": "mru",
+      "semilla": 20262212,
+      "sin_escala": false,
+      "observaciones": 46,
+      "sigma_px": 4.389,
+      "bytes": 4961
+    },
+    {
+      "id": "mru-010",
+      "modelo": "mru",
+      "semilla": 20262213,
+      "sin_escala": false,
+      "observaciones": 52,
+      "sigma_px": 3.862,
+      "bytes": 5565
+    },
+    {
+      "id": "mru-011",
+      "modelo": "mru",
+      "semilla": 20262214,
+      "sin_escala": true,
+      "observaciones": 113,
+      "sigma_px": 2.198,
+      "bytes": 11152
+    },
+    {
+      "id": "mru-012",
+      "modelo": "mru",
+      "semilla": 20262215,
+      "sin_escala": false,
+      "observaciones": 50,
+      "sigma_px": 0.464,
+      "bytes": 5392
+    },
+    {
+      "id": "mru-013",
+      "modelo": "mru",
+      "semilla": 20262216,
+      "sin_escala": false,
+      "observaciones": 70,
+      "sigma_px": 0.591,
+      "bytes": 7258
+    },
+    {
+      "id": "mru-014",
+      "modelo": "mru",
+      "semilla": 20262217,
+      "sin_escala": false,
+      "observaciones": 95,
+      "sigma_px": 1.551,
+      "bytes": 9601
+    },
+    {
+      "id": "mru-015",
+      "modelo": "mru",
+      "semilla": 20262218,
+      "sin_escala": false,
+      "observaciones": 77,
+      "sigma_px": 2.086,
+      "bytes": 7825
+    },
+    {
+      "id": "mru-016",
+      "modelo": "mru",
+      "semilla": 20262219,
+      "sin_escala": false,
+      "observaciones": 43,
+      "sigma_px": 2.009,
+      "bytes": 4717
+    },
+    {
+      "id": "mru-017",
+      "modelo": "mru",
+      "semilla": 20262220,
+      "sin_escala": false,
+      "observaciones": 38,
+      "sigma_px": 1.509,
+      "bytes": 4208
+    },
+    {
+      "id": "mru-018",
+      "modelo": "mru",
+      "semilla": 20262221,
+      "sin_escala": false,
+      "observaciones": 98,
+      "sigma_px": 2.229,
+      "bytes": 9765
+    },
+    {
+      "id": "mru-019",
+      "modelo": "mru",
+      "semilla": 20262222,
+      "sin_escala": false,
+      "observaciones": 68,
+      "sigma_px": 5.058,
+      "bytes": 6985
+    },
+    {
+      "id": "mru-020",
+      "modelo": "mru",
+      "semilla": 20262223,
+      "sin_escala": false,
+      "observaciones": 92,
+      "sigma_px": 4.637,
+      "bytes": 9225
+    },
+    {
+      "id": "mru-021",
+      "modelo": "mru",
+      "semilla": 20262224,
+      "sin_escala": true,
+      "observaciones": 44,
+      "sigma_px": 2.076,
+      "bytes": 4660
+    },
+    {
+      "id": "mru-022",
+      "modelo": "mru",
+      "semilla": 20262225,
+      "sin_escala": false,
+      "observaciones": 142,
+      "sigma_px": 0.516,
+      "bytes": 13843
+    },
+    {
+      "id": "mru-023",
+      "modelo": "mru",
+      "semilla": 20262226,
+      "sin_escala": false,
+      "observaciones": 147,
+      "sigma_px": 0.571,
+      "bytes": 14377
+    },
+    {
+      "id": "mru-024",
+      "modelo": "mru",
+      "semilla": 20262227,
+      "sin_escala": false,
+      "observaciones": 43,
+      "sigma_px": 1.666,
+      "bytes": 4738
+    },
+    {
+      "id": "mru-025",
+      "modelo": "mru",
+      "semilla": 20262228,
+      "sin_escala": false,
+      "observaciones": 112,
+      "sigma_px": 2.404,
+      "bytes": 11100
+    },
+    {
+      "id": "mru-026",
+      "modelo": "mru",
+      "semilla": 20262229,
+      "sin_escala": false,
+      "observaciones": 65,
+      "sigma_px": 1.672,
+      "bytes": 6718
+    },
+    {
+      "id": "mru-027",
+      "modelo": "mru",
+      "semilla": 20262230,
+      "sin_escala": false,
+      "observaciones": 36,
+      "sigma_px": 2.366,
+      "bytes": 4029
+    },
+    {
+      "id": "mru-028",
+      "modelo": "mru",
+      "semilla": 20262231,
+      "sin_escala": false,
+      "observaciones": 32,
+      "sigma_px": 1.052,
+      "bytes": 3687
+    },
+    {
+      "id": "mru-029",
+      "modelo": "mru",
+      "semilla": 20262232,
+      "sin_escala": false,
+      "observaciones": 60,
+      "sigma_px": 4.984,
+      "bytes": 6224
+    },
+    {
+      "id": "mru-030",
+      "modelo": "mru",
+      "semilla": 20262233,
+      "sin_escala": false,
+      "observaciones": 54,
+      "sigma_px": 3.994,
+      "bytes": 5686
+    },
+    {
+      "id": "mru-031",
+      "modelo": "mru",
+      "semilla": 20262234,
+      "sin_escala": true,
+      "observaciones": 27,
+      "sigma_px": 1.669,
+      "bytes": 3143
+    },
+    {
+      "id": "mru-032",
+      "modelo": "mru",
+      "semilla": 20262235,
+      "sin_escala": false,
+      "observaciones": 107,
+      "sigma_px": 0.472,
+      "bytes": 10589
+    },
+    {
+      "id": "mru-033",
+      "modelo": "mru",
+      "semilla": 20262236,
+      "sin_escala": false,
+      "observaciones": 45,
+      "sigma_px": 0.474,
+      "bytes": 4883
+    },
+    {
+      "id": "mru-034",
+      "modelo": "mru",
+      "semilla": 20262237,
+      "sin_escala": false,
+      "observaciones": 45,
+      "sigma_px": 2.191,
+      "bytes": 4876
+    },
+    {
+      "id": "mru-035",
+      "modelo": "mru",
+      "semilla": 20262238,
+      "sin_escala": false,
+      "observaciones": 39,
+      "sigma_px": 2.097,
+      "bytes": 4325
+    },
+    {
+      "id": "mru-036",
+      "modelo": "mru",
+      "semilla": 20262239,
+      "sin_escala": false,
+      "observaciones": 102,
+      "sigma_px": 1.613,
+      "bytes": 10265
+    },
+    {
+      "id": "mru-037",
+      "modelo": "mru",
+      "semilla": 20262240,
+      "sin_escala": false,
+      "observaciones": 101,
+      "sigma_px": 1.106,
+      "bytes": 10088
+    },
+    {
+      "id": "mru-038",
+      "modelo": "mru",
+      "semilla": 20262241,
+      "sin_escala": false,
+      "observaciones": 51,
+      "sigma_px": 1.852,
+      "bytes": 5513
+    },
+    {
+      "id": "mru-039",
+      "modelo": "mru",
+      "semilla": 20262242,
+      "sin_escala": false,
+      "observaciones": 43,
+      "sigma_px": 3.688,
+      "bytes": 4673
+    },
+    {
+      "id": "mru-040",
+      "modelo": "mru",
+      "semilla": 20262243,
+      "sin_escala": false,
+      "observaciones": 45,
+      "sigma_px": 4.341,
+      "bytes": 4915
+    },
+    {
+      "id": "mru-041",
+      "modelo": "mru",
+      "semilla": 20262244,
+      "sin_escala": true,
+      "observaciones": 80,
+      "sigma_px": 1.75,
+      "bytes": 7987
+    },
+    {
+      "id": "mru-042",
+      "modelo": "mru",
+      "semilla": 20262245,
+      "sin_escala": false,
+      "observaciones": 35,
+      "sigma_px": 0.384,
+      "bytes": 3974
+    },
+    {
+      "id": "mru-043",
+      "modelo": "mru",
+      "semilla": 20262246,
+      "sin_escala": false,
+      "observaciones": 125,
+      "sigma_px": 0.66,
+      "bytes": 12216
+    },
+    {
+      "id": "mru-044",
+      "modelo": "mru",
+      "semilla": 20262247,
+      "sin_escala": false,
+      "observaciones": 70,
+      "sigma_px": 1.625,
+      "bytes": 7168
+    },
+    {
+      "id": "mru-045",
+      "modelo": "mru",
+      "semilla": 20262248,
+      "sin_escala": false,
+      "observaciones": 89,
+      "sigma_px": 1.806,
+      "bytes": 8933
+    },
+    {
+      "id": "mru-046",
+      "modelo": "mru",
+      "semilla": 20262249,
+      "sin_escala": false,
+      "observaciones": 42,
+      "sigma_px": 1.537,
+      "bytes": 4624
+    },
+    {
+      "id": "mru-047",
+      "modelo": "mru",
+      "semilla": 20262250,
+      "sin_escala": false,
+      "observaciones": 36,
+      "sigma_px": 1.472,
+      "bytes": 4089
+    },
+    {
+      "id": "mru-048",
+      "modelo": "mru",
+      "semilla": 20262251,
+      "sin_escala": false,
+      "observaciones": 62,
+      "sigma_px": 2.109,
+      "bytes": 6421
+    },
+    {
+      "id": "mru-049",
+      "modelo": "mru",
+      "semilla": 20262252,
+      "sin_escala": false,
+      "observaciones": 84,
+      "sigma_px": 3.602,
+      "bytes": 8575
+    },
+    {
+      "id": "mru-050",
+      "modelo": "mru",
+      "semilla": 20262253,
+      "sin_escala": false,
+      "observaciones": 36,
+      "sigma_px": 5.266,
+      "bytes": 4125
+    },
+    {
+      "id": "mrua-001",
+      "modelo": "mrua",
+      "semilla": 20263204,
+      "sin_escala": true,
+      "observaciones": 45,
+      "sigma_px": 1.355,
+      "bytes": 4869
+    },
+    {
+      "id": "mrua-002",
+      "modelo": "mrua",
+      "semilla": 20263205,
+      "sin_escala": false,
+      "observaciones": 43,
+      "sigma_px": 0.488,
+      "bytes": 4738
+    },
+    {
+      "id": "mrua-003",
+      "modelo": "mrua",
+      "semilla": 20263206,
+      "sin_escala": false,
+      "observaciones": 51,
+      "sigma_px": 0.494,
+      "bytes": 5509
+    },
+    {
+      "id": "mrua-004",
+      "modelo": "mrua",
+      "semilla": 20263207,
+      "sin_escala": false,
+      "observaciones": 25,
+      "sigma_px": 1.815,
+      "bytes": 3091
+    },
+    {
+      "id": "mrua-005",
+      "modelo": "mrua",
+      "semilla": 20263208,
+      "sin_escala": false,
+      "observaciones": 105,
+      "sigma_px": 1.793,
+      "bytes": 10464
+    },
+    {
+      "id": "mrua-006",
+      "modelo": "mrua",
+      "semilla": 20263209,
+      "sin_escala": false,
+      "observaciones": 100,
+      "sigma_px": 1.369,
+      "bytes": 10012
+    },
+    {
+      "id": "mrua-007",
+      "modelo": "mrua",
+      "semilla": 20263210,
+      "sin_escala": false,
+      "observaciones": 51,
+      "sigma_px": 2.363,
+      "bytes": 5504
+    },
+    {
+      "id": "mrua-008",
+      "modelo": "mrua",
+      "semilla": 20263211,
+      "sin_escala": false,
+      "observaciones": 36,
+      "sigma_px": 2.122,
+      "bytes": 4113
+    },
+    {
+      "id": "mrua-009",
+      "modelo": "mrua",
+      "semilla": 20263212,
+      "sin_escala": false,
+      "observaciones": 92,
+      "sigma_px": 4.199,
+      "bytes": 9360
+    },
+    {
+      "id": "mrua-010",
+      "modelo": "mrua",
+      "semilla": 20263213,
+      "sin_escala": false,
+      "observaciones": 49,
+      "sigma_px": 4.496,
+      "bytes": 5325
+    },
+    {
+      "id": "mrua-011",
+      "modelo": "mrua",
+      "semilla": 20263214,
+      "sin_escala": true,
+      "observaciones": 82,
+      "sigma_px": 1.946,
+      "bytes": 8297
+    },
+    {
+      "id": "mrua-012",
+      "modelo": "mrua",
+      "semilla": 20263215,
+      "sin_escala": false,
+      "observaciones": 34,
+      "sigma_px": 0.54,
+      "bytes": 3944
+    },
+    {
+      "id": "mrua-013",
+      "modelo": "mrua",
+      "semilla": 20263216,
+      "sin_escala": false,
+      "observaciones": 43,
+      "sigma_px": 0.66,
+      "bytes": 4726
+    },
+    {
+      "id": "mrua-014",
+      "modelo": "mrua",
+      "semilla": 20263217,
+      "sin_escala": false,
+      "observaciones": 65,
+      "sigma_px": 1.511,
+      "bytes": 6766
+    },
+    {
+      "id": "mrua-015",
+      "modelo": "mrua",
+      "semilla": 20263218,
+      "sin_escala": false,
+      "observaciones": 60,
+      "sigma_px": 2.25,
+      "bytes": 6284
+    },
+    {
+      "id": "mrua-016",
+      "modelo": "mrua",
+      "semilla": 20263219,
+      "sin_escala": false,
+      "observaciones": 119,
+      "sigma_px": 1.162,
+      "bytes": 11848
+    },
+    {
+      "id": "mrua-017",
+      "modelo": "mrua",
+      "semilla": 20263220,
+      "sin_escala": false,
+      "observaciones": 38,
+      "sigma_px": 1.722,
+      "bytes": 4300
+    },
+    {
+      "id": "mrua-018",
+      "modelo": "mrua",
+      "semilla": 20263221,
+      "sin_escala": false,
+      "observaciones": 57,
+      "sigma_px": 2.472,
+      "bytes": 6031
+    },
+    {
+      "id": "mrua-019",
+      "modelo": "mrua",
+      "semilla": 20263222,
+      "sin_escala": false,
+      "observaciones": 32,
+      "sigma_px": 4.492,
+      "bytes": 3722
+    },
+    {
+      "id": "mrua-020",
+      "modelo": "mrua",
+      "semilla": 20263223,
+      "sin_escala": false,
+      "observaciones": 58,
+      "sigma_px": 4.299,
+      "bytes": 6179
+    },
+    {
+      "id": "mrua-021",
+      "modelo": "mrua",
+      "semilla": 20263224,
+      "sin_escala": true,
+      "observaciones": 34,
+      "sigma_px": 2.232,
+      "bytes": 3841
+    },
+    {
+      "id": "mrua-022",
+      "modelo": "mrua",
+      "semilla": 20263225,
+      "sin_escala": false,
+      "observaciones": 96,
+      "sigma_px": 0.493,
+      "bytes": 9689
+    },
+    {
+      "id": "mrua-023",
+      "modelo": "mrua",
+      "semilla": 20263226,
+      "sin_escala": false,
+      "observaciones": 91,
+      "sigma_px": 0.59,
+      "bytes": 9211
+    },
+    {
+      "id": "mrua-024",
+      "modelo": "mrua",
+      "semilla": 20263227,
+      "sin_escala": false,
+      "observaciones": 57,
+      "sigma_px": 2.073,
+      "bytes": 6075
+    },
+    {
+      "id": "mrua-025",
+      "modelo": "mrua",
+      "semilla": 20263228,
+      "sin_escala": false,
+      "observaciones": 53,
+      "sigma_px": 2.299,
+      "bytes": 5661
+    },
+    {
+      "id": "mrua-026",
+      "modelo": "mrua",
+      "semilla": 20263229,
+      "sin_escala": false,
+      "observaciones": 108,
+      "sigma_px": 1.328,
+      "bytes": 10837
+    },
+    {
+      "id": "mrua-027",
+      "modelo": "mrua",
+      "semilla": 20263230,
+      "sin_escala": false,
+      "observaciones": 37,
+      "sigma_px": 1.051,
+      "bytes": 4192
+    },
+    {
+      "id": "mrua-028",
+      "modelo": "mrua",
+      "semilla": 20263231,
+      "sin_escala": false,
+      "observaciones": 29,
+      "sigma_px": 1.831,
+      "bytes": 3460
+    },
+    {
+      "id": "mrua-029",
+      "modelo": "mrua",
+      "semilla": 20263232,
+      "sin_escala": false,
+      "observaciones": 31,
+      "sigma_px": 4.325,
+      "bytes": 3631
+    },
+    {
+      "id": "mrua-030",
+      "modelo": "mrua",
+      "semilla": 20263233,
+      "sin_escala": false,
+      "observaciones": 58,
+      "sigma_px": 4.268,
+      "bytes": 6165
+    },
+    {
+      "id": "mrua-031",
+      "modelo": "mrua",
+      "semilla": 20263234,
+      "sin_escala": true,
+      "observaciones": 79,
+      "sigma_px": 2.312,
+      "bytes": 7949
+    },
+    {
+      "id": "mrua-032",
+      "modelo": "mrua",
+      "semilla": 20263235,
+      "sin_escala": false,
+      "observaciones": 115,
+      "sigma_px": 0.403,
+      "bytes": 11452
+    },
+    {
+      "id": "mrua-033",
+      "modelo": "mrua",
+      "semilla": 20263236,
+      "sin_escala": false,
+      "observaciones": 27,
+      "sigma_px": 0.567,
+      "bytes": 3282
+    },
+    {
+      "id": "mrua-034",
+      "modelo": "mrua",
+      "semilla": 20263237,
+      "sin_escala": false,
+      "observaciones": 108,
+      "sigma_px": 2.003,
+      "bytes": 10810
+    },
+    {
+      "id": "mrua-035",
+      "modelo": "mrua",
+      "semilla": 20263238,
+      "sin_escala": false,
+      "observaciones": 54,
+      "sigma_px": 1.351,
+      "bytes": 5795
+    },
+    {
+      "id": "mrua-036",
+      "modelo": "mrua",
+      "semilla": 20263239,
+      "sin_escala": false,
+      "observaciones": 83,
+      "sigma_px": 1.77,
+      "bytes": 8527
+    },
+    {
+      "id": "mrua-037",
+      "modelo": "mrua",
+      "semilla": 20263240,
+      "sin_escala": false,
+      "observaciones": 50,
+      "sigma_px": 1.346,
+      "bytes": 5421
+    },
+    {
+      "id": "mrua-038",
+      "modelo": "mrua",
+      "semilla": 20263241,
+      "sin_escala": false,
+      "observaciones": 27,
+      "sigma_px": 2.012,
+      "bytes": 3263
+    },
+    {
+      "id": "mrua-039",
+      "modelo": "mrua",
+      "semilla": 20263242,
+      "sin_escala": false,
+      "observaciones": 35,
+      "sigma_px": 4.121,
+      "bytes": 3985
+    },
+    {
+      "id": "mrua-040",
+      "modelo": "mrua",
+      "semilla": 20263243,
+      "sin_escala": false,
+      "observaciones": 48,
+      "sigma_px": 3.777,
+      "bytes": 5230
+    },
+    {
+      "id": "mrua-041",
+      "modelo": "mrua",
+      "semilla": 20263244,
+      "sin_escala": true,
+      "observaciones": 44,
+      "sigma_px": 1.186,
+      "bytes": 4763
+    },
+    {
+      "id": "mrua-042",
+      "modelo": "mrua",
+      "semilla": 20263245,
+      "sin_escala": false,
+      "observaciones": 109,
+      "sigma_px": 0.342,
+      "bytes": 10956
+    },
+    {
+      "id": "mrua-043",
+      "modelo": "mrua",
+      "semilla": 20263246,
+      "sin_escala": false,
+      "observaciones": 43,
+      "sigma_px": 0.661,
+      "bytes": 4722
+    },
+    {
+      "id": "mrua-044",
+      "modelo": "mrua",
+      "semilla": 20263247,
+      "sin_escala": false,
+      "observaciones": 60,
+      "sigma_px": 1.136,
+      "bytes": 6310
+    },
+    {
+      "id": "mrua-045",
+      "modelo": "mrua",
+      "semilla": 20263248,
+      "sin_escala": false,
+      "observaciones": 92,
+      "sigma_px": 1.864,
+      "bytes": 9335
+    },
+    {
+      "id": "mrua-046",
+      "modelo": "mrua",
+      "semilla": 20263249,
+      "sin_escala": false,
+      "observaciones": 57,
+      "sigma_px": 1.416,
+      "bytes": 6104
+    },
+    {
+      "id": "mrua-047",
+      "modelo": "mrua",
+      "semilla": 20263250,
+      "sin_escala": false,
+      "observaciones": 46,
+      "sigma_px": 2.49,
+      "bytes": 5043
+    },
+    {
+      "id": "mrua-048",
+      "modelo": "mrua",
+      "semilla": 20263251,
+      "sin_escala": false,
+      "observaciones": 104,
+      "sigma_px": 2.407,
+      "bytes": 10456
+    },
+    {
+      "id": "mrua-049",
+      "modelo": "mrua",
+      "semilla": 20263252,
+      "sin_escala": false,
+      "observaciones": 39,
+      "sigma_px": 5.498,
+      "bytes": 4383
+    },
+    {
+      "id": "mrua-050",
+      "modelo": "mrua",
+      "semilla": 20263253,
+      "sin_escala": false,
+      "observaciones": 24,
+      "sigma_px": 3.935,
+      "bytes": 3013
+    },
+    {
+      "id": "proyectil-001",
+      "modelo": "proyectil",
+      "semilla": 20264204,
+      "sin_escala": true,
+      "observaciones": 13,
+      "sigma_px": 2.295,
+      "bytes": 1858
+    },
+    {
+      "id": "proyectil-002",
+      "modelo": "proyectil",
+      "semilla": 20264205,
+      "sin_escala": false,
+      "observaciones": 14,
+      "sigma_px": 0.662,
+      "bytes": 2076
+    },
+    {
+      "id": "proyectil-003",
+      "modelo": "proyectil",
+      "semilla": 20264206,
+      "sin_escala": false,
+      "observaciones": 29,
+      "sigma_px": 0.609,
+      "bytes": 3443
+    },
+    {
+      "id": "proyectil-004",
+      "modelo": "proyectil",
+      "semilla": 20264207,
+      "sin_escala": false,
+      "observaciones": 27,
+      "sigma_px": 1.602,
+      "bytes": 3246
+    },
+    {
+      "id": "proyectil-005",
+      "modelo": "proyectil",
+      "semilla": 20264208,
+      "sin_escala": false,
+      "observaciones": 16,
+      "sigma_px": 2.271,
+      "bytes": 2248
+    },
+    {
+      "id": "proyectil-006",
+      "modelo": "proyectil",
+      "semilla": 20264209,
+      "sin_escala": false,
+      "observaciones": 15,
+      "sigma_px": 1.629,
+      "bytes": 2157
+    },
+    {
+      "id": "proyectil-007",
+      "modelo": "proyectil",
+      "semilla": 20264210,
+      "sin_escala": false,
+      "observaciones": 29,
+      "sigma_px": 1.486,
+      "bytes": 3461
+    },
+    {
+      "id": "proyectil-008",
+      "modelo": "proyectil",
+      "semilla": 20264211,
+      "sin_escala": false,
+      "observaciones": 22,
+      "sigma_px": 1.274,
+      "bytes": 2814
+    },
+    {
+      "id": "proyectil-009",
+      "modelo": "proyectil",
+      "semilla": 20264212,
+      "sin_escala": false,
+      "observaciones": 20,
+      "sigma_px": 4.137,
+      "bytes": 2606
+    },
+    {
+      "id": "proyectil-010",
+      "modelo": "proyectil",
+      "semilla": 20264213,
+      "sin_escala": false,
+      "observaciones": 15,
+      "sigma_px": 3.794,
+      "bytes": 2158
+    },
+    {
+      "id": "proyectil-011",
+      "modelo": "proyectil",
+      "semilla": 20264214,
+      "sin_escala": true,
+      "observaciones": 23,
+      "sigma_px": 1.815,
+      "bytes": 2769
+    },
+    {
+      "id": "proyectil-012",
+      "modelo": "proyectil",
+      "semilla": 20264215,
+      "sin_escala": false,
+      "observaciones": 21,
+      "sigma_px": 0.666,
+      "bytes": 2724
+    },
+    {
+      "id": "proyectil-013",
+      "modelo": "proyectil",
+      "semilla": 20264216,
+      "sin_escala": false,
+      "observaciones": 54,
+      "sigma_px": 0.667,
+      "bytes": 5740
+    },
+    {
+      "id": "proyectil-014",
+      "modelo": "proyectil",
+      "semilla": 20264217,
+      "sin_escala": false,
+      "observaciones": 34,
+      "sigma_px": 1.598,
+      "bytes": 3923
+    },
+    {
+      "id": "proyectil-015",
+      "modelo": "proyectil",
+      "semilla": 20264218,
+      "sin_escala": false,
+      "observaciones": 23,
+      "sigma_px": 1.26,
+      "bytes": 2889
+    },
+    {
+      "id": "proyectil-016",
+      "modelo": "proyectil",
+      "semilla": 20264219,
+      "sin_escala": false,
+      "observaciones": 16,
+      "sigma_px": 1.983,
+      "bytes": 2249
+    },
+    {
+      "id": "proyectil-017",
+      "modelo": "proyectil",
+      "semilla": 20264220,
+      "sin_escala": false,
+      "observaciones": 24,
+      "sigma_px": 1.85,
+      "bytes": 2988
+    },
+    {
+      "id": "proyectil-018",
+      "modelo": "proyectil",
+      "semilla": 20264221,
+      "sin_escala": false,
+      "observaciones": 40,
+      "sigma_px": 2.437,
+      "bytes": 4477
+    },
+    {
+      "id": "proyectil-019",
+      "modelo": "proyectil",
+      "semilla": 20264222,
+      "sin_escala": false,
+      "observaciones": 27,
+      "sigma_px": 4.676,
+      "bytes": 3256
+    },
+    {
+      "id": "proyectil-020",
+      "modelo": "proyectil",
+      "semilla": 20264223,
+      "sin_escala": false,
+      "observaciones": 34,
+      "sigma_px": 3.705,
+      "bytes": 3906
+    },
+    {
+      "id": "proyectil-021",
+      "modelo": "proyectil",
+      "semilla": 20264224,
+      "sin_escala": true,
+      "observaciones": 26,
+      "sigma_px": 1.298,
+      "bytes": 3055
+    },
+    {
+      "id": "proyectil-022",
+      "modelo": "proyectil",
+      "semilla": 20264225,
+      "sin_escala": false,
+      "observaciones": 29,
+      "sigma_px": 0.6,
+      "bytes": 3466
+    },
+    {
+      "id": "proyectil-023",
+      "modelo": "proyectil",
+      "semilla": 20264226,
+      "sin_escala": false,
+      "observaciones": 52,
+      "sigma_px": 0.372,
+      "bytes": 5584
+    },
+    {
+      "id": "proyectil-024",
+      "modelo": "proyectil",
+      "semilla": 20264227,
+      "sin_escala": false,
+      "observaciones": 22,
+      "sigma_px": 1.015,
+      "bytes": 2804
+    },
+    {
+      "id": "proyectil-025",
+      "modelo": "proyectil",
+      "semilla": 20264228,
+      "sin_escala": false,
+      "observaciones": 28,
+      "sigma_px": 1.163,
+      "bytes": 3361
+    },
+    {
+      "id": "proyectil-026",
+      "modelo": "proyectil",
+      "semilla": 20264229,
+      "sin_escala": false,
+      "observaciones": 25,
+      "sigma_px": 1.674,
+      "bytes": 3078
+    },
+    {
+      "id": "proyectil-027",
+      "modelo": "proyectil",
+      "semilla": 20264230,
+      "sin_escala": false,
+      "observaciones": 28,
+      "sigma_px": 2.12,
+      "bytes": 3344
+    },
+    {
+      "id": "proyectil-028",
+      "modelo": "proyectil",
+      "semilla": 20264231,
+      "sin_escala": false,
+      "observaciones": 41,
+      "sigma_px": 1.743,
+      "bytes": 4548
+    },
+    {
+      "id": "proyectil-029",
+      "modelo": "proyectil",
+      "semilla": 20264232,
+      "sin_escala": false,
+      "observaciones": 27,
+      "sigma_px": 3.374,
+      "bytes": 3246
+    },
+    {
+      "id": "proyectil-030",
+      "modelo": "proyectil",
+      "semilla": 20264233,
+      "sin_escala": false,
+      "observaciones": 48,
+      "sigma_px": 3.54,
+      "bytes": 5181
+    },
+    {
+      "id": "proyectil-031",
+      "modelo": "proyectil",
+      "semilla": 20264234,
+      "sin_escala": true,
+      "observaciones": 22,
+      "sigma_px": 2.108,
+      "bytes": 2688
+    },
+    {
+      "id": "proyectil-032",
+      "modelo": "proyectil",
+      "semilla": 20264235,
+      "sin_escala": false,
+      "observaciones": 11,
+      "sigma_px": 0.336,
+      "bytes": 1792
+    },
+    {
+      "id": "proyectil-033",
+      "modelo": "proyectil",
+      "semilla": 20264236,
+      "sin_escala": false,
+      "observaciones": 18,
+      "sigma_px": 0.637,
+      "bytes": 2447
+    },
+    {
+      "id": "proyectil-034",
+      "modelo": "proyectil",
+      "semilla": 20264237,
+      "sin_escala": false,
+      "observaciones": 19,
+      "sigma_px": 1.394,
+      "bytes": 2524
+    },
+    {
+      "id": "proyectil-035",
+      "modelo": "proyectil",
+      "semilla": 20264238,
+      "sin_escala": false,
+      "observaciones": 20,
+      "sigma_px": 2.24,
+      "bytes": 2632
+    },
+    {
+      "id": "proyectil-036",
+      "modelo": "proyectil",
+      "semilla": 20264239,
+      "sin_escala": false,
+      "observaciones": 36,
+      "sigma_px": 2.185,
+      "bytes": 4119
+    },
+    {
+      "id": "proyectil-037",
+      "modelo": "proyectil",
+      "semilla": 20264240,
+      "sin_escala": false,
+      "observaciones": 17,
+      "sigma_px": 2.038,
+      "bytes": 2341
+    },
+    {
+      "id": "proyectil-038",
+      "modelo": "proyectil",
+      "semilla": 20264241,
+      "sin_escala": false,
+      "observaciones": 28,
+      "sigma_px": 2.181,
+      "bytes": 3355
+    },
+    {
+      "id": "proyectil-039",
+      "modelo": "proyectil",
+      "semilla": 20264242,
+      "sin_escala": false,
+      "observaciones": 36,
+      "sigma_px": 3.8,
+      "bytes": 4094
+    },
+    {
+      "id": "proyectil-040",
+      "modelo": "proyectil",
+      "semilla": 20264243,
+      "sin_escala": false,
+      "observaciones": 10,
+      "sigma_px": 4.329,
+      "bytes": 1700
+    },
+    {
+      "id": "proyectil-041",
+      "modelo": "proyectil",
+      "semilla": 20264244,
+      "sin_escala": true,
+      "observaciones": 25,
+      "sigma_px": 2.465,
+      "bytes": 2967
+    },
+    {
+      "id": "proyectil-042",
+      "modelo": "proyectil",
+      "semilla": 20264245,
+      "sin_escala": false,
+      "observaciones": 42,
+      "sigma_px": 0.647,
+      "bytes": 4664
+    },
+    {
+      "id": "proyectil-043",
+      "modelo": "proyectil",
+      "semilla": 20264246,
+      "sin_escala": false,
+      "observaciones": 43,
+      "sigma_px": 0.475,
+      "bytes": 4744
+    },
+    {
+      "id": "proyectil-044",
+      "modelo": "proyectil",
+      "semilla": 20264247,
+      "sin_escala": false,
+      "observaciones": 21,
+      "sigma_px": 1.861,
+      "bytes": 2718
+    },
+    {
+      "id": "proyectil-045",
+      "modelo": "proyectil",
+      "semilla": 20264248,
+      "sin_escala": false,
+      "observaciones": 22,
+      "sigma_px": 1.206,
+      "bytes": 2801
+    },
+    {
+      "id": "proyectil-046",
+      "modelo": "proyectil",
+      "semilla": 20264249,
+      "sin_escala": false,
+      "observaciones": 15,
+      "sigma_px": 1.776,
+      "bytes": 2162
+    },
+    {
+      "id": "proyectil-047",
+      "modelo": "proyectil",
+      "semilla": 20264250,
+      "sin_escala": false,
+      "observaciones": 29,
+      "sigma_px": 1.794,
+      "bytes": 3450
+    },
+    {
+      "id": "proyectil-048",
+      "modelo": "proyectil",
+      "semilla": 20264251,
+      "sin_escala": false,
+      "observaciones": 23,
+      "sigma_px": 2.034,
+      "bytes": 2895
+    },
+    {
+      "id": "proyectil-049",
+      "modelo": "proyectil",
+      "semilla": 20264252,
+      "sin_escala": false,
+      "observaciones": 15,
+      "sigma_px": 5.183,
+      "bytes": 2166
+    },
+    {
+      "id": "proyectil-050",
+      "modelo": "proyectil",
+      "semilla": 20264253,
+      "sin_escala": false,
+      "observaciones": 13,
+      "sigma_px": 3.677,
+      "bytes": 1985
+    },
+    {
+      "id": "pendulo-001",
+      "modelo": "pendulo",
+      "semilla": 20265204,
+      "sin_escala": true,
+      "observaciones": 82,
+      "sigma_px": 1.32,
+      "bytes": 8213
+    },
+    {
+      "id": "pendulo-002",
+      "modelo": "pendulo",
+      "semilla": 20265205,
+      "sin_escala": false,
+      "observaciones": 133,
+      "sigma_px": 0.364,
+      "bytes": 13038
+    },
+    {
+      "id": "pendulo-003",
+      "modelo": "pendulo",
+      "semilla": 20265206,
+      "sin_escala": false,
+      "observaciones": 207,
+      "sigma_px": 0.363,
+      "bytes": 19894
+    },
+    {
+      "id": "pendulo-004",
+      "modelo": "pendulo",
+      "semilla": 20265207,
+      "sin_escala": false,
+      "observaciones": 117,
+      "sigma_px": 1.796,
+      "bytes": 11586
+    },
+    {
+      "id": "pendulo-005",
+      "modelo": "pendulo",
+      "semilla": 20265208,
+      "sin_escala": false,
+      "observaciones": 209,
+      "sigma_px": 1.416,
+      "bytes": 20104
+    },
+    {
+      "id": "pendulo-006",
+      "modelo": "pendulo",
+      "semilla": 20265209,
+      "sin_escala": false,
+      "observaciones": 97,
+      "sigma_px": 1.894,
+      "bytes": 9771
+    },
+    {
+      "id": "pendulo-007",
+      "modelo": "pendulo",
+      "semilla": 20265210,
+      "sin_escala": false,
+      "observaciones": 232,
+      "sigma_px": 1.27,
+      "bytes": 22229
+    },
+    {
+      "id": "pendulo-008",
+      "modelo": "pendulo",
+      "semilla": 20265211,
+      "sin_escala": false,
+      "observaciones": 91,
+      "sigma_px": 1.053,
+      "bytes": 9169
+    },
+    {
+      "id": "pendulo-009",
+      "modelo": "pendulo",
+      "semilla": 20265212,
+      "sin_escala": false,
+      "observaciones": 81,
+      "sigma_px": 5.147,
+      "bytes": 8316
+    },
+    {
+      "id": "pendulo-010",
+      "modelo": "pendulo",
+      "semilla": 20265213,
+      "sin_escala": false,
+      "observaciones": 204,
+      "sigma_px": 4.127,
+      "bytes": 19604
+    },
+    {
+      "id": "pendulo-011",
+      "modelo": "pendulo",
+      "semilla": 20265214,
+      "sin_escala": true,
+      "observaciones": 71,
+      "sigma_px": 1.223,
+      "bytes": 7230
+    },
+    {
+      "id": "pendulo-012",
+      "modelo": "pendulo",
+      "semilla": 20265215,
+      "sin_escala": false,
+      "observaciones": 121,
+      "sigma_px": 0.51,
+      "bytes": 11931
+    },
+    {
+      "id": "pendulo-013",
+      "modelo": "pendulo",
+      "semilla": 20265216,
+      "sin_escala": false,
+      "observaciones": 121,
+      "sigma_px": 0.405,
+      "bytes": 11948
+    },
+    {
+      "id": "pendulo-014",
+      "modelo": "pendulo",
+      "semilla": 20265217,
+      "sin_escala": false,
+      "observaciones": 114,
+      "sigma_px": 1.142,
+      "bytes": 11269
+    },
+    {
+      "id": "pendulo-015",
+      "modelo": "pendulo",
+      "semilla": 20265218,
+      "sin_escala": false,
+      "observaciones": 199,
+      "sigma_px": 1.91,
+      "bytes": 19197
+    },
+    {
+      "id": "pendulo-016",
+      "modelo": "pendulo",
+      "semilla": 20265219,
+      "sin_escala": false,
+      "observaciones": 172,
+      "sigma_px": 1.68,
+      "bytes": 16651
+    },
+    {
+      "id": "pendulo-017",
+      "modelo": "pendulo",
+      "semilla": 20265220,
+      "sin_escala": false,
+      "observaciones": 114,
+      "sigma_px": 1.194,
+      "bytes": 11321
+    },
+    {
+      "id": "pendulo-018",
+      "modelo": "pendulo",
+      "semilla": 20265221,
+      "sin_escala": false,
+      "observaciones": 223,
+      "sigma_px": 2.098,
+      "bytes": 21347
+    },
+    {
+      "id": "pendulo-019",
+      "modelo": "pendulo",
+      "semilla": 20265222,
+      "sin_escala": false,
+      "observaciones": 60,
+      "sigma_px": 4.199,
+      "bytes": 6322
+    },
+    {
+      "id": "pendulo-020",
+      "modelo": "pendulo",
+      "semilla": 20265223,
+      "sin_escala": false,
+      "observaciones": 205,
+      "sigma_px": 5.465,
+      "bytes": 19794
+    },
+    {
+      "id": "pendulo-021",
+      "modelo": "pendulo",
+      "semilla": 20265224,
+      "sin_escala": true,
+      "observaciones": 116,
+      "sigma_px": 1.524,
+      "bytes": 11362
+    },
+    {
+      "id": "pendulo-022",
+      "modelo": "pendulo",
+      "semilla": 20265225,
+      "sin_escala": false,
+      "observaciones": 180,
+      "sigma_px": 0.349,
+      "bytes": 17392
+    },
+    {
+      "id": "pendulo-023",
+      "modelo": "pendulo",
+      "semilla": 20265226,
+      "sin_escala": false,
+      "observaciones": 118,
+      "sigma_px": 0.663,
+      "bytes": 11655
+    },
+    {
+      "id": "pendulo-024",
+      "modelo": "pendulo",
+      "semilla": 20265227,
+      "sin_escala": false,
+      "observaciones": 235,
+      "sigma_px": 1.539,
+      "bytes": 22496
+    },
+    {
+      "id": "pendulo-025",
+      "modelo": "pendulo",
+      "semilla": 20265228,
+      "sin_escala": false,
+      "observaciones": 118,
+      "sigma_px": 1.426,
+      "bytes": 11719
+    },
+    {
+      "id": "pendulo-026",
+      "modelo": "pendulo",
+      "semilla": 20265229,
+      "sin_escala": false,
+      "observaciones": 91,
+      "sigma_px": 1.267,
+      "bytes": 9176
+    },
+    {
+      "id": "pendulo-027",
+      "modelo": "pendulo",
+      "semilla": 20265230,
+      "sin_escala": false,
+      "observaciones": 228,
+      "sigma_px": 1.895,
+      "bytes": 21860
+    },
+    {
+      "id": "pendulo-028",
+      "modelo": "pendulo",
+      "semilla": 20265231,
+      "sin_escala": false,
+      "observaciones": 93,
+      "sigma_px": 1.745,
+      "bytes": 9342
+    },
+    {
+      "id": "pendulo-029",
+      "modelo": "pendulo",
+      "semilla": 20265232,
+      "sin_escala": false,
+      "observaciones": 90,
+      "sigma_px": 4.463,
+      "bytes": 9090
+    },
+    {
+      "id": "pendulo-030",
+      "modelo": "pendulo",
+      "semilla": 20265233,
+      "sin_escala": false,
+      "observaciones": 113,
+      "sigma_px": 4.129,
+      "bytes": 11259
+    },
+    {
+      "id": "pendulo-031",
+      "modelo": "pendulo",
+      "semilla": 20265234,
+      "sin_escala": true,
+      "observaciones": 124,
+      "sigma_px": 1.744,
+      "bytes": 12147
+    },
+    {
+      "id": "pendulo-032",
+      "modelo": "pendulo",
+      "semilla": 20265235,
+      "sin_escala": false,
+      "observaciones": 110,
+      "sigma_px": 0.616,
+      "bytes": 10942
+    },
+    {
+      "id": "pendulo-033",
+      "modelo": "pendulo",
+      "semilla": 20265236,
+      "sin_escala": false,
+      "observaciones": 92,
+      "sigma_px": 0.583,
+      "bytes": 9251
+    },
+    {
+      "id": "pendulo-034",
+      "modelo": "pendulo",
+      "semilla": 20265237,
+      "sin_escala": false,
+      "observaciones": 229,
+      "sigma_px": 1.326,
+      "bytes": 21928
+    },
+    {
+      "id": "pendulo-035",
+      "modelo": "pendulo",
+      "semilla": 20265238,
+      "sin_escala": false,
+      "observaciones": 97,
+      "sigma_px": 2.423,
+      "bytes": 9738
+    },
+    {
+      "id": "pendulo-036",
+      "modelo": "pendulo",
+      "semilla": 20265239,
+      "sin_escala": false,
+      "observaciones": 153,
+      "sigma_px": 1.172,
+      "bytes": 14968
+    },
+    {
+      "id": "pendulo-037",
+      "modelo": "pendulo",
+      "semilla": 20265240,
+      "sin_escala": false,
+      "observaciones": 223,
+      "sigma_px": 2.126,
+      "bytes": 21377
+    },
+    {
+      "id": "pendulo-038",
+      "modelo": "pendulo",
+      "semilla": 20265241,
+      "sin_escala": false,
+      "observaciones": 199,
+      "sigma_px": 1.957,
+      "bytes": 19173
+    },
+    {
+      "id": "pendulo-039",
+      "modelo": "pendulo",
+      "semilla": 20265242,
+      "sin_escala": false,
+      "observaciones": 77,
+      "sigma_px": 3.651,
+      "bytes": 7872
+    },
+    {
+      "id": "pendulo-040",
+      "modelo": "pendulo",
+      "semilla": 20265243,
+      "sin_escala": false,
+      "observaciones": 106,
+      "sigma_px": 5.193,
+      "bytes": 10571
+    },
+    {
+      "id": "pendulo-041",
+      "modelo": "pendulo",
+      "semilla": 20265244,
+      "sin_escala": true,
+      "observaciones": 97,
+      "sigma_px": 1.052,
+      "bytes": 9612
+    },
+    {
+      "id": "pendulo-042",
+      "modelo": "pendulo",
+      "semilla": 20265245,
+      "sin_escala": false,
+      "observaciones": 225,
+      "sigma_px": 0.371,
+      "bytes": 21548
+    },
+    {
+      "id": "pendulo-043",
+      "modelo": "pendulo",
+      "semilla": 20265246,
+      "sin_escala": false,
+      "observaciones": 241,
+      "sigma_px": 0.36,
+      "bytes": 23040
+    },
+    {
+      "id": "pendulo-044",
+      "modelo": "pendulo",
+      "semilla": 20265247,
+      "sin_escala": false,
+      "observaciones": 112,
+      "sigma_px": 2.025,
+      "bytes": 11073
+    },
+    {
+      "id": "pendulo-045",
+      "modelo": "pendulo",
+      "semilla": 20265248,
+      "sin_escala": false,
+      "observaciones": 212,
+      "sigma_px": 1.31,
+      "bytes": 20484
+    },
+    {
+      "id": "pendulo-046",
+      "modelo": "pendulo",
+      "semilla": 20265249,
+      "sin_escala": false,
+      "observaciones": 228,
+      "sigma_px": 1.349,
+      "bytes": 21840
+    },
+    {
+      "id": "pendulo-047",
+      "modelo": "pendulo",
+      "semilla": 20265250,
+      "sin_escala": false,
+      "observaciones": 232,
+      "sigma_px": 1.252,
+      "bytes": 22251
+    },
+    {
+      "id": "pendulo-048",
+      "modelo": "pendulo",
+      "semilla": 20265251,
+      "sin_escala": false,
+      "observaciones": 209,
+      "sigma_px": 2.307,
+      "bytes": 20111
+    },
+    {
+      "id": "pendulo-049",
+      "modelo": "pendulo",
+      "semilla": 20265252,
+      "sin_escala": false,
+      "observaciones": 183,
+      "sigma_px": 4.457,
+      "bytes": 17694
+    },
+    {
+      "id": "pendulo-050",
+      "modelo": "pendulo",
+      "semilla": 20265253,
+      "sin_escala": false,
+      "observaciones": 170,
+      "sigma_px": 3.604,
+      "bytes": 16482
+    },
+    {
+      "id": "caida-arrastre-001",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266204,
+      "sin_escala": true,
+      "observaciones": 80,
+      "sigma_px": 1.002,
+      "bytes": 8143
+    },
+    {
+      "id": "caida-arrastre-002",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266205,
+      "sin_escala": false,
+      "observaciones": 29,
+      "sigma_px": 0.507,
+      "bytes": 3461
+    },
+    {
+      "id": "caida-arrastre-003",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266206,
+      "sin_escala": false,
+      "observaciones": 65,
+      "sigma_px": 0.311,
+      "bytes": 6770
+    },
+    {
+      "id": "caida-arrastre-004",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266207,
+      "sin_escala": false,
+      "observaciones": 77,
+      "sigma_px": 1.002,
+      "bytes": 7871
+    },
+    {
+      "id": "caida-arrastre-005",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266208,
+      "sin_escala": false,
+      "observaciones": 48,
+      "sigma_px": 1.136,
+      "bytes": 5274
+    },
+    {
+      "id": "caida-arrastre-006",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266209,
+      "sin_escala": false,
+      "observaciones": 29,
+      "sigma_px": 1.406,
+      "bytes": 3427
+    },
+    {
+      "id": "caida-arrastre-007",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266210,
+      "sin_escala": false,
+      "observaciones": 30,
+      "sigma_px": 1.376,
+      "bytes": 3528
+    },
+    {
+      "id": "caida-arrastre-008",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266211,
+      "sin_escala": false,
+      "observaciones": 38,
+      "sigma_px": 1.168,
+      "bytes": 4321
+    },
+    {
+      "id": "caida-arrastre-009",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266212,
+      "sin_escala": false,
+      "observaciones": 28,
+      "sigma_px": 5.362,
+      "bytes": 3360
+    },
+    {
+      "id": "caida-arrastre-010",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266213,
+      "sin_escala": false,
+      "observaciones": 22,
+      "sigma_px": 4.118,
+      "bytes": 2830
+    },
+    {
+      "id": "caida-arrastre-011",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266214,
+      "sin_escala": true,
+      "observaciones": 45,
+      "sigma_px": 1.627,
+      "bytes": 4814
+    },
+    {
+      "id": "caida-arrastre-012",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266215,
+      "sin_escala": false,
+      "observaciones": 80,
+      "sigma_px": 0.64,
+      "bytes": 8263
+    },
+    {
+      "id": "caida-arrastre-013",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266216,
+      "sin_escala": false,
+      "observaciones": 61,
+      "sigma_px": 0.533,
+      "bytes": 6438
+    },
+    {
+      "id": "caida-arrastre-014",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266217,
+      "sin_escala": false,
+      "observaciones": 39,
+      "sigma_px": 1.494,
+      "bytes": 4414
+    },
+    {
+      "id": "caida-arrastre-015",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266218,
+      "sin_escala": false,
+      "observaciones": 73,
+      "sigma_px": 1.612,
+      "bytes": 7601
+    },
+    {
+      "id": "caida-arrastre-016",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266219,
+      "sin_escala": false,
+      "observaciones": 39,
+      "sigma_px": 1.169,
+      "bytes": 4425
+    },
+    {
+      "id": "caida-arrastre-017",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266220,
+      "sin_escala": false,
+      "observaciones": 70,
+      "sigma_px": 1.817,
+      "bytes": 7243
+    },
+    {
+      "id": "caida-arrastre-018",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266221,
+      "sin_escala": false,
+      "observaciones": 40,
+      "sigma_px": 1.302,
+      "bytes": 4507
+    },
+    {
+      "id": "caida-arrastre-019",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266222,
+      "sin_escala": false,
+      "observaciones": 37,
+      "sigma_px": 5.299,
+      "bytes": 4235
+    },
+    {
+      "id": "caida-arrastre-020",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266223,
+      "sin_escala": false,
+      "observaciones": 20,
+      "sigma_px": 3.861,
+      "bytes": 2606
+    },
+    {
+      "id": "caida-arrastre-021",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266224,
+      "sin_escala": true,
+      "observaciones": 22,
+      "sigma_px": 1.408,
+      "bytes": 2706
+    },
+    {
+      "id": "caida-arrastre-022",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266225,
+      "sin_escala": false,
+      "observaciones": 33,
+      "sigma_px": 0.603,
+      "bytes": 3847
+    },
+    {
+      "id": "caida-arrastre-023",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266226,
+      "sin_escala": false,
+      "observaciones": 86,
+      "sigma_px": 0.46,
+      "bytes": 8744
+    },
+    {
+      "id": "caida-arrastre-024",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266227,
+      "sin_escala": false,
+      "observaciones": 21,
+      "sigma_px": 1.567,
+      "bytes": 2716
+    },
+    {
+      "id": "caida-arrastre-025",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266228,
+      "sin_escala": false,
+      "observaciones": 38,
+      "sigma_px": 1.607,
+      "bytes": 4311
+    },
+    {
+      "id": "caida-arrastre-026",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266229,
+      "sin_escala": false,
+      "observaciones": 40,
+      "sigma_px": 1.651,
+      "bytes": 4470
+    },
+    {
+      "id": "caida-arrastre-027",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266230,
+      "sin_escala": false,
+      "observaciones": 23,
+      "sigma_px": 1.554,
+      "bytes": 2922
+    },
+    {
+      "id": "caida-arrastre-028",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266231,
+      "sin_escala": false,
+      "observaciones": 33,
+      "sigma_px": 1.515,
+      "bytes": 3842
+    },
+    {
+      "id": "caida-arrastre-029",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266232,
+      "sin_escala": false,
+      "observaciones": 27,
+      "sigma_px": 4.308,
+      "bytes": 3291
+    },
+    {
+      "id": "caida-arrastre-030",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266233,
+      "sin_escala": false,
+      "observaciones": 53,
+      "sigma_px": 4.636,
+      "bytes": 5690
+    },
+    {
+      "id": "caida-arrastre-031",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266234,
+      "sin_escala": true,
+      "observaciones": 20,
+      "sigma_px": 1.342,
+      "bytes": 2528
+    },
+    {
+      "id": "caida-arrastre-032",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266235,
+      "sin_escala": false,
+      "observaciones": 26,
+      "sigma_px": 0.584,
+      "bytes": 3199
+    },
+    {
+      "id": "caida-arrastre-033",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266236,
+      "sin_escala": false,
+      "observaciones": 57,
+      "sigma_px": 0.484,
+      "bytes": 6054
+    },
+    {
+      "id": "caida-arrastre-034",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266237,
+      "sin_escala": false,
+      "observaciones": 42,
+      "sigma_px": 1.859,
+      "bytes": 4658
+    },
+    {
+      "id": "caida-arrastre-035",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266238,
+      "sin_escala": false,
+      "observaciones": 27,
+      "sigma_px": 1.74,
+      "bytes": 3283
+    },
+    {
+      "id": "caida-arrastre-036",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266239,
+      "sin_escala": false,
+      "observaciones": 78,
+      "sigma_px": 2.066,
+      "bytes": 7985
+    },
+    {
+      "id": "caida-arrastre-037",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266240,
+      "sin_escala": false,
+      "observaciones": 61,
+      "sigma_px": 2.137,
+      "bytes": 6417
+    },
+    {
+      "id": "caida-arrastre-038",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266241,
+      "sin_escala": false,
+      "observaciones": 30,
+      "sigma_px": 1.171,
+      "bytes": 3553
+    },
+    {
+      "id": "caida-arrastre-039",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266242,
+      "sin_escala": false,
+      "observaciones": 22,
+      "sigma_px": 3.039,
+      "bytes": 2825
+    },
+    {
+      "id": "caida-arrastre-040",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266243,
+      "sin_escala": false,
+      "observaciones": 72,
+      "sigma_px": 4.375,
+      "bytes": 7491
+    },
+    {
+      "id": "caida-arrastre-041",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266244,
+      "sin_escala": true,
+      "observaciones": 71,
+      "sigma_px": 1.144,
+      "bytes": 7230
+    },
+    {
+      "id": "caida-arrastre-042",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266245,
+      "sin_escala": false,
+      "observaciones": 23,
+      "sigma_px": 0.51,
+      "bytes": 2920
+    },
+    {
+      "id": "caida-arrastre-043",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266246,
+      "sin_escala": false,
+      "observaciones": 24,
+      "sigma_px": 0.365,
+      "bytes": 2986
+    },
+    {
+      "id": "caida-arrastre-044",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266247,
+      "sin_escala": false,
+      "observaciones": 33,
+      "sigma_px": 1.512,
+      "bytes": 3849
+    },
+    {
+      "id": "caida-arrastre-045",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266248,
+      "sin_escala": false,
+      "observaciones": 40,
+      "sigma_px": 1.035,
+      "bytes": 4469
+    },
+    {
+      "id": "caida-arrastre-046",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266249,
+      "sin_escala": false,
+      "observaciones": 25,
+      "sigma_px": 1.922,
+      "bytes": 3081
+    },
+    {
+      "id": "caida-arrastre-047",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266250,
+      "sin_escala": false,
+      "observaciones": 22,
+      "sigma_px": 1.687,
+      "bytes": 2801
+    },
+    {
+      "id": "caida-arrastre-048",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266251,
+      "sin_escala": false,
+      "observaciones": 20,
+      "sigma_px": 1.374,
+      "bytes": 2638
+    },
+    {
+      "id": "caida-arrastre-049",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266252,
+      "sin_escala": false,
+      "observaciones": 37,
+      "sigma_px": 3.387,
+      "bytes": 4234
+    },
+    {
+      "id": "caida-arrastre-050",
+      "modelo": "caida_con_arrastre",
+      "semilla": 20266253,
+      "sin_escala": false,
+      "observaciones": 47,
+      "sigma_px": 3.292,
+      "bytes": 5111
+    }
+  ]
+}
