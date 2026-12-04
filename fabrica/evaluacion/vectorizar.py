@@ -68,7 +68,8 @@ def extraer(f: dict, salidas: list[np.ndarray]) -> np.ndarray:
 
 
 def vectorizar(clave: str, artefacto: Path, imagenes: Path, salida: Path, interpolacion: str = 'bicubica',
-               limite: int | None = None, hilos: int = 4, lote: int = 16, individual: bool = False) -> dict:
+               limite: int | None = None, hilos: int = 4, lote: int = 16, individual: bool = False,
+               conjunto: str = 'core50', id_sin_extension: bool = False) -> dict:
     """Con individual=True cada vista se infiere sola (lote 1), como el reconocimiento en vivo de la app
     (src/perception/live.ts). El extractor q8 cuantiza dinámicamente por tensor: el vector depende de las
     imágenes con las que comparte lote, de la versión de ORT y de la CPU (auditoría A0, 2026-12-03)."""
@@ -95,9 +96,10 @@ def vectorizar(clave: str, artefacto: Path, imagenes: Path, salida: Path, interp
     ms = (time.time() - t0) / max(1, len(rel)) / 2 * 1000
     salida.mkdir(parents=True, exist_ok=True)
     espacio = f['interfaz']['espacio']
-    comun = dict(espacio=espacio, modelo=clave, normalizada_l2=False, conjuntos=['core50'])
-    cab = axiom3.escribir_vectores(salida / 'original', np.concatenate(original), rel, aumento='ninguno', **comun)
-    axiom3.escribir_vectores(salida / 'espejo', np.concatenate(espejo), rel, aumento='espejo', **comun)
+    comun = dict(espacio=espacio, modelo=clave, normalizada_l2=False, conjuntos=[conjunto])
+    ids = [r.rsplit('.', 1)[0] for r in rel] if id_sin_extension else rel
+    cab = axiom3.escribir_vectores(salida / 'original', np.concatenate(original), ids, aumento='ninguno', **comun)
+    axiom3.escribir_vectores(salida / 'espejo', np.concatenate(espejo), ids, aumento='espejo', **comun)
     return {'filas': cab['filas'], 'dimension': cab['dimension'], 'ms_por_imagen': round(ms, 1), 'espacio': espacio}
 
 
@@ -105,7 +107,8 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('modelo'); p.add_argument('artefacto', type=Path); p.add_argument('imagenes', type=Path); p.add_argument('salida', type=Path)
     p.add_argument('--limite', type=int); p.add_argument('--interpolacion', default='bicubica', choices=list(INTERPOLACION))
+    p.add_argument('--conjunto', default='core50'); p.add_argument('--id-sin-extension', action='store_true', help='S2: ids «s2-00000»')
     p.add_argument('--individual', action='store_true', help='una inferencia por vista (lote 1), como el reconocimiento en vivo')
     a = p.parse_args()
     print(json.dumps(vectorizar(a.modelo, a.artefacto, a.imagenes, a.salida, a.interpolacion, a.limite,
-                                individual=a.individual), ensure_ascii=False))
+                                individual=a.individual, conjunto=a.conjunto, id_sin_extension=a.id_sin_extension), ensure_ascii=False))

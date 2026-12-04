@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python -m pip install --quiet numpy==2.2.6
+      - run: python -m pip install --quiet numpy==2.2.6 pillow==11.2.1
       - name: Contratos y registro
         run: node scripts/axiom3/validar.mjs
       - name: Rutas del carril

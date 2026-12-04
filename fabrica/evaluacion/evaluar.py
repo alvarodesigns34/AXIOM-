@@ -139,6 +139,13 @@ def cabeza_registrada(ruta: Path) -> tuple[dict, str]:
     return datos, modelo
 
 
+def filas_t1(prot: dict) -> list[dict]:
+    """Filas del protocolo T1 en el orden de evaluación (S2: todas; CORe50: las de la partición indicada)."""
+    ruta = axiom3.RAIZ / (prot['recortes'] if prot['tipo'] == 'recortes_abiertos' else prot['manifiesto'])
+    filas = [json.loads(l) for l in ruta.read_text(encoding='utf-8').splitlines() if l.strip()]
+    return filas if prot['tipo'] == 'recortes_abiertos' else [f for f in filas if f['particion'] == prot['particion']]
+
+
 def elementos_t1(prot: dict, vocabulario: list[str]) -> tuple[list[str], list[str], list[str]]:
     """(ids, etiquetas, grupos) del protocolo, en orden. La etiqueta es una clase o «desconocido».
 
@@ -148,11 +155,9 @@ def elementos_t1(prot: dict, vocabulario: list[str]) -> tuple[list[str], list[st
       un mismo objeto en una sesión no son independientes.
     """
     import t1
-    ruta = axiom3.RAIZ / (prot['recortes'] if prot['tipo'] == 'recortes_abiertos' else prot['manifiesto'])
-    filas = [json.loads(l) for l in ruta.read_text(encoding='utf-8').splitlines() if l.strip()]
+    filas = filas_t1(prot)
     if prot['tipo'] == 'recortes_abiertos':
         return ([f's2-{i:05d}' for i in range(len(filas))], [f['clase'] for f in filas], [f['imagen'] for f in filas])
-    filas = [f for f in filas if f['particion'] == prot['particion']]
     desconocidas = set(prot['desconocidas'])
     if desconocidas & set(vocabulario):
         raise ValueError('una clase desconocida del protocolo está en el vocabulario de la cabeza')
@@ -160,14 +165,18 @@ def elementos_t1(prot: dict, vocabulario: list[str]) -> tuple[list[str], list[st
             [f'{f["clase"]}#o{f["objeto"]}' for f in filas])
 
 
-def evaluar_cabeza(prot: dict, ruta_cabeza: Path, dir_vectores: Path) -> tuple[dict, str, dict]:
+def evaluar_cabeza(prot: dict, ruta_cabeza: Path, dir_vectores: Path, diagnostico: bool = False) -> tuple[dict, str, dict]:
     """Aplica una cabeza T1 congelada (umbral y calibración de fábrica) y calcula las métricas prerregistradas."""
     import cabeza as cab
     import t1
     datos, modelo = cabeza_registrada(ruta_cabeza)
     cargada = cab.cargar(datos)
     ids, etiquetas, grupos = elementos_t1(prot, datos['clases'])
-    v, ids_v, cabecera = axiom3.leer_vectores(dir_vectores / 'vectores.json', datos['espacio'])
+    # Paquete de un carril (vectores.json) o salida de vectorizar.py (original.json: la vista sin espejo).
+    base = dir_vectores / 'vectores.json'
+    if not base.exists():
+        base = dir_vectores / 'original.json'
+    v, ids_v, cabecera = axiom3.leer_vectores(base, datos['espacio'])
     if cabecera['modelo'] != datos['extractor']:
         raise ValueError(f'Los vectores son de {cabecera["modelo"]}, no del extractor de la cabeza ({datos["extractor"]}).')
     pos = {i: k for k, i in enumerate(ids_v)}
@@ -178,11 +187,21 @@ def evaluar_cabeza(prot: dict, ruta_cabeza: Path, dir_vectores: Path) -> tuple[d
     metricas = t1.metricas(sugerencias, etiquetas, grupos, datos['clases'])
     detalle = {'ids': ids, 'etiquetas': etiquetas, 'grupos': grupos,
                'sugerencia': [s['clase'] for s in sugerencias], 'puntuacion': [s['puntuacion'] for s in sugerencias]}
+    if diagnostico:
+        import t1_diagnostico as diag
+        sel = v[[pos[i] for i in ids]]
+        d = diag.diagnosticar(sugerencias, etiquetas, grupos, datos['clases'], diag.estratos_de_filas(filas_t1(prot), prot['tipo']),
+                              umbral=cargada.get('umbral'), vectores=sel)
+        d['coste'] = diag.coste(ruta_cabeza, lambda x: cab.aplicar(cargada, x), sel[0])
+        # Lo sellado no sale de la caché local del evaluador (ni a los carriles ni al resultado publicado).
+        d['publicable'] = not prot.get('sellado', False)
+        detalle['diagnostico'] = d
     return metricas, modelo, detalle
 
 
 def evaluar(modelo: str, prot_id: str, imagenes: Path | None, artefacto: Path | None = None, dir_vectores: Path | None = None,
-            referencia: str | None = None, publicar: str | None = None, cabeza: Path | None = None) -> dict:
+            referencia: str | None = None, publicar: str | None = None, cabeza: Path | None = None,
+            diagnostico: bool = False) -> dict:
     prot = protocolo(prot_id)
     if prot['tipo'] in TIPOS_CABEZA:
         if cabeza is None or dir_vectores is None:
@@ -192,8 +211,11 @@ def evaluar(modelo: str, prot_id: str, imagenes: Path | None, artefacto: Path | 
         _, modelo = cabeza_registrada(cabeza)
         if publicar:
             racionar(prot_id, prot, modelo)
-        metricas, modelo, detalle = evaluar_cabeza(prot, cabeza, dir_vectores)
+        metricas, modelo, detalle = evaluar_cabeza(prot, cabeza, dir_vectores, diagnostico)
         destino = cache(modelo); destino.mkdir(parents=True, exist_ok=True)
+        if 'diagnostico' in detalle:
+            (destino / f'{prot_id}-diagnostico.json').write_text(
+                json.dumps(detalle.pop('diagnostico'), ensure_ascii=False, indent=1), encoding='utf-8')
         (destino / f'{prot_id}.json').write_text(json.dumps(detalle), encoding='utf-8')
         return resultado(modelo, prot_id, prot, metricas, 'paquete', destino, None, publicar,
                          'Generado por fabrica/evaluacion/evaluar.py (T1). Cabeza congelada: umbral y calibración de '
@@ -246,9 +268,10 @@ if __name__ == '__main__':
     p.add_argument('--modelo', help='id@version del extractor (en T1 se toma de la cabeza)'); p.add_argument('--protocolo', required=True)
     p.add_argument('--imagenes', type=Path); p.add_argument('--cabeza', type=Path, help='cabeza.json de T1, registrada en coordinacion/registro/modelos')
     p.add_argument('--artefacto', type=Path); p.add_argument('--vectores', type=Path); p.add_argument('--referencia'); p.add_argument('--publicar')
+    p.add_argument('--diagnostico', action='store_true', help='T1: escribe <protocolo>-diagnostico.json en la caché local (nunca se publica si es sellado)')
     a = p.parse_args()
     if a.cabeza is None and (a.modelo is None or a.imagenes is None):
         p.error('sin --cabeza hacen falta --modelo e --imagenes')
-    r = evaluar(a.modelo, a.protocolo, a.imagenes, a.artefacto, a.vectores, a.referencia, a.publicar, a.cabeza)
+    r = evaluar(a.modelo, a.protocolo, a.imagenes, a.artefacto, a.vectores, a.referencia, a.publicar, a.cabeza, a.diagnostico)
     for k, v in r['metricas'].items():
         print(f'{k:48s} {v["valor"]:.4f}' + (f'  IC95 [{v["ic95"][0]:+.4f}, {v["ic95"][1]:+.4f}]' if 'ic95' in v else ''))
