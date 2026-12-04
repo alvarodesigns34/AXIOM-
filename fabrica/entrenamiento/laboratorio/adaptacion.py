@@ -33,6 +33,47 @@ def inicializar(dimension, rango, semilla, *, proyeccion=False):
     return Adaptador(a, np.zeros((rango, dimension), dtype=np.float32), not proyeccion)
 
 
+def pares_por_instancia(etiquetas, grupos, sesiones, semilla):
+    """Pares CPU deterministas. Un positivo requiere dos sesiones del mismo objeto."""
+    etiquetas, grupos, sesiones = map(np.asarray, (etiquetas, grupos, sesiones))
+    if not (etiquetas.ndim == grupos.ndim == sesiones.ndim == 1
+            and len(etiquetas) == len(grupos) == len(sesiones)):
+        raise ValueError("Se necesita clase, instancia y sesión por vista")
+    por_objeto = {grupo: np.flatnonzero(grupos == grupo) for grupo in np.unique(grupos)}
+    if any(len(np.unique(etiquetas[idx])) != 1 for idx in por_objeto.values()):
+        raise ValueError("Una instancia física no puede tener dos categorías")
+    rng = np.random.default_rng(semilla)
+    pares, positivos = [], []
+    for grupo, idx in por_objeto.items():
+        izquierda = int(rng.choice(idx))
+        clase = etiquetas[izquierda]
+        otras_sesiones = idx[sesiones[idx] != sesiones[izquierda]]
+        if not len(otras_sesiones):
+            continue
+        pares.append((izquierda, int(rng.choice(otras_sesiones))))
+        positivos.append(True)
+        for alternativas in ((grupos != grupo) & (etiquetas == clase), etiquetas != clase):
+            indices = np.flatnonzero(alternativas)
+            if len(indices):
+                pares.append((izquierda, int(rng.choice(indices))))
+                positivos.append(False)
+    if not positivos or all(positivos):
+        raise ValueError("Faltan pares positivos multisesión o ejemplos negativos")
+    return np.array(pares), np.array(positivos)
+
+
+def alinear_logits(logits, clases_maestro, clases_estudiante):
+    """Alinea logits por identificadores de taxonomía, nunca por dimensión sola."""
+    logits = np.asarray(logits, dtype=np.float32)
+    if (logits.ndim != 2 or logits.shape[1] != len(clases_maestro)
+            or len(set(clases_maestro)) != len(clases_maestro)
+            or len(set(clases_estudiante)) != len(clases_estudiante)
+            or set(clases_maestro) != set(clases_estudiante) or not np.isfinite(logits).all()):
+        raise ValueError("Vocabularios o logits de destilación incompatibles")
+    posicion = {clase: i for i, clase in enumerate(clases_maestro)}
+    return logits[:, [posicion[clase] for clase in clases_estudiante]]
+
+
 def _metrica(z, pares, positivos, margen):
     i, j = np.asarray(pares).T
     coseno = np.einsum("ij,ij->i", z[i], z[j])
@@ -101,6 +142,15 @@ def fusionar_lora(pesos, a, b, alfa):
             and pesos.shape == (b.shape[0], a.shape[1]) and np.isfinite(alfa)):
         raise ValueError("Adaptador LoRA incompatible con la proyección")
     return pesos + (alfa / a.shape[0]) * (b @ a)
+
+
+def fusionar_qv(qkv, lora_q, lora_v, alfa):
+    """Prepara pesos QKV fusionados conservando K byte a byte."""
+    qkv = np.asarray(qkv, dtype=np.float32)
+    if qkv.ndim != 2 or not qkv.shape[0] or qkv.shape[0] % 3:
+        raise ValueError("Se espera una proyección fusionada [Q; K; V]")
+    q, k, v = np.split(qkv, 3, axis=0)
+    return np.concatenate((fusionar_lora(q, *lora_q, alfa), k, fusionar_lora(v, *lora_v, alfa)))
 
 
 def identificar(padre, sha_pesos, interfaz):
