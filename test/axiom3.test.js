@@ -78,9 +78,9 @@ test('ninguna fase posterior a F0 se autoriza sin la autorización del propietar
   const base = JSON.parse(readFileSync(new URL('../coordinacion/presupuesto.json', import.meta.url), 'utf8'));
   assert.deepEqual(validarPresupuesto(base), []);
   const sinFirma = structuredClone(base);
-  sinFirma.fases.F2.autorizada = true; sinFirma.fase_actual = 'F2';
-  assert.match(validarPresupuesto(sinFirma).join('\n'), /F2 está autorizada sin autorizacion_propietario/);
-  sinFirma.fases.F2.autorizacion_propietario = {fecha: '2026-12-04', referencia: 'Autorizo F2 con los límites del plan'};
+  sinFirma.fases.F3.autorizada = true; sinFirma.fase_actual = 'F3';
+  assert.match(validarPresupuesto(sinFirma).join('\n'), /F3 está autorizada sin autorizacion_propietario/);
+  sinFirma.fases.F3.autorizacion_propietario = {fecha: '2026-12-04', referencia: 'Autorizo F3 con los límites del plan'};
   assert.deepEqual(validarPresupuesto(sinFirma), []);
 });
 
@@ -125,7 +125,7 @@ test('dependencias: inexistentes, de fase posterior, sin integrar o en ciclo', (
 });
 
 test('el trabajo de una fase sin autorizar solo puede estar pendiente', () => {
-  assert.match(errHitos([H('a', {fase: 'F2', estado: 'en_curso'})]), /la fase F2 no está autorizada/);
+  assert.match(errHitos([H('a', {fase: 'F3', estado: 'en_curso'})]), /la fase F3 no está autorizada/);
 });
 
 test('la autorización condicionada de F1 no se puede activar antes de integrar A3.2 y cerrar F0', () => {
@@ -155,12 +155,12 @@ test('un contrato obsoleto en un hito se detecta', () => {
 });
 
 test('el tablero clasifica lo listo, lo bloqueado y lo que espera auditoría', () => {
-  const c = clasificar([H('a'), H('b', {depende_de: ['a']}), H('c', {estado: 'publicada'}), H('d', {fase: 'F2'})], presupuesto);
+  const c = clasificar([H('a'), H('b', {depende_de: ['a']}), H('c', {estado: 'publicada'}), H('d', {fase: 'F3'})], presupuesto);
   const s = Object.fromEntries(c.map(h => [h.id, h.situacion]));
   assert.equal(s.a, 'listo para empezar');
   assert.equal(s.b, 'bloqueado por a');
   assert.equal(s.c, 'espera auditoría del integrador');
-  assert.equal(s.d, 'fase F2 sin autorizar');
+  assert.equal(s.d, 'fase F3 sin autorizar');
 });
 
 test('el tablero ignora las entregas ya recogidas por cherry-pick -x', () => {

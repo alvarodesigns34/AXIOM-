@@ -874,6 +874,39 @@ antigravity). Son tres detectores no biométricos aplicados al recorte, unidos c
 - No se prueban más modelos.
 - Lo que ya está hecho no se pierde: el paquete, los vectores y la preparación de T1 están listos para retomarse.
 
+### 6.6 Decisión del propietario sobre A-F1-2 y cierre de F1 (2026-12-04)
+
+**Hecho.**
+
+- Los tres filtros automáticos prerregistrados fueron negativos: §6.3 por coste, §6.4 con *recall* en B de 0,904 y
+  §6.5 con *recall* en B de 0,936.
+- Se presentaron tres opciones (`claude-20261204-a-f1-2-revision-humana.md`): revisión humana, cambiar de fuente o
+  aceptar el riesgo.
+
+**Decisión del propietario:** «me da exactamente igual que axiom reconozca humanos también, mejor incluso. seguimos».
+Se registra como **aceptación del riesgo residual de privacidad en los datos de entrenamiento**:
+
+- **A-F1-2 queda registrado como no cumplido.** El umbral no cambia.
+- El paquete `b4756bd` se usa tal como está: cajas oficiales limpias, filtro M1 y M2, y un residuo estimado de
+  alrededor del 1,3 %.
+- Zapato y guitarra, retirados solo por privacidad, vuelven al vocabulario. Con el recuento oficial de K3 sobre el
+  registro final cumplen A-F1-4 **32 clases**.
+
+**Lo que no cambia.** Las reglas del propietario siguen vigentes:
+
+- sin reconocimiento facial, identificación biométrica ni seguimiento persistente de personas;
+- sin matrículas ni perfiles;
+- no se redistribuyen imágenes ni vectores.
+
+Reconocer «persona» como **categoría genérica** sería una ampliación del vocabulario. Necesitaría su propio registro y
+nunca incluiría identificar a nadie.
+
+**Cierre.**
+
+- F1 queda certificada con A-F1-2 y A-F1-4 registrados como no cumplidos, por decisión del propietario, y A-F1-5 como
+  negativo.
+- F2-T1 queda autorizado en `presupuesto.json`. Registro y orden: `claude-20261204-f1-certificada-f2-t1.md`.
+
 ### D5 · Autorizar F2 (T1 y T2)
 
 Después de cumplir A-F1.

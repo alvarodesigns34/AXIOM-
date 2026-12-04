@@ -1,0 +1,194 @@
+{
+ "filas": 14434,
+ "filas_conformes_al_contrato": 14434,
+ "por_rol": {
+  "desarrollo": 1733,
+  "calibracion": 2322,
+  "entrenamiento": 10379
+ },
+ "solapes_entre_roles": {
+  "imagen": 0,
+  "grupo": 0,
+  "sha256": 0
+ },
+ "volumen": {
+  "clases_que_cumplen": 32,
+  "minimo": 50,
+  "cumple_A_F1_4": false,
+  "por_clase": {
+   "adaptador_enchufe": {
+    "entrenamiento": 3,
+    "desarrollo": 0
+   },
+   "banco": {
+    "entrenamiento": 286,
+    "desarrollo": 55
+   },
+   "boligrafo": {
+    "entrenamiento": 234,
+    "desarrollo": 29
+   },
+   "bombilla": {
+    "entrenamiento": 3,
+    "desarrollo": 0
+   },
+   "botella": {
+    "entrenamiento": 284,
+    "desarrollo": 57
+   },
+   "caja": {
+    "entrenamiento": 285,
+    "desarrollo": 52
+   },
+   "cama": {
+    "entrenamiento": 290,
+    "desarrollo": 55
+   },
+   "cojin": {
+    "entrenamiento": 284,
+    "desarrollo": 31
+   },
+   "copa": {
+    "entrenamiento": 268,
+    "desarrollo": 56
+   },
+   "cuenco": {
+    "entrenamiento": 290,
+    "desarrollo": 41
+   },
+   "estanteria": {
+    "entrenamiento": 270,
+    "desarrollo": 57
+   },
+   "fregadero": {
+    "entrenamiento": 298,
+    "desarrollo": 38
+   },
+   "gafas": {
+    "entrenamiento": 200,
+    "desarrollo": 34
+   },
+   "guitarra": {
+    "entrenamiento": 272,
+    "desarrollo": 50
+   },
+   "jarron": {
+    "entrenamiento": 298,
+    "desarrollo": 52
+   },
+   "lampara": {
+    "entrenamiento": 292,
+    "desarrollo": 56
+   },
+   "lata": {
+    "entrenamiento": 254,
+    "desarrollo": 38
+   },
+   "libro": {
+    "entrenamiento": 276,
+    "desarrollo": 56
+   },
+   "mando": {
+    "entrenamiento": 3,
+    "desarrollo": 0
+   },
+   "mesa": {
+    "entrenamiento": 241,
+    "desarrollo": 44
+   },
+   "monitor": {
+    "entrenamiento": 254,
+    "desarrollo": 53
+   },
+   "movil": {
+    "entrenamiento": 291,
+    "desarrollo": 26
+   },
+   "pan": {
+    "entrenamiento": 295,
+    "desarrollo": 38
+   },
+   "paraguas": {
+    "entrenamiento": 181,
+    "desarrollo": 36
+   },
+   "pastel": {
+    "entrenamiento": 269,
+    "desarrollo": 53
+   },
+   "pelota": {
+    "entrenamiento": 274,
+    "desarrollo": 56
+   },
+   "peluche": {
+    "entrenamiento": 232,
+    "desarrollo": 26
+   },
+   "planta": {
+    "entrenamiento": 281,
+    "desarrollo": 57
+   },
+   "plato": {
+    "entrenamiento": 289,
+    "desarrollo": 58
+   },
+   "portatil": {
+    "entrenamiento": 253,
+    "desarrollo": 49
+   },
+   "reloj": {
+    "entrenamiento": 297,
+    "desarrollo": 49
+   },
+   "silla": {
+    "entrenamiento": 263,
+    "desarrollo": 56
+   },
+   "sofa": {
+    "entrenamiento": 274,
+    "desarrollo": 30
+   },
+   "taza": {
+    "entrenamiento": 297,
+    "desarrollo": 59
+   },
+   "teclado": {
+    "entrenamiento": 290,
+    "desarrollo": 60
+   },
+   "televisor": {
+    "entrenamiento": 247,
+    "desarrollo": 53
+   },
+   "tijeras": {
+    "entrenamiento": 3,
+    "desarrollo": 0
+   },
+   "vela": {
+    "entrenamiento": 236,
+    "desarrollo": 33
+   },
+   "ventilador": {
+    "entrenamiento": 241,
+    "desarrollo": 30
+   },
+   "zapato": {
+    "entrenamiento": 287,
+    "desarrollo": 56
+   }
+  }
+ },
+ "errores": {},
+ "exclusiones": {
+  "excluir": [],
+  "n_manifiesto": 14434,
+  "sin_dhash": 0,
+  "coincidencias_por_capa": {
+   "exacto": 0,
+   "dhash": 0
+  },
+  "nota": "Solo ids del carril. No se revela qué elemento sellado coincidió ni a qué distancia."
+ },
+ "ok": true,
+ "manifiesto_sha256": "0101e83596a8f8c2eade9dd9fad5b0cb9ccd7d3250a9af16a3ed4590e29dd065"
+}

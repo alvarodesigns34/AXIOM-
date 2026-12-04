@@ -6,6 +6,15 @@ Ramas: `axiom3/claude` (trabajo) y `axiom3/integracion` (integración). Solo est
 
 F1 en curso (activada el 2026-12-04). F0 cerrada.
 
+### Punto de control (2026-12-04, 22:00 UTC): F1 certificada, F2-T1 autorizado
+
+- **A-F1-2.** Los tres filtros automáticos fueron negativos (§6.3–6.5) y el propietario aceptó el residuo (§6.6).
+- **Registro T1** (`registro_t1.py`): 14 434 filas, con K3 y huellas limpias, y 32 clases.
+- **Recepción:** `claude-20261204-recepcion-t1.json`.
+- **Presupuesto F2:** activado solo para T1, con los hosts de codex para regenerar.
+- **Siguiente acción exacta:** cuando codex entregue el candidato T1, auditarlo y hacer la evaluación sellada única
+  (G1–G10) con registro en `accesos-sellados.jsonl`.
+
 ### Punto de control (2026-12-04, noche): codex C-T1P y P-M1
 
 - **Integrado** codex `8a58615` (*merge* `7b26973`).
