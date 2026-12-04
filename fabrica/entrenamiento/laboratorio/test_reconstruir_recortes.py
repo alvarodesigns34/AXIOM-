@@ -3,13 +3,27 @@ from io import BytesIO
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 
 from PIL import Image
 
-from reconstruir_recortes import firma, guardar, huella, reconstruir_imagen, ya_verificado
+from reconstruir_recortes import firma, guardar, huella, reconstruir_imagen, reintentar, ya_verificado
+from red_segura import RedNoAutorizada
 
 
 class Reconstruccion(unittest.TestCase):
+    def test_reintenta_fallo_transitorio_y_respeta_denegaciones(self):
+        con_fallo = Mock(side_effect=[RedNoAutorizada("HTTP 503 en https://ejemplo.test/"), b"valido"])
+        con_denegacion = Mock(side_effect=RedNoAutorizada("HTTP 403 en https://ejemplo.test/"))
+        with patch("reconstruir_recortes.time.sleep") as pausa:
+            self.assertEqual(reintentar(con_fallo), b"valido")
+            self.assertEqual(con_fallo.call_count, 2)
+            pausa.assert_called_once_with(5)
+            with self.assertRaises(RedNoAutorizada):
+                reintentar(con_denegacion)
+            self.assertEqual(con_denegacion.call_count, 1)
+            pausa.assert_called_once()
+
     def test_hash_original_dhash_y_png_son_obligatorios(self):
         im = Image.new("RGB", (20, 16), (13, 42, 18))
         im.paste((50, 60, 200), (0, 0, 9, 10))
