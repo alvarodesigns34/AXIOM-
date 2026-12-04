@@ -80,7 +80,9 @@ class AuditarF1(unittest.TestCase):
         self.assertTrue(auditar([f])['ok'])
         self.assertEqual(auditar([f])['volumen']['por_clase'], {})
         self.assertFalse(auditar([dict(f, uso='ajuste')])['ok'])
-        self.assertFalse(auditar([{k: v for k, v in fila_core50(1).items() if k != 'uso'}])['ok'])
+        sin_uso = auditar([{k: v for k, v in fila_core50(9).items() if k != 'uso'}])
+        self.assertNotIn('filas', sin_uso['errores'])          # opcional: se deriva del rol
+        self.assertEqual(sin_uso['volumen']['por_clase'], {})  # y el panel derivado tampoco cuenta para A-F1-4
 
     def test_desconocidos_solo_en_calibracion_y_desarrollo_e_independientes(self):
         d = dict(fila_oi('desarrollo', 20), clase='desconocido', clase_origen='/m/0zzz')

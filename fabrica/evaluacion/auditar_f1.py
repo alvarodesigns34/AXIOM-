@@ -120,10 +120,17 @@ def particion(f: dict, excluidos: set[str]) -> list[str]:
             e.append('grupo o instancia de CORe50 no es el objeto')
         if rol in part.ROLES_EVALUACION and f.get('origen_etiqueta') != 'humana-core50':
             e.append('etiqueta no humana en un rol de evaluación')
-        uso_esperado = 'ajuste' if rol == 'entrenamiento' else 'panel_diagnostico'
-        if f.get('uso') != uso_esperado:
-            e.append(f'CORe50 en {rol} debe llevar uso={uso_esperado}')
+        if 'uso' in f and f['uso'] != uso_de(f):
+            e.append(f'CORe50 en {rol} solo admite uso={uso_de(f)}')
     return e
+
+
+def uso_de(f: dict) -> str | None:
+    """«uso» es opcional en fila-f1/1 (cambio compatible): si falta, se deriva del rol. En CORe50 solo el entrenamiento
+    es ajuste; calibración y desarrollo son panel diagnóstico (grupos repetidos, nunca selector independiente)."""
+    if f.get('conjunto') != 'core50':
+        return f.get('uso')
+    return 'ajuste' if f.get('particion') == 'entrenamiento' else 'panel_diagnostico'
 
 
 def topes_y_solapes(filas: list[dict]) -> dict:
@@ -161,7 +168,7 @@ def volumen(filas: list[dict]) -> dict:
     """A-F1-4 con instancias físicas independientes (imagen en Open Images, objeto en CORe50)."""
     ent, dev = defaultdict(set), defaultdict(set)
     for f in filas:
-        if f.get('uso') == 'panel_diagnostico':
+        if uso_de(f) == 'panel_diagnostico':
             continue                    # el panel de CORe50 no es evaluación independiente
         destino = {'entrenamiento': ent, 'desarrollo': dev}.get(f.get('particion'))
         if destino is not None:
