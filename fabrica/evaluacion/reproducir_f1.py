@@ -86,7 +86,7 @@ def frente_a_resumen(v: np.ndarray, filas: list[dict], campo: str) -> dict:
             'delta_norma': estadisticos(dn), 'delta_componente_max': estadisticos(dc)}
 
 
-def core50(manifiesto: Path, hilos_red: int = 8) -> dict:
+def core50(manifiesto: Path, hilos_red: int = 8, guardar: Path | None = None) -> dict:
     filas = leer_jsonl(manifiesto)
     fij = {f['id']: f for f in leer_jsonl(AQUI.parents[1] / 'fabrica/comun/core50/fotogramas.jsonl')}
     hosts, tope = red.limites_fase('F1')
@@ -121,6 +121,10 @@ def core50(manifiesto: Path, hilos_red: int = 8) -> dict:
         d[nombre] = decisiones_1nn(v[pan], [clases[i] for i in pan], v[ent], [clases[i] for i in ent])
     for f in rutas:
         f.unlink()
+    if guardar is not None:                       # solo en local/ (fuera de git): E1/E5 del evaluador
+        guardar.mkdir(parents=True, exist_ok=True)
+        np.save(guardar / 'lote1.npy', v1); np.save(guardar / 'lote8.npy', v8)
+        (guardar / 'ids.json').write_text(json.dumps([f['id'] for f in filas]))
     return {
         'exactitud_datos': exact,
         'bytes_red': cliente.total, 'cpu_s': round(time.process_time() - t0, 1), 'reloj_s': round(time.time() - r0, 1),
@@ -149,6 +153,31 @@ def caja_xywh(img_w: int, img_h: int, caja: list[float]) -> tuple[int, int, int,
     return x0, y0, x1, y1
 
 
+def es_fila_f1(f: dict) -> bool:
+    return 'particiones_version' in f
+
+
+def subconjunto(f: dict) -> str:
+    """train o validation: en fila-f1 sale de «fuente» (openimages-v7-<subset>); los lotes antiguos solo usan train."""
+    return f['fuente'].rsplit('-', 1)[1] if es_fila_f1(f) else 'train'
+
+
+def caja_px(img_w: int, img_h: int, f: dict) -> tuple[int, int, int, int]:
+    """Píxeles del recorte con la misma regla de redondeo en los dos formatos de caja."""
+    if not es_fila_f1(f):
+        return caja_xywh(img_w, img_h, f['caja'])
+    xm, xM, ym, yM = f['caja']                    # contrato fila-f1: [XMin, XMax, YMin, YMax]
+    return caja_xywh(img_w, img_h, [xm, ym, xM - xm, yM - ym])
+
+
+def caja_oi(f: dict) -> tuple[float, float, float, float]:
+    """(XMin, XMax, YMin, YMax) normalizados."""
+    if es_fila_f1(f):
+        return tuple(f['caja'])
+    x, y, w, h = f['caja']
+    return x, x + w, y, y + h
+
+
 def openimages(manifiesto: Path, n_imagenes: int, semilla: int) -> dict:
     from PIL import Image
     filas = leer_jsonl(manifiesto)
@@ -163,14 +192,20 @@ def openimages(manifiesto: Path, n_imagenes: int, semilla: int) -> dict:
     t0 = time.process_time(); r0 = time.time()
 
     def una(img):
-        datos = cliente.obtener(f'{S3}/train/{img}.jpg')
+        f0 = por_img[img][0]
+        datos = cliente.obtener(f'{S3}/{subconjunto(f0)}/{img}.jpg')
         im = Image.open(io.BytesIO(datos)); im.load()
         out = {'imagen': img, 'sha256_original': hashlib.sha256(datos).hexdigest(),
                'dhash_original': huellas.a_hex(huellas.dhash(im)), 'recortes': []}
         for f in por_img[img]:
-            rec = im.crop(caja_xywh(*im.size, f['caja'])).convert('RGB')
-            b = io.BytesIO(); rec.save(b, format='JPEG', quality=92)
-            ruta = dir_ / f'{f["id"]}.jpg'; ruta.write_bytes(b.getvalue())
+            rec = im.crop(caja_px(*im.size, f)).convert('RGB')
+            b = io.BytesIO()
+            if es_fila_f1(f):                     # contrato: PNG sin perfil ICC (receta fabricar_v2_f1.py)
+                rec.save(b, format='PNG', icc_profile=None, optimize=False)
+            else:                                 # lote antiguo: JPEG de calidad 92 (receta descargar.py)
+                rec.save(b, format='JPEG', quality=92)
+            ruta = dir_ / f'{f["id"].replace("#", "_")}.{"png" if es_fila_f1(f) else "jpg"}'
+            ruta.write_bytes(b.getvalue())
             out['recortes'].append({'id': f['id'], 'sha256': hashlib.sha256(b.getvalue()).hexdigest(),
                                     'dhash': huellas.a_hex(huellas.dhash(rec)), 'ruta': ruta,
                                     'tam': [rec.width, rec.height]})
@@ -181,10 +216,15 @@ def openimages(manifiesto: Path, n_imagenes: int, semilla: int) -> dict:
     rec = [r for o in res for r in o['recortes']]
     exact = {'imagenes': len(res), 'recortes': len(rec),
              'sha256_original': sum(o['sha256_original'] == por_img[o['imagen']][0]['sha256_original'] for o in res),
-             'dhash_original': sum(o['dhash_original'] == por_img[o['imagen']][0]['dhash_original'] for o in res),
+             'dhash_original': sum(o['dhash_original'] == por_img[o['imagen']][0]['dhash' if es_fila_f1(por_img[o['imagen']][0])
+                                   else 'dhash_original'] for o in res),
              'sha256_recorte': sum(r['sha256'] == idx[r['id']]['sha256'] for r in rec),
-             'dhash_recorte': sum(r['dhash'] == idx[r['id']]['dhash'] for r in rec),
-             'tamano_recorte': sum(r['tam'] == [idx[r['id']]['ancho'], idx[r['id']]['alto']] for r in rec)}
+             }
+    if es_fila_f1(filas[0]):                      # fila-f1 no publica dhash ni tamaño del recorte
+        exact['nota'] = 'fila-f1: dhash es el del original; el recorte se comprueba por SHA-256 del PNG.'
+    else:
+        exact['dhash_recorte'] = sum(r['dhash'] == idx[r['id']]['dhash'] for r in rec)
+        exact['tamano_recorte'] = sum(r['tam'] == [idx[r['id']]['ancho'], idx[r['id']]['alto']] for r in rec)
     ext = Extractor()
     rutas = [r['ruta'] for r in rec]
     v1 = ext(rutas, 1); v1b = ext(rutas, 1); v8 = ext(rutas, 8)
@@ -201,8 +241,8 @@ def openimages(manifiesto: Path, n_imagenes: int, semilla: int) -> dict:
                         'coseno por fila frente a su paquete.'}}
 
 
-CAJAS_TRAIN = 'https://storage.googleapis.com/openimages/v6/oidv6-train-annotations-bbox.csv'
-TAM_CAJAS_TRAIN = 2_258_447_590
+CAJAS = {'train': 'https://storage.googleapis.com/openimages/v6/oidv6-train-annotations-bbox.csv',
+         'validation': 'https://storage.googleapis.com/openimages/v5/validation-annotations-bbox.csv'}
 SENSIBLES = ('Person', 'Human body', 'Human face', 'Human head', 'Human arm', 'Human hand', 'Human leg', 'Human foot',
              'Human ear', 'Human eye', 'Human hair', 'Human mouth', 'Human nose', 'Beard', 'Vehicle registration plate')
 INTERSECCION_CERO = ('Human face', 'Human head', 'Vehicle registration plate')
@@ -225,16 +265,19 @@ def mids_sensibles(jerarquia: dict, nombres: dict[str, str]) -> tuple[set[str], 
     return todos, cero
 
 
-def cajas_de_imagenes(cliente, ids: list[str], hilos: int = 8) -> dict[str, list[list[str]]]:
-    """Filas del CSV oficial de cajas de train para cada ImageID, por búsqueda de interpolación con rangos de 16 KB
-    (el CSV está ordenado por ImageID; comprobado en cinco puntos)."""
+def cajas_de_imagenes(cliente, ids: list[str], subset: str = 'train', hilos: int = 8) -> dict[str, list[list[str]]]:
+    """Filas del CSV oficial de cajas del subconjunto para cada ImageID, por bisección con rangos de 4 KB y lectura
+    en ventanas de 16 KB (los CSV están ordenados por ImageID; comprobado en cinco puntos)."""
+    url = CAJAS[subset]
+    tam = cliente.longitud(url)
+
     def leer(off, n):
-        off = max(0, min(off, TAM_CAJAS_TRAIN - n))
-        lineas = cliente.obtener(CAJAS_TRAIN, (off, off + n - 1)).decode('utf-8').split('\n')
+        off = max(0, min(off, tam - n))
+        lineas = cliente.obtener(url, (off, off + n - 1)).decode('utf-8').split('\n')
         return lineas[1:-1]          # sin la primera línea (cabecera o parcial) ni la última (parcial)
 
     def una(img):
-        lo, hi = 0, TAM_CAJAS_TRAIN          # invariante: la primera fila de img empieza después de lo
+        lo, hi = 0, tam          # invariante: la primera fila de img empieza después de lo
         while hi - lo > 4096:
             mid = (lo + hi) // 2
             lineas = leer(mid, 4096)
@@ -243,7 +286,7 @@ def cajas_de_imagenes(cliente, ids: list[str], hilos: int = 8) -> dict[str, list
             else:
                 hi = mid
         filas, off = [], lo
-        while off < TAM_CAJAS_TRAIN:
+        while off < tam:
             lineas = leer(off, 16384)
             filas += [l.split(',') for l in lineas if l.split(',', 1)[0] == img]
             if lineas and lineas[-1].split(',', 1)[0] > img:
@@ -272,13 +315,17 @@ def auditar_cajas(manifiesto: Path, jerarquia: Path, nombres_csv: Path | None = 
         nombres[mid] = nombre.strip('"')
     todos, cero = mids_sensibles(json.loads(jerarquia.read_text()), nombres)
     t0 = time.time()
-    cajas = cajas_de_imagenes(cliente, sorted({f['imagen'] for f in filas}))
+    cajas = {}
+    for sub in sorted({subconjunto(f) for f in filas}):
+        cajas.update(cajas_de_imagenes(cliente, sorted({f['imagen'] for f in filas if subconjunto(f) == sub}), sub))
     res = {'recortes': len(filas), 'imagenes': len(cajas), 'imagenes_sin_cajas': sum(not v for v in cajas.values()),
            'interseccion_cero_violada': [], 'solape_persona_ge_0_1': [], 'caja_objeto_no_encontrada': [],
-           'origen': {}, 'grupo_o_dibujo': [], 'solape_persona_max': 0.0}
+           'origen': {}, 'grupo_o_dibujo': [], 'confianza_no_1': [], 'no_xclick_en_evaluacion': [],
+           'solape_persona_max': 0.0}
     for f in filas:
-        x, y, w, h = f['caja']; X0, X1, Y0, Y1 = x, x + w, y, y + h
-        area = max(w * h, 1e-12)
+        X0, X1, Y0, Y1 = caja_oi(f)
+        area = max((X1 - X0) * (Y1 - Y0), 1e-12)
+        mid_objeto = f.get('mid_oi') or f.get('clase_origen')
         sol = 0.0; fuente = None
         for c in cajas[f['imagen']]:
             mid, xm, xM, ym, yM = c[2], float(c[4]), float(c[5]), float(c[6]), float(c[7])
@@ -287,10 +334,14 @@ def auditar_cajas(manifiesto: Path, jerarquia: Path, nombres_csv: Path | None = 
                 res['interseccion_cero_violada'].append(f['id'])
             if mid in todos:
                 sol = max(sol, ix * iy / area)
-            if mid == f['mid_oi'] and max(abs(xm - X0), abs(xM - X1), abs(ym - Y0), abs(yM - Y1)) < 5e-6:
+            if mid == mid_objeto and max(abs(xm - X0), abs(xM - X1), abs(ym - Y0), abs(yM - Y1)) < 5e-6:
                 fuente = c[1]
                 if c[10] != '0' or c[11] != '0':
                     res['grupo_o_dibujo'].append(f['id'])
+                if c[3] != '1':
+                    res['confianza_no_1'].append(f['id'])
+                if f.get('particion', 'entrenamiento') != 'entrenamiento' and c[1] != 'xclick':
+                    res['no_xclick_en_evaluacion'].append(f['id'])
         res['solape_persona_max'] = max(res['solape_persona_max'], round(sol, 6))
         if sol >= 0.1:
             res['solape_persona_ge_0_1'].append(f['id'])
@@ -313,11 +364,14 @@ if __name__ == '__main__':
     p.add_argument('--imagenes', type=int, default=60)
     p.add_argument('--semilla', type=int, default=20261205)
     p.add_argument('--salida', type=Path)
+    p.add_argument('--guardar-vectores', type=Path, help='carpeta local (fuera de git) para lote1.npy y lote8.npy')
     a = p.parse_args()
+    if a.guardar_vectores and LOCAL.resolve() not in a.guardar_vectores.resolve().parents:
+        p.error('--guardar-vectores debe quedar dentro de local/ (fuera de git)')
     if a.conjunto == 'cajas':
         r = auditar_cajas(a.manifiesto, a.jerarquia)
     else:
-        r = core50(a.manifiesto) if a.conjunto == 'core50' else openimages(a.manifiesto, a.imagenes, a.semilla)
+        r = core50(a.manifiesto, guardar=a.guardar_vectores) if a.conjunto == 'core50' else openimages(a.manifiesto, a.imagenes, a.semilla)
     r['manifiesto_sha256'] = hashlib.sha256(a.manifiesto.read_bytes()).hexdigest()
     texto = json.dumps(r, ensure_ascii=False, indent=1)
     if a.salida:
