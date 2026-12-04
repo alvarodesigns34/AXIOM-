@@ -140,6 +140,7 @@ def vectorizar_reanudable(
     hilos: int = 1,
     lote: int = LOTE_PRODUCCION,
     max_segundos_cpu: float | None = None,
+    max_segundos_reloj_tanda: float | None = None,
     fallar_en_fragmento: int | None = None,
     ruta_presupuesto: Path = RUTA_PRESUPUESTO,
 ) -> dict:
@@ -201,6 +202,7 @@ def vectorizar_reanudable(
     latencias_ms: list[float] = []
     t_reloj_inicio = time.monotonic()
     t_cpu_inicio = time.process_time()
+    cpu_prev_acum = sum(float(m.get("segundos_cpu", 0.0)) for m in progreso["fragmentos"].values())
 
     for idx_frag in range(total_fragmentos):
         inicio = idx_frag * tam_fragmento
@@ -218,7 +220,27 @@ def vectorizar_reanudable(
         if fallar_en_fragmento is not None and idx_frag == fallar_en_fragmento:
             raise RuntimeError(f"Interrupción simulada en fragmento {idx_frag} para prueba de reanudación")
 
-        cpu_actual = time.process_time() - t_cpu_inicio
+        if max_segundos_reloj_tanda is not None and (time.monotonic() - t_reloj_inicio) >= max_segundos_reloj_tanda:
+            return {
+                "completo": False,
+                "parada": "limite_reloj_tanda",
+                "fase": fase,
+                "extractor": extractor,
+                "espacio_vectorial": espacio,
+                "fragmentos_completados": len(progreso["fragmentos"]),
+                "fragmentos_totales": total_fragmentos,
+                "fragmentos_reutilizados": reutilizados,
+                "vistas_completadas": sum(int(m.get("filas", 0)) for m in progreso["fragmentos"].values()),
+                "vistas_totales": len(entradas),
+                "segundos_reloj_tanda": round(time.monotonic() - t_reloj_inicio, 3),
+                "segundos_cpu_tanda": round(time.process_time() - t_cpu_inicio, 3),
+                "segundos_cpu_acumulados_fragmentos": round(
+                    sum(float(m.get("segundos_cpu", 0.0)) for m in progreso["fragmentos"].values()), 3
+                ),
+                "memoria_rss_max_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, 2),
+            }
+
+        cpu_actual = cpu_prev_acum + (time.process_time() - t_cpu_inicio)
         if cpu_actual >= tope_cpu:
             raise TimeoutError(
                 f"Presupuesto de CPU ({tope_cpu:.1f}s) alcanzado en fragmento {idx_frag}/{total_fragmentos}; "
@@ -347,7 +369,11 @@ def vectorizar_reanudable(
     # Conserva las medidas de la primera ejecución en frío si la ejecución actual solo reutilizó fragmentos.
     efectiva = primera_frio if (reutilizados == total_fragmentos and primera_frio.get("segundos_cpu")) else registro_ejecucion
 
+    cpu_acum_frag = round(sum(float(m.get("segundos_cpu", 0.0)) for m in progreso["fragmentos"].values()), 3)
+    reloj_acum_frag = round(sum(float(m.get("segundos_reloj", 0.0)) for m in progreso["fragmentos"].values()), 3)
+
     telemetria = {
+        "completo": True,
         "fase": fase,
         "extractor": extractor,
         "extractor_sha256": extractor_sha,
@@ -360,6 +386,8 @@ def vectorizar_reanudable(
         "fragmentos_corruptos_regenerados": corruptos_regenerados,
         "segundos_reloj": efectiva["segundos_reloj"],
         "segundos_cpu": efectiva["segundos_cpu"],
+        "segundos_reloj_acumulados_fragmentos": reloj_acum_frag,
+        "segundos_cpu_acumulados_fragmentos": cpu_acum_frag,
         "memoria_rss_max_mb": efectiva["memoria_rss_max_mb"],
         "latencia": efectiva["latencia"],
         "imagenes_por_segundo_medidas": efectiva["imagenes_por_segundo_medidas"],
@@ -376,17 +404,18 @@ def vectorizar_reanudable(
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--manifiesto", type=Path, required=True, help="JSONL con campos 'id' (o 'vista_id') y 'ruta'")
+    ap.add_argument("--manifiesto", type=Path, required=True, help="JSONL con campos 'id' (o 'vista_id') y 'ruta' (o 'ruta_png')")
     ap.add_argument("--base-imagenes", type=Path, required=True, help="Directorio base de las rutas del manifiesto")
     ap.add_argument("--salida", type=Path, required=True, help="Directorio de salida del paquete y telemetría")
     ap.add_argument("--conjunto", default="openimages-v7")
     ap.add_argument("--tam-fragmento", type=int, default=256)
     ap.add_argument("--hilos", type=int, default=1)
+    ap.add_argument("--max-reloj-tanda-s", type=float, default=None)
     args = ap.parse_args()
 
     filas = [json.loads(l) for l in args.manifiesto.read_text(encoding="utf-8").splitlines() if l.strip()]
     entradas = [
-        (f.get("vista_id") or f["id"], (args.base_imagenes / f["ruta"]).resolve())
+        (f.get("vista_id") or f["id"], (args.base_imagenes / (f.get("ruta") or f["ruta_png"])).resolve())
         for f in filas
     ]
     res = vectorizar_reanudable(
@@ -395,6 +424,7 @@ def main() -> None:
         conjuntos=[args.conjunto],
         tam_fragmento=args.tam_fragmento,
         hilos=args.hilos,
+        max_segundos_reloj_tanda=args.max_reloj_tanda_s,
     )
     print(json.dumps(res, ensure_ascii=False, indent=2))
 
