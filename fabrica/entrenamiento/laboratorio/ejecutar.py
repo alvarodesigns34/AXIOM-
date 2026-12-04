@@ -42,7 +42,7 @@ def separar(paquete, nombre, campo_grupo="grupo"):
             np.array([f'{f["conjunto"]}/{f.get(campo_grupo, f["grupo"])}' for f in filas]))
 
 
-def ejecutar(paquete, destino, plan, *, fixture=False):
+def ejecutar(paquete, destino, plan, *, fixture=False, probar_exportacion=False):
     inicio, reloj = process_time(), monotonic()
     hijos_antes = resource.getrusage(resource.RUSAGE_CHILDREN)
     criterios = leer_json(CRITERIOS)["T1"]
@@ -53,11 +53,16 @@ def ejecutar(paquete, destino, plan, *, fixture=False):
     with Path("/proc/cpuinfo").open(encoding="utf-8") as cpuinfo:
         procedencia["cpu"] = next((l.split(":", 1)[1].strip() for l in cpuinfo
                                    if l.startswith("model name")), platform.processor())
+    if probar_exportacion and not fixture:
+        raise ValueError("La exportación de humo requiere un fixture")
     universo = None if fixture else {c["id"] for c in axiom3.clases_activas()}
     x, y, grupos = separar(paquete, "entrenamiento", campo_grupo="instancia_fisica")
     fuera = Counter()
-    if not fixture:
-        seleccion = np.isin(y, paquete.identidad["vocabulario"])
+    vocabulario = paquete.identidad.get("vocabulario")
+    if not fixture or vocabulario is not None:
+        if plan.get("vocabulario") != "registro_certificado":
+            raise ValueError("El plan debe obtener el vocabulario del registro")
+        seleccion = np.isin(y, vocabulario)
         fuera = Counter(y[~seleccion].tolist())
         x, y, grupos = x[seleccion], y[seleccion], grupos[seleccion]
     xc, yc, gc = separar(paquete, "calibracion")
@@ -130,7 +135,7 @@ def ejecutar(paquete, destino, plan, *, fixture=False):
                 cache.pop((metodo, semilla), None)
 
     elegido = None
-    if opciones and not fixture:
+    if opciones and (not fixture or probar_exportacion):
         _, _, _, (hipotesis, modelo, politica) = min(opciones, key=lambda opcion: opcion[:3])
         logits, _ = modelo.puntuar(xc)
         muestras_paridad = np.arange(min(32, len(xc)))
@@ -138,7 +143,7 @@ def ejecutar(paquete, destino, plan, *, fixture=False):
             al_umbral = np.argsort(np.abs(logits.max(axis=1).astype(np.float64) - politica.global_), kind="stable")[:32]
             muestras_paridad = np.unique(np.r_[muestras_paridad, al_umbral])
         exportados = exportar(destino, modelo, politica, xc[muestras_paridad], procedencia,
-                              version=plan["version"])
+                              id_="t1-fixture" if fixture else "t1-f2-afine", version=plan["version"])
         xd, yd, gd = separar(paquete, "desarrollo")
         pred = predecir_json(leer_json(destino / "cabeza.json"), xd)
         desarrollo = medir(yd, gd, modelo.clases, pred,
