@@ -711,7 +711,7 @@
       "fase": "F1",
       "tipo": "entrega",
       "titulo": "Preparación de T1 con vocabulario parametrizado y ensayo de extremo a extremo con fixtures",
-      "estado": "en_curso",
+      "estado": "integrada",
       "depende_de": [
         "C-lab"
       ],
@@ -724,8 +724,18 @@
       "rama": "axiom3/codex",
       "limites": "Solo fixtures sintéticos; humo ≤ 15 min de CPU; 0 USD; sin red",
       "autorizacion": "Mandato maestro §5 y §11",
-      "siguiente_accion": "Parametrizar N clases y ensayo completo con fixtures; sin datos reales hasta F2-T1.",
-      "nota": "b330951: entrada por registro certificado y regeneración local, humo con PNG sintéticos (revisión de código; humo no reproducido por el evaluador)."
+      "siguiente_accion": "Ninguna: F2-T1 espera F1-aceptacion.",
+      "nota": "Ensayo reproducido por el evaluador: 13 configuraciones × 5 semillas, cabezas N=3 y N=5 válidas, paridad ONNX 0. plan-f2.json: solo se añade vocabulario=registro_certificado (criterios intactos).",
+      "commits": {
+        "publicado": [
+          "936199fe892aa0ed7469c8a69cf4109bbff8cd36",
+          "8a586151e84fd7b9afc87169c2d05cfe380c80b2"
+        ],
+        "integrado": [
+          "7b26973e69fef09c4e7052902822526bfaf9aee3"
+        ]
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261204-auditoria-ct1p-pm1.md"
     },
     {
       "id": "P-M1",
@@ -733,9 +743,12 @@
       "fase": "F1",
       "tipo": "producto",
       "titulo": "Motor físico-matemático: calibración con incertidumbre, unidades, ajuste y selección de modelos",
-      "estado": "pendiente",
+      "estado": "cambios_solicitados",
       "depende_de": [],
-      "defectos_bloqueantes": [],
+      "defectos_bloqueantes": [
+        "La cobertura depende del ruido verdadero del simulador: con un ruido supuesto de 1 px, MRU baja a 0,889 y reposo a 0,600. Falta estimar el ruido sin oráculo (P-M1b).",
+        "La selección de modelo da un 80,3 % de aciertos sobre el total, por debajo del 90 % (criterio literal; el límite teórico con ΔAIC < 2 en modelos anidados está documentado)."
+      ],
       "criterios": [
         "coordinacion/solicitudes/claude-20261204-mandato-ordenes.md (Codex 2)",
         "docs/axiom3/medicion-laboratorio-ps1.md (línea base que hay que superar)"
@@ -747,8 +760,18 @@
       "rama": "axiom3/codex",
       "limites": "TS puro en fabrica/motor/; sin dependencias; 0 USD",
       "autorizacion": "Mandato maestro §5, §14 y §30.4",
-      "siguiente_accion": "Homografía DLT con covarianza y pruebas de cobertura Monte Carlo.",
-      "nota": "Línea base del laboratorio actual frente a P-S1 (docs/axiom3/medicion-laboratorio-ps1.md): cobertura ±2σ de 0,50 en MRU (objetivo 0,92–0,98) porque no se propaga el error de las esquinas; error relativo mediano 1,6 % y p90 28 %. El motor debe superarla en esos mismos casos."
+      "siguiente_accion": "P-M1b: estimar el ruido sin oráculo, repetir P-S1 y la Monte Carlo, y proponer una regla de presentación por anchura del IC fijada antes de medir.",
+      "nota": "Línea base del laboratorio actual frente a P-S1 (docs/axiom3/medicion-laboratorio-ps1.md): cobertura ±2σ de 0,50 en MRU (objetivo 0,92–0,98) porque no se propaga el error de las esquinas; error relativo mediano 1,6 % y p90 28 %. El motor debe superarla en esos mismos casos. Auditoría: P-S1 reproducido (MRU: cobertura 0,978, p90 0,441); con un semiancho del IC95 ≤ 25 %, el p90 de MRU baja a 0,101.",
+      "commits": {
+        "publicado": [
+          "4d57ad6fcbb5ccab7497d3c07226a837af90d68b",
+          "c6976719f2f1d8c83199287007587921bcf6cbed"
+        ],
+        "integrado": [
+          "7b26973e69fef09c4e7052902822526bfaf9aee3"
+        ]
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261204-auditoria-ct1p-pm1.md"
     },
     {
       "id": "P-S1",
@@ -800,7 +823,7 @@
       "rama": "axiom3/claude",
       "limites": "Sin cambios en main; 0 USD",
       "autorizacion": "Mandato maestro §12 y §26",
-      "siguiente_accion": "Auditar P-M1 e integrarlo en src/lab sustituyendo lo necesario de motion.ts."
+      "siguiente_accion": "Esperar P-M1b; después integrar el motor en src/lab con la regla de presentación por anchura del IC."
     },
     {
       "id": "F2-T1",
