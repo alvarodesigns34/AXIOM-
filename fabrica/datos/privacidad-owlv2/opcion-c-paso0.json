@@ -1,0 +1,94 @@
+{
+  "hito": "F1-P1",
+  "paso": "paso_0_doble_prima_opcion_c",
+  "protocolo": "docs/axiom3/plan-f1-f2.md §6.5",
+  "licencias_y_artefactos": {
+    "F": {
+      "nombre": "MediaPipe BlazeFace Short-Range",
+      "ficha_registro": "coordinacion/registro/modelos/antigravity-mediapipe-blazeface-short-range-1.0.0.json",
+      "url_descarga": "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+      "bytes": 229746,
+      "sha256": "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f",
+      "licencia": "Apache-2.0",
+      "ficha_primaria_url": "https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf",
+      "uso_comercial": true,
+      "texto_licencia_citado": "LICENSED UNDER Apache License, Version 2.0 (pág. 1); «Any form of surveillance or identity recognition is explicitly out of scope and not enabled by this technology» (pág. 2).",
+      "habilitado": true
+    },
+    "P": {
+      "nombre": "MediaPipe EfficientDet-Lite2 INT8",
+      "ficha_registro": "coordinacion/registro/modelos/antigravity-mediapipe-efficientdet-lite2-1.0.0.json",
+      "url_descarga": "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite2/int8/1/efficientdet_lite2.tflite",
+      "bytes": 7515971,
+      "sha256": "b3f50554cb0ea559e90328845f7d9ba4d13c8bff372914d24e06bc8bb72fa896",
+      "licencia": "Apache-2.0",
+      "ficha_primaria_url": "https://huggingface.co/litert-community/MediaPipe-ObjectDetector-EfficientDet-Lite2/raw/main/README.md",
+      "uso_comercial": true,
+      "texto_licencia_citado": "license: apache-2.0 — «Distributed under Apache License, Version 2.0 alongside the MediaPipe release artifacts».",
+      "habilitado": true
+    },
+    "M": {
+      "nombre": "MediaPipe Selfie Multiclass 256x256",
+      "ficha_registro": "coordinacion/registro/modelos/antigravity-mediapipe-selfie-multiclass-256-1.0.0.json",
+      "url_descarga": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite",
+      "bytes": 16371837,
+      "sha256": "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0",
+      "licencia": "Apache-2.0",
+      "ficha_primaria_url": "https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Multiclass%20Segmentation.pdf",
+      "uso_comercial": true,
+      "texto_licencia_citado": "LICENSED UNDER Apache License, Version 2.0 (pág. 1); «Any form of surveillance or identity recognition is explicitly out of scope and not enabled by this technology» (pág. 2).",
+      "habilitado": true
+    }
+  },
+  "descarga_un_solo_salto": {
+    "host_unico": "storage.googleapis.com",
+    "redirecciones_permitidas": 0,
+    "verificado_sha256": true,
+    "bytes_totales_artefactos": 24117554
+  },
+  "lockfile_dependencias": "fabrica/datos/maestros/requirements-owlv2.lock",
+  "lockfile_sha256": "8b165ea22d3d512ed9a2a60dd5b7fcc9136c12939d1579e8e25d41dca0e4403f",
+  "entorno": {
+    "python": "3.12.16",
+    "maquina": "x86_64",
+    "hilos_litert": 1,
+    "cpu_count": 2,
+    "gpu": false
+  },
+  "muestra_coste": {
+    "semilla": 20261209,
+    "poblacion_objetivo_filas": 11525,
+    "n_muestra": 50,
+    "recortes_verificados_sha256": 50,
+    "originales_en_disco": 0
+  },
+  "coste_medido": {
+    "cpu_total_s": 18.6329,
+    "reloj_total_s": 18.773,
+    "cpu_por_recorte_ms": 372.66,
+    "reloj_por_recorte_ms": 375.46,
+    "por_detector_cpu_ms": {
+      "F": 4.27,
+      "P": 195.79,
+      "M": 172.58
+    },
+    "por_detector_reloj_ms": {
+      "F": 4.29,
+      "P": 197.3,
+      "M": 173.86
+    },
+    "proyeccion_11525_cpu_h": 1.193,
+    "proyeccion_11525_cpu_con_25pct_margen_h": 1.4913,
+    "proyeccion_11525_reloj_h": 1.202,
+    "memoria_rss_max_mb": 306.29,
+    "tope_cpu_h": 4.0,
+    "cabe_en_un_trabajo_4h": true,
+    "cabe_con_25pct_margen": true
+  },
+  "decision_paso_0_doble_prima": "pasa_a_paso_1_doble_prima",
+  "resumen_muestra_50": {
+    "s_F_max": 0.6735,
+    "s_P_max": 0.3672,
+    "s_M_max": 0.9382
+  }
+}
