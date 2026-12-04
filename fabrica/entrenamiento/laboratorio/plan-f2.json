@@ -4,6 +4,7 @@
   "criterios_t1_version": 2,
   "semillas": [17, 29, 43, 61, 89],
   "semilla_exportable": 17,
+  "vocabulario": "registro_certificado",
   "pliegues": 5,
   "estratificacion_desconocidos": true,
   "remuestreos": 10000,
