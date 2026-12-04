@@ -1,0 +1,92 @@
+{
+  "id": "t1-core50-prototipos",
+  "version": "0.1.0",
+  "carril": "codex",
+  "tarea": "clasificador",
+  "estado": "experimento",
+  "fecha": "2026-12-03",
+  "arquitectura": "Prototipos por categoría con similitud coseno y abstención",
+  "parametros": 3072,
+  "origen": {
+    "padre": "dinov2s-q8@1.0.0",
+    "receta": "fabrica/entrenamiento/t1/entrenar.py",
+    "commit": "921765879f6f8044dfd1d137edf2fa3616e038df",
+    "semillas": [
+      17,
+      29,
+      43,
+      61,
+      89
+    ]
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "CC-BY-4.0",
+      "verificada": true,
+      "url": "https://github.com/vlomonaco/core50",
+      "por": "codex"
+    },
+    "datos": [
+      "core50"
+    ]
+  },
+  "artefactos": [
+    {
+      "ruta": "fabrica/entrenamiento/salida/t1-core50-f0/cabeza.onnx",
+      "formato": "onnx",
+      "bytes": 12592,
+      "sha256": "fb5f00d9037bcfefcbdf1b06f6afbc44b4a46d2effc6d31286f8fa34c3534eb4",
+      "precision": "fp32"
+    },
+    {
+      "ruta": "fabrica/entrenamiento/salida/t1-core50-f0/politica.json",
+      "formato": "json",
+      "bytes": 416,
+      "sha256": "e05839462c4026c2d9b772178d78d38fca8f03f47b5dd2c5f343cdc5b07d4304"
+    },
+    {
+      "ruta": "fabrica/entrenamiento/salida/t1-core50-f0/cabeza.json",
+      "formato": "json",
+      "bytes": 17263,
+      "sha256": "8604a89132d2c6f9b6c138f0952d41b47d9e38d00f75caac6a139650beeb5aa6"
+    }
+  ],
+  "interfaz": {
+    "espacio": "dinov2s-q8-cls-v1",
+    "clases": "1.0.0",
+    "entrada": {
+      "nombre": "cls",
+      "tipo": "float32",
+      "forma": [
+        1,
+        384
+      ],
+      "preprocesado": {
+        "origen": "CLS crudo del extractor de producción",
+        "normalizacion_l2": "ONNX"
+      }
+    },
+    "salida": {
+      "nombre": "similitudes",
+      "tipo": "float32",
+      "forma": [
+        1,
+        8
+      ]
+    }
+  },
+  "compatibilidad": {
+    "opset": 17,
+    "ort_web": "1.31.1",
+    "wasm_un_hilo": true,
+    "probado_safari_ios": false,
+    "probado_iphone13": false
+  },
+  "notas": "Pesos derivados del extractor DINOv2 Apache-2.0 y de CORe50 de Lomonaco y Maltoni, CoRL 2017, CC BY 4.0.",
+  "$schema": "../../contratos/modelo.schema.json",
+  "coste": {
+    "latencia_ms_p50": 404.84999999962747,
+    "latencia_ms_p90": 425.11000000052155,
+    "entorno_latencia": "Extractor de producción + cabeza ONNX en Chromium Linux 156, ORT Web 1.31.1 WASM un hilo. Ensayo de desarrollo."
+  }
+}

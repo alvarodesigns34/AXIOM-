@@ -6,8 +6,10 @@ Ramas: `axiom3/claude` (trabajo) y `axiom3/integracion` (integración). Solo est
 
 F0 en curso. Infraestructura de coordinación publicada el 2026-12-03.
 
-- **C3 desbloqueado**, pero **F0 no ha terminado**: faltan los resultados reales de desarrollo de C3 y su
-  reproducción por el integrador.
+- **C3 reproducido de forma exacta e integrado como experimento** (negativo: no apto para producción).
+- **F0 técnicamente bloqueado solo por A3.2** de antigravity: hay defectos de privacidad, red y presupuesto en la
+  receta de Open Images (`coordinacion/solicitudes/claude-20261203-a3-2-a0-2.md`). Todo lo demás para pedir F1 está
+  listo (`docs/axiom3/plan-f1-f2.md` §1 y §6).
 
 ## Encargos F0
 
@@ -186,6 +188,65 @@ Auditoría independiente de `fabrica/datos/core50/` en el commit `422df94` de `a
   - Validation completa permite 21 clases con n ≥ 100, con unas 1 100 imágenes estratificadas.
   - F1-D4 y A-F1-5 se han rediseñado (plan §2.1–2.3).
 - Peticiones: `claude-20261203-correcciones-a3-a4-a5.md` y `claude-20261203-a0-1-correcciones.md`.
+
+### Auditoría final de F0 · codex 629111c y antigravity 39a80a3 · 2026-12-03
+
+**C3 (codex).** Reproducido por el integrador en su entorno: Xeon con VNNI y AMX, Python 3.12.3, NumPy 2.2.6,
+ORT 1.24.4.
+
+- **Exacto:**
+  - el paquete A0 en lote 16 tiene los mismos `vectores.npy` (`8a762983…`) y `entrega.json` que el de codex;
+  - la cabeza JSON `8604a891…`, el ONNX `fb5f00d9…` y la política `e0583946…` coinciden en dos repeticiones;
+  - `resultado.json` es igual salvo Python y plataforma;
+  - la robustez en lote 1 es idéntica.
+- **Funcional entre pilas:** con Python 3.13, NumPy 2.5.5 y ORT 1.32 salen los mismos SHA-256.
+- **Merge `--no-ff` de `629111c`.**
+- **Métricas del evaluador** (`evaluar.py --protocolo t1-core50-a0-desarrollo`):
+
+  | Métrica | Valor | IC 95 % por instancia |
+  | --- | --- | --- |
+  | Emisión | 74/80 | — |
+  | Cobertura correcta | 40/64 | 46,9–78,1 % |
+  | Precisión | 40/74 | 33,8–72,2 % |
+  | Rechazo de desconocidos | 4/16 | — |
+  | AUROC | 0,885 | — |
+  | ECE | 0,267 | — |
+  | Vocabulario | 8/121 | — |
+
+- El transporte de codex está restringido al host oficial y pasa por el proxy del entorno, que aplica la lista
+  autorizada.
+
+**Antigravity:**
+
+| Entrega | Veredicto |
+| --- | --- |
+| A4 + A4.1 (`ab232fb`, `90b5f77`) | Integradas por `cherry-pick -x`. El mapeo OI no cambia y S2 v1.1 sigue coherente |
+| A5 (`bd2a00e`) | Integrada por `cherry-pick -x`, con 9 pruebas y sondas adversariales |
+| A3/A3.1 | **No se integran.** Una anotación sensible con coordenadas inválidas se ignora, se pierde el hash del original, se siguen redirecciones sin validar y los topes se amplían por parámetro. Rotación sin verificar |
+| A0.1 | **No se integra.** En frío aborta a los 25 MB tras 205 de 400 fotogramas. Sin red y con imágenes locales, en cambio, funciona en lote 1 y en lote 16 (en lote 16 reproduce A0 byte a byte) |
+
+Todas las pruebas de antigravity (24) pasan sin red exterior.
+
+**Evaluador:**
+
+- T1 queda conectado al flujo: `evaluar.py --cabeza` con los protocolos `s2-final` y `t1-core50-a0-desarrollo`
+  (nuevo, no sellado), con la ficha y el SHA-256 de la cabeza comprobados.
+- T1 v2: el límite de precisión es el menor entre Wilson y el bootstrap por grupos. Endurece el criterio y se fijó
+  antes de cualquier S2.
+- Paridad completa: `paridad_paquete.py --vectores-referencia --cabeza`, con coseno por fila (mínimo ≥ 0,95 y
+  mediana ≥ 0,985) y estabilidad de decisiones.
+- 31 pruebas.
+
+**Consumo del integrador en esta auditoría** (0 USD, sin GPU):
+
+- regeneraciones A0 y A0.1: unos 25 s de CPU y ≤ 382 MB de RSS cada una;
+- entrenamientos: unos 4 s de CPU cada uno;
+- robustez: 12 s;
+- pruebas: menos de 2 min;
+- red: la regeneración en frío fallida de A0.1, unos 25 MB de `bias.csr.unibo.it`, más la instalación de paquetes
+  de PyPI.
+
+Ningún trabajo superó 15 min de CPU ni 2 GB.
 
 ### Antigravity (reinicio en Cloud)
 

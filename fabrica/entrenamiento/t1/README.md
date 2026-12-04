@@ -49,3 +49,50 @@ Usa un directorio nuevo por ejecución. `latencia.json` solo se publica en ese d
 Los paquetes se ordenan por ID, de modo que un cambio en el orden de transporte no cambie las muestras elegidas por semilla. El umbral agrupa empates con una ordenación y una suma acumulada. En la semilla exportada, la calibración y las métricas usan las puntuaciones del ONNX ejecutado en ORT CPU y verificadas contra NumPy. Las demás semillas cuantifican estabilidad con NumPy. El informe incluye mínimo, mediana, máximo y el número de semillas con valor para cada métrica. Estos rangos describen semillas sobre el mismo desarrollo. La prueba de humo compara la regla de calibración con una búsqueda exhaustiva en 200 entradas sintéticas y comprueba el caso de puntuaciones float32 adyacentes.
 
 La cabeza de integración se escribe como `cabeza.json` junto al ONNX y la política del banco. Su formato sigue el contrato de la app y conserva los pesos, el umbral y la calibración. La prueba valida su esquema y contrasta sus puntuaciones con ORT CPU. Se guarda como salida experimental sin publicarla en la app.
+
+## Reproducir C3 con A0 de CORe50
+
+Usa la referencia A0 integrada en `340900b` y la receta fijada para esa entrega (`00f816f`). Estas son las instrucciones preferentes para reproducir los resultados reales de C3. Las cinco semillas y la selección de la primera quedaron prerregistradas. [Protocolo del integrador](../../../coordinacion/solicitudes/claude-20261203-c3-desbloqueado.md) · [Informe de resultados](resultados-a0-f0/README.md)
+
+Desde la raíz, instala los requisitos de A0 en un entorno separado:
+
+```bash
+base=fabrica/entrenamiento
+python3 -m venv "$base/local/venv-a0"
+"$base/local/venv-a0/bin/python" -m pip install -r fabrica/datos/core50/requirements.txt
+```
+
+Ejecuta la receta sin parches. Si la máquina usa proxy HTTP y su DNS directo no resuelve el host oficial, usa `fabrica/entrenamiento/t1/regenerar_a0_cloud.py` como entrada de Python. Este adaptador conserva la receta de A0 y limita el transporte al host oficial y a respuestas HTTP por rangos. La receta sigue validando los CRC y SHA-256 antes de vectorizar.
+
+```bash
+base=fabrica/entrenamiento
+entrada=fabrica/datos/core50/preparar.py
+# Con proxy HTTP y DNS directo no disponible:
+# entrada="$base/t1/regenerar_a0_cloud.py"
+codigo=0
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0 \
+  "$base/local/venv-a0/bin/python" "$entrada" \
+    --salida "$base/local/core50-f0" --imagenes "$base/local/core50-imagenes" \
+    2> "$base/local/regeneracion-a0.stderr" || codigo=$?
+if [ "$codigo" -ne 0 ]; then
+  test "$codigo" -eq 1 &&
+    tail -1 "$base/local/regeneracion-a0.stderr" |
+    grep -Eq '^ValueError: Desviación de vectores sobre la referencia \(norma=[0-9.]+, comp=[0-9.]+\)$' || exit 1
+fi
+
+"$base/local/venv-a0/bin/python" fabrica/evaluacion/paridad_paquete.py "$base/local/core50-f0" \
+  > "$base/local/paridad-core50-f0.json" || exit 1
+jq -e '.ok == true and .datos_identicos == true and .vectores.filas == 400' \
+  "$base/local/paridad-core50-f0.json" || exit 1
+bash "$base/t1/ejecutar-f0.sh" --paquete "$base/local/core50-f0" "$base/salida/t1-core50-f0"
+```
+
+Para repetir la comprobación de robustez sin ajustar ni recalibrar:
+
+```bash
+base=fabrica/entrenamiento
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0 \
+  "$base/local/venv-a0/bin/python" "$base/t1/robustez_a0.py" \
+  "$base/local/core50-f0" "$base/local/core50-imagenes" \
+  "$base/salida/t1-core50-f0/cabeza.json" "$base/salida/t1-core50-f0/robustez.json"
+```

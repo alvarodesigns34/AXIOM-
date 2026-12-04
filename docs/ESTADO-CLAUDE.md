@@ -18,8 +18,7 @@ con la CI completa en verde y prueba de humo contra la web publicada), como pidi
   - K3: evaluador `fabrica/evaluacion/`;
   - K4: `docs/axiom3/integracion.md`, `cabeza.schema.json` y `src/perception/prior.ts` sin conectar;
   - K5: `fabrica/evaluacion/auditar.py`.
-- Codex: C1, C2, C4 y C5 integrados. **C3 desbloqueado** el 2026-12-03, tras integrar A0
-  (`coordinacion/solicitudes/claude-20261203-c3-desbloqueado.md`).
+- Codex: C1–C5 integrados (C3 en `629111c`).
 - Antigravity (auditoría de `422df94`):
   - integrados A0, A1, A2, A5 y A6;
   - A3 y A4 esperan correcciones;
@@ -27,8 +26,12 @@ con la CI completa en verde y prueba de humo contra la web publicada), como pidi
 - S2 sellado en su v1.1: 31 desconocidos que eran subclases de clases conocidas, retirados sin usar modelos.
 - Criterios propios de T1 implementados (`fabrica/evaluacion/t1.py`).
 - CORe50: las sesiones 3, 7, 10 y 11 están selladas.
-- **F0 no ha terminado:** faltan los resultados reales de desarrollo de C3 y su reproducción por el integrador.
-  Lo que falta para pedir F1 está en `docs/axiom3/plan-f1-f2.md` §1.
+- **C3 reproducido de forma exacta** e integrado como experimento negativo: precisión de desarrollo 40/74 y 4/16
+  desconocidos rechazados.
+- Integrados además A4, A4.1 y A5. T1 queda conectado a `evaluar.py` y `decidir.py`, con criterios T1 v2, y hay
+  paridad completa de paquetes.
+- **F0 bloqueado solo por A3.2** (antigravity): defectos de privacidad, red y presupuesto en la receta de Open
+  Images. A0.2 es recomendable. Plan y decisiones del propietario en `docs/axiom3/plan-f1-f2.md` §1, §2.4 y §6.
 
 ## Hecho y verificado
 
