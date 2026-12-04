@@ -1,0 +1,19 @@
+{
+  "id": "codex-laboratorio",
+  "carril": "codex",
+  "descripcion": "Banco de métodos T1, diagnósticos, adaptación T2 y contratos de evolución en CPU.",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": ["core50", "openimages-v7"],
+  "modelos": ["dinov2s-q8@1.0.0"],
+  "semillas": [17, 29, 43, 61, 89],
+  "red": [],
+  "humo": {
+    "comando": ["python", "humo.py"],
+    "tiempo_max_s": 180,
+    "salida": "../salida/laboratorio-auditoria.json",
+    "metricas": {"experimentos": 13, "semillas": 5, "diagnosticos": 6, "exportaciones": 3, "objetivos_t2": 3, "variantes_cuantizacion": 3, "regiones": 1, "filas_fixture_escala": 40000},
+    "tolerancia": 0
+  },
+  "notas": "Humo con fixtures y Node 24 para verificar la cabeza en TypeScript. La ejecución real está protegida por presupuesto y prerregistro integrados."
+}
