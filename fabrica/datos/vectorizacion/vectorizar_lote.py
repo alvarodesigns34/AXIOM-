@@ -313,6 +313,40 @@ def vectorizar_reanudable(
         imgs_s = None
         proy_40k_h = None
 
+    registro_ejecucion = {
+        "fragmentos_reutilizados": reutilizados,
+        "fragmentos_corruptos_regenerados": corruptos_regenerados,
+        "segundos_reloj": seg_reloj,
+        "segundos_cpu": seg_cpu,
+        "memoria_rss_max_mb": rss_mb,
+        "latencia": lat_res,
+        "imagenes_por_segundo_medidas": imgs_s,
+        "proyeccion_40000_vistas_horas": proy_40k_h,
+    }
+    ruta_tel = dir_salida / "telemetria.json"
+    prev_tel = json.loads(ruta_tel.read_text(encoding="utf-8")) if ruta_tel.is_file() else {}
+    historial = list(prev_tel.get("historial_ejecuciones") or [])
+    if not historial and prev_tel:
+        historial.append(
+            {
+                "fragmentos_reutilizados": prev_tel.get("fragmentos_reutilizados"),
+                "fragmentos_corruptos_regenerados": prev_tel.get("fragmentos_corruptos_regenerados"),
+                "segundos_reloj": prev_tel.get("segundos_reloj"),
+                "segundos_cpu": prev_tel.get("segundos_cpu"),
+                "memoria_rss_max_mb": prev_tel.get("memoria_rss_max_mb"),
+                "latencia": prev_tel.get("latencia"),
+                "imagenes_por_segundo_medidas": prev_tel.get("imagenes_por_segundo_medidas"),
+                "proyeccion_40000_vistas_horas": prev_tel.get("proyeccion_40000_vistas_horas"),
+            }
+        )
+    historial.append(registro_ejecucion)
+    primera_frio = prev_tel.get("primera_ejecucion_en_frio")
+    if primera_frio is None:
+        primera_frio = next((h for h in historial if h.get("fragmentos_reutilizados") == 0), historial[0])
+
+    # Conserva las medidas de la primera ejecución en frío si la ejecución actual solo reutilizó fragmentos.
+    efectiva = primera_frio if (reutilizados == total_fragmentos and primera_frio.get("segundos_cpu")) else registro_ejecucion
+
     telemetria = {
         "fase": fase,
         "extractor": extractor,
@@ -324,17 +358,19 @@ def vectorizar_reanudable(
         "fragmentos_totales": total_fragmentos,
         "fragmentos_reutilizados": reutilizados,
         "fragmentos_corruptos_regenerados": corruptos_regenerados,
-        "segundos_reloj": seg_reloj,
-        "segundos_cpu": seg_cpu,
-        "memoria_rss_max_mb": rss_mb,
-        "latencia": lat_res,
-        "imagenes_por_segundo_medidas": imgs_s,
-        "proyeccion_40000_vistas_horas": proy_40k_h,
+        "segundos_reloj": efectiva["segundos_reloj"],
+        "segundos_cpu": efectiva["segundos_cpu"],
+        "memoria_rss_max_mb": efectiva["memoria_rss_max_mb"],
+        "latencia": efectiva["latencia"],
+        "imagenes_por_segundo_medidas": efectiva["imagenes_por_segundo_medidas"],
+        "proyeccion_40000_vistas_horas": efectiva["proyeccion_40000_vistas_horas"],
+        "primera_ejecucion_en_frio": primera_frio,
+        "historial_ejecuciones": historial,
         "verificacion_integridad": verif,
         "cabecera_sha256": axiom3.sha256_archivo(dir_salida / "vectores.json"),
         "entorno": _info_entorno(),
     }
-    _escribir_json_atomico(dir_salida / "telemetria.json", telemetria)
+    _escribir_json_atomico(ruta_tel, telemetria)
     return telemetria
 
 

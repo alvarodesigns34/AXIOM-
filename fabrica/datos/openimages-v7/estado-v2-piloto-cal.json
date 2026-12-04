@@ -62,9 +62,9 @@
       "zapato": 46
     }
   },
-  "manifiesto_sha256": "926775a5c9cfb942e45ea1488ec77aef146631959673227f1c912fba9d1f6bb7",
+  "manifiesto_sha256": "cf4d93b4252a32f5e0544f4da22a1e86e8448abd4dc8fa8dbcad3ae6b886a9be",
   "candidatos_k5_sha256": "c66204b95cb578f4ba9a132871ad84ac5776964334c5ca95001b368051e914e5",
-  "atribuciones_sha256": "4746c9131d777ff1961a4f8f71e97bbf3808ed0e9202b665792e4ef69e07edd8",
+  "atribuciones_sha256": "97c821f6c598057f4ad357ba9003100afc26d8809f3943f5ce1020410a30f432",
   "deduplicado_frente_a_sellados_k5": false,
   "apto_entrenamiento_definitivo": false
 }

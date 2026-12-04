@@ -1,0 +1,239 @@
+{
+  "hito": "F1-D4",
+  "estado": "ejecutado_real_siglip2_solo_maestro",
+  "alcance": "SigLIP2 B/16 224 desde storage.googleapis.com (OWLv2 no disponible sin CDN us.gcp.cdn.hf.co).",
+  "modelo": "siglip2-b16-224-bigvision@1.0.0",
+  "artefacto_sha256": "74abfd2488a01f78c1cce5a38861dc929ea42aeabe8f622eaaa60ddfffeaad4e",
+  "tokenizer_sha256": "6969e64047744a44bb3abfb5c50f8de0f7ed8b571d5444426ef931f651d1a0ef",
+  "clases_taxonomia_evaluadas": 121,
+  "particiones_version": "2.0",
+  "manifiesto_sha256": "926775a5c9cfb942e45ea1488ec77aef146631959673227f1c912fba9d1f6bb7",
+  "umbral_congelado": {
+    "criterio": "softmax_121 >= umbral_congelado",
+    "valor": 0.95,
+    "archivo": "fabrica/datos/maestros/umbral-congelado-siglip2.json",
+    "sha256": "1260cac01400e504bf449d94d3c7c2ac9d9af3fa942a8e0bafa265f47082da49",
+    "commit": "6584bd08de8de1055349f4e695fc638f8ada25f5"
+  },
+  "clases": {
+    "botella": {
+      "total_piloto": 100,
+      "aceptadas": 9,
+      "correctas": 8,
+      "cobertura": 0.09,
+      "precision": 0.8889,
+      "wilson_li": 0.565,
+      "pasa_A_F1_5": false,
+      "informativo_top1_sin_rechazo": {
+        "n": 100,
+        "k": 76,
+        "precision": 0.76,
+        "wilson_li": 0.6677
+      },
+      "top_5_confusiones": {
+        "copa": 8,
+        "tarro": 7,
+        "jarra": 4,
+        "lata": 2,
+        "limon": 1
+      }
+    },
+    "estanteria": {
+      "total_piloto": 100,
+      "aceptadas": 30,
+      "correctas": 30,
+      "cobertura": 0.3,
+      "precision": 1.0,
+      "wilson_li": 0.8865,
+      "pasa_A_F1_5": false,
+      "informativo_top1_sin_rechazo": {
+        "n": 100,
+        "k": 86,
+        "precision": 0.86,
+        "wilson_li": 0.7786
+      },
+      "top_5_confusiones": {
+        "frigorifico": 3,
+        "caja": 2,
+        "cometa": 1,
+        "bloques_juguete": 1,
+        "libro": 1
+      }
+    },
+    "mesa": {
+      "total_piloto": 100,
+      "aceptadas": 5,
+      "correctas": 2,
+      "cobertura": 0.05,
+      "precision": 0.4,
+      "wilson_li": 0.1176,
+      "pasa_A_F1_5": false,
+      "informativo_top1_sin_rechazo": {
+        "n": 100,
+        "k": 46,
+        "precision": 0.46,
+        "wilson_li": 0.3656
+      },
+      "top_5_confusiones": {
+        "silla": 12,
+        "banco": 6,
+        "sofa": 4,
+        "cuaderno": 4,
+        "estanteria": 3
+      }
+    },
+    "planta": {
+      "total_piloto": 100,
+      "aceptadas": 39,
+      "correctas": 39,
+      "cobertura": 0.39,
+      "precision": 1.0,
+      "wilson_li": 0.9103,
+      "pasa_A_F1_5": false,
+      "informativo_top1_sin_rechazo": {
+        "n": 100,
+        "k": 91,
+        "precision": 0.91,
+        "wilson_li": 0.8377
+      },
+      "top_5_confusiones": {
+        "jarron": 4,
+        "cubo_basura": 2,
+        "cesta": 1,
+        "monitor": 1,
+        "cafetera": 1
+      }
+    },
+    "plato": {
+      "total_piloto": 95,
+      "aceptadas": 5,
+      "correctas": 4,
+      "cobertura": 0.0526,
+      "precision": 0.8,
+      "wilson_li": 0.3755,
+      "pasa_A_F1_5": false,
+      "informativo_top1_sin_rechazo": {
+        "n": 95,
+        "k": 32,
+        "precision": 0.3368,
+        "wilson_li": 0.2498
+      },
+      "top_5_confusiones": {
+        "taza": 33,
+        "cuchara": 11,
+        "cuenco": 7,
+        "huevo": 3,
+        "pastel": 2
+      }
+    },
+    "silla": {
+      "total_piloto": 100,
+      "aceptadas": 26,
+      "correctas": 25,
+      "cobertura": 0.26,
+      "precision": 0.9615,
+      "wilson_li": 0.8111,
+      "pasa_A_F1_5": false,
+      "informativo_top1_sin_rechazo": {
+        "n": 100,
+        "k": 81,
+        "precision": 0.81,
+        "wilson_li": 0.7222
+      },
+      "top_5_confusiones": {
+        "sofa": 7,
+        "mesa": 5,
+        "cama": 3,
+        "altavoz": 1,
+        "raqueta": 1
+      }
+    },
+    "taza": {
+      "total_piloto": 100,
+      "aceptadas": 29,
+      "correctas": 29,
+      "cobertura": 0.29,
+      "precision": 1.0,
+      "wilson_li": 0.883,
+      "pasa_A_F1_5": false,
+      "informativo_top1_sin_rechazo": {
+        "n": 100,
+        "k": 97,
+        "precision": 0.97,
+        "wilson_li": 0.9155
+      },
+      "top_5_confusiones": {
+        "jarra": 1,
+        "cuenco": 1,
+        "cuchara": 1
+      }
+    },
+    "zapato": {
+      "total_piloto": 46,
+      "aceptadas": 19,
+      "correctas": 19,
+      "cobertura": 0.413,
+      "precision": 1.0,
+      "wilson_li": 0.8318,
+      "pasa_A_F1_5": false,
+      "informativo_top1_sin_rechazo": {
+        "n": 46,
+        "k": 40,
+        "precision": 0.8696,
+        "wilson_li": 0.7433
+      },
+      "top_5_confusiones": {
+        "gorra": 2,
+        "olla": 1,
+        "peluche": 1,
+        "jarron": 1,
+        "banco": 1
+      }
+    }
+  },
+  "clases_que_pasan_A_F1_5": [],
+  "sensibilidad_por_escala_px": {
+    "grande": {
+      "total": 352,
+      "aceptadas": 88,
+      "correctas": 84,
+      "precision_aceptadas": 0.9545
+    },
+    "medio": {
+      "total": 317,
+      "aceptadas": 62,
+      "correctas": 61,
+      "precision_aceptadas": 0.9839
+    },
+    "pequeno": {
+      "total": 72,
+      "aceptadas": 12,
+      "correctas": 11,
+      "precision_aceptadas": 0.9167
+    }
+  },
+  "telemetria_piloto_50": {
+    "n_imagenes": 56,
+    "segundos_reloj": 39.52,
+    "segundos_cpu": 71.97,
+    "ms_por_imagen_reloj": 705.8,
+    "ms_por_imagen_cpu": 1285.2,
+    "memoria_rss_max_mb": 6755.27,
+    "extrapolacion_800_imgs_horas_cpu": 0.286,
+    "cabe_en_4h_cpu_f1": true
+  },
+  "telemetria_piloto_completo": {
+    "total_objetivo": 741,
+    "evaluadas_acumuladas": 741,
+    "nuevas_en_tanda": 141,
+    "completo": true,
+    "tam_lote": 8,
+    "segundos_reloj_tanda": 94.21,
+    "segundos_reloj_acumulados": 487.37,
+    "segundos_cpu_tanda": 181.57,
+    "segundos_cpu_acumulados": 939.92,
+    "ms_por_imagen_cpu_medio": 1268.4,
+    "memoria_rss_max_mb": 4135.08,
+    "piloto_rendimiento_50": null
+  }
+}
