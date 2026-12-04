@@ -89,3 +89,22 @@ Si pasa, A-F1-6 queda cumplido según §6.2. Si no pasa, se publica el resultado
    - auditoría visual del residuo de privacidad: 381 recortes con semilla `20261207`, límite superior de Wilson
      ≤ 0,01. La hace un modelo y no equivale a una revisión humana;
    - manifiesto certificado para pedir la autorización de F2-T1.
+
+## 5. Auditoría visual del residuo de privacidad (prerregistro antes de ver ningún recorte)
+
+- **Población.** Filas del paquete certificado de T1: las 32 clases del vocabulario más los desconocidos, sin los
+  40 ids de K5, en todos los roles.
+- **Muestra.** 381 filas, extraídas con `random.Random(20261207).sample(sorted(ids), 381)`.
+- **Presentación.** Recortes reconstruidos desde S3 con la receta verificada. Se muestran en hojas de 4 × 4 a 224 px
+  por lado y, si hay duda, el recorte individual a tamaño completo. Al terminar se borran.
+- **Fallo** (cualquiera de estos):
+  1. una cara o cabeza humana discernible, de cualquier tamaño;
+  2. una matrícula legible;
+  3. una persona, o una parte de su cuerpo que no sea una mano, que ocupe ≥ 10 % del recorte.
+
+  Las manos que sujetan objetos se cuentan aparte, como dato informativo: A5 no las veta.
+- **Decisión.** El límite superior de Wilson al 95 % de la proporción de fallos debe ser ≤ 0,01. Con n = 381 se
+  cumple solo con **0 fallos**. Un solo fallo hace que A-F1-2 no se cumpla. Entonces se publica y se decide una
+  medida adicional, sin cambiar este umbral.
+- **Limitación.** La auditoría la hace un modelo, el evaluador, y **no equivale a una revisión humana
+  independiente**.
