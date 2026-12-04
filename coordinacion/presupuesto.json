@@ -61,7 +61,8 @@
             "bias.csr.unibo.it",
             "storage.googleapis.com",
             "open-images-dataset.s3.amazonaws.com",
-            "huggingface.co"
+            "huggingface.co",
+            "us.gcp.cdn.hf.co"
           ],
           "claude": [
             "bias.csr.unibo.it",
@@ -71,14 +72,38 @@
             "objectnet.dev"
           ],
           "codex": [],
-          "excluidos": "El CDN de LFS de huggingface.co: el plan no nombra su host concreto, así que no está claramente autorizado (condición 8). Si la descarga de pesos lo necesita, se pide su nombre exacto al propietario."
+          "excluidos": "Cualquier otro CDN de huggingface.co (cas-bridge.xethub.hf.co, cdn-lfs*.hf.co, us.aws.cdn.hf.co…), comodines y destinos adicionales. us.gcp.cdn.hf.co solo para antigravity y solo para los artefactos registrados de OWLv2 y SigLIP2-B (revisión y SHA-256 fijados). Si una redirección lleva a otro host, se detiene esa descarga."
         },
         "activacion": "Solo el integrador, cuando A3.2 y F0-cierre estén «integrada» en coordinacion/hitos.json. Entonces: autorizada = true, autorizacion_propietario = esta referencia, fase_actual = F1. El validador rechaza activarla antes.",
         "activada": {
           "fecha": "2026-12-04",
           "por": "claude",
           "evidencia": "coordinacion/solicitudes/claude-20261204-a3-2-a0-2-integrados.md"
-        }
+        },
+        "ampliaciones": [
+          {
+            "fecha": "2026-12-04",
+            "referencia": "Mensaje del propietario «AXIOM 3.0 — Dirección técnica: auditoría de datos reales y cierre de F1», §1",
+            "registrada_por": "claude",
+            "hosts": {
+              "antigravity": [
+                "us.gcp.cdn.hf.co"
+              ]
+            },
+            "alcance_host": "Descargar exclusivamente los artefactos registrados de OWLv2 (owlv2-base-patch16-ensemble@cfd3195b…, model.safetensors, sha256 e1e130b9…) y SigLIP2-B (siglip2-base-patch16-224@75de2d55…, model.safetensors, sha256 61292338…), con revisión y SHA-256 verificados antes de cargarlos.",
+            "software": "torch (CPU) y transformers con versiones fijadas y procedencia verificable, instalados solo con los mecanismos de dependencias permitidos por el entorno (registro de paquetes, --require-hashes). Ningún índice ni host adicional.",
+            "no_autoriza": [
+              "otros CDN",
+              "comodines de dominio",
+              "destinos adicionales",
+              "servicios de pago",
+              "GPU",
+              "ampliaciones presupuestarias",
+              "F2, F3 y F4"
+            ],
+            "parada": "Una redirección a cualquier otro host detiene esa descarga."
+          }
+        ]
       },
       "autorizacion_propietario": {
         "fecha": "2026-12-04",
