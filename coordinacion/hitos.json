@@ -737,7 +737,8 @@
       "depende_de": [],
       "defectos_bloqueantes": [],
       "criterios": [
-        "coordinacion/solicitudes/claude-20261204-mandato-ordenes.md (Codex 2)"
+        "coordinacion/solicitudes/claude-20261204-mandato-ordenes.md (Codex 2)",
+        "docs/axiom3/medicion-laboratorio-ps1.md (línea base que hay que superar)"
       ],
       "contratos": [
         "axiom3/simulacion-fisica/1"
@@ -746,7 +747,8 @@
       "rama": "axiom3/codex",
       "limites": "TS puro en fabrica/motor/; sin dependencias; 0 USD",
       "autorizacion": "Mandato maestro §5, §14 y §30.4",
-      "siguiente_accion": "Homografía DLT con covarianza y pruebas de cobertura Monte Carlo."
+      "siguiente_accion": "Homografía DLT con covarianza y pruebas de cobertura Monte Carlo.",
+      "nota": "Línea base del laboratorio actual frente a P-S1 (docs/axiom3/medicion-laboratorio-ps1.md): cobertura ±2σ de 0,50 en MRU (objetivo 0,92–0,98) porque no se propaga el error de las esquinas; error relativo mediano 1,6 % y p90 28 %. El motor debe superarla en esos mismos casos."
     },
     {
       "id": "P-S1",
