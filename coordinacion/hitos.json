@@ -370,9 +370,7 @@
         "A3.2"
       ],
       "defectos_bloqueantes": [
-        "40 exclusiones K5 del paquete T1 (claude-20261204-k3-paquete-t1-36.md §1)",
-        "A-F1-2: la auditoría visual da 8/381 fallos (límite superior de Wilson 0,041 > 0,01); M1 (posible error del solape) y M2 (descartar si el solape es > 0) antes de una nueva auditoría (§6)",
-        "Decisiones de referencia del entorno del carril para la comparación funcional (§3)"
+        "A-F1-2: M3 da 5/381 fallos claros (límite superior de Wilson 0,030; pesimista 9/381, 0,044 > 0,01). Pendiente la decisión del propietario: excluir zapato y guitarra, filtro OWLv2 y/o revisión humana (claude-20261204-k3-paquete-t1-36.md §8)"
       ],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §2.2",
@@ -387,7 +385,7 @@
         ]
       },
       "auditoria": "coordinacion/solicitudes/claude-20261204-k3-dictamen-f1.md",
-      "nota": "2026-12-04: el lote de 1106 recortes (650f5cc) no es válido con v2 (95 recortes de autores de S2, 23 cajas -1, JPEG). El lote v2 de calibración y piloto (3fc273d, 1805) pasa K3: contrato, roles, K5 0, cajas oficiales xclick y privacidad A5, 69/69 PNG bit a bit. D-1, D-2 (d89ddd0) y D-11 (ad944bf) corregidos y auditados."
+      "nota": "2026-12-04: el lote de 1106 recortes (650f5cc) no es válido con v2 (95 recortes de autores de S2, 23 cajas -1, JPEG). El lote v2 de calibración y piloto (3fc273d, 1805) pasa K3: contrato, roles, K5 0, cajas oficiales xclick y privacidad A5, 69/69 PNG bit a bit. D-1, D-2 (d89ddd0) y D-11 (ad944bf) corregidos y auditados. b4756bd: 13 716 filas tras K5, M2 y M3; K3 en verde y 31 clases certificables; A-F1-6 entre entornos: 1,50 % de decisiones distintas y Δ 0,08 puntos (cumple)."
     },
     {
       "id": "F1-D2",
@@ -610,7 +608,7 @@
       "commits": {
         "publicado": "01ba81cecaa377207caa61e65c6e4922fa70f93a"
       },
-      "nota": "2026-12-04: en el entorno del evaluador, lote 1 frente a lote 8: coseno mínimo 0,964, mediana 0,9925; 26/1438 decisiones de C3 cambian (12 en i5). La paridad entre entornos frente al carril espera la decisión D2 del propietario."
+      "nota": "2026-12-04: en el entorno del evaluador, lote 1 frente a lote 8: coseno mínimo 0,964, mediana 0,9925; 26/1438 decisiones de C3 cambian (12 en i5). La paridad entre entornos frente al carril espera la decisión D2 del propietario. 2026-12-04: comparación funcional entre entornos en el paquete T1 (plan §6.2): 61/4055 decisiones distintas, Δ aciertos 0,08 puntos. Cumple."
     },
     {
       "id": "F1-aceptacion",

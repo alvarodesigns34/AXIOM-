@@ -184,3 +184,83 @@ Las hojas de la muestra se han borrado. La auditoría la hizo un modelo y no equ
   prerregistrada.
 - **Referencia de centroides del evaluador** (§3): 4395 decisiones en calibración y desarrollo. Esperan las del
   entorno del carril para la comparación funcional.
+
+## 8. Entrega `b4756bd` (M1, M2 y la referencia del carril) y resultado de M3
+
+**Paquete reducido.**
+
+- 13 716 filas: 40 de K5, 1057 de M2 y 4 adicionales eliminadas.
+- K3 con huellas privadas en verde: 0 exclusiones, 0 solapes y 31 clases cumplen A-F1-4.
+- Las 9 filas señaladas en §6 ya no están.
+- **El vocabulario certificado son 31 clases.** Quedan fuera bolígrafo, gafas, móvil, peluche y **paraguas**, que se
+  queda en 181 de entrenamiento.
+
+**M1.** Antigravity contrastó las detecciones con las cajas humanas oficiales (IoU de 0,85 a 0,94) y añadió una prueba
+obligatoria. Su explicación es plausible y la acepto: en 328 y 54 el detector encontró personas **fuera** del
+recorte, pero no las que había dentro.
+
+**A-F1-6, comparación funcional entre entornos (§3, plan §6.2): CUMPLE.**
+Archivo: `fabrica/evaluacion/comparacion-entornos-t1-36.json`.
+
+| Medida | Resultado | Límite |
+| --- | --- | --- |
+| Decisiones distintas | **61 de 4055 (1,50 %)** | ≤ 10 % |
+| Aciertos en conocidas (evaluador / carril) | 83,20 % / 83,28 % | — |
+| Diferencia de aciertos | **0,08 puntos** | ≤ 1 punto |
+
+El reparto de las diferencias es de 41 en calibración y 20 en desarrollo. La tolerancia es experimental y no aprueba
+nada para producción.
+
+**M3, nueva auditoría visual: NO CUMPLE.**
+Muestra prerregistrada: 381 filas del paquete certificado (31 clases más los desconocidos), semilla 20261208.
+
+| Muestra | Id | Clase | Motivo | Detecciones de EfficientDet |
+| ---: | --- | --- | --- | ---: |
+| 214 | `004c8cf01e26f754#0` | guitarra | **persona con la cara visible** | 0 |
+| 53 | `02098130462b5376#0` | cojín | piernas vestidas (≥ 10 %) | 0 |
+| 56 | `3e7824f15cd6ea80#0` | zapato | pierna con el zapato puesto | 0 |
+| 307 | `3d536e05812982b0#0` | zapato | piernas con botas de agua | 0 |
+| 357 | `826b75cd4eb2bd38#0` | zapato | piernas con zapatillas | 0 |
+
+Hay 4 casos dudosos, **también contados en la cota pesimista**:
+
+- 100 (guitarra): torso;
+- 159 (silla): pierna;
+- 194 (zapato): pierna;
+- 280 (guitarra): brazo.
+
+Cotas de Wilson al 95 %:
+
+| Recuento | Fallos | Límite superior |
+| --- | ---: | ---: |
+| Fallos claros | 5 / 381 | 0,030 |
+| Cota pesimista (con los dudosos) | 9 / 381 | 0,044 |
+
+Las dos superan 0,01.
+
+**Diagnóstico.**
+
+- **Zapato** concentra el problema: 3 fallos claros en 15 zapatos de la muestra (20 %). Es una clase que, por
+  naturaleza, se fotografía puesta.
+- **Guitarra** suele fotografiarse con quien la toca.
+- EfficientDet-Lite0 no detecta piernas ni personas recortadas en primer plano: 6 de los 9 casos tienen 0
+  detecciones. Reforzar su regla no lo resuelve.
+
+**Lo que dice el prerregistro (§6).** No se ajusta nada a posteriori. Se publica el resultado y se propone al
+propietario una de estas medidas:
+
+1. **Excluir del primer T1 las clases que concentran los fallos (zapato y guitarra).** Quedarían **29 clases**.
+   Después, nueva auditoría con la semilla 20261209 y 0 fallos. Riesgo: en la primera muestra hubo caras residuales
+   en otras clases (estantería y copa), así que podría volver a fallar.
+2. **Un tercer filtro automático no biométrico: OWLv2**, ya autorizado (CDN y revisión registrados).
+   - Consultas fijas: «person», «human face», «human leg», «human foot».
+   - Umbrales y *recall* medidos antes en las cajas humanas de validation.
+   - Coste estimado: varias horas de CPU, repartidas en trabajos de ≤ 4 h.
+   - Después, nueva auditoría con 0 fallos.
+3. **Una revisión humana independiente**, del paquete o de una muestra mayor. Solo puede hacerla una persona.
+
+Mi recomendación es **1 + 2**: retirar zapato y guitarra y pasar OWLv2 por el resto antes de la nueva auditoría. Es lo
+más probable que lleve a 0 fallos sin rebajar el criterio. El criterio 3 de §5 (partes del cuerpo vestidas que no
+identifican) solo puede cambiarlo el propietario, y aun así el fallo 214 tiene la cara visible.
+
+Las hojas de M3 se han borrado. La auditoría la hizo un modelo y no equivale a una revisión humana.
