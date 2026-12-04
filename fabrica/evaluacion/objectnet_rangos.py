@@ -16,7 +16,8 @@ Dos pasos, con una decisión del integrador entre ellos:
     python3 -I objectnet_rangos.py listar  --url <zip> --pwd <contraseña>  > local/s3/clases.json
     (el integrador escribe y congela s3/correspondencia.json: carpeta de ObjectNet → clase de la taxonomía)
     python3 -I objectnet_rangos.py extraer --url <zip> --pwd <contraseña> --correspondencia s3/correspondencia.json \\
-        --por-clase 15 --semilla 2026 --salida local/s3/
+        --por-clase 5 --semilla 2026 --salida local/s3/
+    python3 -I objectnet_rangos.py sin-borde --url - --pwd - --salida local/s3/      # vista para vectorizar.py
 
 La selección es reproducible: por clase de la taxonomía, una permutación con semilla publicada de las entradas
 ordenadas por nombre. Se registra el SHA-256 de cada imagen y el de la lista de nombres del zip.
@@ -144,6 +145,27 @@ def reconstruir(zf: zipfile.ZipFile, seleccion: dict[str, list[str]], salida: Pa
     return filas
 
 
+def vista_sin_borde(salida: Path) -> list[str]:
+    """Para vectorizar.py: cada imagen del manifiesto sin el borde rojo de 1 px, en `sin-borde/<id>.png` (sin perfil
+    ICC), y su manifest.json. El id es el nombre del archivo original sin extensión (16 cifras del SHA-256)."""
+    from PIL import Image
+    _comprobar_salida(salida)
+    filas = [json.loads(l) for l in (salida / 'manifiesto.jsonl').read_text().splitlines() if l]
+    d = salida / 'sin-borde'
+    d.mkdir(parents=True, exist_ok=True)
+    nombres = []
+    for f in filas:
+        nombre = Path(f['ruta']).stem + '.png'
+        if not (d / nombre).exists():
+            with Image.open(salida / f['ruta']) as im:
+                tmp = d / (nombre + '.tmp')
+                quitar_borde(im.convert('RGB')).save(tmp, 'PNG', icc_profile=None)
+                tmp.replace(d / nombre)
+        nombres.append(nombre)
+    (d / 'manifest.json').write_text(json.dumps(nombres))
+    return nombres
+
+
 def abrir(url: str, max_total: int, fase: str = 'F1', cliente: red.Cliente | None = None,
           bloque: int = 256 * 1024) -> zipfile.ZipFile:
     # Bloques de 256 KB: con 1 MB, los bloques parciales de cada imagen desperdiciaban ≈ 1 MB por imagen.
@@ -153,11 +175,14 @@ def abrir(url: str, max_total: int, fase: str = 'F1', cliente: red.Cliente | Non
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('orden', choices=['listar', 'extraer', 'reconstruir']); p.add_argument('--url', required=True)
+    p.add_argument('orden', choices=['listar', 'extraer', 'reconstruir', 'sin-borde']); p.add_argument('--url', required=True)
     p.add_argument('--pwd', required=True); p.add_argument('--max-gb', type=float, default=2.0)
     p.add_argument('--correspondencia', type=Path); p.add_argument('--por-clase', type=int, default=15)
     p.add_argument('--semilla', type=int, default=2026); p.add_argument('--salida', type=Path)
     a = p.parse_args()
+    if a.orden == 'sin-borde':
+        print(json.dumps({'imagenes': len(vista_sin_borde(a.salida))}))
+        raise SystemExit(0)
     zf = abrir(a.url, int(a.max_gb * 1024 ** 3))
     if a.orden == 'listar':
         print(json.dumps(listar(zf), ensure_ascii=False, indent=1))

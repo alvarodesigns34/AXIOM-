@@ -1,0 +1,46 @@
+{
+ "version": "1.0",
+ "fecha": "2026-12-04",
+ "trabajo": "F1-K5",
+ "algoritmo": "dhash-9x8-lanczos-64 (fabrica/evaluacion/huellas.py)",
+ "definicion": "SHA-256 de las huellas en hexadecimal (16 cifras), ordenadas y unidas por saltos de línea. Las huellas son privadas del evaluador (fabrica/evaluacion/local/huellas/, fuera de git).",
+ "compromisos": {
+  "s1-sellado": {
+   "sha256": "a66d228ae2b6f5baf10814fc952624f830d195cf72456075c790a0da5bd28ee4",
+   "n": 1600,
+   "contenido": "CORe50, sesiones 3, 7, 10 y 11 de fabrica/comun/core50/fotogramas.jsonl",
+   "excluye": true
+  },
+  "s1-permitido": {
+   "sha256": "ff33a2155e8e6877555b61e18b99628f99f402ed524f0d6b8bb5cf5d9bbd439e",
+   "n": 2800,
+   "contenido": "CORe50, sesiones no selladas (1, 2, 4, 5, 6, 8 y 9)",
+   "excluye": false
+  },
+  "s2": {
+   "sha256": "20004d09f0effa61cf0e3b1edd2dac6d026bebfbf0d4f8286e1d8537ec0aa9b7",
+   "n": 3333,
+   "contenido": "Open Images V7 test, imágenes originales de S2 v1.1",
+   "excluye": true
+  },
+  "s3": {
+   "sha256": "005f8d83569fe1cc224d610d67198300d74e01d0b9653dd773e9668649461f9c",
+   "n": 450,
+   "contenido": "ObjectNet, submuestra F1-K4, sin el borde de 1 px",
+   "excluye": true
+  }
+ },
+ "regla_exclusion": "Solo las huellas con excluye=true intervienen en la capa dHash (Hamming ≤ 6). Los fotogramas permitidos de CORe50 nunca excluyen datos de un carril.",
+ "comprobacion_s1": {
+  "descripcion": "Distancia de Hamming mínima de cada fotograma permitido al sellado más cercano (agregado, sin datos por ejemplo).",
+  "permitidos_a_hamming_le_6": 0,
+  "minimo": 9,
+  "percentil_1": 12,
+  "mediana": 17,
+  "minimo_mismo_objeto": 11,
+  "servicio": "huellas_k5.excluir: 0 de 200 permitidos excluidos y 50 de 50 sellados detectados (prueba del integrador, 2026-12-04)"
+ },
+ "red": {
+  "s1": "176 896 808 bytes por HTTP desde bias.csr.unibo.it (sin HTTPS válido; cada fotograma verificado con su SHA-256 fijado)"
+ }
+}

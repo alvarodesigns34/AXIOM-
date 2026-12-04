@@ -429,6 +429,20 @@ class FlujoT1(unittest.TestCase):
         self.assertFalse(p['t1-core50-a0-desarrollo']['sellado'])
         self.assertIn('core50_a0_t1', evaluar.TIPOS_CABEZA)
 
+    def test_s3_objectnet_t1_sin_desconocidos(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            m = Path(t) / 'manifiesto.jsonl'
+            m.write_text(''.join(json.dumps({'id': f'objectnet-1.0/images/mug/{i}.png', 'clase': 'taza',
+                                             'ruta': f'imagenes/{i:016x}.png'}) + '\n' for i in range(3)))
+            p = {'tipo': 'objectnet_t1', 'manifiesto_local': str(m), 'sellado': True}
+            ids, etiquetas, grupos = evaluar.elementos_t1(p, ['taza'])
+            self.assertEqual(ids, [f'{i:016x}' for i in range(3)])
+            self.assertEqual(etiquetas, ['taza'] * 3); self.assertEqual(grupos, ids)
+            self.assertIn('objectnet_t1', evaluar.TIPOS_CABEZA)
+        reg = json.loads((AQUI / 'protocolos.json').read_text())['protocolos']['s3-objectnet']
+        self.assertEqual((reg['tipo'], reg['sellado'], reg['uso']), ('objectnet_t1', True, 'robustez'))
+
     def test_s2_v12_excluye_sin_renumerar(self):
         p = json.loads((AQUI / 'protocolos.json').read_text())['protocolos']['s2-final']
         fuera = json.loads((evaluar.axiom3.RAIZ / p['excluidos']).read_text())
