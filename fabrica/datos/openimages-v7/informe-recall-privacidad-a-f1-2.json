@@ -1,0 +1,177 @@
+{
+  "hito": "A-F1-2",
+  "protocolo_archivo": "fabrica/datos/openimages-v7/protocolo-recall-privacidad-a-f1-2.json",
+  "protocolo_sha256": "9df924c14041cebbc1a08f595b8dfeb068bd58a97febba54a913f01eba93333a",
+  "protocolo_commit_git": "4fa6b551d5b2635152565c18589afe56bd5f94ad",
+  "detector": {
+    "modelo": "efficientdet-lite0@1.0.0",
+    "sha256": "0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb",
+    "umbral_persona": 0.3,
+    "umbral_solape": 0.1
+  },
+  "imagenes_muestra_unicas": 442,
+  "imagenes_evaluadas_ok": 442,
+  "errores_descarga": {},
+  "imagenes_persistidas_en_disco": 0,
+  "recortes_persistidos_en_disco": 0,
+  "bytes_http_consumidos": 140364319,
+  "segundos_reloj": 71.29,
+  "segundos_cpu": 55.34,
+  "memoria_rss_max_mb": 274.99,
+  "resultados_por_categoria": {
+    "Human face": {
+      "imagenes_evaluadas": 200,
+      "imagenes_con_persona_detectada": 193,
+      "recall_imagen": 0.965,
+      "recall_imagen_wilson_95": [
+        0.9295,
+        0.9829
+      ],
+      "cajas_humanas_evaluadas": 375,
+      "cajas_detectadas_solape_0_10": 343,
+      "falsos_negativos_caja": 32,
+      "recall_caja": 0.9147,
+      "recall_caja_wilson_95": [
+        0.882,
+        0.9389
+      ],
+      "tasa_falso_negativo_caja": 0.0853,
+      "tasa_falso_negativo_wilson_95": [
+        0.0611,
+        0.118
+      ],
+      "por_escala_area": {
+        "pequena": {
+          "cajas": 196,
+          "detectadas": 173,
+          "recall": 0.8827,
+          "wilson_95": [
+            0.8301,
+            0.9205
+          ]
+        },
+        "media": {
+          "cajas": 120,
+          "detectadas": 115,
+          "recall": 0.9583,
+          "wilson_95": [
+            0.9062,
+            0.9821
+          ]
+        },
+        "grande": {
+          "cajas": 59,
+          "detectadas": 55,
+          "recall": 0.9322,
+          "wilson_95": [
+            0.8382,
+            0.9733
+          ]
+        }
+      }
+    },
+    "Human head": {
+      "imagenes_evaluadas": 200,
+      "imagenes_con_persona_detectada": 191,
+      "recall_imagen": 0.955,
+      "recall_imagen_wilson_95": [
+        0.9167,
+        0.9761
+      ],
+      "cajas_humanas_evaluadas": 438,
+      "cajas_detectadas_solape_0_10": 400,
+      "falsos_negativos_caja": 38,
+      "recall_caja": 0.9132,
+      "recall_caja_wilson_95": [
+        0.8832,
+        0.9361
+      ],
+      "tasa_falso_negativo_caja": 0.0868,
+      "tasa_falso_negativo_wilson_95": [
+        0.0639,
+        0.1168
+      ],
+      "por_escala_area": {
+        "pequena": {
+          "cajas": 243,
+          "detectadas": 213,
+          "recall": 0.8765,
+          "wilson_95": [
+            0.8292,
+            0.9121
+          ]
+        },
+        "media": {
+          "cajas": 118,
+          "detectadas": 115,
+          "recall": 0.9746,
+          "wilson_95": [
+            0.9279,
+            0.9913
+          ]
+        },
+        "grande": {
+          "cajas": 77,
+          "detectadas": 72,
+          "recall": 0.9351,
+          "wilson_95": [
+            0.8568,
+            0.9719
+          ]
+        }
+      }
+    },
+    "Person": {
+      "imagenes_evaluadas": 200,
+      "imagenes_con_persona_detectada": 185,
+      "recall_imagen": 0.925,
+      "recall_imagen_wilson_95": [
+        0.88,
+        0.954
+      ],
+      "cajas_humanas_evaluadas": 510,
+      "cajas_detectadas_solape_0_10": 354,
+      "falsos_negativos_caja": 156,
+      "recall_caja": 0.6941,
+      "recall_caja_wilson_95": [
+        0.6528,
+        0.7325
+      ],
+      "tasa_falso_negativo_caja": 0.3059,
+      "tasa_falso_negativo_wilson_95": [
+        0.2675,
+        0.3472
+      ],
+      "por_escala_area": {
+        "pequena": {
+          "cajas": 300,
+          "detectadas": 158,
+          "recall": 0.5267,
+          "wilson_95": [
+            0.4702,
+            0.5825
+          ]
+        },
+        "media": {
+          "cajas": 110,
+          "detectadas": 102,
+          "recall": 0.9273,
+          "wilson_95": [
+            0.863,
+            0.9627
+          ]
+        },
+        "grande": {
+          "cajas": 100,
+          "detectadas": 94,
+          "recall": 0.94,
+          "wilson_95": [
+            0.8752,
+            0.9722
+          ]
+        }
+      }
+    }
+  },
+  "notas": "Evaluación estrictamente en memoria sobre Open Images V7 validation (excluyendo autores S2). Mide la capacidad de la segunda opinión no biométrica EfficientDet-Lite0 para detectar cajas humanas cuando faltasen etiquetas primarias de Open Images. No sustituye la auditoría visual de residuo de Claude."
+}

@@ -24,7 +24,7 @@
     "tiempo_max_s": 60,
     "salida": "../salida/receta-openimages-humo/metricas.json",
     "metricas": {
-      "pruebas_ejecutadas": 11,
+      "pruebas_ejecutadas": 12,
       "fallos": 0,
       "clases_mapeadas_openimages": 97,
       "clases_origen_openimages": 125,
