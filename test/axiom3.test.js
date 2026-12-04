@@ -3,7 +3,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {validarTodo, validarEsquema, validarTaxonomia, comprobarCarril, carrilDeRama, COCO80} from '../scripts/axiom3/validar.mjs';
+import {validarTodo, validarEsquema, validarTaxonomia, comprobarCarril, carrilDeRama, COCO80, validarHitos} from '../scripts/axiom3/validar.mjs';
+import {clasificar, entregasSinIntegrar} from '../scripts/axiom3/tablero.mjs';
 
 const raiz = fileURLToPath(new URL('..', import.meta.url));
 const leer = p => JSON.parse(readFileSync(new URL('../' + p, import.meta.url), 'utf8'));
@@ -81,4 +82,88 @@ test('ninguna fase posterior a F0 se autoriza sin la autorización del propietar
   assert.match(validarPresupuesto(sinFirma).join('\n'), /F1 está autorizada sin autorizacion_propietario/);
   sinFirma.fases.F1.autorizacion_propietario = {fecha: '2026-12-04', referencia: 'Autorizo F1 con los límites del plan'};
   assert.deepEqual(validarPresupuesto(sinFirma), []);
+});
+
+// Registro de hitos (coordinacion/hitos.json): publicada, auditada e integrada se distinguen y se comprueban.
+const presupuesto = leer('coordinacion/presupuesto.json');
+const hitosDoc = leer('coordinacion/hitos.json');
+const H = (id, extra = {}) => ({id, carril: 'antigravity', fase: 'F0', tipo: 'entrega', titulo: id, estado: 'pendiente',
+  depende_de: [], criterios: ['x'], defectos_bloqueantes: [], commits: {}, ...extra});
+const SHA = 'a'.repeat(40), SHA2 = 'b'.repeat(40);
+const errHitos = (hitos, p = presupuesto, opc = {}) => validarHitos({hitos}, p, carriles, opc).errores.join('\n');
+
+test('el registro de hitos real es coherente y F1 sigue sin activar', () => {
+  assert.deepEqual(validarHitos(hitosDoc, presupuesto, carriles).errores, []);
+  assert.equal(presupuesto.fases.F1.autorizada, false);
+  assert.deepEqual(presupuesto.fases.F1.autorizacion_condicionada.hitos_requeridos, ['A3.2', 'F0-cierre']);
+});
+
+test('cada estado exige su evidencia: commit publicado, auditoría, defectos y commit integrado', () => {
+  assert.match(errHitos([H('a', {estado: 'publicada'})]), /exige commits.publicado/);
+  assert.match(errHitos([H('a', {estado: 'auditada', commits: {publicado: [SHA]}})]), /exige la referencia de su auditoría/);
+  assert.match(errHitos([H('a', {estado: 'auditada', auditoria: 'no.md', commits: {publicado: [SHA]}})], presupuesto, {existe: () => false}), /no existe la auditoría/);
+  assert.match(errHitos([H('a', {estado: 'cambios_solicitados', auditoria: 'x', commits: {publicado: [SHA]}})]), /sin defectos_bloqueantes/);
+  assert.match(errHitos([H('a', {estado: 'integrada', auditoria: 'x', defectos_bloqueantes: ['d'], commits: {publicado: [SHA], integrado: [SHA2]}})]), /defectos bloqueantes abiertos/);
+  assert.match(errHitos([H('a', {estado: 'integrada', auditoria: 'x', commits: {publicado: [SHA]}})]), /integrada sin commits.integrado/);
+  assert.match(errHitos([H('a', {estado: 'publicada', commits: {publicado: ['abc1234']}})]), /no es un SHA-1 completo/);
+  assert.match(errHitos([H('a', {estado: 'en_curso', criterios: []})]), /necesita criterios de aceptación/);
+  assert.match(errHitos([H('a', {estado: 'inventado'})]), /estado desconocido/);
+});
+
+test('un commit integrado debe estar en la historia de HEAD', () => {
+  const git = args => args[0] === 'cat-file' ? '' : null;   // existe, pero no es antecesor
+  const h = H('a', {estado: 'integrada', auditoria: 'x', commits: {publicado: [SHA], integrado: [SHA2]}});
+  assert.match(errHitos([h], presupuesto, {git}), /no está en la historia de HEAD/);
+  assert.doesNotMatch(errHitos([h], presupuesto, {git: () => ''}), /historia de HEAD|no existe/);
+});
+
+test('dependencias: inexistentes, de fase posterior, sin integrar o en ciclo', () => {
+  assert.match(errHitos([H('a', {depende_de: ['fantasma']})]), /que no existe/);
+  assert.match(errHitos([H('a', {depende_de: ['b']}), H('b', {fase: 'F1'})]), /de una fase posterior/);
+  const integ = {estado: 'integrada', auditoria: 'x', commits: {publicado: [SHA], integrado: [SHA2]}};
+  assert.match(errHitos([H('a', {...integ, depende_de: ['b']}), H('b')]), /su dependencia b está «pendiente»/);
+  assert.match(errHitos([H('a', {depende_de: ['b']}), H('b', {depende_de: ['a']})]), /ciclo de dependencias/);
+});
+
+test('el trabajo de una fase sin autorizar solo puede estar pendiente', () => {
+  assert.match(errHitos([H('a', {fase: 'F1', estado: 'en_curso'})]), /la fase F1 no está autorizada/);
+});
+
+test('la autorización condicionada de F1 no se puede activar antes de integrar A3.2 y cerrar F0', () => {
+  const activada = structuredClone(presupuesto);
+  activada.fases.F1.autorizada = true;
+  activada.fases.F1.autorizacion_propietario = {fecha: '2026-12-04', referencia: 'r'};
+  activada.fase_actual = 'F1';
+  const e = validarHitos(hitosDoc, activada, carriles).errores.join('\n');
+  assert.match(e, /F1 está autorizada pero F0-cierre está «pendiente»/);
+  assert.match(e, /su condición A3.2 está «pendiente»/);
+  assert.match(e, /fase_actual F1 sin F0-cierre integrado/);
+  // Con las condiciones cumplidas, la activación es coherente.
+  const cumplidas = structuredClone(hitosDoc);
+  for (const h of cumplidas.hitos) if (h.fase === 'F0' && h.estado !== 'integrada') {
+    Object.assign(h, {estado: 'integrada', auditoria: 'coordinacion/estado/claude.md', defectos_bloqueantes: [], commits: {publicado: [SHA], integrado: [SHA2]}});
+  }
+  assert.deepEqual(validarHitos(cumplidas, activada, carriles).errores, []);
+});
+
+test('un contrato obsoleto en un hito se detecta', () => {
+  const e = validarHitos({hitos: [H('a', {contratos: ['axiom3/modelo-v0']})]}, presupuesto, carriles, {contratos: new Set(['axiom3/modelo-v1'])}).errores;
+  assert.match(e.join('\n'), /no es la versión vigente/);
+});
+
+test('el tablero clasifica lo listo, lo bloqueado y lo que espera auditoría', () => {
+  const c = clasificar([H('a'), H('b', {depende_de: ['a']}), H('c', {estado: 'publicada'}), H('d', {fase: 'F1'})], presupuesto);
+  const s = Object.fromEntries(c.map(h => [h.id, h.situacion]));
+  assert.equal(s.a, 'listo para empezar');
+  assert.equal(s.b, 'bloqueado por a');
+  assert.equal(s.c, 'espera auditoría del integrador');
+  assert.equal(s.d, 'fase F1 sin autorizar');
+});
+
+test('el tablero ignora las entregas ya recogidas por cherry-pick -x', () => {
+  const git = args => args[0] === 'log' && args.includes('--cherry-pick')
+    ? `${SHA}\tEntrega A9: algo\n${SHA2}\tEntrega A8: otra\n${'c'.repeat(40)}\tMerge sin entrega`
+    : `Integra\n\n(cherry picked from commit ${SHA2})`;
+  assert.deepEqual(entregasSinIntegrar(git, 'rama').map(e => e.id), ['A9']);
+  assert.equal(entregasSinIntegrar(() => null, 'rama'), null);
 });
