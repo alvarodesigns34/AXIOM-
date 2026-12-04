@@ -594,17 +594,19 @@ def ejecutar_fabricacion_v2(
     )
     os.replace(k5_tmp, k5_ruta)
 
-    # Atribuciones CC-BY-2.0 por ImageID único
+    # Atribuciones CC-BY-2.0 por ImageID único usando la referencia común fabrica/comun/fila_f1.atribucion (D-2)
+    import fila_f1 as ff1  # noqa: E402
+
     atrib_por_img: dict[str, dict] = {}
-    for f, m in filas_seleccionadas:
+    for _, m in filas_seleccionadas:
         if m["imagen"] not in atrib_por_img:
-            atrib_por_img[m["imagen"]] = {
-                "imagen": m["imagen"],
-                "autor": m["autor"],
-                "perfil_autor": m["autor_url"],
-                "pagina_original": m["landing_url"] or m["original_url"],
-                "licencia": f["licencia"],
-            }
+            atrib_por_img[m["imagen"]] = ff1.atribucion(
+                image_id=m["imagen"],
+                author=m["autor"],
+                author_profile_url=m["autor_url"],
+                original_landing_url=m["landing_url"] or m["original_url"],
+                titulo=m.get("titulo", ""),
+            )
     atrib_ruta = dir_salida / nombre_atribuciones
     atrib_tmp = dir_salida / f".{nombre_atribuciones}.part"
     atrib_tmp.write_text(
