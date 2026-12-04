@@ -5,7 +5,7 @@ from calibracion import estadistica, intervalo
 from paquetes import DESCONOCIDO
 
 
-def medir(etiquetas, grupos, clases, predicciones, *, remuestreos):
+def medir(etiquetas, grupos, clases, predicciones, *, remuestreos, universo=None):
     mejores, puntos, confianza, emitidas = predicciones
     dominio = np.isin(etiquetas, clases)
     desconocidas = etiquetas == DESCONOCIDO
@@ -28,17 +28,32 @@ def medir(etiquetas, grupos, clases, predicciones, *, remuestreos):
                      "exactitud": float((~emitidas if clase == DESCONOCIDO else correctas)[filas].mean())}
         for clase in clases_actuales if (filas := etiquetas == clase).any()
     }
+    clases_conocidas = [c for c in clases_actuales if c != DESCONOCIDO]
+    macro_top1 = [float(acierto[etiquetas == c].mean()) for c in clases_conocidas]
+    macro_emitida = [por_clase[c]["exactitud"] for c in clases_conocidas]
     peor = min(por_clase, key=lambda clase: por_clase[clase]["exactitud"])
     return {
         "n": n, "grupos": len(np.unique(grupos)), "n_vocabulario": int(dominio.sum()),
-        "n_desconocidas": int(desconocidas.sum()), "n_emitidas": n_emitidas, "n_correctas_emitidas": n_correctas,
+        "n_desconocidas": int(desconocidas.sum()),
+        "grupos_desconocidos": len(np.unique(grupos[desconocidas])),
+        "grupos_en_vocabulario": len(np.unique(grupos[dominio])),
+        "n_conocidas_fuera_vocabulario": int((~dominio & ~desconocidas).sum()),
+        "fraccion_ejemplos_conocidos_en_vocabulario": int(dominio.sum()) / len(etiquetas[~desconocidas])
+        if (~desconocidas).any() else None, "n_emitidas": n_emitidas, "n_correctas_emitidas": n_correctas,
         "n_emitidas_fuera_vocabulario": int((emitidas & ~dominio & ~desconocidas).sum()),
         "tasa_emision": n_emitidas / n, "abstencion": 1 - n_emitidas / n,
         "cobertura_correcta": cobertura, "ic95_cobertura_correcta": ic_cobertura,
         "precision": precision, "ic95_precision_agrupada": ic_precision,
         "precision_li_conservador": min(wilson[0], ic_precision[0]), "ic95_wilson_precision": list(wilson),
         "rechazo_desconocidos": rechazo,
-        "exactitud_equilibrada": (cobertura + rechazo) / 2 if cobertura is not None and rechazo is not None else None,
+        "promedio_cobertura_rechazo": (cobertura + rechazo) / 2
+        if cobertura is not None and rechazo is not None else None,
+        "exactitud_equilibrada_top1_conocidas": float(np.mean(macro_top1)) if macro_top1 else None,
+        "exactitud_equilibrada_emitida_conocidas": float(np.mean(macro_emitida)) if macro_emitida else None,
+        "clases_en_macro_conocidas": len(clases_conocidas),
+        "clases_en_vocabulario": len(clases),
+        "cobertura_vocabulario_taxonomia_activa": len(set(clases) & universo) / len(universo)
+        if universo else None,
         "auroc": estadistica.auroc(puntos[dominio], puntos[desconocidas]) if dominio.any() and desconocidas.any() else None,
         "ece_top1": estadistica.ece(confianza, acierto, 10),
         "ece_ponderado_por_grupo": ece_grupal(confianza, acierto, grupos),
