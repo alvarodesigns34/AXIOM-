@@ -1,0 +1,76 @@
+{
+  "conjunto": "openimages-v7",
+  "fase": "F1",
+  "particion": "train",
+  "semilla": 20261204,
+  "limite_solicitado": 200,
+  "hosts_autorizados": [
+    "bias.csr.unibo.it",
+    "huggingface.co",
+    "open-images-dataset.s3.amazonaws.com",
+    "storage.googleapis.com"
+  ],
+  "esquemas_permitidos": [
+    "https"
+  ],
+  "imagenes_candidatas": 200,
+  "imagenes_descargadas": 200,
+  "imagenes_no_disponibles": 0,
+  "tasa_aceptacion": 1.0,
+  "errores_descarga_por_tipo": {},
+  "recortes_aceptados": 413,
+  "clases_cubiertas": 90,
+  "bytes_guardados_disco": 14156020,
+  "bytes_transferidos_http": 58745451,
+  "tope_bytes_http": 1000000000,
+  "tope_prefijo_cajas_bytes": 16777216,
+  "tope_imagenes_csv_bytes": 700000000,
+  "tope_imagen_bytes": 20971520,
+  "tope_presupuesto_fase_bytes": 21474836480,
+  "topes_acotados_por_fase": false,
+  "margen_bloques_en_vuelo_bytes": 262144,
+  "segundos_reloj": 101.715,
+  "segundos_cpu": 42.399,
+  "fugas_sellados": 0,
+  "manifiesto_sha256": "680fc6a49015311e2492f50f2991b1c0002c21b91c08d5f1dc49ee020933ed23",
+  "lectura_csv_imagenes": {
+    "bytes_leidos": 0,
+    "parada": "cache_local",
+    "encontradas": 16750,
+    "solicitadas": 16750
+  },
+  "bytes_por_imagen": {
+    "media": 293727.3,
+    "p50": 236618.0,
+    "p90": 572344.4,
+    "p99": 949577.2,
+    "max": 1456753,
+    "total_originales_descargados": 58745451
+  },
+  "md5_aplicables": 0,
+  "md5_no_aplicables_reescaladas": 200,
+  "calidad_recortes_px": {
+    "lado_min_px": 51,
+    "lado_mediana_px": 176.0,
+    "lado_p10_px": 89.2,
+    "area_mediana_px": 56112.0
+  },
+  "estadisticas_filtrado": {
+    "imagenes_rotacion_no_verificada": 2630,
+    "imagenes_selladas_descartadas": 0,
+    "recortes_grupo_o_dibujo": 696,
+    "recortes_pequenos": 6138
+  },
+  "privacidad": {
+    "evaluados": 5401,
+    "aceptados": 4351,
+    "descartados": 1050,
+    "por_motivo": {
+      "interseccion_cabeza": 43,
+      "interseccion_matricula": 1,
+      "interseccion_rostro": 132,
+      "solape_persona": 874
+    }
+  },
+  "clases_candidatas": 89
+}
