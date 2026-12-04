@@ -1,0 +1,17 @@
+# P-M1b · Regla registrada antes de repetir los bancos
+
+Fecha 2026-12-04. Base integrada `78bd439`. Prerregistro para evaluar sin suministrar al motor los parámetros de ruido de los simuladores. Se conserva el umbral de ΔAIC de P-M1.
+
+## Cuándo presentar la velocidad media
+
+Con escala y un IC del 95 % válido, se muestra la cifra **junto con el intervalo y su unidad** si cada extremo queda a una distancia de **como máximo el 25 %** de la estimación positiva. Para IC simétricos equivale a semiancho ≤ 25 %. Con un intervalo más ancho, inválido o sin estimación positiva se muestra **«medida poco precisa»**, sin cifra. Si falta escala se indica **«falta escala»**, sin salida métrica. La hipótesis de movimiento y su posible ambigüedad se muestran por separado. El 25 % se adopta de la auditoría previa de Claude con ruido verdadero y queda fijado para el ensayo nuevo sin oráculo. [Auditoría de partida](../../coordinacion/solicitudes/claude-20261204-auditoria-ct1p-pm1.md)
+
+## Estimación sin conocer el simulador
+
+- **Esquinas.** Con una sola marca por referencia se adopta **2,5 px por eje** como desviación de trabajo para un toque manual en la imagen analizada. El DLT de cuatro puntos interpola y su reproyección no permite estimarla. Es una hipótesis conservadora de ingeniería, entre 2 y 3 px sugeridos en la orden; su validez depende de la escala entre vista táctil e imagen y queda pendiente de medición en dispositivo. Con repeticiones independientes de la misma esquina se usa la dispersión de la media por coordenada, agrupada por referencia, con un suelo de 0,5 px. La cámara debe permanecer inmóvil.
+- **Tiempo.** Con marcas de vídeo, se aproxima una cadencia de la mediana de intervalos entre observaciones o se usa la cadencia nominal si la proporciona el vídeo. Se identifican fotogramas perdidos por el múltiplo entero más próximo, se refina la cadencia y se estima la dispersión de los intervalos corregidos por esos saltos mediante MAD, dividida por √2. En vídeo de cadencia variable o con muchas pérdidas, la dispersión es efectiva y no identifica por sí sola el error de reloj. Se usan segundos.
+- **Observación.** Las diferencias locales de orden tres, normalizadas por su varianza y con tiempos observados irregulares, dan una estimación inicial en píxeles. La dispersión de residuos del ajuste con menor AIC refina una vez esa escala, buscando χ² por grado de libertad próximo a uno con el tiempo y la calibración fijos. El suelo es 0,5 px, superior a los 0,29 px de la cuantización al píxel más próximo. Los intervalos son aproximados porque la dispersión y el modelo se estiman de la misma serie.
+
+## Comparaciones fijadas
+
+Se repiten los 300 casos P-S1 del banco integrado y 1.000 simulaciones propias por familia con la misma semilla y el mismo generador que P-M1. Los parámetros de generación quedan dentro del simulador. La entrada de inferencia solo contiene coordenadas observadas, marcas de tiempo, referencias métricas y toques. La verdad entra después para calcular errores y coberturas. Se publican tasas y recuentos sobre todo el banco y, aparte, cobertura, p90 de error relativo y tasa de números mostrados con la regla anterior. Se comprueba el 92–98 % en MRU, MRUA y proyectil con escala y cero fugas métricas sin escala. Para los casos propios se informa también la cobertura de cada parámetro, el sesgo y la selección. Los resultados negativos se conservan.
