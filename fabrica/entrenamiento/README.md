@@ -17,3 +17,5 @@ Nunca se entrena con conjuntos cuya ficha no diga `"entrenamiento": "permitido"`
 con nada de `fabrica/evaluacion/sellado/`.
 
 Los primeros encargos están en `coordinacion/estado/codex.md`.
+
+El [laboratorio](laboratorio/README.md) reúne la comparación T1, los instrumentos E1–E6, la entrada vectorial de F2 y las recetas de adaptación, robustez, detección y evolución. La ejecución real consulta el presupuesto publicado.

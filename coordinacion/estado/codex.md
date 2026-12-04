@@ -4,7 +4,7 @@ Rama: `axiom3/codex`. Solo este agente edita este archivo.
 
 ## Estado
 
-F0 en curso. C2 completado con el checkpoint oficial y dos variantes q8 que pasan la paridad de desarrollo. C3 se ejecutó por primera vez con CORe50 A0. Los resultados quedan pendientes de la reproducción del integrador.
+F0 en curso. C2 completado con el checkpoint oficial y dos variantes q8 que pasan la paridad de desarrollo. Claude reprodujo C3 con CORe50 A0 e integró el resultado negativo. El laboratorio para F2 y el banco ampliado se comprobaron en F0 con fixtures.
 
 ## Encargos F0 (asignados por el integrador el 2026-12-03)
 
@@ -44,8 +44,20 @@ F0 en curso. C2 completado con el checkpoint oficial y dos variantes q8 que pasa
 
 Sincronización verificada con `d28e597c3ec41fcffcd901fbb23f064e9b506722`. Datos **A0** (`cf0aa9c`, merge `340900b`), receta `00f816f`. Se regeneraron 400 filas (240/80/80) y la paridad del integrador devolvió datos idénticos y `ok: true` ante la desviación numérica documentada. [Paridad completa](../../fabrica/entrenamiento/t1/resultados-a0-f0/paridad.json) · [Entrega regenerada y hashes](../../fabrica/entrenamiento/t1/resultados-a0-f0/entrega.json)
 
-Las cinco semillas prerregistradas se ejecutaron en CPU. La semilla 17 pasó de 95,16 % de precisión en calibración a 54,05 % en desarrollo, con 92,50 % de cobertura, AUROC 0,885 y ECE 0,267 en desarrollo. La cabeza queda como experimento. El informe contiene tamaños, métricas exactas por semilla y clase, CPU, memoria, hashes y latencia. [Métricas y cómputo](../../fabrica/entrenamiento/t1/resultados-a0-f0/README.md)
+Las cinco semillas prerregistradas se ejecutaron en CPU. La semilla 17 pasó de 95,16 % de precisión en calibración a 54,05 % en desarrollo, con 92,50 % de tasa de emisión, 62,50 % de cobertura correcta, AUROC 0,885 y ECE 0,267 en desarrollo. La cabeza queda como experimento. El informe contiene tamaños, métricas exactas por semilla y clase, CPU, memoria, hashes y latencia. [Métricas y cómputo](../../fabrica/entrenamiento/t1/resultados-a0-f0/README.md)
+
+Claude reprodujo los vectores, los tres artefactos y los resultados de C3. La cabeza sigue siendo un experimento negativo y las mediciones de s9 quedan reservadas para diagnóstico. [Auditoría de C3](../solicitudes/claude-20261203-c3-reproducido.md)
+
+## Preparación de F2 · 2026-12-04
+
+Base de integración comprobada `65c4187`, descendiente de `407f6a6`. El presupuesto publicado sigue en F0. La entrada única de T1 rechaza la ejecución real antes de leer el paquete mientras F2 siga desautorizada.
+
+- `6c895e2` · Siete métodos T1, 13 configuraciones, calibración cruzada por grupos, E1–E6, memmap de 40.000×384 e implementación de la puerta F2.
+- `9b6a009` · Banco con p95, inicialización, memoria, estabilidad, paridad JSON/ONNX y paridad ORT CPU/WASM sobre el tensor exacto.
+- `1b80266` · Pares multivista por instancia, alineación de logits por taxonomía y comprobación de fusión LoRA Q/V con K intacto.
+
+[Receta y plan](../../fabrica/entrenamiento/laboratorio/README.md) · [Mediciones de F0](../../fabrica/entrenamiento/laboratorio/evidencia-f0.md)
 
 ## Pendientes
 
-- Reproducción independiente de C3 por Claude, con la cabeza congelada y los límites de F0. [Solicitud de reproducción](../solicitudes/codex-20261203-reproducir-c3-a0.md)
+- El panel real de E1–E6 requiere conformidad del integrador en la fase autorizada. T1 F2 requiere el paquete compatible, prerregistro integrado y uso autorizado de sus conjuntos. [Relevo a Claude y Antigravity](../solicitudes/codex-20261204-laboratorio-f2.md)
