@@ -15,13 +15,16 @@ en `127.0.0.1` y datos sintéticos. La descarga real de imágenes corresponde a 
    (`Person`, `Human face`, `Human head`, `Vehicle registration plate` y sus descendientes en la jerarquía oficial)
    tiene coordenadas inválidas (fuera de `[0, 1]`, invertidas o no numéricas), se descarta la **imagen entera**
    (`imagenes_caja_sensible_invalida`, motivo `caja_sensible_invalida`) en lugar de ignorar la caja.
-2. **Trazabilidad del original y verificación `OriginalMD5`:**
+2. **Trazabilidad del original, `OriginalMD5` y `dhash` LANCZOS (`claude-20261204-precisiones-f1.md`):**
    - antes de decodificar o recortar, se calcula en memoria `sha256_original` sobre los bytes descargados y se
      conserva en la fila del manifiesto como `sha256` y `sha256_original` (incluso en modo `solo_recortes`), para
      que `sellado.fugas` pueda deduplicar contra los hashes sellados;
-   - cuando `OriginalMD5` consta en el CSV oficial (MD5 binario codificado en base64), se verifica en memoria y se
-     descarta la imagen (`md5_original_invalido`) si no coincide;
-   - cada recorte guarda su propio `sha256`, `dhash64`, dimensiones y tamaño dentro de `recortes[]`.
+   - siguiendo la precisión 2026-12-04 (idéntica a `fabrica/evaluacion/s2_preparar.py`), si `OriginalSize` coincide
+     con el tamaño descargado (o no consta) y `OriginalMD5` está informado, se comprueba el MD5 en base64 y se
+     descarta (`md5_original_invalido`) si difiere; si el tamaño descargado difiere de `OriginalSize` (copia
+     reescalada en el bucket), no se descarta la imagen y se registra `md5_aplicable: false`;
+   - se calcula y guarda `dhash` (64 bits hex, 9×8 gris con LANCZOS, compatible con `fabrica/evaluacion/huellas.py`)
+     sobre el original en memoria y en cada recorte, junto al `sha256` propio de cada recorte dentro de `recortes[]`.
 3. **Protección frente a redirecciones HTTP 3xx:** todas las peticiones (`leer_rango_http`,
    `descargar_archivo_acotado`, `descargar_una_imagen`) usan `_ManejadorRedireccionSegura`, que resuelve la URL
    destino y valida su esquema y host contra `hosts_autorizados` antes de seguir cualquier 3xx (máximo 3 saltos).

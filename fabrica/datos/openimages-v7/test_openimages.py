@@ -427,6 +427,7 @@ class PruebasOpenImagesA32(unittest.TestCase):
             "ImageID,Source,LabelName,Confidence,XMin,XMax,YMin,YMax,IsOccluded,IsTruncated,IsGroupOf,IsDepiction,IsInside\n"
             f"img_ok_sens,x,{mid_taza},1,0.10,0.40,0.10,0.40,0,0,0,0,0\n"
             f"img_ok_sens,x,{mid_persona},1,0.70,0.95,0.10,0.90,0,0,0,0,0\n"
+            f"img_reescalada,x,{mid_taza},1,0.10,0.40,0.10,0.40,0,0,0,0,0\n"
             f"img_md5_malo,x,{mid_taza},1,0.10,0.40,0.10,0.40,0,0,0,0,0\n"
             f"img_gigante,x,{mid_taza},1,0.10,0.40,0.10,0.40,0,0,0,0,0\n"
             f"img_html,x,{mid_taza},1,0.10,0.40,0.10,0.40,0,0,0,0,0\n"
@@ -436,12 +437,13 @@ class PruebasOpenImagesA32(unittest.TestCase):
         ).encode("utf-8")
         imgs_csv = (
             "ImageID,Subset,OriginalURL,OriginalLandingURL,License,AuthorProfileURL,Author,Title,OriginalSize,OriginalMD5,Thumbnail300KURL,Rotation\n"
-            f"img_ok_sens,train,u,l,https://creativecommons.org/licenses/by/2.0/,p,Autor1,T,{len(jpg_ok)},{md5_jpg_ok},th,0.0\n"
-            f"img_md5_malo,train,u,l,https://creativecommons.org/licenses/by/2.0/,p,Autor1b,T,{len(jpg_ok)},{md5_malo},th,0.0\n"
-            "img_gigante,train,u,l,https://creativecommons.org/licenses/by/2.0/,p,Autor2,T,10,,th,0.0\n"
-            "img_html,train,u,l,https://creativecommons.org/licenses/by/2.0/,p,Autor3,T,10,,th,0.0\n"
-            "img_incompleta,train,u,l,https://creativecommons.org/licenses/by/2.0/,p,Autor4,T,10,,th,0.0\n"
-            "img_reset,train,u,l,https://creativecommons.org/licenses/by/2.0/,p,Autor5,T,10,,th,0.0\n"
+            f"img_ok_sens,train,u,l,https://creativecommons.org/licenses/by/2.0/,p1,Autor1,T,{len(jpg_ok)},{md5_jpg_ok},th,0.0\n"
+            f"img_reescalada,train,u,l,https://creativecommons.org/licenses/by/2.0/,p1r,Autor1r,T,{len(jpg_ok) + 9999},{md5_malo},th,0.0\n"
+            f"img_md5_malo,train,u,l,https://creativecommons.org/licenses/by/2.0/,p1b,Autor1b,T,{len(jpg_ok)},{md5_malo},th,0.0\n"
+            "img_gigante,train,u,l,https://creativecommons.org/licenses/by/2.0/,p2,Autor2,T,10,,th,0.0\n"
+            "img_html,train,u,l,https://creativecommons.org/licenses/by/2.0/,p3,Autor3,T,10,,th,0.0\n"
+            "img_incompleta,train,u,l,https://creativecommons.org/licenses/by/2.0/,p4,Autor4,T,10,,th,0.0\n"
+            "img_reset,train,u,l,https://creativecommons.org/licenses/by/2.0/,p5,Autor5,T,10,,th,0.0\n"
         ).encode("utf-8")
 
         class ManejadorCompleto(http.server.BaseHTTPRequestHandler):
@@ -470,7 +472,7 @@ class PruebasOpenImagesA32(unittest.TestCase):
                     self._servir_rango(cajas_csv)
                 elif self.path == "/imgs.csv":
                     self._servir_rango(imgs_csv)
-                elif self.path in ("/train/img_ok_sens.jpg", "/train/img_md5_malo.jpg"):
+                elif self.path in ("/train/img_ok_sens.jpg", "/train/img_reescalada.jpg", "/train/img_md5_malo.jpg"):
                     self.send_response(200)
                     self.send_header("Content-Type", "image/jpeg")
                     self.send_header("Content-Length", str(len(jpg_ok)))
@@ -528,7 +530,7 @@ class PruebasOpenImagesA32(unittest.TestCase):
                 comprobar_sha_oficiales=False,
                 solo_recortes=False,
             )
-            self.assertEqual(res["imagenes_descargadas"], 1)
+            self.assertEqual(res["imagenes_descargadas"], 2)
             self.assertEqual(res["imagenes_no_disponibles"], 5)
             self.assertEqual(res["fugas_sellados"], 0)
             self.assertEqual(res["errores_descarga_por_tipo"].get("md5_original_invalido"), 1)
@@ -543,20 +545,31 @@ class PruebasOpenImagesA32(unittest.TestCase):
             with Image.open(recorte_ruta) as im_rec:
                 self.assertEqual(im_rec.size, (60, 60))
 
-            filas = [
-                json.loads(l)
-                for l in (raiz_tmp / "salida" / "manifiesto.jsonl").read_text(encoding="utf-8").splitlines()
-                if l.strip()
-            ]
-            self.assertEqual(len(filas), 1)
-            fila = filas[0]
+            filas = {
+                f["id"]: f
+                for f in (
+                    json.loads(l)
+                    for l in (raiz_tmp / "salida" / "manifiesto.jsonl").read_text(encoding="utf-8").splitlines()
+                    if l.strip()
+                )
+            }
+            self.assertEqual(set(filas), {"img_ok_sens", "img_reescalada"})
+            fila = filas["img_ok_sens"]
             self.assertEqual(fila["almacenamiento"], "solo_recortes")
             self.assertEqual(fila["sha256_original"], sha_jpg_ok)
             self.assertEqual(fila["sha256"], sha_jpg_ok)
+            self.assertTrue(fila["md5_aplicable"])
             self.assertTrue(fila["md5_original_verificado"])
             self.assertEqual(fila["bytes_original"], len(jpg_ok))
-            # El recorte guarda su propio sha256 distinto del original completo.
+            self.assertEqual(len(fila["dhash"]), 16)
             self.assertNotEqual(fila["recortes"][0]["sha256"], sha_jpg_ok)
+
+            # Copia reescalada (len != OriginalSize): aceptada con md5_aplicable=False y sha256_original intacto.
+            fila_r = filas["img_reescalada"]
+            self.assertFalse(fila_r["md5_aplicable"])
+            self.assertFalse(fila_r["md5_original_verificado"])
+            self.assertEqual(fila_r["sha256_original"], sha_jpg_ok)
+            self.assertEqual(len(fila_r["dhash"]), 16)
 
 
 if __name__ == "__main__":

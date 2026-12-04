@@ -57,17 +57,18 @@ MIN_PILOTO_POR_CLASE = 100
 BYTES_MEDIOS_IMAGEN_ESTIMADOS = 220 * 1024  # ~220 KB promedio JPEG Open Images
 
 
-def asignar_particion_validation(image_id: str) -> str:
-    """Asigna de forma determinista una imagen de Open Images validation a cal/dev/piloto (plan §2.4).
+def asignar_particion_validation(image_id: str, author_profile_url: str | None = None) -> str:
+    """Asigna de forma determinista una imagen de Open Images validation a cal/dev/piloto (plan §2.4 v2).
 
-    Regla: int(sha256(ImageID).hexdigest(), 16) % 100
+    Clave de reparto (precisión 2026-12-04): sha256(AuthorProfileURL), o sha256(ImageID) si falta autor.
       - 0..49  -> calibracion (50 %)
       - 50..74 -> desarrollo (25 %)
       - 75..99 -> piloto_maestros (25 %)
     """
     if not image_id or not isinstance(image_id, str):
         raise ValueError(f"ImageID inválido para particionamiento: {image_id!r}")
-    cubeta = int(hashlib.sha256(image_id.encode("ascii")).hexdigest(), 16) % 100
+    clave = (author_profile_url or "").strip() or image_id
+    cubeta = int(hashlib.sha256(clave.encode("utf-8")).hexdigest(), 16) % 100
     if cubeta < 50:
         return "calibracion"
     if cubeta < 75:
@@ -75,15 +76,24 @@ def asignar_particion_validation(image_id: str) -> str:
     return "piloto_maestros"
 
 
-def asignar_particion(origen_particion: str, image_id: str) -> str:
+def asignar_particion(origen_particion: str, image_id: str, author_profile_url: str | None = None) -> str:
     """Mapea la partición de Open Images (train/validation) a su partición de fábrica; veta test."""
     if origen_particion == "test":
         raise PermissionError("La partición 'test' de Open Images está reservada para S2 sellado.")
     if origen_particion == "train":
         return "entrenamiento"
     if origen_particion == "validation":
-        return asignar_particion_validation(image_id)
+        return asignar_particion_validation(image_id, author_profile_url)
     raise ValueError(f"Partición origen desconocida: {origen_particion!r}")
+
+
+def numero_efectivo_autores(conteos_autor: Counter) -> float:
+    """Número efectivo de autores (índice inverso de Simpson / Hill orden 2: (sum n)^2 / sum n^2)."""
+    total = sum(conteos_autor.values())
+    if total <= 0:
+        return 0.0
+    suma_cuad = sum(c * c for c in conteos_autor.values() if c > 0)
+    return round((total * total) / suma_cuad, 4) if suma_cuad > 0 else 0.0
 
 
 def cubeta_diversidad(caja: tuple[float, float, float, float], fila: dict | None = None) -> dict:
@@ -141,6 +151,7 @@ def cargar_metadatos_csv(ruta_csv: Path, *, particion_esperada: str | None = Non
             meta[img_id] = {
                 "License": (fila.get("License") or "").strip(),
                 "Author": (fila.get("Author") or "").strip(),
+                "AuthorProfileURL": (fila.get("AuthorProfileURL") or "").strip(),
                 "OriginalLandingURL": (fila.get("OriginalLandingURL") or "").strip(),
                 "OriginalMD5": (fila.get("OriginalMD5") or "").strip(),
                 "OriginalSize": (fila.get("OriginalSize") or "").strip(),
@@ -238,7 +249,7 @@ def analizar_disponibilidad(
         if sensible_invalida:
             continue
 
-        particion = asignar_particion(origen_particion, img_id)
+        particion = asignar_particion(origen_particion, img_id, meta.get("AuthorProfileURL"))
         recortes_por_clase: dict[str, list[dict]] = defaultdict(list)
 
         for f in filas:
@@ -277,8 +288,8 @@ def analizar_disponibilidad(
 
         imagenes_aptas_por_particion[particion].add(img_id)
         tam_est = int(meta["OriginalSize"]) if str(meta.get("OriginalSize", "")).isdigit() else BYTES_MEDIOS_IMAGEN_ESTIMADOS
+        clave_autor = (meta.get("AuthorProfileURL") or "").strip() or autor
         for clase_tax, lista_rec in sorted(recortes_por_clase.items()):
-            # Ordena recortes por área descendente para elegir el más representativo si se selecciona 1/imagen.
             lista_rec.sort(key=lambda r: (-r["area"], r["caja"]))
             principal = lista_rec[0]
             candidatos[particion][clase_tax].append(
@@ -291,6 +302,7 @@ def analizar_disponibilidad(
                     "licencia": "CC-BY-2.0",
                     "licencia_url": lic,
                     "autor": autor,
+                    "autor_perfil": clave_autor,
                     "url_origen": meta.get("OriginalLandingURL", ""),
                     "original_md5": meta.get("OriginalMD5", ""),
                     "bytes_estimados": tam_est,
@@ -300,7 +312,7 @@ def analizar_disponibilidad(
                     "recortes": lista_rec,
                 }
             )
-            autores_por_part_clase[(particion, clase_tax)].add(autor)
+            autores_por_part_clase[(particion, clase_tax)].add(clave_autor)
             cubetas_por_part_clase[(particion, clase_tax)][principal["diversidad"]["clave"]] += 1
 
     resumen_por_particion: dict[str, dict] = {}
@@ -310,12 +322,14 @@ def analizar_disponibilidad(
             items = candidatos[part][cl]
             n_imgs = len(items)
             n_cajas = sum(len(x["recortes"]) for x in items)
+            cont_aut = Counter(x.get("autor_perfil") or x.get("autor", "") for x in items)
             n_autores = len(autores_por_part_clase[(part, cl)])
             cubs = cubetas_por_part_clase[(part, cl)]
             por_clase_stats[cl] = {
                 "imagenes_independientes": n_imgs,
                 "cajas_aptas": n_cajas,
                 "autores_unicos": n_autores,
+                "autores_efectivos": numero_efectivo_autores(cont_aut),
                 "ratio_autores": round(n_autores / max(1, n_imgs), 4),
                 "entropia_diversidad": entropia_normalizada(cubs),
                 "cubetas_distintas": len(cubs),
@@ -346,23 +360,18 @@ def seleccionar_estratificado_clase(
     objetivo_imagenes: int,
     *,
     semilla: int = SEMILLA_DEFECTO,
-    max_por_autor: int = 5,
+    max_por_autor: int = 3,
     max_por_instancia: int = 1,
     max_recortes_por_imagen: int = 1,
     ids_excluidos: set[str] | None = None,
 ) -> tuple[list[dict], dict]:
-    """Selecciona ejemplos de una clase priorizando diversidad de cubetas y autores sin concentración.
-
-    Aplica round-robin determinista sobre cubetas (escala|aspecto|oclusion), respetando topes por
-    autor, por instancia física (si existe campo 'objeto') y por imagen.
-    """
+    """Selecciona ejemplos de una clase priorizando diversidad de cubetas y autores (<= 3/autor/clase, plan §2.5.5)."""
     if objetivo_imagenes <= 0:
         return [], {"disponibles": len(candidatos_clase), "seleccionadas": 0, "deficit": 0}
 
     excl = ids_excluidos or set()
     rng = np.random.default_rng(semilla)
 
-    # Agrupa por cubeta de diversidad y ordena aleatoriamente dentro de cada cubeta con semilla fija.
     por_cubeta: dict[str, list[dict]] = defaultdict(list)
     for item in sorted(candidatos_clase, key=lambda x: x["id"]):
         if item["id"] in excl:
@@ -382,7 +391,6 @@ def seleccionar_estratificado_clase(
     descartadas_concentracion: Counter = Counter()
     claves_activas = sorted(colas)
 
-    # Primera pasada: estricto respeto a max_por_autor y max_por_instancia.
     while len(elegidas) < objetivo_imagenes and claves_activas:
         siguientes = []
         for clave in claves_activas:
@@ -392,7 +400,7 @@ def seleccionar_estratificado_clase(
             tomado = False
             while cola:
                 cand = cola.pop(0)
-                autor = cand.get("autor", "")
+                autor = cand.get("autor_perfil") or cand.get("autor", "")
                 inst = cand.get("objeto") or cand.get("instancia_fisica")
                 if max_por_autor > 0 and autor and conteo_autor[autor] >= max_por_autor:
                     descartadas_concentracion["tope_autor"] += 1
@@ -417,13 +425,14 @@ def seleccionar_estratificado_clase(
 
     elegidas.sort(key=lambda x: x["id"])
     cubetas_sel = Counter(x["diversidad_principal"]["clave"] for x in elegidas)
-    autores_sel = len({x.get("autor", "") for x in elegidas if x.get("autor")})
+    autores_sel = len(conteo_autor)
     stats = {
         "disponibles": len(candidatos_clase),
         "objetivo": objetivo_imagenes,
         "seleccionadas": len(elegidas),
         "deficit": max(0, objetivo_imagenes - len(elegidas)),
         "autores_unicos": autores_sel,
+        "autores_efectivos": numero_efectivo_autores(conteo_autor),
         "ratio_autores": round(autores_sel / max(1, len(elegidas)), 4),
         "cubetas_cubiertas": len(cubetas_sel),
         "entropia_diversidad": entropia_normalizada(cubetas_sel),
@@ -437,7 +446,7 @@ def generar_plan_descarga(
     objetivos_por_particion: dict[str, int],
     *,
     semilla: int = SEMILLA_DEFECTO,
-    max_por_autor: int = 5,
+    max_por_autor: int = 3,
     max_recortes_por_imagen_clase: int = 1,
     max_clases_por_imagen: int = 3,
     fase_objetivo: str = "F0",
