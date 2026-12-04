@@ -530,5 +530,45 @@ class PruebasOpenImagesF1(unittest.TestCase):
             self.assertEqual(filas["img_reescalada"]["sha256_original"], sha_jpg_ok)
 
 
+    def test_m1_m2_solape_segunda_opinion_y_descarte_cero(self) -> None:
+        """Prueba obligatoria M1/M2 (claude-20261204-k3-paquete-t1-36.md):
+        - Una detección `person` dentro del recorte debe dar solape > 0 exacto.
+        - Cualquier solape > 0 (incluso < 0,10, p. ej. 0,075) descarta el recorte bajo M2.
+        - Una detección completamente disjunta da solape == 0,0 y no descarta.
+        """
+        sys.path.insert(0, str(RAIZ / "fabrica" / "datos"))
+        import segunda_opinion_efficientdet as se
+
+        # Instancia sin cargar TFLite para funcionar también en entornos --sin-instalar
+        det_stub = se.DetectorPersonasEfficientDet.__new__(se.DetectorPersonasEfficientDet)
+        det_stub.modelo = se.MODELO_ID
+        det_stub.sha256 = se.SHA256_ESPERADO
+        det_stub.umbral_persona = se.UMBRAL_PERSONA_CONGELADO
+        det_stub.umbral_solape = se.UMBRAL_SOLAPE_CONGELADO  # 0.0 (M2)
+
+        # 1. M1 obligatoria: detección completamente dentro del recorte [x0=0.1, x1=0.6, y0=0.2, y1=0.7]
+        x0, x1, y0, y1 = 0.1, 0.6, 0.2, 0.7
+        recorte_xywh = (x0, y0, x1 - x0, y1 - y0)  # area = 0.25
+        dets_interior = [{"caja_xywh": (0.2, 0.3, 0.1, 0.1), "puntuacion": 0.85}]  # area = 0.01 -> solape 0.04
+        reg_int, sol_int = det_stub.evaluar_recorte(recorte_xywh, dets_interior)
+        self.assertGreater(sol_int, 0.0)
+        self.assertAlmostEqual(sol_int, 0.04, places=6)
+        self.assertTrue(reg_int["descartada"])
+
+        # 2. M2: caso tipo 163b0da7bd489f47#0 con solape ~0.0776 (< 0.10 pero > 0) ahora queda descartado
+        c_est = (0.1, 0.0, 0.671875, 0.4875)
+        dets_nino = [{"caja_xywh": (0.275, 0.372, 0.221, 0.515), "puntuacion": 0.926}]
+        reg_m2, sol_m2 = det_stub.evaluar_recorte(c_est, dets_nino)
+        self.assertGreater(sol_m2, 0.07)
+        self.assertLess(sol_m2, 0.10)
+        self.assertTrue(reg_m2["descartada"])
+
+        # 3. Detecciones fuera del recorte -> solape 0.0 exacto y aceptado
+        dets_fuera = [{"caja_xywh": (0.7, 0.0, 0.2, 0.3), "puntuacion": 0.90}]
+        reg_ok, sol_ok = det_stub.evaluar_recorte(recorte_xywh, dets_fuera)
+        self.assertEqual(sol_ok, 0.0)
+        self.assertFalse(reg_ok["descartada"])
+
+
 if __name__ == "__main__":
     unittest.main()

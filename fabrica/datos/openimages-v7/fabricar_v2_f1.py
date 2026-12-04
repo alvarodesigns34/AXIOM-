@@ -364,7 +364,7 @@ def ejecutar_fabricacion_v2(
                 x0n, x1n, y0n, y1n = rec["caja"]
                 caja_xywh = (x0n, y0n, x1n - x0n, y1n - y0n)
                 reg_so, sol_so = det.evaluar_recorte(caja_xywh, dets_persona)
-                if reg_so["descartada"]:
+                if reg_so["descartada"] or float(rec.get("solape_persona", 0.0)) > 0.0:
                     descartes_so += 1
                     continue
 
@@ -556,7 +556,7 @@ def ejecutar_fabricacion_v2(
                     "origen_etiqueta": r["origen_etiqueta"],
                     "privacidad": {
                         "apta": True,
-                        "metodo": "a5_primario+efficientdet_lite0_0.30",
+                        "metodo": "a5_primario+efficientdet_lite0_0.30_m2_solape_0",
                         "solape_persona": round(solape_ef, 6),
                         "interseccion_sensible": 0,
                         "segunda_opinion": r["segunda_opinion"],
