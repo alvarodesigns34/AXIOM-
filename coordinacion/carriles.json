@@ -13,7 +13,7 @@
   "carriles": {
     "claude": {
       "agente": "Claude Code",
-      "rol": "Arquitecto, integrador y evaluador independiente",
+      "rol": "Director técnico, arquitecto, integrador y evaluador independiente (docs/axiom3/gobernanza.md)",
       "ramas": [
         "axiom3/claude",
         "axiom3/claude-*",
@@ -32,6 +32,8 @@
       "prohibidas": [
         "fabrica/datos/",
         "fabrica/entrenamiento/",
+        "fabrica/motor/",
+        "fabrica/simulaciones/",
         "coordinacion/registro/modelos/antigravity-",
         "coordinacion/registro/datos/antigravity-",
         "coordinacion/registro/modelos/codex-",
@@ -43,7 +45,7 @@
     },
     "antigravity": {
       "agente": "Google Antigravity",
-      "rol": "Fábrica de datos",
+      "rol": "Investigación, datos, licencias, privacidad y simulaciones",
       "ramas": [
         "axiom3/antigravity",
         "axiom3/antigravity-*",
@@ -56,10 +58,12 @@
         "Filtros de privacidad: personas, rostros, matrículas, texto personal",
         "Etiquetado automático con maestros locales y estimación de su precisión",
         "Deduplicación frente a los conjuntos sellados",
-        "Fichas de los modelos maestros (tarea «maestro») con su licencia verificada"
+        "Fichas de los modelos maestros (tarea «maestro») con su licencia verificada",
+        "Simulaciones y benchmarks físicos con verdad de referencia (fabrica/simulaciones/), consumibles por las pruebas de codex"
       ],
       "rutas": [
         "fabrica/datos/",
+        "fabrica/simulaciones/",
         "coordinacion/registro/datos/antigravity-",
         "coordinacion/registro/modelos/antigravity-",
         "coordinacion/estado/antigravity.md",
@@ -68,7 +72,7 @@
     },
     "codex": {
       "agente": "ChatGPT Codex",
-      "rol": "Fábrica de modelos",
+      "rol": "Ingeniería de ML y modelos, motor físico-matemático",
       "ramas": [
         "axiom3/codex",
         "axiom3/codex-*",
@@ -79,10 +83,12 @@
         "Exportación ONNX y cuantización medida en su versión exacta",
         "Pruebas de compatibilidad con ONNX Runtime Web (WASM, un hilo) y latencia",
         "Fichas de modelo candidatas en el registro",
-        "Resultados de desarrollo (nunca sobre conjuntos sellados)"
+        "Resultados de desarrollo (nunca sobre conjuntos sellados)",
+        "Motor físico-matemático puro (fabrica/motor/: TS sin DOM, con pruebas) que Claude integra en la app"
       ],
       "rutas": [
         "fabrica/entrenamiento/",
+        "fabrica/motor/",
         "coordinacion/registro/modelos/codex-",
         "coordinacion/estado/codex.md",
         "coordinacion/solicitudes/codex-"

@@ -264,3 +264,20 @@ más probable que lleve a 0 fallos sin rebajar el criterio. El criterio 3 de §5
 identifican) solo puede cambiarlo el propietario, y aun así el fallo 214 tiene la cara visible.
 
 Las hojas de M3 se han borrado. La auditoría la hizo un modelo y no equivale a una revisión humana.
+
+## 9. Auditoría completa de cajas oficiales y resolución autorizada (2026-12-04)
+
+**Cajas oficiales en el paquete completo** (`reproducir_f1.py cajas`, todas las filas de `1e10229`). El resultado
+está limpio:
+
+- 14 817 recortes de 13 628 imágenes, con todas sus cajas encontradas;
+- 0 intersecciones con cara, cabeza o matrícula;
+- 0 solapes con persona ≥ 0,1 (el máximo es 0,099949);
+- 0 grupos o representaciones;
+- 0 `Confidence` ≠ 1 y 0 cajas no xclick en los roles de evaluación;
+- 868 s de CPU y 1,33 GB.
+
+El residuo de M3 está, por tanto, **fuera de las anotaciones oficiales**: personas y piernas sin anotar.
+
+**Resolución.** El propietario autorizó las opciones 1 + 2 en el mandato maestro (§10). El protocolo está
+prerregistrado en `docs/axiom3/plan-f1-f2.md` §6.3 y las órdenes en `claude-20261204-mandato-ordenes.md`.
