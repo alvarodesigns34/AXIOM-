@@ -1,0 +1,70 @@
+{
+  "hito": "F1-D1",
+  "particiones_version": "2.0",
+  "parada_motivo_ultima_tanda": "cola_completada",
+  "tandas_ejecutadas": 2,
+  "nuevas_imagenes_en_esta_tanda": 391,
+  "imagenes_procesadas_acumuladas": 2118,
+  "pendientes_restantes_en_cola": 0,
+  "bytes_http_esta_tanda": 114391265,
+  "bytes_http_acumulados": 639703789,
+  "bytes_por_imagen_media_real": 302032.0,
+  "segundos_reloj_esta_tanda": 101.85,
+  "segundos_reloj_acumulados": 525.03,
+  "segundos_cpu_esta_tanda": 85.89,
+  "segundos_cpu_acumulados": 441.72,
+  "memoria_rss_max_mb": 149.66,
+  "originales_en_disco": 0,
+  "fugas_sellados_exactas": 0,
+  "md5_aplicables": 1,
+  "md5_no_aplicables_reescaladas": 2117,
+  "segunda_opinion_efficientdet": {
+    "modelo": "efficientdet-lite0@1.0.0",
+    "sha256": "0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb",
+    "umbral_persona": 0.3,
+    "umbral_solape": 0.1,
+    "imagenes_con_persona_detectada": 867,
+    "recortes_evaluados": 2314,
+    "recortes_descartados_segunda_opinion": 419,
+    "tasa_descarte_segunda_opinion": 0.1811,
+    "ms_por_imagen_media": 160.77,
+    "limitacion": "Reducción de alcance D-V: EfficientDet-Lite0 detecta 'person', no 'human hand' ni 'license plate' (cubiertos por filtro primario A5)."
+  },
+  "descartes_inter_rol_dhash": 0,
+  "descartes_sha_duplicado": 0,
+  "errores_y_descartes_imagenes": {
+    "descartada_segunda_opinion": 403
+  },
+  "filas_manifiesto_final": 1805,
+  "filas_por_rol": {
+    "calibracion": 1064,
+    "piloto_maestros": 741
+  },
+  "clases_por_rol": {
+    "calibracion": {
+      "botella": 150,
+      "estanteria": 150,
+      "mesa": 150,
+      "planta": 150,
+      "plato": 103,
+      "silla": 150,
+      "taza": 139,
+      "zapato": 72
+    },
+    "piloto_maestros": {
+      "botella": 100,
+      "estanteria": 100,
+      "mesa": 100,
+      "planta": 100,
+      "plato": 95,
+      "silla": 100,
+      "taza": 100,
+      "zapato": 46
+    }
+  },
+  "manifiesto_sha256": "926775a5c9cfb942e45ea1488ec77aef146631959673227f1c912fba9d1f6bb7",
+  "candidatos_k5_sha256": "c66204b95cb578f4ba9a132871ad84ac5776964334c5ca95001b368051e914e5",
+  "atribuciones_sha256": "4746c9131d777ff1961a4f8f71e97bbf3808ed0e9202b665792e4ef69e07edd8",
+  "deduplicado_frente_a_sellados_k5": false,
+  "apto_entrenamiento_definitivo": false
+}

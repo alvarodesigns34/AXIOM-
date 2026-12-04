@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "antigravity-planificador-conjuntos",
+  "carril": "antigravity",
+  "descripcion": "Motor de planificación estratificada por diversidad (B1) y gestión avanzada de conjuntos disjuntos (B4) para F1.",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [
+    "openimages-v7"
+  ],
+  "modelos": [],
+  "semillas": [
+    20261203,
+    42,
+    17
+  ],
+  "red": [],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py",
+      "../salida/receta-planificador-humo"
+    ],
+    "tiempo_max_s": 60,
+    "salida": "../salida/receta-planificador-humo/metricas.json",
+    "metricas": {
+      "pruebas_ejecutadas": 4,
+      "fallos": 0,
+      "veto_particion_test": 1,
+      "aislamiento_piloto_maestros": 1
+    },
+    "tolerancia": 0.0
+  },
+  "produce": [
+    {
+      "tipo": "informe",
+      "ruta": "../salida/receta-planificador-humo/metricas.json"
+    }
+  ],
+  "notas": "100 % sin red externa. Implementa el reparto determinista sha256(ImageID)%100 de validation (0-49 cal, 50-74 dev, 75-99 piloto_maestros), estratificación por diversidad real (escala, aspecto, oclusión, autores e instancia física) y certificados de ausencia de solapes."
+}

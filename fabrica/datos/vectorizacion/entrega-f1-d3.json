@@ -1,0 +1,134 @@
+{
+  "hito": "F1-D3",
+  "extractor": "dinov2s-q8@1.0.0",
+  "extractor_sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb",
+  "espacio": "dinov2s-q8-cls-v1",
+  "lote_produccion": 1,
+  "hilos_ort": 1,
+  "vistas_totales_vectorizadas_lote1_en_f1": 2549,
+  "vistas_finales_en_paquetes_f1": 2546,
+  "paquetes": {
+    "core50_f1_d2": {
+      "filas": 1440,
+      "dimension": 384,
+      "cabecera_vectores_sha256": "118198753e867598aff0bfb0c703702e8688aa85f6ee9964333c94a40437e626",
+      "npy_sha256": "94043af013f2f3303421fed6067b1e276771d4d563da4799259c282a21eb8aee",
+      "manifiesto_ruta_git": "fabrica/datos/core50/manifiesto-f1-d2.jsonl",
+      "manifiesto_sha256": "858af764e94aafc909075724b547ed5d4b0655b5d6577dcb6cb61543383f7221",
+      "segundos_reloj_frio": 377.935,
+      "segundos_cpu_frio": 373.53,
+      "ms_por_imagen_media": 262.18,
+      "memoria_rss_max_mb": 177.2,
+      "comparacion_emparejada_e5_lote8": {
+        "lote_referencia": 1,
+        "lote_alternativo": 8,
+        "filas": 1440,
+        "coseno_minimo": 0.964324,
+        "coseno_mediana": 0.992624,
+        "coseno_p05": 0.986997,
+        "delta_componente_max": 1.7129,
+        "delta_componente_mediana": 0.9179
+      }
+    },
+    "openimages_f1_d1": {
+      "recortes_vectorizados_brutos": 1109,
+      "recortes_finales_post_capa3": 1106,
+      "descartes_capa3_coseno": 3,
+      "biyeccion_manifiesto_vectores_ok": true,
+      "dimension_vector": 384,
+      "vectores_finitos": true,
+      "norma_min": 40.3679,
+      "norma_max": 49.9071,
+      "cabecera_vectores_sha256": "f26e226977dcef93a2069832c6169a0ccb6b8afdbb6d3884c91719c971192b95",
+      "npy_sha256": "cf9bf3183c95632f2f6d5359dec4f07c8df1581f6b85e268e0736dd69f15ff0f",
+      "npy_bytes": 1698944,
+      "manifiesto_ruta_git": "fabrica/datos/openimages-v7/manifiesto-lote-f1-d1.jsonl",
+      "manifiesto_sha256": "01c6c6f3ed92b808e04a95edf0c09ccf590de1b3432e97c52cdc4db58243d6be",
+      "telemetria_vectorizacion": {
+        "fase": "F1",
+        "extractor": "dinov2s-q8@1.0.0",
+        "extractor_sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb",
+        "espacio_vectorial": "dinov2s-q8-cls-v1",
+        "preprocesado_exacto": {
+          "tamano": 224,
+          "redimensionado": "directo a 224×224 sin recorte central",
+          "canales": "RGB",
+          "escala": "1/255",
+          "media": [
+            0.485,
+            0.456,
+            0.406
+          ],
+          "desviacion": [
+            0.229,
+            0.224,
+            0.225
+          ],
+          "filtro_interpolacion": "PIL.Image.Resampling.BICUBIC",
+          "espacio_color": "RGB",
+          "lote": 1,
+          "aumento": "ninguno",
+          "normalizada_l2": false
+        },
+        "hilos_ort": 1,
+        "vistas_totales": 1109,
+        "fragmentos_totales": 5,
+        "fragmentos_reutilizados": 0,
+        "fragmentos_corruptos_regenerados": 0,
+        "segundos_reloj": 298.281,
+        "segundos_cpu": 295.57,
+        "memoria_rss_max_mb": 248.75,
+        "latencia": {
+          "medidas": 1109,
+          "media_ms": 268.38,
+          "p50_ms": 266.03,
+          "p90_ms": 278.85,
+          "p99_ms": 302.11,
+          "max_ms": 378.21
+        },
+        "imagenes_por_segundo_medidas": 3.726,
+        "proyeccion_40000_vistas_horas": 2.98,
+        "verificacion_integridad": {
+          "ok": true,
+          "espacio": "dinov2s-q8-cls-v1",
+          "modelo": "dinov2s-q8@1.0.0",
+          "filas": 1109,
+          "dimension": 384,
+          "norma_min": 40.3679,
+          "norma_max": 49.9071
+        },
+        "cabecera_sha256": "0ee1842eeef0cfdf2627ec5519756d4f6ac072477fa50e33cb1acc52de6e02cb",
+        "entorno": {
+          "cpu": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+          "simd": [
+            "avx",
+            "avx2"
+          ],
+          "python": "3.12.16",
+          "onnxruntime": "1.24.4",
+          "numpy": "2.2.6",
+          "pillow": "11.2.1"
+        }
+      }
+    }
+  },
+  "presupuesto_cpu_recalculado_real": {
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+    "simd": [
+      "avx",
+      "avx2"
+    ],
+    "ms_por_imagen_cpu_core50": 259.4,
+    "ms_por_imagen_cpu_openimages": 266.52,
+    "ms_por_imagen_reloj_openimages": 268.38,
+    "ms_por_imagen_cpu_ponderado": 262.5,
+    "horas_cpu_estimadas_20000_vistas": 1.48,
+    "horas_cpu_estimadas_40000_vistas_openimages": 2.96,
+    "horas_reloj_estimadas_40000_vistas_openimages": 2.98,
+    "tope_f1_horas_cpu": 4.0,
+    "cabe_40000_vistas_en_un_trabajo_f1": true
+  },
+  "paridad_completa": "pendiente_evaluador",
+  "deduplicado_frente_a_sellados_k5": false,
+  "privacidad_segunda_opinion_ejecutada": false
+}

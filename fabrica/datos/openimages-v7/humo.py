@@ -28,10 +28,13 @@ def main() -> None:
     salida = args.salida.resolve()
     salida.mkdir(parents=True, exist_ok=True)
 
+    import test_openimages
+    import test_taxonomia
+
     cargador = unittest.TestLoader()
     suite = unittest.TestSuite()
-    suite.addTests(cargador.discover(str(CARPETA), pattern="test_openimages.py"))
-    suite.addTests(cargador.discover(str(DIR_DATOS), pattern="test_taxonomia.py"))
+    suite.addTests(cargador.loadTestsFromModule(test_openimages))
+    suite.addTests(cargador.loadTestsFromModule(test_taxonomia))
 
     resultado = unittest.TextTestRunner(verbosity=2).run(suite)
     if not resultado.wasSuccessful():

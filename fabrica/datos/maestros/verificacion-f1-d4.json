@@ -1,0 +1,54 @@
+{
+  "hito": "F1-D4",
+  "estado": "bloqueado_por_cdn_d2",
+  "hosts_d2_actuales": [
+    "bias.csr.unibo.it",
+    "huggingface.co",
+    "open-images-dataset.s3.amazonaws.com",
+    "storage.googleapis.com"
+  ],
+  "hosts_solicitados": [
+    "us.gcp.cdn.hf.co"
+  ],
+  "cdn_contactado": false,
+  "pesos_descargados": false,
+  "piloto_real_ejecutado": false,
+  "privacidad_segunda_opinion_ejecutada": false,
+  "maestros": {
+    "owlv2-base-patch16-ensemble@1.0.0": {
+      "archivo": "antigravity-owlv2-base-patch16-ensemble-1.0.0.json",
+      "commit": "cfd3195ba4ea9592eec887ded089f4c08eff231d",
+      "licencia": "Apache-2.0",
+      "url_pesos": "https://huggingface.co/google/owlv2-base-patch16-ensemble/resolve/cfd3195ba4ea9592eec887ded089f4c08eff231d/model.safetensors",
+      "bytes": 619918824,
+      "sha256": "e1e130b9e404cf91a75ad45644c1da9d7fa5284085eecc864266a6923efb99e7",
+      "comprobacion_head": {
+        "status": 302,
+        "host_origen": "huggingface.co",
+        "host_destino": "us.gcp.cdn.hf.co",
+        "autorizado": false,
+        "cdn_contactado": false,
+        "mensaje": "El maestro owlv2-base-patch16-ensemble@1.0.0 redirige (HTTP 302) al host «us.gcp.cdn.hf.co» no incluido en hosts_d2 (['bias.csr.unibo.it', 'huggingface.co', 'open-images-dataset.s3.amazonaws.com', 'storage.googleapis.com']). Se detiene sin contactar el CDN."
+      },
+      "bloqueado_por_cdn_d2": true
+    },
+    "siglip2-base-patch16-224@1.0.0": {
+      "archivo": "antigravity-siglip2-base-patch16-224-1.0.0.json",
+      "commit": "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2",
+      "licencia": "Apache-2.0",
+      "url_pesos": "https://huggingface.co/google/siglip2-base-patch16-224/resolve/75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2/model.safetensors",
+      "bytes": 1500800904,
+      "sha256": "612923381c76ec5a9bed335d1c48827e3f2e506ac31b044b63b2031fadee6a0b",
+      "comprobacion_head": {
+        "status": 302,
+        "host_origen": "huggingface.co",
+        "host_destino": "us.gcp.cdn.hf.co",
+        "autorizado": false,
+        "cdn_contactado": false,
+        "mensaje": "El maestro siglip2-base-patch16-224@1.0.0 redirige (HTTP 302) al host «us.gcp.cdn.hf.co» no incluido en hosts_d2 (['bias.csr.unibo.it', 'huggingface.co', 'open-images-dataset.s3.amazonaws.com', 'storage.googleapis.com']). Se detiene sin contactar el CDN."
+      },
+      "bloqueado_por_cdn_d2": true
+    }
+  },
+  "nota": "Las fichas, licencias Apache-2.0, revisiones y SHA-256 de OWLv2 y SigLIP2-B están verificados. Al consultar HEAD sobre huggingface.co sin seguir redirecciones, ambos artefactos model.safetensors devuelven HTTP 302 hacia us.gcp.cdn.hf.co, host ausente de hosts_d2.antigravity (condición 8). El motor F1-D4 se detuvo sin contactar el CDN y queda listo para ejecutar el piloto real (50 imágenes de rendimiento + consenso estratificado n>=100/clase) en cuanto se autorice el host exacto y la partición piloto_maestros independiente."
+}

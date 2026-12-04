@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "antigravity-pipeline-modular",
+  "carril": "antigravity",
+  "descripcion": "Pipeline modular de 11 etapas con checkpoints atómicos, caché verificable, privacidad A5+OWLv2, deduplicación 3 capas y receta preparada F1-D2 (CORe50 ampliado).",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [
+    "openimages-v7",
+    "core50"
+  ],
+  "modelos": [
+    "dinov2s-q8@1.0.0"
+  ],
+  "semillas": [
+    101,
+    202,
+    303,
+    401
+  ],
+  "red": [],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py",
+      "../salida/receta-pipeline-humo"
+    ],
+    "tiempo_max_s": 120,
+    "salida": "../salida/receta-pipeline-humo/metricas.json",
+    "metricas": {
+      "pruebas_ejecutadas": 4,
+      "fallos": 0,
+      "etapas_pipeline": 8,
+      "originales_persistidos": 0
+    },
+    "tolerancia": 0.0
+  },
+  "produce": [
+    {
+      "tipo": "informe",
+      "ruta": "../salida/receta-pipeline-humo/metricas.json"
+    }
+  ],
+  "notas": "100 % sin red externa (servidor local 127.0.0.1). Cubre pruebas industriales Hito D: desde cero, interrupción y reanudación, caché corrupta, manifiesto truncado, transferencia parcial, privacidad A5 + segunda opinión no biométrica, 3 capas de deduplicación, espacio vectorial incompatible, presupuesto insuficiente, fase F1 no autorizada y host S3 bloqueado."
+}

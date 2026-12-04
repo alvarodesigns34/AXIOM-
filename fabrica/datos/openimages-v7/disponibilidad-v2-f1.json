@@ -1,0 +1,6049 @@
+{
+  "hito": "F1-D1",
+  "particiones_version": "2.0",
+  "implementacion_sha256": "922a04d1095d4c7121abca13dfdc4c0fa09be13233ccc7f582228650cec14c9b",
+  "particion_test_tocada": false,
+  "bytes_http_consumidos": 0,
+  "segundos_reloj": 153.58,
+  "segundos_cpu": 152.3,
+  "autores_s2_cargados": 2723,
+  "metadatos_imagenes": {
+    "train": {
+      "filas_totales": 1743042,
+      "rol_entrenamiento": 785572,
+      "rotacion_no_verificada": 264198,
+      "rol_excluida_autor_s2": 384882,
+      "rol_desarrollo": 107076,
+      "rol_piloto_maestros": 103061,
+      "rol_calibracion": 98253,
+      "imagenes_validas_activas": 1093962,
+      "autores_s2_excluidos_unicos": 2543,
+      "autores_unicos_por_rol": {
+        "entrenamiento": 48174,
+        "calibracion": 7018,
+        "desarrollo": 6888,
+        "piloto_maestros": 6711
+      }
+    },
+    "validation": {
+      "filas_totales": 41620,
+      "rotacion_no_verificada": 5794,
+      "rol_sin_uso": 18933,
+      "rol_excluida_autor_s2": 8862,
+      "rol_calibracion": 2671,
+      "rol_desarrollo": 2698,
+      "rol_piloto_maestros": 2662,
+      "imagenes_validas_activas": 8031,
+      "autores_s2_excluidos_unicos": 1817,
+      "autores_unicos_por_rol": {
+        "entrenamiento": 0,
+        "calibracion": 1479,
+        "desarrollo": 1396,
+        "piloto_maestros": 1391
+      }
+    }
+  },
+  "metadatos_cajas": {
+    "cajas_pequenas": 1811651,
+    "recortes_objetivo_aceptados": 148910,
+    "cajas_grupo_dibujo_o_conf": 571010,
+    "filas_cajas_leidas": 14914209,
+    "cajas_no_xclick_en_evaluacion": 89155
+  },
+  "privacidad_primaria_a5": {
+    "evaluados": 266179,
+    "aceptados": 148910,
+    "descartados": 117269,
+    "por_motivo": {
+      "interseccion_cabeza": 2786,
+      "interseccion_matricula": 1,
+      "interseccion_rostro": 21321,
+      "solape_persona": 93161
+    }
+  },
+  "criterio_A_F1_4": {
+    "umbral_clases": 50,
+    "umbral_entrenamiento": 200,
+    "umbral_desarrollo": 30,
+    "clases_que_cumplen": 36,
+    "cumple_A_F1_4": false,
+    "clases_entrenamiento_ge_200": 46,
+    "clases_desarrollo_ge_30": 38,
+    "clases_calibracion_ge_30": 35,
+    "lista_clases_que_cumplen": [
+      "banco",
+      "boligrafo",
+      "botella",
+      "caja",
+      "cama",
+      "cojin",
+      "copa",
+      "cuenco",
+      "estanteria",
+      "fregadero",
+      "gafas",
+      "guitarra",
+      "jarron",
+      "lampara",
+      "lata",
+      "libro",
+      "mesa",
+      "monitor",
+      "movil",
+      "pan",
+      "paraguas",
+      "pastel",
+      "pelota",
+      "peluche",
+      "planta",
+      "plato",
+      "portatil",
+      "reloj",
+      "silla",
+      "sofa",
+      "taza",
+      "teclado",
+      "televisor",
+      "vela",
+      "ventilador",
+      "zapato"
+    ]
+  },
+  "criterio_A_F1_5_disponibilidad": {
+    "umbral_piloto_maestros": 100,
+    "clases_piloto_ge_100": 8,
+    "clases_piloto_ge_110_con_reserva": 7,
+    "lista_clases_piloto_ge_100": [
+      "botella",
+      "estanteria",
+      "mesa",
+      "planta",
+      "plato",
+      "silla",
+      "taza",
+      "zapato"
+    ]
+  },
+  "totales_seleccion_v2": {
+    "recortes_por_rol": {
+      "entrenamiento": 17883,
+      "calibracion": 3612,
+      "desarrollo": 2720,
+      "piloto_maestros": 3213
+    },
+    "recortes_totales_4_roles": 27428,
+    "imagenes_unicas_por_rol": {
+      "entrenamiento": 16353,
+      "calibracion": 3253,
+      "desarrollo": 2511,
+      "piloto_maestros": 2922
+    },
+    "imagenes_unicas_primarias_totales": 25039,
+    "imagenes_unicas_con_reserva": 28684,
+    "estimacion_descarga_s3_gb_primarias_294kb": 6.85
+  },
+  "desconocidos_apropiados": {
+    "calibracion": {
+      "candidatos_xclick_elegibles": 31458,
+      "instancias_independientes_1_por_autor": 4437,
+      "clases_origen_distintas": 274,
+      "top_10_clases_origen": {
+        "Tree": 980,
+        "Building": 479,
+        "House": 209,
+        "Plant": 159,
+        "Wheel": 156,
+        "Flower": 144,
+        "Dog": 135,
+        "Window": 101,
+        "Tower": 85,
+        "Cat": 79
+      }
+    },
+    "desarrollo": {
+      "candidatos_xclick_elegibles": 35293,
+      "instancias_independientes_1_por_autor": 4265,
+      "clases_origen_distintas": 280,
+      "top_10_clases_origen": {
+        "Tree": 971,
+        "Building": 475,
+        "House": 226,
+        "Wheel": 154,
+        "Plant": 153,
+        "Flower": 141,
+        "Dog": 111,
+        "Tower": 84,
+        "Window": 83,
+        "Skyscraper": 82
+      }
+    }
+  },
+  "por_clase": {
+    "auriculares": {
+      "entrenamiento": {
+        "candidatos_elegibles": 201,
+        "seleccionadas_v2": 193,
+        "instancias_fisicas_unicas": 193,
+        "autores_unicos": 163,
+        "autores_efectivos": 136.44,
+        "origen_etiqueta": {
+          "humana-activemil": 28,
+          "humana-xclick": 165
+        },
+        "por_subset": {
+          "train": 193
+        },
+        "reserva_disponible": 193
+      },
+      "calibracion": {
+        "candidatos_elegibles": 21,
+        "seleccionadas_v2": 19,
+        "instancias_fisicas_unicas": 19,
+        "autores_unicos": 19,
+        "autores_efectivos": 19.0,
+        "origen_etiqueta": {
+          "humana-xclick": 19
+        },
+        "por_subset": {
+          "train": 18,
+          "validation": 1
+        },
+        "reserva_disponible": 19
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 23,
+        "seleccionadas_v2": 23,
+        "instancias_fisicas_unicas": 23,
+        "autores_unicos": 23,
+        "autores_efectivos": 23.0,
+        "origen_etiqueta": {
+          "humana-xclick": 23
+        },
+        "por_subset": {
+          "train": 23
+        },
+        "reserva_disponible": 23
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 24,
+        "seleccionadas_v2": 21,
+        "instancias_fisicas_unicas": 21,
+        "autores_unicos": 21,
+        "autores_efectivos": 21.0,
+        "origen_etiqueta": {
+          "humana-xclick": 21
+        },
+        "por_subset": {
+          "train": 20,
+          "validation": 1
+        },
+        "reserva_disponible": 21
+      }
+    },
+    "banco": {
+      "entrenamiento": {
+        "candidatos_elegibles": 1175,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 278,
+        "autores_efectivos": 257.14,
+        "origen_etiqueta": {
+          "humana-activemil": 164,
+          "humana-xclick": 136
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 83,
+        "seleccionadas_v2": 71,
+        "instancias_fisicas_unicas": 71,
+        "autores_unicos": 71,
+        "autores_efectivos": 71.0,
+        "origen_etiqueta": {
+          "humana-xclick": 71
+        },
+        "por_subset": {
+          "train": 71
+        },
+        "reserva_disponible": 71
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 93,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 60
+        },
+        "reserva_disponible": 71
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 100,
+        "seleccionadas_v2": 89,
+        "instancias_fisicas_unicas": 89,
+        "autores_unicos": 89,
+        "autores_efectivos": 89.0,
+        "origen_etiqueta": {
+          "humana-xclick": 89
+        },
+        "por_subset": {
+          "train": 89
+        },
+        "reserva_disponible": 89
+      }
+    },
+    "bate": {
+      "entrenamiento": {
+        "candidatos_elegibles": 123,
+        "seleccionadas_v2": 64,
+        "instancias_fisicas_unicas": 64,
+        "autores_unicos": 36,
+        "autores_efectivos": 28.44,
+        "origen_etiqueta": {
+          "humana-xclick": 64
+        },
+        "por_subset": {
+          "train": 64
+        },
+        "reserva_disponible": 64
+      },
+      "calibracion": {
+        "candidatos_elegibles": 6,
+        "seleccionadas_v2": 4,
+        "instancias_fisicas_unicas": 4,
+        "autores_unicos": 4,
+        "autores_efectivos": 4.0,
+        "origen_etiqueta": {
+          "humana-xclick": 4
+        },
+        "por_subset": {
+          "train": 4
+        },
+        "reserva_disponible": 4
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 9,
+        "seleccionadas_v2": 6,
+        "instancias_fisicas_unicas": 6,
+        "autores_unicos": 6,
+        "autores_efectivos": 6.0,
+        "origen_etiqueta": {
+          "humana-xclick": 6
+        },
+        "por_subset": {
+          "train": 6
+        },
+        "reserva_disponible": 6
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 11,
+        "seleccionadas_v2": 4,
+        "instancias_fisicas_unicas": 4,
+        "autores_unicos": 4,
+        "autores_efectivos": 4.0,
+        "origen_etiqueta": {
+          "humana-xclick": 4
+        },
+        "por_subset": {
+          "train": 4
+        },
+        "reserva_disponible": 4
+      }
+    },
+    "batidora": {
+      "entrenamiento": {
+        "candidatos_elegibles": 73,
+        "seleccionadas_v2": 72,
+        "instancias_fisicas_unicas": 72,
+        "autores_unicos": 60,
+        "autores_efectivos": 51.84,
+        "origen_etiqueta": {
+          "humana-activemil": 21,
+          "humana-xclick": 51
+        },
+        "por_subset": {
+          "train": 72
+        },
+        "reserva_disponible": 72
+      },
+      "calibracion": {
+        "candidatos_elegibles": 7,
+        "seleccionadas_v2": 6,
+        "instancias_fisicas_unicas": 6,
+        "autores_unicos": 6,
+        "autores_efectivos": 6.0,
+        "origen_etiqueta": {
+          "humana-xclick": 6
+        },
+        "por_subset": {
+          "train": 6
+        },
+        "reserva_disponible": 6
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 6,
+        "seleccionadas_v2": 5,
+        "instancias_fisicas_unicas": 5,
+        "autores_unicos": 5,
+        "autores_efectivos": 5.0,
+        "origen_etiqueta": {
+          "humana-xclick": 5
+        },
+        "por_subset": {
+          "train": 4,
+          "validation": 1
+        },
+        "reserva_disponible": 5
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 4,
+        "seleccionadas_v2": 4,
+        "instancias_fisicas_unicas": 4,
+        "autores_unicos": 4,
+        "autores_efectivos": 4.0,
+        "origen_etiqueta": {
+          "humana-xclick": 4
+        },
+        "por_subset": {
+          "train": 4
+        },
+        "reserva_disponible": 4
+      }
+    },
+    "boligrafo": {
+      "entrenamiento": {
+        "candidatos_elegibles": 268,
+        "seleccionadas_v2": 262,
+        "instancias_fisicas_unicas": 262,
+        "autores_unicos": 221,
+        "autores_efectivos": 187.55,
+        "origen_etiqueta": {
+          "humana-activemil": 7,
+          "humana-xclick": 255
+        },
+        "por_subset": {
+          "train": 262
+        },
+        "reserva_disponible": 262
+      },
+      "calibracion": {
+        "candidatos_elegibles": 47,
+        "seleccionadas_v2": 37,
+        "instancias_fisicas_unicas": 37,
+        "autores_unicos": 37,
+        "autores_efectivos": 37.0,
+        "origen_etiqueta": {
+          "humana-xclick": 37
+        },
+        "por_subset": {
+          "train": 35,
+          "validation": 2
+        },
+        "reserva_disponible": 37
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 82,
+        "seleccionadas_v2": 32,
+        "instancias_fisicas_unicas": 32,
+        "autores_unicos": 32,
+        "autores_efectivos": 32.0,
+        "origen_etiqueta": {
+          "humana-xclick": 32
+        },
+        "por_subset": {
+          "train": 29,
+          "validation": 3
+        },
+        "reserva_disponible": 32
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 27,
+        "seleccionadas_v2": 21,
+        "instancias_fisicas_unicas": 21,
+        "autores_unicos": 21,
+        "autores_efectivos": 21.0,
+        "origen_etiqueta": {
+          "humana-xclick": 21
+        },
+        "por_subset": {
+          "train": 20,
+          "validation": 1
+        },
+        "reserva_disponible": 21
+      }
+    },
+    "bolsa": {
+      "entrenamiento": {
+        "candidatos_elegibles": 125,
+        "seleccionadas_v2": 125,
+        "instancias_fisicas_unicas": 125,
+        "autores_unicos": 117,
+        "autores_efectivos": 109.27,
+        "origen_etiqueta": {
+          "humana-xclick": 125
+        },
+        "por_subset": {
+          "train": 125
+        },
+        "reserva_disponible": 125
+      },
+      "calibracion": {
+        "candidatos_elegibles": 19,
+        "seleccionadas_v2": 18,
+        "instancias_fisicas_unicas": 18,
+        "autores_unicos": 18,
+        "autores_efectivos": 18.0,
+        "origen_etiqueta": {
+          "humana-xclick": 18
+        },
+        "por_subset": {
+          "train": 18
+        },
+        "reserva_disponible": 18
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 18,
+        "seleccionadas_v2": 17,
+        "instancias_fisicas_unicas": 17,
+        "autores_unicos": 17,
+        "autores_efectivos": 17.0,
+        "origen_etiqueta": {
+          "humana-xclick": 17
+        },
+        "por_subset": {
+          "train": 17
+        },
+        "reserva_disponible": 17
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 21,
+        "seleccionadas_v2": 21,
+        "instancias_fisicas_unicas": 21,
+        "autores_unicos": 21,
+        "autores_efectivos": 21.0,
+        "origen_etiqueta": {
+          "humana-xclick": 21
+        },
+        "por_subset": {
+          "train": 21
+        },
+        "reserva_disponible": 21
+      }
+    },
+    "bolso": {
+      "entrenamiento": {
+        "candidatos_elegibles": 352,
+        "seleccionadas_v2": 287,
+        "instancias_fisicas_unicas": 287,
+        "autores_unicos": 241,
+        "autores_efectivos": 204.39,
+        "origen_etiqueta": {
+          "humana-activemil": 9,
+          "humana-xclick": 278
+        },
+        "por_subset": {
+          "train": 287
+        },
+        "reserva_disponible": 287
+      },
+      "calibracion": {
+        "candidatos_elegibles": 25,
+        "seleccionadas_v2": 24,
+        "instancias_fisicas_unicas": 24,
+        "autores_unicos": 24,
+        "autores_efectivos": 24.0,
+        "origen_etiqueta": {
+          "humana-xclick": 24
+        },
+        "por_subset": {
+          "train": 22,
+          "validation": 2
+        },
+        "reserva_disponible": 24
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 35,
+        "seleccionadas_v2": 28,
+        "instancias_fisicas_unicas": 28,
+        "autores_unicos": 28,
+        "autores_efectivos": 28.0,
+        "origen_etiqueta": {
+          "humana-xclick": 28
+        },
+        "por_subset": {
+          "train": 28
+        },
+        "reserva_disponible": 28
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 52,
+        "seleccionadas_v2": 34,
+        "instancias_fisicas_unicas": 34,
+        "autores_unicos": 34,
+        "autores_efectivos": 34.0,
+        "origen_etiqueta": {
+          "humana-xclick": 34
+        },
+        "por_subset": {
+          "train": 34
+        },
+        "reserva_disponible": 34
+      }
+    },
+    "bombilla": {
+      "entrenamiento": {
+        "candidatos_elegibles": 111,
+        "seleccionadas_v2": 111,
+        "instancias_fisicas_unicas": 111,
+        "autores_unicos": 107,
+        "autores_efectivos": 103.54,
+        "origen_etiqueta": {
+          "humana-activemil": 27,
+          "humana-xclick": 84
+        },
+        "por_subset": {
+          "train": 111
+        },
+        "reserva_disponible": 111
+      },
+      "calibracion": {
+        "candidatos_elegibles": 15,
+        "seleccionadas_v2": 15,
+        "instancias_fisicas_unicas": 15,
+        "autores_unicos": 15,
+        "autores_efectivos": 15.0,
+        "origen_etiqueta": {
+          "humana-xclick": 15
+        },
+        "por_subset": {
+          "train": 14,
+          "validation": 1
+        },
+        "reserva_disponible": 15
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 17,
+        "seleccionadas_v2": 14,
+        "instancias_fisicas_unicas": 14,
+        "autores_unicos": 14,
+        "autores_efectivos": 14.0,
+        "origen_etiqueta": {
+          "humana-xclick": 14
+        },
+        "por_subset": {
+          "train": 12,
+          "validation": 2
+        },
+        "reserva_disponible": 14
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 12,
+        "seleccionadas_v2": 12,
+        "instancias_fisicas_unicas": 12,
+        "autores_unicos": 12,
+        "autores_efectivos": 12.0,
+        "origen_etiqueta": {
+          "humana-xclick": 12
+        },
+        "por_subset": {
+          "train": 12
+        },
+        "reserva_disponible": 12
+      }
+    },
+    "botella": {
+      "entrenamiento": {
+        "candidatos_elegibles": 2689,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 270,
+        "autores_efectivos": 239.36,
+        "origen_etiqueta": {
+          "humana-activemil": 106,
+          "humana-xclick": 194
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 270,
+        "seleccionadas_v2": 150,
+        "instancias_fisicas_unicas": 150,
+        "autores_unicos": 150,
+        "autores_efectivos": 150.0,
+        "origen_etiqueta": {
+          "humana-xclick": 150
+        },
+        "por_subset": {
+          "train": 148,
+          "validation": 2
+        },
+        "reserva_disponible": 196
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 262,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 58,
+          "validation": 2
+        },
+        "reserva_disponible": 81
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 272,
+        "seleccionadas_v2": 100,
+        "instancias_fisicas_unicas": 100,
+        "autores_unicos": 100,
+        "autores_efectivos": 100.0,
+        "origen_etiqueta": {
+          "humana-xclick": 100
+        },
+        "por_subset": {
+          "train": 95,
+          "validation": 5
+        },
+        "reserva_disponible": 135
+      }
+    },
+    "brocoli": {
+      "entrenamiento": {
+        "candidatos_elegibles": 72,
+        "seleccionadas_v2": 72,
+        "instancias_fisicas_unicas": 72,
+        "autores_unicos": 60,
+        "autores_efectivos": 49.85,
+        "origen_etiqueta": {
+          "humana-activemil": 4,
+          "humana-xclick": 68
+        },
+        "por_subset": {
+          "train": 72
+        },
+        "reserva_disponible": 72
+      },
+      "calibracion": {
+        "candidatos_elegibles": 6,
+        "seleccionadas_v2": 6,
+        "instancias_fisicas_unicas": 6,
+        "autores_unicos": 6,
+        "autores_efectivos": 6.0,
+        "origen_etiqueta": {
+          "humana-xclick": 6
+        },
+        "por_subset": {
+          "train": 4,
+          "validation": 2
+        },
+        "reserva_disponible": 6
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 14,
+        "seleccionadas_v2": 14,
+        "instancias_fisicas_unicas": 14,
+        "autores_unicos": 14,
+        "autores_efectivos": 14.0,
+        "origen_etiqueta": {
+          "humana-xclick": 14
+        },
+        "por_subset": {
+          "train": 12,
+          "validation": 2
+        },
+        "reserva_disponible": 14
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 6,
+        "seleccionadas_v2": 6,
+        "instancias_fisicas_unicas": 6,
+        "autores_unicos": 6,
+        "autores_efectivos": 6.0,
+        "origen_etiqueta": {
+          "humana-xclick": 6
+        },
+        "por_subset": {
+          "train": 6
+        },
+        "reserva_disponible": 6
+      }
+    },
+    "cafetera": {
+      "entrenamiento": {
+        "candidatos_elegibles": 74,
+        "seleccionadas_v2": 74,
+        "instancias_fisicas_unicas": 74,
+        "autores_unicos": 69,
+        "autores_efectivos": 63.67,
+        "origen_etiqueta": {
+          "humana-activemil": 11,
+          "humana-xclick": 63
+        },
+        "por_subset": {
+          "train": 74
+        },
+        "reserva_disponible": 74
+      },
+      "calibracion": {
+        "candidatos_elegibles": 13,
+        "seleccionadas_v2": 13,
+        "instancias_fisicas_unicas": 13,
+        "autores_unicos": 13,
+        "autores_efectivos": 13.0,
+        "origen_etiqueta": {
+          "humana-xclick": 13
+        },
+        "por_subset": {
+          "train": 12,
+          "validation": 1
+        },
+        "reserva_disponible": 13
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 11,
+        "seleccionadas_v2": 9,
+        "instancias_fisicas_unicas": 9,
+        "autores_unicos": 9,
+        "autores_efectivos": 9.0,
+        "origen_etiqueta": {
+          "humana-xclick": 9
+        },
+        "por_subset": {
+          "train": 7,
+          "validation": 2
+        },
+        "reserva_disponible": 9
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 13,
+        "seleccionadas_v2": 11,
+        "instancias_fisicas_unicas": 11,
+        "autores_unicos": 11,
+        "autores_efectivos": 11.0,
+        "origen_etiqueta": {
+          "humana-xclick": 11
+        },
+        "por_subset": {
+          "train": 10,
+          "validation": 1
+        },
+        "reserva_disponible": 11
+      }
+    },
+    "caja": {
+      "entrenamiento": {
+        "candidatos_elegibles": 706,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 265,
+        "autores_efectivos": 234.37,
+        "origen_etiqueta": {
+          "humana-activemil": 103,
+          "humana-xclick": 197
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 75,
+        "seleccionadas_v2": 62,
+        "instancias_fisicas_unicas": 62,
+        "autores_unicos": 62,
+        "autores_efectivos": 62.0,
+        "origen_etiqueta": {
+          "humana-xclick": 62
+        },
+        "por_subset": {
+          "train": 59,
+          "validation": 3
+        },
+        "reserva_disponible": 62
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 67,
+        "seleccionadas_v2": 57,
+        "instancias_fisicas_unicas": 57,
+        "autores_unicos": 57,
+        "autores_efectivos": 57.0,
+        "origen_etiqueta": {
+          "humana-xclick": 57
+        },
+        "por_subset": {
+          "train": 55,
+          "validation": 2
+        },
+        "reserva_disponible": 57
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 84,
+        "seleccionadas_v2": 75,
+        "instancias_fisicas_unicas": 75,
+        "autores_unicos": 75,
+        "autores_efectivos": 75.0,
+        "origen_etiqueta": {
+          "humana-xclick": 75
+        },
+        "por_subset": {
+          "train": 71,
+          "validation": 4
+        },
+        "reserva_disponible": 75
+      }
+    },
+    "calculadora": {
+      "entrenamiento": {
+        "candidatos_elegibles": 40,
+        "seleccionadas_v2": 39,
+        "instancias_fisicas_unicas": 39,
+        "autores_unicos": 32,
+        "autores_efectivos": 27.65,
+        "origen_etiqueta": {
+          "humana-xclick": 39
+        },
+        "por_subset": {
+          "train": 39
+        },
+        "reserva_disponible": 39
+      },
+      "calibracion": {
+        "candidatos_elegibles": 6,
+        "seleccionadas_v2": 5,
+        "instancias_fisicas_unicas": 5,
+        "autores_unicos": 5,
+        "autores_efectivos": 5.0,
+        "origen_etiqueta": {
+          "humana-xclick": 5
+        },
+        "por_subset": {
+          "train": 4,
+          "validation": 1
+        },
+        "reserva_disponible": 5
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 30,
+        "seleccionadas_v2": 10,
+        "instancias_fisicas_unicas": 10,
+        "autores_unicos": 10,
+        "autores_efectivos": 10.0,
+        "origen_etiqueta": {
+          "humana-xclick": 10
+        },
+        "por_subset": {
+          "train": 10
+        },
+        "reserva_disponible": 10
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 6,
+        "seleccionadas_v2": 4,
+        "instancias_fisicas_unicas": 4,
+        "autores_unicos": 4,
+        "autores_efectivos": 4.0,
+        "origen_etiqueta": {
+          "humana-xclick": 4
+        },
+        "por_subset": {
+          "train": 4
+        },
+        "reserva_disponible": 4
+      }
+    },
+    "cama": {
+      "entrenamiento": {
+        "candidatos_elegibles": 844,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 255,
+        "autores_efectivos": 218.45,
+        "origen_etiqueta": {
+          "humana-activemil": 130,
+          "humana-xclick": 170
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 81,
+        "seleccionadas_v2": 64,
+        "instancias_fisicas_unicas": 64,
+        "autores_unicos": 64,
+        "autores_efectivos": 64.0,
+        "origen_etiqueta": {
+          "humana-xclick": 64
+        },
+        "por_subset": {
+          "train": 62,
+          "validation": 2
+        },
+        "reserva_disponible": 64
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 80,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 53,
+          "validation": 7
+        },
+        "reserva_disponible": 64
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 98,
+        "seleccionadas_v2": 63,
+        "instancias_fisicas_unicas": 63,
+        "autores_unicos": 63,
+        "autores_efectivos": 63.0,
+        "origen_etiqueta": {
+          "humana-xclick": 63
+        },
+        "por_subset": {
+          "train": 62,
+          "validation": 1
+        },
+        "reserva_disponible": 63
+      }
+    },
+    "cepillo_dientes": {
+      "entrenamiento": {
+        "candidatos_elegibles": 19,
+        "seleccionadas_v2": 19,
+        "instancias_fisicas_unicas": 19,
+        "autores_unicos": 19,
+        "autores_efectivos": 19.0,
+        "origen_etiqueta": {
+          "humana-xclick": 19
+        },
+        "por_subset": {
+          "train": 19
+        },
+        "reserva_disponible": 19
+      },
+      "calibracion": {
+        "candidatos_elegibles": 3,
+        "seleccionadas_v2": 3,
+        "instancias_fisicas_unicas": 3,
+        "autores_unicos": 3,
+        "autores_efectivos": 3.0,
+        "origen_etiqueta": {
+          "humana-xclick": 3
+        },
+        "por_subset": {
+          "train": 2,
+          "validation": 1
+        },
+        "reserva_disponible": 3
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 5,
+        "seleccionadas_v2": 4,
+        "instancias_fisicas_unicas": 4,
+        "autores_unicos": 4,
+        "autores_efectivos": 4.0,
+        "origen_etiqueta": {
+          "humana-xclick": 4
+        },
+        "por_subset": {
+          "train": 4
+        },
+        "reserva_disponible": 4
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 2,
+        "seleccionadas_v2": 2,
+        "instancias_fisicas_unicas": 2,
+        "autores_unicos": 2,
+        "autores_efectivos": 2.0,
+        "origen_etiqueta": {
+          "humana-xclick": 2
+        },
+        "por_subset": {
+          "train": 2
+        },
+        "reserva_disponible": 2
+      }
+    },
+    "cinta_adhesiva": {
+      "entrenamiento": {
+        "candidatos_elegibles": 37,
+        "seleccionadas_v2": 37,
+        "instancias_fisicas_unicas": 37,
+        "autores_unicos": 31,
+        "autores_efectivos": 25.83,
+        "origen_etiqueta": {
+          "humana-activemil": 1,
+          "humana-xclick": 36
+        },
+        "por_subset": {
+          "train": 37
+        },
+        "reserva_disponible": 37
+      },
+      "calibracion": {
+        "candidatos_elegibles": 2,
+        "seleccionadas_v2": 2,
+        "instancias_fisicas_unicas": 2,
+        "autores_unicos": 2,
+        "autores_efectivos": 2.0,
+        "origen_etiqueta": {
+          "humana-xclick": 2
+        },
+        "por_subset": {
+          "train": 2
+        },
+        "reserva_disponible": 2
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 2,
+        "seleccionadas_v2": 2,
+        "instancias_fisicas_unicas": 2,
+        "autores_unicos": 2,
+        "autores_efectivos": 2.0,
+        "origen_etiqueta": {
+          "humana-xclick": 2
+        },
+        "por_subset": {
+          "train": 2
+        },
+        "reserva_disponible": 2
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 5,
+        "seleccionadas_v2": 5,
+        "instancias_fisicas_unicas": 5,
+        "autores_unicos": 5,
+        "autores_efectivos": 5.0,
+        "origen_etiqueta": {
+          "humana-xclick": 5
+        },
+        "por_subset": {
+          "train": 5
+        },
+        "reserva_disponible": 5
+      }
+    },
+    "cojin": {
+      "entrenamiento": {
+        "candidatos_elegibles": 370,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 247,
+        "autores_efectivos": 206.42,
+        "origen_etiqueta": {
+          "humana-activemil": 55,
+          "humana-xclick": 245
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 332
+      },
+      "calibracion": {
+        "candidatos_elegibles": 27,
+        "seleccionadas_v2": 26,
+        "instancias_fisicas_unicas": 26,
+        "autores_unicos": 26,
+        "autores_efectivos": 26.0,
+        "origen_etiqueta": {
+          "humana-xclick": 26
+        },
+        "por_subset": {
+          "train": 25,
+          "validation": 1
+        },
+        "reserva_disponible": 26
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 49,
+        "seleccionadas_v2": 40,
+        "instancias_fisicas_unicas": 40,
+        "autores_unicos": 40,
+        "autores_efectivos": 40.0,
+        "origen_etiqueta": {
+          "humana-xclick": 40
+        },
+        "por_subset": {
+          "train": 40
+        },
+        "reserva_disponible": 40
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 67,
+        "seleccionadas_v2": 38,
+        "instancias_fisicas_unicas": 38,
+        "autores_unicos": 38,
+        "autores_efectivos": 38.0,
+        "origen_etiqueta": {
+          "humana-xclick": 38
+        },
+        "por_subset": {
+          "train": 38
+        },
+        "reserva_disponible": 38
+      }
+    },
+    "cometa": {
+      "entrenamiento": {
+        "candidatos_elegibles": 121,
+        "seleccionadas_v2": 104,
+        "instancias_fisicas_unicas": 104,
+        "autores_unicos": 82,
+        "autores_efectivos": 67.6,
+        "origen_etiqueta": {
+          "humana-activemil": 19,
+          "humana-xclick": 85
+        },
+        "por_subset": {
+          "train": 104
+        },
+        "reserva_disponible": 104
+      },
+      "calibracion": {
+        "candidatos_elegibles": 7,
+        "seleccionadas_v2": 7,
+        "instancias_fisicas_unicas": 7,
+        "autores_unicos": 7,
+        "autores_efectivos": 7.0,
+        "origen_etiqueta": {
+          "humana-xclick": 7
+        },
+        "por_subset": {
+          "train": 7
+        },
+        "reserva_disponible": 7
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 10,
+        "seleccionadas_v2": 9,
+        "instancias_fisicas_unicas": 9,
+        "autores_unicos": 9,
+        "autores_efectivos": 9.0,
+        "origen_etiqueta": {
+          "humana-xclick": 9
+        },
+        "por_subset": {
+          "train": 9
+        },
+        "reserva_disponible": 9
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 18,
+        "seleccionadas_v2": 12,
+        "instancias_fisicas_unicas": 12,
+        "autores_unicos": 12,
+        "autores_efectivos": 12.0,
+        "origen_etiqueta": {
+          "humana-xclick": 12
+        },
+        "por_subset": {
+          "train": 12
+        },
+        "reserva_disponible": 12
+      }
+    },
+    "copa": {
+      "entrenamiento": {
+        "candidatos_elegibles": 932,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 260,
+        "autores_efectivos": 227.27,
+        "origen_etiqueta": {
+          "humana-activemil": 12,
+          "humana-xclick": 288
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 130,
+        "seleccionadas_v2": 102,
+        "instancias_fisicas_unicas": 102,
+        "autores_unicos": 102,
+        "autores_efectivos": 102.0,
+        "origen_etiqueta": {
+          "humana-xclick": 102
+        },
+        "por_subset": {
+          "train": 97,
+          "validation": 5
+        },
+        "reserva_disponible": 102
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 149,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 59,
+          "validation": 1
+        },
+        "reserva_disponible": 81
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 124,
+        "seleccionadas_v2": 92,
+        "instancias_fisicas_unicas": 92,
+        "autores_unicos": 92,
+        "autores_efectivos": 92.0,
+        "origen_etiqueta": {
+          "humana-xclick": 92
+        },
+        "por_subset": {
+          "train": 88,
+          "validation": 4
+        },
+        "reserva_disponible": 92
+      }
+    },
+    "cubo_basura": {
+      "entrenamiento": {
+        "candidatos_elegibles": 362,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 263,
+        "autores_efectivos": 229.59,
+        "origen_etiqueta": {
+          "humana-activemil": 175,
+          "humana-xclick": 125
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 349
+      },
+      "calibracion": {
+        "candidatos_elegibles": 21,
+        "seleccionadas_v2": 20,
+        "instancias_fisicas_unicas": 20,
+        "autores_unicos": 20,
+        "autores_efectivos": 20.0,
+        "origen_etiqueta": {
+          "humana-xclick": 20
+        },
+        "por_subset": {
+          "train": 19,
+          "validation": 1
+        },
+        "reserva_disponible": 20
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 29,
+        "seleccionadas_v2": 21,
+        "instancias_fisicas_unicas": 21,
+        "autores_unicos": 21,
+        "autores_efectivos": 21.0,
+        "origen_etiqueta": {
+          "humana-xclick": 21
+        },
+        "por_subset": {
+          "train": 20,
+          "validation": 1
+        },
+        "reserva_disponible": 21
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 45,
+        "seleccionadas_v2": 35,
+        "instancias_fisicas_unicas": 35,
+        "autores_unicos": 35,
+        "autores_efectivos": 35.0,
+        "origen_etiqueta": {
+          "humana-xclick": 35
+        },
+        "por_subset": {
+          "train": 33,
+          "validation": 2
+        },
+        "reserva_disponible": 35
+      }
+    },
+    "cuchara": {
+      "entrenamiento": {
+        "candidatos_elegibles": 231,
+        "seleccionadas_v2": 230,
+        "instancias_fisicas_unicas": 230,
+        "autores_unicos": 212,
+        "autores_efectivos": 191.67,
+        "origen_etiqueta": {
+          "humana-activemil": 2,
+          "humana-xclick": 228
+        },
+        "por_subset": {
+          "train": 230
+        },
+        "reserva_disponible": 230
+      },
+      "calibracion": {
+        "candidatos_elegibles": 45,
+        "seleccionadas_v2": 38,
+        "instancias_fisicas_unicas": 38,
+        "autores_unicos": 38,
+        "autores_efectivos": 38.0,
+        "origen_etiqueta": {
+          "humana-xclick": 38
+        },
+        "por_subset": {
+          "train": 37,
+          "validation": 1
+        },
+        "reserva_disponible": 38
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 27,
+        "seleccionadas_v2": 26,
+        "instancias_fisicas_unicas": 26,
+        "autores_unicos": 26,
+        "autores_efectivos": 26.0,
+        "origen_etiqueta": {
+          "humana-xclick": 26
+        },
+        "por_subset": {
+          "train": 26
+        },
+        "reserva_disponible": 26
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 42,
+        "seleccionadas_v2": 39,
+        "instancias_fisicas_unicas": 39,
+        "autores_unicos": 39,
+        "autores_efectivos": 39.0,
+        "origen_etiqueta": {
+          "humana-xclick": 39
+        },
+        "por_subset": {
+          "train": 38,
+          "validation": 1
+        },
+        "reserva_disponible": 39
+      }
+    },
+    "cuchillo_cocina": {
+      "entrenamiento": {
+        "candidatos_elegibles": 76,
+        "seleccionadas_v2": 53,
+        "instancias_fisicas_unicas": 53,
+        "autores_unicos": 50,
+        "autores_efectivos": 46.05,
+        "origen_etiqueta": {
+          "humana-xclick": 53
+        },
+        "por_subset": {
+          "train": 53
+        },
+        "reserva_disponible": 53
+      },
+      "calibracion": {
+        "candidatos_elegibles": 14,
+        "seleccionadas_v2": 12,
+        "instancias_fisicas_unicas": 12,
+        "autores_unicos": 12,
+        "autores_efectivos": 12.0,
+        "origen_etiqueta": {
+          "humana-xclick": 12
+        },
+        "por_subset": {
+          "train": 11,
+          "validation": 1
+        },
+        "reserva_disponible": 12
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 11,
+        "seleccionadas_v2": 11,
+        "instancias_fisicas_unicas": 11,
+        "autores_unicos": 11,
+        "autores_efectivos": 11.0,
+        "origen_etiqueta": {
+          "humana-xclick": 11
+        },
+        "por_subset": {
+          "train": 9,
+          "validation": 2
+        },
+        "reserva_disponible": 11
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 9,
+        "seleccionadas_v2": 9,
+        "instancias_fisicas_unicas": 9,
+        "autores_unicos": 9,
+        "autores_efectivos": 9.0,
+        "origen_etiqueta": {
+          "humana-xclick": 9
+        },
+        "por_subset": {
+          "train": 9
+        },
+        "reserva_disponible": 9
+      }
+    },
+    "cuenco": {
+      "entrenamiento": {
+        "candidatos_elegibles": 468,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 272,
+        "autores_efectivos": 245.9,
+        "origen_etiqueta": {
+          "humana-activemil": 137,
+          "humana-xclick": 163
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 44,
+        "seleccionadas_v2": 41,
+        "instancias_fisicas_unicas": 41,
+        "autores_unicos": 41,
+        "autores_efectivos": 41.0,
+        "origen_etiqueta": {
+          "humana-xclick": 41
+        },
+        "por_subset": {
+          "train": 39,
+          "validation": 2
+        },
+        "reserva_disponible": 41
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 50,
+        "seleccionadas_v2": 46,
+        "instancias_fisicas_unicas": 46,
+        "autores_unicos": 46,
+        "autores_efectivos": 46.0,
+        "origen_etiqueta": {
+          "humana-xclick": 46
+        },
+        "por_subset": {
+          "train": 45,
+          "validation": 1
+        },
+        "reserva_disponible": 46
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 39,
+        "seleccionadas_v2": 35,
+        "instancias_fisicas_unicas": 35,
+        "autores_unicos": 35,
+        "autores_efectivos": 35.0,
+        "origen_etiqueta": {
+          "humana-xclick": 35
+        },
+        "por_subset": {
+          "train": 33,
+          "validation": 2
+        },
+        "reserva_disponible": 35
+      }
+    },
+    "destornillador": {
+      "entrenamiento": {
+        "candidatos_elegibles": 12,
+        "seleccionadas_v2": 12,
+        "instancias_fisicas_unicas": 12,
+        "autores_unicos": 11,
+        "autores_efectivos": 10.29,
+        "origen_etiqueta": {
+          "humana-xclick": 12
+        },
+        "por_subset": {
+          "train": 12
+        },
+        "reserva_disponible": 12
+      },
+      "calibracion": {
+        "candidatos_elegibles": 3,
+        "seleccionadas_v2": 3,
+        "instancias_fisicas_unicas": 3,
+        "autores_unicos": 3,
+        "autores_efectivos": 3.0,
+        "origen_etiqueta": {
+          "humana-xclick": 3
+        },
+        "por_subset": {
+          "train": 1,
+          "validation": 2
+        },
+        "reserva_disponible": 3
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 2,
+        "seleccionadas_v2": 2,
+        "instancias_fisicas_unicas": 2,
+        "autores_unicos": 2,
+        "autores_efectivos": 2.0,
+        "origen_etiqueta": {
+          "humana-xclick": 2
+        },
+        "por_subset": {
+          "train": 2
+        },
+        "reserva_disponible": 2
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 0,
+        "seleccionadas_v2": 0,
+        "instancias_fisicas_unicas": 0,
+        "autores_unicos": 0,
+        "autores_efectivos": 0.0,
+        "origen_etiqueta": {},
+        "por_subset": {},
+        "reserva_disponible": 0
+      }
+    },
+    "donut": {
+      "entrenamiento": {
+        "candidatos_elegibles": 44,
+        "seleccionadas_v2": 44,
+        "instancias_fisicas_unicas": 44,
+        "autores_unicos": 42,
+        "autores_efectivos": 40.33,
+        "origen_etiqueta": {
+          "humana-activemil": 7,
+          "humana-xclick": 37
+        },
+        "por_subset": {
+          "train": 44
+        },
+        "reserva_disponible": 44
+      },
+      "calibracion": {
+        "candidatos_elegibles": 13,
+        "seleccionadas_v2": 11,
+        "instancias_fisicas_unicas": 11,
+        "autores_unicos": 11,
+        "autores_efectivos": 11.0,
+        "origen_etiqueta": {
+          "humana-xclick": 11
+        },
+        "por_subset": {
+          "train": 10,
+          "validation": 1
+        },
+        "reserva_disponible": 11
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 18,
+        "seleccionadas_v2": 15,
+        "instancias_fisicas_unicas": 15,
+        "autores_unicos": 15,
+        "autores_efectivos": 15.0,
+        "origen_etiqueta": {
+          "humana-xclick": 15
+        },
+        "por_subset": {
+          "train": 13,
+          "validation": 2
+        },
+        "reserva_disponible": 15
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 4,
+        "seleccionadas_v2": 4,
+        "instancias_fisicas_unicas": 4,
+        "autores_unicos": 4,
+        "autores_efectivos": 4.0,
+        "origen_etiqueta": {
+          "humana-xclick": 4
+        },
+        "por_subset": {
+          "train": 3,
+          "validation": 1
+        },
+        "reserva_disponible": 4
+      }
+    },
+    "esquis": {
+      "entrenamiento": {
+        "candidatos_elegibles": 108,
+        "seleccionadas_v2": 94,
+        "instancias_fisicas_unicas": 94,
+        "autores_unicos": 76,
+        "autores_efectivos": 64.03,
+        "origen_etiqueta": {
+          "humana-activemil": 17,
+          "humana-xclick": 77
+        },
+        "por_subset": {
+          "train": 94
+        },
+        "reserva_disponible": 94
+      },
+      "calibracion": {
+        "candidatos_elegibles": 14,
+        "seleccionadas_v2": 11,
+        "instancias_fisicas_unicas": 11,
+        "autores_unicos": 11,
+        "autores_efectivos": 11.0,
+        "origen_etiqueta": {
+          "humana-xclick": 11
+        },
+        "por_subset": {
+          "train": 9,
+          "validation": 2
+        },
+        "reserva_disponible": 11
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 25,
+        "seleccionadas_v2": 11,
+        "instancias_fisicas_unicas": 11,
+        "autores_unicos": 11,
+        "autores_efectivos": 11.0,
+        "origen_etiqueta": {
+          "humana-xclick": 11
+        },
+        "por_subset": {
+          "train": 11
+        },
+        "reserva_disponible": 11
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 5,
+        "seleccionadas_v2": 5,
+        "instancias_fisicas_unicas": 5,
+        "autores_unicos": 5,
+        "autores_efectivos": 5.0,
+        "origen_etiqueta": {
+          "humana-xclick": 5
+        },
+        "por_subset": {
+          "train": 5
+        },
+        "reserva_disponible": 5
+      }
+    },
+    "estanteria": {
+      "entrenamiento": {
+        "candidatos_elegibles": 2192,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 262,
+        "autores_efectivos": 228.43,
+        "origen_etiqueta": {
+          "humana-activemil": 91,
+          "humana-xclick": 209
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 270,
+        "seleccionadas_v2": 150,
+        "instancias_fisicas_unicas": 150,
+        "autores_unicos": 150,
+        "autores_efectivos": 150.0,
+        "origen_etiqueta": {
+          "humana-xclick": 150
+        },
+        "por_subset": {
+          "train": 144,
+          "validation": 6
+        },
+        "reserva_disponible": 169
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 245,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 58,
+          "validation": 2
+        },
+        "reserva_disponible": 81
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 301,
+        "seleccionadas_v2": 100,
+        "instancias_fisicas_unicas": 100,
+        "autores_unicos": 100,
+        "autores_efectivos": 100.0,
+        "origen_etiqueta": {
+          "humana-xclick": 100
+        },
+        "por_subset": {
+          "train": 96,
+          "validation": 4
+        },
+        "reserva_disponible": 135
+      }
+    },
+    "fregadero": {
+      "entrenamiento": {
+        "candidatos_elegibles": 447,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 256,
+        "autores_efectivos": 218.45,
+        "origen_etiqueta": {
+          "humana-activemil": 107,
+          "humana-xclick": 193
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 46,
+        "seleccionadas_v2": 36,
+        "instancias_fisicas_unicas": 36,
+        "autores_unicos": 36,
+        "autores_efectivos": 36.0,
+        "origen_etiqueta": {
+          "humana-xclick": 36
+        },
+        "por_subset": {
+          "train": 33,
+          "validation": 3
+        },
+        "reserva_disponible": 36
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 46,
+        "seleccionadas_v2": 38,
+        "instancias_fisicas_unicas": 38,
+        "autores_unicos": 38,
+        "autores_efectivos": 38.0,
+        "origen_etiqueta": {
+          "humana-xclick": 38
+        },
+        "por_subset": {
+          "train": 35,
+          "validation": 3
+        },
+        "reserva_disponible": 38
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 56,
+        "seleccionadas_v2": 41,
+        "instancias_fisicas_unicas": 41,
+        "autores_unicos": 41,
+        "autores_efectivos": 41.0,
+        "origen_etiqueta": {
+          "humana-xclick": 41
+        },
+        "por_subset": {
+          "train": 40,
+          "validation": 1
+        },
+        "reserva_disponible": 41
+      }
+    },
+    "frigorifico": {
+      "entrenamiento": {
+        "candidatos_elegibles": 146,
+        "seleccionadas_v2": 144,
+        "instancias_fisicas_unicas": 144,
+        "autores_unicos": 130,
+        "autores_efectivos": 117.82,
+        "origen_etiqueta": {
+          "humana-activemil": 26,
+          "humana-xclick": 118
+        },
+        "por_subset": {
+          "train": 144
+        },
+        "reserva_disponible": 144
+      },
+      "calibracion": {
+        "candidatos_elegibles": 18,
+        "seleccionadas_v2": 17,
+        "instancias_fisicas_unicas": 17,
+        "autores_unicos": 17,
+        "autores_efectivos": 17.0,
+        "origen_etiqueta": {
+          "humana-xclick": 17
+        },
+        "por_subset": {
+          "train": 17
+        },
+        "reserva_disponible": 17
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 21,
+        "seleccionadas_v2": 18,
+        "instancias_fisicas_unicas": 18,
+        "autores_unicos": 18,
+        "autores_efectivos": 18.0,
+        "origen_etiqueta": {
+          "humana-xclick": 18
+        },
+        "por_subset": {
+          "train": 18
+        },
+        "reserva_disponible": 18
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 18,
+        "seleccionadas_v2": 17,
+        "instancias_fisicas_unicas": 17,
+        "autores_unicos": 17,
+        "autores_efectivos": 17.0,
+        "origen_etiqueta": {
+          "humana-xclick": 17
+        },
+        "por_subset": {
+          "train": 16,
+          "validation": 1
+        },
+        "reserva_disponible": 17
+      }
+    },
+    "frisbi": {
+      "entrenamiento": {
+        "candidatos_elegibles": 28,
+        "seleccionadas_v2": 22,
+        "instancias_fisicas_unicas": 22,
+        "autores_unicos": 14,
+        "autores_efectivos": 11.0,
+        "origen_etiqueta": {
+          "humana-xclick": 22
+        },
+        "por_subset": {
+          "train": 22
+        },
+        "reserva_disponible": 22
+      },
+      "calibracion": {
+        "candidatos_elegibles": 2,
+        "seleccionadas_v2": 2,
+        "instancias_fisicas_unicas": 2,
+        "autores_unicos": 2,
+        "autores_efectivos": 2.0,
+        "origen_etiqueta": {
+          "humana-xclick": 2
+        },
+        "por_subset": {
+          "train": 2
+        },
+        "reserva_disponible": 2
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 0,
+        "seleccionadas_v2": 0,
+        "instancias_fisicas_unicas": 0,
+        "autores_unicos": 0,
+        "autores_efectivos": 0.0,
+        "origen_etiqueta": {},
+        "por_subset": {},
+        "reserva_disponible": 0
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 4,
+        "seleccionadas_v2": 2,
+        "instancias_fisicas_unicas": 2,
+        "autores_unicos": 2,
+        "autores_efectivos": 2.0,
+        "origen_etiqueta": {
+          "humana-xclick": 2
+        },
+        "por_subset": {
+          "train": 2
+        },
+        "reserva_disponible": 2
+      }
+    },
+    "gafas": {
+      "entrenamiento": {
+        "candidatos_elegibles": 448,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 270,
+        "autores_efectivos": 239.36,
+        "origen_etiqueta": {
+          "humana-activemil": 30,
+          "humana-xclick": 270
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 64,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 59,
+          "validation": 1
+        },
+        "reserva_disponible": 60
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 59,
+        "seleccionadas_v2": 52,
+        "instancias_fisicas_unicas": 52,
+        "autores_unicos": 52,
+        "autores_efectivos": 52.0,
+        "origen_etiqueta": {
+          "humana-xclick": 52
+        },
+        "por_subset": {
+          "train": 50,
+          "validation": 2
+        },
+        "reserva_disponible": 52
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 59,
+        "seleccionadas_v2": 52,
+        "instancias_fisicas_unicas": 52,
+        "autores_unicos": 52,
+        "autores_efectivos": 52.0,
+        "origen_etiqueta": {
+          "humana-xclick": 52
+        },
+        "por_subset": {
+          "train": 51,
+          "validation": 1
+        },
+        "reserva_disponible": 52
+      }
+    },
+    "grapadora": {
+      "entrenamiento": {
+        "candidatos_elegibles": 21,
+        "seleccionadas_v2": 21,
+        "instancias_fisicas_unicas": 21,
+        "autores_unicos": 18,
+        "autores_efectivos": 15.21,
+        "origen_etiqueta": {
+          "humana-xclick": 21
+        },
+        "por_subset": {
+          "train": 21
+        },
+        "reserva_disponible": 21
+      },
+      "calibracion": {
+        "candidatos_elegibles": 2,
+        "seleccionadas_v2": 2,
+        "instancias_fisicas_unicas": 2,
+        "autores_unicos": 2,
+        "autores_efectivos": 2.0,
+        "origen_etiqueta": {
+          "humana-xclick": 2
+        },
+        "por_subset": {
+          "train": 2
+        },
+        "reserva_disponible": 2
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 2,
+        "seleccionadas_v2": 2,
+        "instancias_fisicas_unicas": 2,
+        "autores_unicos": 2,
+        "autores_efectivos": 2.0,
+        "origen_etiqueta": {
+          "humana-xclick": 2
+        },
+        "por_subset": {
+          "train": 2
+        },
+        "reserva_disponible": 2
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 3,
+        "seleccionadas_v2": 3,
+        "instancias_fisicas_unicas": 3,
+        "autores_unicos": 3,
+        "autores_efectivos": 3.0,
+        "origen_etiqueta": {
+          "humana-xclick": 3
+        },
+        "por_subset": {
+          "train": 3
+        },
+        "reserva_disponible": 3
+      }
+    },
+    "guante_beisbol": {
+      "entrenamiento": {
+        "candidatos_elegibles": 107,
+        "seleccionadas_v2": 61,
+        "instancias_fisicas_unicas": 61,
+        "autores_unicos": 42,
+        "autores_efectivos": 33.52,
+        "origen_etiqueta": {
+          "humana-xclick": 61
+        },
+        "por_subset": {
+          "train": 61
+        },
+        "reserva_disponible": 61
+      },
+      "calibracion": {
+        "candidatos_elegibles": 5,
+        "seleccionadas_v2": 5,
+        "instancias_fisicas_unicas": 5,
+        "autores_unicos": 5,
+        "autores_efectivos": 5.0,
+        "origen_etiqueta": {
+          "humana-xclick": 5
+        },
+        "por_subset": {
+          "train": 5
+        },
+        "reserva_disponible": 5
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 5,
+        "seleccionadas_v2": 4,
+        "instancias_fisicas_unicas": 4,
+        "autores_unicos": 4,
+        "autores_efectivos": 4.0,
+        "origen_etiqueta": {
+          "humana-xclick": 4
+        },
+        "por_subset": {
+          "train": 4
+        },
+        "reserva_disponible": 4
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 8,
+        "seleccionadas_v2": 5,
+        "instancias_fisicas_unicas": 5,
+        "autores_unicos": 5,
+        "autores_efectivos": 5.0,
+        "origen_etiqueta": {
+          "humana-xclick": 5
+        },
+        "por_subset": {
+          "train": 5
+        },
+        "reserva_disponible": 5
+      }
+    },
+    "guitarra": {
+      "entrenamiento": {
+        "candidatos_elegibles": 1102,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 262,
+        "autores_efectivos": 228.43,
+        "origen_etiqueta": {
+          "humana-activemil": 66,
+          "humana-xclick": 234
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 129,
+        "seleccionadas_v2": 82,
+        "instancias_fisicas_unicas": 82,
+        "autores_unicos": 82,
+        "autores_efectivos": 82.0,
+        "origen_etiqueta": {
+          "humana-xclick": 82
+        },
+        "por_subset": {
+          "train": 76,
+          "validation": 6
+        },
+        "reserva_disponible": 82
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 187,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 59,
+          "validation": 1
+        },
+        "reserva_disponible": 81
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 99,
+        "seleccionadas_v2": 77,
+        "instancias_fisicas_unicas": 77,
+        "autores_unicos": 77,
+        "autores_efectivos": 77.0,
+        "origen_etiqueta": {
+          "humana-xclick": 77
+        },
+        "por_subset": {
+          "train": 73,
+          "validation": 4
+        },
+        "reserva_disponible": 77
+      }
+    },
+    "hervidor": {
+      "entrenamiento": {
+        "candidatos_elegibles": 159,
+        "seleccionadas_v2": 159,
+        "instancias_fisicas_unicas": 159,
+        "autores_unicos": 144,
+        "autores_efectivos": 130.99,
+        "origen_etiqueta": {
+          "humana-activemil": 12,
+          "humana-xclick": 147
+        },
+        "por_subset": {
+          "train": 159
+        },
+        "reserva_disponible": 159
+      },
+      "calibracion": {
+        "candidatos_elegibles": 24,
+        "seleccionadas_v2": 24,
+        "instancias_fisicas_unicas": 24,
+        "autores_unicos": 24,
+        "autores_efectivos": 24.0,
+        "origen_etiqueta": {
+          "humana-xclick": 24
+        },
+        "por_subset": {
+          "train": 24
+        },
+        "reserva_disponible": 24
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 33,
+        "seleccionadas_v2": 31,
+        "instancias_fisicas_unicas": 31,
+        "autores_unicos": 31,
+        "autores_efectivos": 31.0,
+        "origen_etiqueta": {
+          "humana-xclick": 31
+        },
+        "por_subset": {
+          "train": 29,
+          "validation": 2
+        },
+        "reserva_disponible": 31
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 21,
+        "seleccionadas_v2": 21,
+        "instancias_fisicas_unicas": 21,
+        "autores_unicos": 21,
+        "autores_efectivos": 21.0,
+        "origen_etiqueta": {
+          "humana-xclick": 21
+        },
+        "por_subset": {
+          "train": 20,
+          "validation": 1
+        },
+        "reserva_disponible": 21
+      }
+    },
+    "horno": {
+      "entrenamiento": {
+        "candidatos_elegibles": 161,
+        "seleccionadas_v2": 151,
+        "instancias_fisicas_unicas": 151,
+        "autores_unicos": 129,
+        "autores_efectivos": 110.15,
+        "origen_etiqueta": {
+          "humana-activemil": 14,
+          "humana-xclick": 137
+        },
+        "por_subset": {
+          "train": 151
+        },
+        "reserva_disponible": 151
+      },
+      "calibracion": {
+        "candidatos_elegibles": 11,
+        "seleccionadas_v2": 11,
+        "instancias_fisicas_unicas": 11,
+        "autores_unicos": 11,
+        "autores_efectivos": 11.0,
+        "origen_etiqueta": {
+          "humana-xclick": 11
+        },
+        "por_subset": {
+          "train": 10,
+          "validation": 1
+        },
+        "reserva_disponible": 11
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 24,
+        "seleccionadas_v2": 22,
+        "instancias_fisicas_unicas": 22,
+        "autores_unicos": 22,
+        "autores_efectivos": 22.0,
+        "origen_etiqueta": {
+          "humana-xclick": 22
+        },
+        "por_subset": {
+          "train": 21,
+          "validation": 1
+        },
+        "reserva_disponible": 22
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 23,
+        "seleccionadas_v2": 21,
+        "instancias_fisicas_unicas": 21,
+        "autores_unicos": 21,
+        "autores_efectivos": 21.0,
+        "origen_etiqueta": {
+          "humana-xclick": 21
+        },
+        "por_subset": {
+          "train": 20,
+          "validation": 1
+        },
+        "reserva_disponible": 21
+      }
+    },
+    "huevo": {
+      "entrenamiento": {
+        "candidatos_elegibles": 150,
+        "seleccionadas_v2": 150,
+        "instancias_fisicas_unicas": 150,
+        "autores_unicos": 134,
+        "autores_efectivos": 122.28,
+        "origen_etiqueta": {
+          "humana-activemil": 9,
+          "humana-xclick": 141
+        },
+        "por_subset": {
+          "train": 150
+        },
+        "reserva_disponible": 150
+      },
+      "calibracion": {
+        "candidatos_elegibles": 28,
+        "seleccionadas_v2": 23,
+        "instancias_fisicas_unicas": 23,
+        "autores_unicos": 23,
+        "autores_efectivos": 23.0,
+        "origen_etiqueta": {
+          "humana-xclick": 23
+        },
+        "por_subset": {
+          "train": 21,
+          "validation": 2
+        },
+        "reserva_disponible": 23
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 22,
+        "seleccionadas_v2": 21,
+        "instancias_fisicas_unicas": 21,
+        "autores_unicos": 21,
+        "autores_efectivos": 21.0,
+        "origen_etiqueta": {
+          "humana-xclick": 21
+        },
+        "por_subset": {
+          "train": 19,
+          "validation": 2
+        },
+        "reserva_disponible": 21
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 17,
+        "seleccionadas_v2": 15,
+        "instancias_fisicas_unicas": 15,
+        "autores_unicos": 15,
+        "autores_efectivos": 15.0,
+        "origen_etiqueta": {
+          "humana-xclick": 15
+        },
+        "por_subset": {
+          "train": 13,
+          "validation": 2
+        },
+        "reserva_disponible": 15
+      }
+    },
+    "inodoro": {
+      "entrenamiento": {
+        "candidatos_elegibles": 239,
+        "seleccionadas_v2": 235,
+        "instancias_fisicas_unicas": 235,
+        "autores_unicos": 195,
+        "autores_efectivos": 164.85,
+        "origen_etiqueta": {
+          "humana-activemil": 63,
+          "humana-xclick": 172
+        },
+        "por_subset": {
+          "train": 235
+        },
+        "reserva_disponible": 235
+      },
+      "calibracion": {
+        "candidatos_elegibles": 24,
+        "seleccionadas_v2": 22,
+        "instancias_fisicas_unicas": 22,
+        "autores_unicos": 22,
+        "autores_efectivos": 22.0,
+        "origen_etiqueta": {
+          "humana-xclick": 22
+        },
+        "por_subset": {
+          "train": 20,
+          "validation": 2
+        },
+        "reserva_disponible": 22
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 22,
+        "seleccionadas_v2": 21,
+        "instancias_fisicas_unicas": 21,
+        "autores_unicos": 21,
+        "autores_efectivos": 21.0,
+        "origen_etiqueta": {
+          "humana-xclick": 21
+        },
+        "por_subset": {
+          "train": 20,
+          "validation": 1
+        },
+        "reserva_disponible": 21
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 20,
+        "seleccionadas_v2": 18,
+        "instancias_fisicas_unicas": 18,
+        "autores_unicos": 18,
+        "autores_efectivos": 18.0,
+        "origen_etiqueta": {
+          "humana-xclick": 18
+        },
+        "por_subset": {
+          "train": 18
+        },
+        "reserva_disponible": 18
+      }
+    },
+    "jarra": {
+      "entrenamiento": {
+        "candidatos_elegibles": 132,
+        "seleccionadas_v2": 125,
+        "instancias_fisicas_unicas": 125,
+        "autores_unicos": 112,
+        "autores_efectivos": 99.52,
+        "origen_etiqueta": {
+          "humana-activemil": 31,
+          "humana-xclick": 94
+        },
+        "por_subset": {
+          "train": 125
+        },
+        "reserva_disponible": 125
+      },
+      "calibracion": {
+        "candidatos_elegibles": 19,
+        "seleccionadas_v2": 17,
+        "instancias_fisicas_unicas": 17,
+        "autores_unicos": 17,
+        "autores_efectivos": 17.0,
+        "origen_etiqueta": {
+          "humana-xclick": 17
+        },
+        "por_subset": {
+          "train": 17
+        },
+        "reserva_disponible": 17
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 29,
+        "seleccionadas_v2": 24,
+        "instancias_fisicas_unicas": 24,
+        "autores_unicos": 24,
+        "autores_efectivos": 24.0,
+        "origen_etiqueta": {
+          "humana-xclick": 24
+        },
+        "por_subset": {
+          "train": 23,
+          "validation": 1
+        },
+        "reserva_disponible": 24
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 17,
+        "seleccionadas_v2": 15,
+        "instancias_fisicas_unicas": 15,
+        "autores_unicos": 15,
+        "autores_efectivos": 15.0,
+        "origen_etiqueta": {
+          "humana-xclick": 15
+        },
+        "por_subset": {
+          "train": 12,
+          "validation": 3
+        },
+        "reserva_disponible": 15
+      }
+    },
+    "jarron": {
+      "entrenamiento": {
+        "candidatos_elegibles": 499,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 259,
+        "autores_efectivos": 223.88,
+        "origen_etiqueta": {
+          "humana-activemil": 6,
+          "humana-xclick": 294
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 61,
+        "seleccionadas_v2": 48,
+        "instancias_fisicas_unicas": 48,
+        "autores_unicos": 48,
+        "autores_efectivos": 48.0,
+        "origen_etiqueta": {
+          "humana-xclick": 48
+        },
+        "por_subset": {
+          "train": 47,
+          "validation": 1
+        },
+        "reserva_disponible": 48
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 67,
+        "seleccionadas_v2": 54,
+        "instancias_fisicas_unicas": 54,
+        "autores_unicos": 54,
+        "autores_efectivos": 54.0,
+        "origen_etiqueta": {
+          "humana-xclick": 54
+        },
+        "por_subset": {
+          "train": 54
+        },
+        "reserva_disponible": 54
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 72,
+        "seleccionadas_v2": 53,
+        "instancias_fisicas_unicas": 53,
+        "autores_unicos": 53,
+        "autores_efectivos": 53.0,
+        "origen_etiqueta": {
+          "humana-xclick": 53
+        },
+        "por_subset": {
+          "train": 50,
+          "validation": 3
+        },
+        "reserva_disponible": 53
+      }
+    },
+    "lampara": {
+      "entrenamiento": {
+        "candidatos_elegibles": 612,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 272,
+        "autores_efectivos": 244.57,
+        "origen_etiqueta": {
+          "humana-activemil": 101,
+          "humana-xclick": 199
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 64,
+        "seleccionadas_v2": 59,
+        "instancias_fisicas_unicas": 59,
+        "autores_unicos": 59,
+        "autores_efectivos": 59.0,
+        "origen_etiqueta": {
+          "humana-xclick": 59
+        },
+        "por_subset": {
+          "train": 56,
+          "validation": 3
+        },
+        "reserva_disponible": 59
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 65,
+        "seleccionadas_v2": 58,
+        "instancias_fisicas_unicas": 58,
+        "autores_unicos": 58,
+        "autores_efectivos": 58.0,
+        "origen_etiqueta": {
+          "humana-xclick": 58
+        },
+        "por_subset": {
+          "train": 56,
+          "validation": 2
+        },
+        "reserva_disponible": 58
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 56,
+        "seleccionadas_v2": 53,
+        "instancias_fisicas_unicas": 53,
+        "autores_unicos": 53,
+        "autores_efectivos": 53.0,
+        "origen_etiqueta": {
+          "humana-xclick": 53
+        },
+        "por_subset": {
+          "train": 52,
+          "validation": 1
+        },
+        "reserva_disponible": 53
+      }
+    },
+    "lata": {
+      "entrenamiento": {
+        "candidatos_elegibles": 308,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 262,
+        "autores_efectivos": 231.96,
+        "origen_etiqueta": {
+          "humana-activemil": 19,
+          "humana-xclick": 281
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 300
+      },
+      "calibracion": {
+        "candidatos_elegibles": 46,
+        "seleccionadas_v2": 39,
+        "instancias_fisicas_unicas": 39,
+        "autores_unicos": 39,
+        "autores_efectivos": 39.0,
+        "origen_etiqueta": {
+          "humana-xclick": 39
+        },
+        "por_subset": {
+          "train": 38,
+          "validation": 1
+        },
+        "reserva_disponible": 39
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 47,
+        "seleccionadas_v2": 44,
+        "instancias_fisicas_unicas": 44,
+        "autores_unicos": 44,
+        "autores_efectivos": 44.0,
+        "origen_etiqueta": {
+          "humana-xclick": 44
+        },
+        "por_subset": {
+          "train": 43,
+          "validation": 1
+        },
+        "reserva_disponible": 44
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 35,
+        "seleccionadas_v2": 32,
+        "instancias_fisicas_unicas": 32,
+        "autores_unicos": 32,
+        "autores_efectivos": 32.0,
+        "origen_etiqueta": {
+          "humana-xclick": 32
+        },
+        "por_subset": {
+          "train": 32
+        },
+        "reserva_disponible": 32
+      }
+    },
+    "lavadora": {
+      "entrenamiento": {
+        "candidatos_elegibles": 80,
+        "seleccionadas_v2": 72,
+        "instancias_fisicas_unicas": 72,
+        "autores_unicos": 65,
+        "autores_efectivos": 57.6,
+        "origen_etiqueta": {
+          "humana-activemil": 16,
+          "humana-xclick": 56
+        },
+        "por_subset": {
+          "train": 72
+        },
+        "reserva_disponible": 72
+      },
+      "calibracion": {
+        "candidatos_elegibles": 11,
+        "seleccionadas_v2": 11,
+        "instancias_fisicas_unicas": 11,
+        "autores_unicos": 11,
+        "autores_efectivos": 11.0,
+        "origen_etiqueta": {
+          "humana-xclick": 11
+        },
+        "por_subset": {
+          "train": 11
+        },
+        "reserva_disponible": 11
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 10,
+        "seleccionadas_v2": 10,
+        "instancias_fisicas_unicas": 10,
+        "autores_unicos": 10,
+        "autores_efectivos": 10.0,
+        "origen_etiqueta": {
+          "humana-xclick": 10
+        },
+        "por_subset": {
+          "train": 9,
+          "validation": 1
+        },
+        "reserva_disponible": 10
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 13,
+        "seleccionadas_v2": 12,
+        "instancias_fisicas_unicas": 12,
+        "autores_unicos": 12,
+        "autores_efectivos": 12.0,
+        "origen_etiqueta": {
+          "humana-xclick": 12
+        },
+        "por_subset": {
+          "train": 11,
+          "validation": 1
+        },
+        "reserva_disponible": 12
+      }
+    },
+    "libro": {
+      "entrenamiento": {
+        "candidatos_elegibles": 1472,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 249,
+        "autores_efectivos": 210.28,
+        "origen_etiqueta": {
+          "humana-activemil": 76,
+          "humana-xclick": 224
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 169,
+        "seleccionadas_v2": 117,
+        "instancias_fisicas_unicas": 117,
+        "autores_unicos": 117,
+        "autores_efectivos": 117.0,
+        "origen_etiqueta": {
+          "humana-xclick": 117
+        },
+        "por_subset": {
+          "train": 115,
+          "validation": 2
+        },
+        "reserva_disponible": 117
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 130,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 59,
+          "validation": 1
+        },
+        "reserva_disponible": 81
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 239,
+        "seleccionadas_v2": 93,
+        "instancias_fisicas_unicas": 93,
+        "autores_unicos": 93,
+        "autores_efectivos": 93.0,
+        "origen_etiqueta": {
+          "humana-xclick": 93
+        },
+        "por_subset": {
+          "train": 91,
+          "validation": 2
+        },
+        "reserva_disponible": 93
+      }
+    },
+    "limon": {
+      "entrenamiento": {
+        "candidatos_elegibles": 191,
+        "seleccionadas_v2": 186,
+        "instancias_fisicas_unicas": 186,
+        "autores_unicos": 159,
+        "autores_efectivos": 137.29,
+        "origen_etiqueta": {
+          "humana-activemil": 25,
+          "humana-xclick": 161
+        },
+        "por_subset": {
+          "train": 186
+        },
+        "reserva_disponible": 186
+      },
+      "calibracion": {
+        "candidatos_elegibles": 26,
+        "seleccionadas_v2": 22,
+        "instancias_fisicas_unicas": 22,
+        "autores_unicos": 22,
+        "autores_efectivos": 22.0,
+        "origen_etiqueta": {
+          "humana-xclick": 22
+        },
+        "por_subset": {
+          "train": 17,
+          "validation": 5
+        },
+        "reserva_disponible": 22
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 32,
+        "seleccionadas_v2": 31,
+        "instancias_fisicas_unicas": 31,
+        "autores_unicos": 31,
+        "autores_efectivos": 31.0,
+        "origen_etiqueta": {
+          "humana-xclick": 31
+        },
+        "por_subset": {
+          "train": 29,
+          "validation": 2
+        },
+        "reserva_disponible": 31
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 33,
+        "seleccionadas_v2": 29,
+        "instancias_fisicas_unicas": 29,
+        "autores_unicos": 29,
+        "autores_efectivos": 29.0,
+        "origen_etiqueta": {
+          "humana-xclick": 29
+        },
+        "por_subset": {
+          "train": 22,
+          "validation": 7
+        },
+        "reserva_disponible": 29
+      }
+    },
+    "linterna": {
+      "entrenamiento": {
+        "candidatos_elegibles": 18,
+        "seleccionadas_v2": 18,
+        "instancias_fisicas_unicas": 18,
+        "autores_unicos": 16,
+        "autores_efectivos": 13.5,
+        "origen_etiqueta": {
+          "humana-activemil": 1,
+          "humana-xclick": 17
+        },
+        "por_subset": {
+          "train": 18
+        },
+        "reserva_disponible": 18
+      },
+      "calibracion": {
+        "candidatos_elegibles": 1,
+        "seleccionadas_v2": 1,
+        "instancias_fisicas_unicas": 1,
+        "autores_unicos": 1,
+        "autores_efectivos": 1.0,
+        "origen_etiqueta": {
+          "humana-xclick": 1
+        },
+        "por_subset": {
+          "train": 1
+        },
+        "reserva_disponible": 1
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 3,
+        "seleccionadas_v2": 3,
+        "instancias_fisicas_unicas": 3,
+        "autores_unicos": 3,
+        "autores_efectivos": 3.0,
+        "origen_etiqueta": {
+          "humana-xclick": 3
+        },
+        "por_subset": {
+          "train": 3
+        },
+        "reserva_disponible": 3
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 1,
+        "seleccionadas_v2": 1,
+        "instancias_fisicas_unicas": 1,
+        "autores_unicos": 1,
+        "autores_efectivos": 1.0,
+        "origen_etiqueta": {
+          "humana-xclick": 1
+        },
+        "por_subset": {
+          "train": 1
+        },
+        "reserva_disponible": 1
+      }
+    },
+    "llave_inglesa": {
+      "entrenamiento": {
+        "candidatos_elegibles": 25,
+        "seleccionadas_v2": 20,
+        "instancias_fisicas_unicas": 20,
+        "autores_unicos": 15,
+        "autores_efectivos": 11.76,
+        "origen_etiqueta": {
+          "humana-activemil": 2,
+          "humana-xclick": 18
+        },
+        "por_subset": {
+          "train": 20
+        },
+        "reserva_disponible": 20
+      },
+      "calibracion": {
+        "candidatos_elegibles": 2,
+        "seleccionadas_v2": 2,
+        "instancias_fisicas_unicas": 2,
+        "autores_unicos": 2,
+        "autores_efectivos": 2.0,
+        "origen_etiqueta": {
+          "humana-xclick": 2
+        },
+        "por_subset": {
+          "train": 2
+        },
+        "reserva_disponible": 2
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 3,
+        "seleccionadas_v2": 3,
+        "instancias_fisicas_unicas": 3,
+        "autores_unicos": 3,
+        "autores_efectivos": 3.0,
+        "origen_etiqueta": {
+          "humana-xclick": 3
+        },
+        "por_subset": {
+          "train": 2,
+          "validation": 1
+        },
+        "reserva_disponible": 3
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 2,
+        "seleccionadas_v2": 2,
+        "instancias_fisicas_unicas": 2,
+        "autores_unicos": 2,
+        "autores_efectivos": 2.0,
+        "origen_etiqueta": {
+          "humana-xclick": 2
+        },
+        "por_subset": {
+          "train": 2
+        },
+        "reserva_disponible": 2
+      }
+    },
+    "maleta": {
+      "entrenamiento": {
+        "candidatos_elegibles": 105,
+        "seleccionadas_v2": 105,
+        "instancias_fisicas_unicas": 105,
+        "autores_unicos": 98,
+        "autores_efectivos": 92.65,
+        "origen_etiqueta": {
+          "humana-activemil": 1,
+          "humana-xclick": 104
+        },
+        "por_subset": {
+          "train": 105
+        },
+        "reserva_disponible": 105
+      },
+      "calibracion": {
+        "candidatos_elegibles": 9,
+        "seleccionadas_v2": 8,
+        "instancias_fisicas_unicas": 8,
+        "autores_unicos": 8,
+        "autores_efectivos": 8.0,
+        "origen_etiqueta": {
+          "humana-xclick": 8
+        },
+        "por_subset": {
+          "train": 8
+        },
+        "reserva_disponible": 8
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 25,
+        "seleccionadas_v2": 20,
+        "instancias_fisicas_unicas": 20,
+        "autores_unicos": 20,
+        "autores_efectivos": 20.0,
+        "origen_etiqueta": {
+          "humana-xclick": 20
+        },
+        "por_subset": {
+          "train": 20
+        },
+        "reserva_disponible": 20
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 18,
+        "seleccionadas_v2": 18,
+        "instancias_fisicas_unicas": 18,
+        "autores_unicos": 18,
+        "autores_efectivos": 18.0,
+        "origen_etiqueta": {
+          "humana-xclick": 18
+        },
+        "por_subset": {
+          "train": 18
+        },
+        "reserva_disponible": 18
+      }
+    },
+    "mando": {
+      "entrenamiento": {
+        "candidatos_elegibles": 51,
+        "seleccionadas_v2": 51,
+        "instancias_fisicas_unicas": 51,
+        "autores_unicos": 48,
+        "autores_efectivos": 45.63,
+        "origen_etiqueta": {
+          "humana-activemil": 3,
+          "humana-xclick": 48
+        },
+        "por_subset": {
+          "train": 51
+        },
+        "reserva_disponible": 51
+      },
+      "calibracion": {
+        "candidatos_elegibles": 5,
+        "seleccionadas_v2": 5,
+        "instancias_fisicas_unicas": 5,
+        "autores_unicos": 5,
+        "autores_efectivos": 5.0,
+        "origen_etiqueta": {
+          "humana-xclick": 5
+        },
+        "por_subset": {
+          "train": 3,
+          "validation": 2
+        },
+        "reserva_disponible": 5
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 7,
+        "seleccionadas_v2": 6,
+        "instancias_fisicas_unicas": 6,
+        "autores_unicos": 6,
+        "autores_efectivos": 6.0,
+        "origen_etiqueta": {
+          "humana-xclick": 6
+        },
+        "por_subset": {
+          "train": 6
+        },
+        "reserva_disponible": 6
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 8,
+        "seleccionadas_v2": 7,
+        "instancias_fisicas_unicas": 7,
+        "autores_unicos": 7,
+        "autores_efectivos": 7.0,
+        "origen_etiqueta": {
+          "humana-xclick": 7
+        },
+        "por_subset": {
+          "train": 7
+        },
+        "reserva_disponible": 7
+      }
+    },
+    "manzana": {
+      "entrenamiento": {
+        "candidatos_elegibles": 300,
+        "seleccionadas_v2": 296,
+        "instancias_fisicas_unicas": 296,
+        "autores_unicos": 257,
+        "autores_efectivos": 225.81,
+        "origen_etiqueta": {
+          "humana-activemil": 170,
+          "humana-xclick": 126
+        },
+        "por_subset": {
+          "train": 296
+        },
+        "reserva_disponible": 296
+      },
+      "calibracion": {
+        "candidatos_elegibles": 32,
+        "seleccionadas_v2": 25,
+        "instancias_fisicas_unicas": 25,
+        "autores_unicos": 25,
+        "autores_efectivos": 25.0,
+        "origen_etiqueta": {
+          "humana-xclick": 25
+        },
+        "por_subset": {
+          "train": 22,
+          "validation": 3
+        },
+        "reserva_disponible": 25
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 26,
+        "seleccionadas_v2": 23,
+        "instancias_fisicas_unicas": 23,
+        "autores_unicos": 23,
+        "autores_efectivos": 23.0,
+        "origen_etiqueta": {
+          "humana-xclick": 23
+        },
+        "por_subset": {
+          "train": 17,
+          "validation": 6
+        },
+        "reserva_disponible": 23
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 33,
+        "seleccionadas_v2": 26,
+        "instancias_fisicas_unicas": 26,
+        "autores_unicos": 26,
+        "autores_efectivos": 26.0,
+        "origen_etiqueta": {
+          "humana-xclick": 26
+        },
+        "por_subset": {
+          "train": 24,
+          "validation": 2
+        },
+        "reserva_disponible": 26
+      }
+    },
+    "martillo": {
+      "entrenamiento": {
+        "candidatos_elegibles": 29,
+        "seleccionadas_v2": 29,
+        "instancias_fisicas_unicas": 29,
+        "autores_unicos": 27,
+        "autores_efectivos": 25.48,
+        "origen_etiqueta": {
+          "humana-activemil": 3,
+          "humana-xclick": 26
+        },
+        "por_subset": {
+          "train": 29
+        },
+        "reserva_disponible": 29
+      },
+      "calibracion": {
+        "candidatos_elegibles": 6,
+        "seleccionadas_v2": 6,
+        "instancias_fisicas_unicas": 6,
+        "autores_unicos": 6,
+        "autores_efectivos": 6.0,
+        "origen_etiqueta": {
+          "humana-xclick": 6
+        },
+        "por_subset": {
+          "train": 6
+        },
+        "reserva_disponible": 6
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 0,
+        "seleccionadas_v2": 0,
+        "instancias_fisicas_unicas": 0,
+        "autores_unicos": 0,
+        "autores_efectivos": 0.0,
+        "origen_etiqueta": {},
+        "por_subset": {},
+        "reserva_disponible": 0
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 1,
+        "seleccionadas_v2": 1,
+        "instancias_fisicas_unicas": 1,
+        "autores_unicos": 1,
+        "autores_efectivos": 1.0,
+        "origen_etiqueta": {
+          "humana-xclick": 1
+        },
+        "por_subset": {
+          "train": 1
+        },
+        "reserva_disponible": 1
+      }
+    },
+    "mesa": {
+      "entrenamiento": {
+        "candidatos_elegibles": 13109,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 278,
+        "autores_efectivos": 255.68,
+        "origen_etiqueta": {
+          "humana-activemil": 118,
+          "humana-xclick": 182
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 1176,
+        "seleccionadas_v2": 150,
+        "instancias_fisicas_unicas": 150,
+        "autores_unicos": 150,
+        "autores_efectivos": 150.0,
+        "origen_etiqueta": {
+          "humana-xclick": 150
+        },
+        "por_subset": {
+          "train": 147,
+          "validation": 3
+        },
+        "reserva_disponible": 203
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 1397,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 57,
+          "validation": 3
+        },
+        "reserva_disponible": 81
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 1290,
+        "seleccionadas_v2": 100,
+        "instancias_fisicas_unicas": 100,
+        "autores_unicos": 100,
+        "autores_efectivos": 100.0,
+        "origen_etiqueta": {
+          "humana-xclick": 100
+        },
+        "por_subset": {
+          "train": 100
+        },
+        "reserva_disponible": 135
+      }
+    },
+    "microondas": {
+      "entrenamiento": {
+        "candidatos_elegibles": 151,
+        "seleccionadas_v2": 146,
+        "instancias_fisicas_unicas": 146,
+        "autores_unicos": 122,
+        "autores_efectivos": 102.48,
+        "origen_etiqueta": {
+          "humana-activemil": 40,
+          "humana-xclick": 106
+        },
+        "por_subset": {
+          "train": 146
+        },
+        "reserva_disponible": 146
+      },
+      "calibracion": {
+        "candidatos_elegibles": 10,
+        "seleccionadas_v2": 10,
+        "instancias_fisicas_unicas": 10,
+        "autores_unicos": 10,
+        "autores_efectivos": 10.0,
+        "origen_etiqueta": {
+          "humana-xclick": 10
+        },
+        "por_subset": {
+          "train": 8,
+          "validation": 2
+        },
+        "reserva_disponible": 10
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 14,
+        "seleccionadas_v2": 14,
+        "instancias_fisicas_unicas": 14,
+        "autores_unicos": 14,
+        "autores_efectivos": 14.0,
+        "origen_etiqueta": {
+          "humana-xclick": 14
+        },
+        "por_subset": {
+          "train": 12,
+          "validation": 2
+        },
+        "reserva_disponible": 14
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 15,
+        "seleccionadas_v2": 13,
+        "instancias_fisicas_unicas": 13,
+        "autores_unicos": 13,
+        "autores_efectivos": 13.0,
+        "origen_etiqueta": {
+          "humana-xclick": 13
+        },
+        "por_subset": {
+          "train": 12,
+          "validation": 1
+        },
+        "reserva_disponible": 13
+      }
+    },
+    "mochila": {
+      "entrenamiento": {
+        "candidatos_elegibles": 175,
+        "seleccionadas_v2": 170,
+        "instancias_fisicas_unicas": 170,
+        "autores_unicos": 145,
+        "autores_efectivos": 122.46,
+        "origen_etiqueta": {
+          "humana-activemil": 30,
+          "humana-xclick": 140
+        },
+        "por_subset": {
+          "train": 170
+        },
+        "reserva_disponible": 170
+      },
+      "calibracion": {
+        "candidatos_elegibles": 24,
+        "seleccionadas_v2": 19,
+        "instancias_fisicas_unicas": 19,
+        "autores_unicos": 19,
+        "autores_efectivos": 19.0,
+        "origen_etiqueta": {
+          "humana-xclick": 19
+        },
+        "por_subset": {
+          "train": 19
+        },
+        "reserva_disponible": 19
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 16,
+        "seleccionadas_v2": 14,
+        "instancias_fisicas_unicas": 14,
+        "autores_unicos": 14,
+        "autores_efectivos": 14.0,
+        "origen_etiqueta": {
+          "humana-xclick": 14
+        },
+        "por_subset": {
+          "train": 14
+        },
+        "reserva_disponible": 14
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 29,
+        "seleccionadas_v2": 18,
+        "instancias_fisicas_unicas": 18,
+        "autores_unicos": 18,
+        "autores_efectivos": 18.0,
+        "origen_etiqueta": {
+          "humana-xclick": 18
+        },
+        "por_subset": {
+          "train": 15,
+          "validation": 3
+        },
+        "reserva_disponible": 18
+      }
+    },
+    "monitor": {
+      "entrenamiento": {
+        "candidatos_elegibles": 1088,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 263,
+        "autores_efectivos": 230.77,
+        "origen_etiqueta": {
+          "humana-activemil": 152,
+          "humana-xclick": 148
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 115,
+        "seleccionadas_v2": 90,
+        "instancias_fisicas_unicas": 90,
+        "autores_unicos": 90,
+        "autores_efectivos": 90.0,
+        "origen_etiqueta": {
+          "humana-xclick": 90
+        },
+        "por_subset": {
+          "train": 88,
+          "validation": 2
+        },
+        "reserva_disponible": 90
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 83,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 57,
+          "validation": 3
+        },
+        "reserva_disponible": 68
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 92,
+        "seleccionadas_v2": 74,
+        "instancias_fisicas_unicas": 74,
+        "autores_unicos": 74,
+        "autores_efectivos": 74.0,
+        "origen_etiqueta": {
+          "humana-xclick": 74
+        },
+        "por_subset": {
+          "train": 70,
+          "validation": 4
+        },
+        "reserva_disponible": 74
+      }
+    },
+    "monopatin": {
+      "entrenamiento": {
+        "candidatos_elegibles": 156,
+        "seleccionadas_v2": 138,
+        "instancias_fisicas_unicas": 138,
+        "autores_unicos": 105,
+        "autores_efectivos": 83.53,
+        "origen_etiqueta": {
+          "humana-activemil": 23,
+          "humana-xclick": 115
+        },
+        "por_subset": {
+          "train": 138
+        },
+        "reserva_disponible": 138
+      },
+      "calibracion": {
+        "candidatos_elegibles": 26,
+        "seleccionadas_v2": 15,
+        "instancias_fisicas_unicas": 15,
+        "autores_unicos": 15,
+        "autores_efectivos": 15.0,
+        "origen_etiqueta": {
+          "humana-xclick": 15
+        },
+        "por_subset": {
+          "train": 15
+        },
+        "reserva_disponible": 15
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 12,
+        "seleccionadas_v2": 12,
+        "instancias_fisicas_unicas": 12,
+        "autores_unicos": 12,
+        "autores_efectivos": 12.0,
+        "origen_etiqueta": {
+          "humana-xclick": 12
+        },
+        "por_subset": {
+          "train": 12
+        },
+        "reserva_disponible": 12
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 13,
+        "seleccionadas_v2": 10,
+        "instancias_fisicas_unicas": 10,
+        "autores_unicos": 10,
+        "autores_efectivos": 10.0,
+        "origen_etiqueta": {
+          "humana-xclick": 10
+        },
+        "por_subset": {
+          "train": 10
+        },
+        "reserva_disponible": 10
+      }
+    },
+    "movil": {
+      "entrenamiento": {
+        "candidatos_elegibles": 791,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 244,
+        "autores_efectivos": 201.79,
+        "origen_etiqueta": {
+          "humana-activemil": 169,
+          "humana-xclick": 131
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 35,
+        "seleccionadas_v2": 26,
+        "instancias_fisicas_unicas": 26,
+        "autores_unicos": 26,
+        "autores_efectivos": 26.0,
+        "origen_etiqueta": {
+          "humana-xclick": 26
+        },
+        "por_subset": {
+          "train": 25,
+          "validation": 1
+        },
+        "reserva_disponible": 26
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 43,
+        "seleccionadas_v2": 34,
+        "instancias_fisicas_unicas": 34,
+        "autores_unicos": 34,
+        "autores_efectivos": 34.0,
+        "origen_etiqueta": {
+          "humana-xclick": 34
+        },
+        "por_subset": {
+          "train": 30,
+          "validation": 4
+        },
+        "reserva_disponible": 34
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 59,
+        "seleccionadas_v2": 42,
+        "instancias_fisicas_unicas": 42,
+        "autores_unicos": 42,
+        "autores_efectivos": 42.0,
+        "origen_etiqueta": {
+          "humana-xclick": 42
+        },
+        "por_subset": {
+          "train": 38,
+          "validation": 4
+        },
+        "reserva_disponible": 42
+      }
+    },
+    "naranja": {
+      "entrenamiento": {
+        "candidatos_elegibles": 249,
+        "seleccionadas_v2": 241,
+        "instancias_fisicas_unicas": 241,
+        "autores_unicos": 216,
+        "autores_efectivos": 190.43,
+        "origen_etiqueta": {
+          "humana-activemil": 72,
+          "humana-xclick": 169
+        },
+        "por_subset": {
+          "train": 241
+        },
+        "reserva_disponible": 241
+      },
+      "calibracion": {
+        "candidatos_elegibles": 28,
+        "seleccionadas_v2": 26,
+        "instancias_fisicas_unicas": 26,
+        "autores_unicos": 26,
+        "autores_efectivos": 26.0,
+        "origen_etiqueta": {
+          "humana-xclick": 26
+        },
+        "por_subset": {
+          "train": 22,
+          "validation": 4
+        },
+        "reserva_disponible": 26
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 30,
+        "seleccionadas_v2": 28,
+        "instancias_fisicas_unicas": 28,
+        "autores_unicos": 28,
+        "autores_efectivos": 28.0,
+        "origen_etiqueta": {
+          "humana-xclick": 28
+        },
+        "por_subset": {
+          "train": 25,
+          "validation": 3
+        },
+        "reserva_disponible": 28
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 33,
+        "seleccionadas_v2": 31,
+        "instancias_fisicas_unicas": 31,
+        "autores_unicos": 31,
+        "autores_efectivos": 31.0,
+        "origen_etiqueta": {
+          "humana-xclick": 31
+        },
+        "por_subset": {
+          "train": 30,
+          "validation": 1
+        },
+        "reserva_disponible": 31
+      }
+    },
+    "pan": {
+      "entrenamiento": {
+        "candidatos_elegibles": 420,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 259,
+        "autores_efectivos": 225.0,
+        "origen_etiqueta": {
+          "humana-activemil": 126,
+          "humana-xclick": 174
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 382
+      },
+      "calibracion": {
+        "candidatos_elegibles": 40,
+        "seleccionadas_v2": 35,
+        "instancias_fisicas_unicas": 35,
+        "autores_unicos": 35,
+        "autores_efectivos": 35.0,
+        "origen_etiqueta": {
+          "humana-xclick": 35
+        },
+        "por_subset": {
+          "train": 27,
+          "validation": 8
+        },
+        "reserva_disponible": 35
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 50,
+        "seleccionadas_v2": 42,
+        "instancias_fisicas_unicas": 42,
+        "autores_unicos": 42,
+        "autores_efectivos": 42.0,
+        "origen_etiqueta": {
+          "humana-xclick": 42
+        },
+        "por_subset": {
+          "train": 33,
+          "validation": 9
+        },
+        "reserva_disponible": 42
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 59,
+        "seleccionadas_v2": 35,
+        "instancias_fisicas_unicas": 35,
+        "autores_unicos": 35,
+        "autores_efectivos": 35.0,
+        "origen_etiqueta": {
+          "humana-xclick": 35
+        },
+        "por_subset": {
+          "train": 25,
+          "validation": 10
+        },
+        "reserva_disponible": 35
+      }
+    },
+    "papel_higienico": {
+      "entrenamiento": {
+        "candidatos_elegibles": 40,
+        "seleccionadas_v2": 40,
+        "instancias_fisicas_unicas": 40,
+        "autores_unicos": 38,
+        "autores_efectivos": 34.78,
+        "origen_etiqueta": {
+          "humana-xclick": 40
+        },
+        "por_subset": {
+          "train": 40
+        },
+        "reserva_disponible": 40
+      },
+      "calibracion": {
+        "candidatos_elegibles": 4,
+        "seleccionadas_v2": 4,
+        "instancias_fisicas_unicas": 4,
+        "autores_unicos": 4,
+        "autores_efectivos": 4.0,
+        "origen_etiqueta": {
+          "humana-xclick": 4
+        },
+        "por_subset": {
+          "train": 3,
+          "validation": 1
+        },
+        "reserva_disponible": 4
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 12,
+        "seleccionadas_v2": 11,
+        "instancias_fisicas_unicas": 11,
+        "autores_unicos": 11,
+        "autores_efectivos": 11.0,
+        "origen_etiqueta": {
+          "humana-xclick": 11
+        },
+        "por_subset": {
+          "train": 11
+        },
+        "reserva_disponible": 11
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 6,
+        "seleccionadas_v2": 6,
+        "instancias_fisicas_unicas": 6,
+        "autores_unicos": 6,
+        "autores_efectivos": 6.0,
+        "origen_etiqueta": {
+          "humana-xclick": 6
+        },
+        "por_subset": {
+          "train": 6
+        },
+        "reserva_disponible": 6
+      }
+    },
+    "paraguas": {
+      "entrenamiento": {
+        "candidatos_elegibles": 675,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 276,
+        "autores_efectivos": 252.81,
+        "origen_etiqueta": {
+          "humana-activemil": 19,
+          "humana-xclick": 281
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 68,
+        "seleccionadas_v2": 62,
+        "instancias_fisicas_unicas": 62,
+        "autores_unicos": 62,
+        "autores_efectivos": 62.0,
+        "origen_etiqueta": {
+          "humana-xclick": 62
+        },
+        "por_subset": {
+          "train": 62
+        },
+        "reserva_disponible": 62
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 94,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 60
+        },
+        "reserva_disponible": 77
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 76,
+        "seleccionadas_v2": 72,
+        "instancias_fisicas_unicas": 72,
+        "autores_unicos": 72,
+        "autores_efectivos": 72.0,
+        "origen_etiqueta": {
+          "humana-xclick": 72
+        },
+        "por_subset": {
+          "train": 72
+        },
+        "reserva_disponible": 72
+      }
+    },
+    "pastel": {
+      "entrenamiento": {
+        "candidatos_elegibles": 1138,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 261,
+        "autores_efectivos": 227.27,
+        "origen_etiqueta": {
+          "humana-activemil": 12,
+          "humana-xclick": 288
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 115,
+        "seleccionadas_v2": 88,
+        "instancias_fisicas_unicas": 88,
+        "autores_unicos": 88,
+        "autores_efectivos": 88.0,
+        "origen_etiqueta": {
+          "humana-xclick": 88
+        },
+        "por_subset": {
+          "train": 80,
+          "validation": 8
+        },
+        "reserva_disponible": 88
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 147,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 54,
+          "validation": 6
+        },
+        "reserva_disponible": 81
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 155,
+        "seleccionadas_v2": 96,
+        "instancias_fisicas_unicas": 96,
+        "autores_unicos": 96,
+        "autores_efectivos": 96.0,
+        "origen_etiqueta": {
+          "humana-xclick": 96
+        },
+        "por_subset": {
+          "train": 87,
+          "validation": 9
+        },
+        "reserva_disponible": 96
+      }
+    },
+    "pelota": {
+      "entrenamiento": {
+        "candidatos_elegibles": 904,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 247,
+        "autores_efectivos": 203.62,
+        "origen_etiqueta": {
+          "humana-activemil": 26,
+          "humana-xclick": 274
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 102,
+        "seleccionadas_v2": 81,
+        "instancias_fisicas_unicas": 81,
+        "autores_unicos": 81,
+        "autores_efectivos": 81.0,
+        "origen_etiqueta": {
+          "humana-xclick": 81
+        },
+        "por_subset": {
+          "train": 74,
+          "validation": 7
+        },
+        "reserva_disponible": 81
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 100,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 56,
+          "validation": 4
+        },
+        "reserva_disponible": 80
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 106,
+        "seleccionadas_v2": 82,
+        "instancias_fisicas_unicas": 82,
+        "autores_unicos": 82,
+        "autores_efectivos": 82.0,
+        "origen_etiqueta": {
+          "humana-xclick": 82
+        },
+        "por_subset": {
+          "train": 73,
+          "validation": 9
+        },
+        "reserva_disponible": 82
+      }
+    },
+    "peluche": {
+      "entrenamiento": {
+        "candidatos_elegibles": 332,
+        "seleccionadas_v2": 282,
+        "instancias_fisicas_unicas": 282,
+        "autores_unicos": 249,
+        "autores_efectivos": 216.1,
+        "origen_etiqueta": {
+          "humana-activemil": 4,
+          "humana-xclick": 278
+        },
+        "por_subset": {
+          "train": 282
+        },
+        "reserva_disponible": 282
+      },
+      "calibracion": {
+        "candidatos_elegibles": 32,
+        "seleccionadas_v2": 30,
+        "instancias_fisicas_unicas": 30,
+        "autores_unicos": 30,
+        "autores_efectivos": 30.0,
+        "origen_etiqueta": {
+          "humana-xclick": 30
+        },
+        "por_subset": {
+          "train": 29,
+          "validation": 1
+        },
+        "reserva_disponible": 30
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 37,
+        "seleccionadas_v2": 30,
+        "instancias_fisicas_unicas": 30,
+        "autores_unicos": 30,
+        "autores_efectivos": 30.0,
+        "origen_etiqueta": {
+          "humana-xclick": 30
+        },
+        "por_subset": {
+          "train": 29,
+          "validation": 1
+        },
+        "reserva_disponible": 30
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 25,
+        "seleccionadas_v2": 22,
+        "instancias_fisicas_unicas": 22,
+        "autores_unicos": 22,
+        "autores_efectivos": 22.0,
+        "origen_etiqueta": {
+          "humana-xclick": 22
+        },
+        "por_subset": {
+          "train": 21,
+          "validation": 1
+        },
+        "reserva_disponible": 22
+      }
+    },
+    "perrito_caliente": {
+      "entrenamiento": {
+        "candidatos_elegibles": 72,
+        "seleccionadas_v2": 72,
+        "instancias_fisicas_unicas": 72,
+        "autores_unicos": 60,
+        "autores_efectivos": 50.82,
+        "origen_etiqueta": {
+          "humana-activemil": 26,
+          "humana-xclick": 46
+        },
+        "por_subset": {
+          "train": 72
+        },
+        "reserva_disponible": 72
+      },
+      "calibracion": {
+        "candidatos_elegibles": 9,
+        "seleccionadas_v2": 9,
+        "instancias_fisicas_unicas": 9,
+        "autores_unicos": 9,
+        "autores_efectivos": 9.0,
+        "origen_etiqueta": {
+          "humana-xclick": 9
+        },
+        "por_subset": {
+          "train": 9
+        },
+        "reserva_disponible": 9
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 8,
+        "seleccionadas_v2": 8,
+        "instancias_fisicas_unicas": 8,
+        "autores_unicos": 8,
+        "autores_efectivos": 8.0,
+        "origen_etiqueta": {
+          "humana-xclick": 8
+        },
+        "por_subset": {
+          "train": 7,
+          "validation": 1
+        },
+        "reserva_disponible": 8
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 4,
+        "seleccionadas_v2": 3,
+        "instancias_fisicas_unicas": 3,
+        "autores_unicos": 3,
+        "autores_efectivos": 3.0,
+        "origen_etiqueta": {
+          "humana-xclick": 3
+        },
+        "por_subset": {
+          "train": 3
+        },
+        "reserva_disponible": 3
+      }
+    },
+    "pizza": {
+      "entrenamiento": {
+        "candidatos_elegibles": 338,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 251,
+        "autores_efectivos": 214.29,
+        "origen_etiqueta": {
+          "humana-activemil": 131,
+          "humana-xclick": 169
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 320
+      },
+      "calibracion": {
+        "candidatos_elegibles": 28,
+        "seleccionadas_v2": 22,
+        "instancias_fisicas_unicas": 22,
+        "autores_unicos": 22,
+        "autores_efectivos": 22.0,
+        "origen_etiqueta": {
+          "humana-xclick": 22
+        },
+        "por_subset": {
+          "train": 18,
+          "validation": 4
+        },
+        "reserva_disponible": 22
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 21,
+        "seleccionadas_v2": 20,
+        "instancias_fisicas_unicas": 20,
+        "autores_unicos": 20,
+        "autores_efectivos": 20.0,
+        "origen_etiqueta": {
+          "humana-xclick": 20
+        },
+        "por_subset": {
+          "train": 16,
+          "validation": 4
+        },
+        "reserva_disponible": 20
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 31,
+        "seleccionadas_v2": 25,
+        "instancias_fisicas_unicas": 25,
+        "autores_unicos": 25,
+        "autores_efectivos": 25.0,
+        "origen_etiqueta": {
+          "humana-xclick": 25
+        },
+        "por_subset": {
+          "train": 22,
+          "validation": 3
+        },
+        "reserva_disponible": 25
+      }
+    },
+    "planta": {
+      "entrenamiento": {
+        "candidatos_elegibles": 3024,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 271,
+        "autores_efectivos": 241.94,
+        "origen_etiqueta": {
+          "humana-activemil": 52,
+          "humana-xclick": 248
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 331,
+        "seleccionadas_v2": 150,
+        "instancias_fisicas_unicas": 150,
+        "autores_unicos": 150,
+        "autores_efectivos": 150.0,
+        "origen_etiqueta": {
+          "humana-xclick": 150
+        },
+        "por_subset": {
+          "train": 144,
+          "validation": 6
+        },
+        "reserva_disponible": 203
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 380,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 58,
+          "validation": 2
+        },
+        "reserva_disponible": 81
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 443,
+        "seleccionadas_v2": 100,
+        "instancias_fisicas_unicas": 100,
+        "autores_unicos": 100,
+        "autores_efectivos": 100.0,
+        "origen_etiqueta": {
+          "humana-xclick": 100
+        },
+        "por_subset": {
+          "train": 94,
+          "validation": 6
+        },
+        "reserva_disponible": 135
+      }
+    },
+    "platano": {
+      "entrenamiento": {
+        "candidatos_elegibles": 194,
+        "seleccionadas_v2": 190,
+        "instancias_fisicas_unicas": 190,
+        "autores_unicos": 168,
+        "autores_efectivos": 147.95,
+        "origen_etiqueta": {
+          "humana-activemil": 61,
+          "humana-xclick": 129
+        },
+        "por_subset": {
+          "train": 190
+        },
+        "reserva_disponible": 190
+      },
+      "calibracion": {
+        "candidatos_elegibles": 20,
+        "seleccionadas_v2": 16,
+        "instancias_fisicas_unicas": 16,
+        "autores_unicos": 16,
+        "autores_efectivos": 16.0,
+        "origen_etiqueta": {
+          "humana-xclick": 16
+        },
+        "por_subset": {
+          "train": 15,
+          "validation": 1
+        },
+        "reserva_disponible": 16
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 31,
+        "seleccionadas_v2": 24,
+        "instancias_fisicas_unicas": 24,
+        "autores_unicos": 24,
+        "autores_efectivos": 24.0,
+        "origen_etiqueta": {
+          "humana-xclick": 24
+        },
+        "por_subset": {
+          "train": 23,
+          "validation": 1
+        },
+        "reserva_disponible": 24
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 13,
+        "seleccionadas_v2": 11,
+        "instancias_fisicas_unicas": 11,
+        "autores_unicos": 11,
+        "autores_efectivos": 11.0,
+        "origen_etiqueta": {
+          "humana-xclick": 11
+        },
+        "por_subset": {
+          "train": 11
+        },
+        "reserva_disponible": 11
+      }
+    },
+    "plato": {
+      "entrenamiento": {
+        "candidatos_elegibles": 983,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 274,
+        "autores_efectivos": 247.25,
+        "origen_etiqueta": {
+          "humana-activemil": 82,
+          "humana-xclick": 218
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 138,
+        "seleccionadas_v2": 109,
+        "instancias_fisicas_unicas": 109,
+        "autores_unicos": 109,
+        "autores_efectivos": 109.0,
+        "origen_etiqueta": {
+          "humana-xclick": 109
+        },
+        "por_subset": {
+          "train": 105,
+          "validation": 4
+        },
+        "reserva_disponible": 109
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 118,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 58,
+          "validation": 2
+        },
+        "reserva_disponible": 81
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 129,
+        "seleccionadas_v2": 100,
+        "instancias_fisicas_unicas": 100,
+        "autores_unicos": 100,
+        "autores_efectivos": 100.0,
+        "origen_etiqueta": {
+          "humana-xclick": 100
+        },
+        "por_subset": {
+          "train": 98,
+          "validation": 2
+        },
+        "reserva_disponible": 100
+      }
+    },
+    "portatil": {
+      "entrenamiento": {
+        "candidatos_elegibles": 1347,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 253,
+        "autores_efectivos": 217.39,
+        "origen_etiqueta": {
+          "humana-activemil": 152,
+          "humana-xclick": 148
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 110,
+        "seleccionadas_v2": 72,
+        "instancias_fisicas_unicas": 72,
+        "autores_unicos": 72,
+        "autores_efectivos": 72.0,
+        "origen_etiqueta": {
+          "humana-xclick": 72
+        },
+        "por_subset": {
+          "train": 71,
+          "validation": 1
+        },
+        "reserva_disponible": 72
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 91,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 59,
+          "validation": 1
+        },
+        "reserva_disponible": 77
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 79,
+        "seleccionadas_v2": 67,
+        "instancias_fisicas_unicas": 67,
+        "autores_unicos": 67,
+        "autores_efectivos": 67.0,
+        "origen_etiqueta": {
+          "humana-xclick": 67
+        },
+        "por_subset": {
+          "train": 65,
+          "validation": 2
+        },
+        "reserva_disponible": 67
+      }
+    },
+    "raqueta": {
+      "entrenamiento": {
+        "candidatos_elegibles": 280,
+        "seleccionadas_v2": 110,
+        "instancias_fisicas_unicas": 110,
+        "autores_unicos": 74,
+        "autores_efectivos": 57.62,
+        "origen_etiqueta": {
+          "humana-xclick": 110
+        },
+        "por_subset": {
+          "train": 110
+        },
+        "reserva_disponible": 110
+      },
+      "calibracion": {
+        "candidatos_elegibles": 58,
+        "seleccionadas_v2": 15,
+        "instancias_fisicas_unicas": 15,
+        "autores_unicos": 15,
+        "autores_efectivos": 15.0,
+        "origen_etiqueta": {
+          "humana-xclick": 15
+        },
+        "por_subset": {
+          "train": 15
+        },
+        "reserva_disponible": 15
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 46,
+        "seleccionadas_v2": 12,
+        "instancias_fisicas_unicas": 12,
+        "autores_unicos": 12,
+        "autores_efectivos": 12.0,
+        "origen_etiqueta": {
+          "humana-xclick": 12
+        },
+        "por_subset": {
+          "train": 11,
+          "validation": 1
+        },
+        "reserva_disponible": 12
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 9,
+        "seleccionadas_v2": 8,
+        "instancias_fisicas_unicas": 8,
+        "autores_unicos": 8,
+        "autores_efectivos": 8.0,
+        "origen_etiqueta": {
+          "humana-xclick": 8
+        },
+        "por_subset": {
+          "train": 6,
+          "validation": 2
+        },
+        "reserva_disponible": 8
+      }
+    },
+    "raton": {
+      "entrenamiento": {
+        "candidatos_elegibles": 147,
+        "seleccionadas_v2": 140,
+        "instancias_fisicas_unicas": 140,
+        "autores_unicos": 121,
+        "autores_efectivos": 105.38,
+        "origen_etiqueta": {
+          "humana-xclick": 140
+        },
+        "por_subset": {
+          "train": 140
+        },
+        "reserva_disponible": 140
+      },
+      "calibracion": {
+        "candidatos_elegibles": 19,
+        "seleccionadas_v2": 14,
+        "instancias_fisicas_unicas": 14,
+        "autores_unicos": 14,
+        "autores_efectivos": 14.0,
+        "origen_etiqueta": {
+          "humana-xclick": 14
+        },
+        "por_subset": {
+          "train": 14
+        },
+        "reserva_disponible": 14
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 10,
+        "seleccionadas_v2": 10,
+        "instancias_fisicas_unicas": 10,
+        "autores_unicos": 10,
+        "autores_efectivos": 10.0,
+        "origen_etiqueta": {
+          "humana-xclick": 10
+        },
+        "por_subset": {
+          "train": 9,
+          "validation": 1
+        },
+        "reserva_disponible": 10
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 16,
+        "seleccionadas_v2": 14,
+        "instancias_fisicas_unicas": 14,
+        "autores_unicos": 14,
+        "autores_efectivos": 14.0,
+        "origen_etiqueta": {
+          "humana-xclick": 14
+        },
+        "por_subset": {
+          "train": 13,
+          "validation": 1
+        },
+        "reserva_disponible": 14
+      }
+    },
+    "regla": {
+      "entrenamiento": {
+        "candidatos_elegibles": 56,
+        "seleccionadas_v2": 53,
+        "instancias_fisicas_unicas": 53,
+        "autores_unicos": 43,
+        "autores_efectivos": 36.48,
+        "origen_etiqueta": {
+          "humana-activemil": 1,
+          "humana-xclick": 52
+        },
+        "por_subset": {
+          "train": 53
+        },
+        "reserva_disponible": 53
+      },
+      "calibracion": {
+        "candidatos_elegibles": 40,
+        "seleccionadas_v2": 8,
+        "instancias_fisicas_unicas": 8,
+        "autores_unicos": 8,
+        "autores_efectivos": 8.0,
+        "origen_etiqueta": {
+          "humana-xclick": 8
+        },
+        "por_subset": {
+          "train": 7,
+          "validation": 1
+        },
+        "reserva_disponible": 8
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 6,
+        "seleccionadas_v2": 6,
+        "instancias_fisicas_unicas": 6,
+        "autores_unicos": 6,
+        "autores_efectivos": 6.0,
+        "origen_etiqueta": {
+          "humana-xclick": 6
+        },
+        "por_subset": {
+          "train": 5,
+          "validation": 1
+        },
+        "reserva_disponible": 6
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 7,
+        "seleccionadas_v2": 7,
+        "instancias_fisicas_unicas": 7,
+        "autores_unicos": 7,
+        "autores_efectivos": 7.0,
+        "origen_etiqueta": {
+          "humana-xclick": 7
+        },
+        "por_subset": {
+          "train": 7
+        },
+        "reserva_disponible": 7
+      }
+    },
+    "reloj": {
+      "entrenamiento": {
+        "candidatos_elegibles": 665,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 263,
+        "autores_efectivos": 228.43,
+        "origen_etiqueta": {
+          "humana-activemil": 133,
+          "humana-xclick": 167
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 64,
+        "seleccionadas_v2": 50,
+        "instancias_fisicas_unicas": 50,
+        "autores_unicos": 50,
+        "autores_efectivos": 50.0,
+        "origen_etiqueta": {
+          "humana-xclick": 50
+        },
+        "por_subset": {
+          "train": 46,
+          "validation": 4
+        },
+        "reserva_disponible": 50
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 84,
+        "seleccionadas_v2": 51,
+        "instancias_fisicas_unicas": 51,
+        "autores_unicos": 51,
+        "autores_efectivos": 51.0,
+        "origen_etiqueta": {
+          "humana-xclick": 51
+        },
+        "por_subset": {
+          "train": 48,
+          "validation": 3
+        },
+        "reserva_disponible": 51
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 43,
+        "seleccionadas_v2": 43,
+        "instancias_fisicas_unicas": 43,
+        "autores_unicos": 43,
+        "autores_efectivos": 43.0,
+        "origen_etiqueta": {
+          "humana-xclick": 43
+        },
+        "por_subset": {
+          "train": 42,
+          "validation": 1
+        },
+        "reserva_disponible": 43
+      }
+    },
+    "sandwich": {
+      "entrenamiento": {
+        "candidatos_elegibles": 180,
+        "seleccionadas_v2": 174,
+        "instancias_fisicas_unicas": 174,
+        "autores_unicos": 141,
+        "autores_efectivos": 118.27,
+        "origen_etiqueta": {
+          "humana-activemil": 2,
+          "humana-xclick": 172
+        },
+        "por_subset": {
+          "train": 174
+        },
+        "reserva_disponible": 174
+      },
+      "calibracion": {
+        "candidatos_elegibles": 20,
+        "seleccionadas_v2": 15,
+        "instancias_fisicas_unicas": 15,
+        "autores_unicos": 15,
+        "autores_efectivos": 15.0,
+        "origen_etiqueta": {
+          "humana-xclick": 15
+        },
+        "por_subset": {
+          "train": 14,
+          "validation": 1
+        },
+        "reserva_disponible": 15
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 26,
+        "seleccionadas_v2": 20,
+        "instancias_fisicas_unicas": 20,
+        "autores_unicos": 20,
+        "autores_efectivos": 20.0,
+        "origen_etiqueta": {
+          "humana-xclick": 20
+        },
+        "por_subset": {
+          "train": 19,
+          "validation": 1
+        },
+        "reserva_disponible": 20
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 32,
+        "seleccionadas_v2": 23,
+        "instancias_fisicas_unicas": 23,
+        "autores_unicos": 23,
+        "autores_efectivos": 23.0,
+        "origen_etiqueta": {
+          "humana-xclick": 23
+        },
+        "por_subset": {
+          "train": 18,
+          "validation": 5
+        },
+        "reserva_disponible": 23
+      }
+    },
+    "sarten": {
+      "entrenamiento": {
+        "candidatos_elegibles": 215,
+        "seleccionadas_v2": 209,
+        "instancias_fisicas_unicas": 209,
+        "autores_unicos": 184,
+        "autores_efectivos": 162.38,
+        "origen_etiqueta": {
+          "humana-activemil": 45,
+          "humana-xclick": 164
+        },
+        "por_subset": {
+          "train": 209
+        },
+        "reserva_disponible": 209
+      },
+      "calibracion": {
+        "candidatos_elegibles": 27,
+        "seleccionadas_v2": 25,
+        "instancias_fisicas_unicas": 25,
+        "autores_unicos": 25,
+        "autores_efectivos": 25.0,
+        "origen_etiqueta": {
+          "humana-xclick": 25
+        },
+        "por_subset": {
+          "train": 19,
+          "validation": 6
+        },
+        "reserva_disponible": 25
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 31,
+        "seleccionadas_v2": 23,
+        "instancias_fisicas_unicas": 23,
+        "autores_unicos": 23,
+        "autores_efectivos": 23.0,
+        "origen_etiqueta": {
+          "humana-xclick": 23
+        },
+        "por_subset": {
+          "train": 22,
+          "validation": 1
+        },
+        "reserva_disponible": 23
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 19,
+        "seleccionadas_v2": 19,
+        "instancias_fisicas_unicas": 19,
+        "autores_unicos": 19,
+        "autores_efectivos": 19.0,
+        "origen_etiqueta": {
+          "humana-xclick": 19
+        },
+        "por_subset": {
+          "train": 18,
+          "validation": 1
+        },
+        "reserva_disponible": 19
+      }
+    },
+    "secador": {
+      "entrenamiento": {
+        "candidatos_elegibles": 7,
+        "seleccionadas_v2": 7,
+        "instancias_fisicas_unicas": 7,
+        "autores_unicos": 7,
+        "autores_efectivos": 7.0,
+        "origen_etiqueta": {
+          "humana-activemil": 1,
+          "humana-xclick": 6
+        },
+        "por_subset": {
+          "train": 7
+        },
+        "reserva_disponible": 7
+      },
+      "calibracion": {
+        "candidatos_elegibles": 2,
+        "seleccionadas_v2": 1,
+        "instancias_fisicas_unicas": 1,
+        "autores_unicos": 1,
+        "autores_efectivos": 1.0,
+        "origen_etiqueta": {
+          "humana-xclick": 1
+        },
+        "por_subset": {
+          "train": 1
+        },
+        "reserva_disponible": 1
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 1,
+        "seleccionadas_v2": 1,
+        "instancias_fisicas_unicas": 1,
+        "autores_unicos": 1,
+        "autores_efectivos": 1.0,
+        "origen_etiqueta": {
+          "humana-xclick": 1
+        },
+        "por_subset": {
+          "train": 1
+        },
+        "reserva_disponible": 1
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 0,
+        "seleccionadas_v2": 0,
+        "instancias_fisicas_unicas": 0,
+        "autores_unicos": 0,
+        "autores_efectivos": 0.0,
+        "origen_etiqueta": {},
+        "por_subset": {},
+        "reserva_disponible": 0
+      }
+    },
+    "silla": {
+      "entrenamiento": {
+        "candidatos_elegibles": 7506,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 277,
+        "autores_efectivos": 255.68,
+        "origen_etiqueta": {
+          "humana-activemil": 112,
+          "humana-xclick": 188
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 723,
+        "seleccionadas_v2": 150,
+        "instancias_fisicas_unicas": 150,
+        "autores_unicos": 150,
+        "autores_efectivos": 150.0,
+        "origen_etiqueta": {
+          "humana-xclick": 150
+        },
+        "por_subset": {
+          "train": 149,
+          "validation": 1
+        },
+        "reserva_disponible": 203
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 881,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 58,
+          "validation": 2
+        },
+        "reserva_disponible": 81
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 841,
+        "seleccionadas_v2": 100,
+        "instancias_fisicas_unicas": 100,
+        "autores_unicos": 100,
+        "autores_efectivos": 100.0,
+        "origen_etiqueta": {
+          "humana-xclick": 100
+        },
+        "por_subset": {
+          "train": 97,
+          "validation": 3
+        },
+        "reserva_disponible": 135
+      }
+    },
+    "snowboard": {
+      "entrenamiento": {
+        "candidatos_elegibles": 77,
+        "seleccionadas_v2": 61,
+        "instancias_fisicas_unicas": 61,
+        "autores_unicos": 49,
+        "autores_efectivos": 40.01,
+        "origen_etiqueta": {
+          "humana-xclick": 61
+        },
+        "por_subset": {
+          "train": 61
+        },
+        "reserva_disponible": 61
+      },
+      "calibracion": {
+        "candidatos_elegibles": 16,
+        "seleccionadas_v2": 14,
+        "instancias_fisicas_unicas": 14,
+        "autores_unicos": 14,
+        "autores_efectivos": 14.0,
+        "origen_etiqueta": {
+          "humana-xclick": 14
+        },
+        "por_subset": {
+          "train": 13,
+          "validation": 1
+        },
+        "reserva_disponible": 14
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 31,
+        "seleccionadas_v2": 7,
+        "instancias_fisicas_unicas": 7,
+        "autores_unicos": 7,
+        "autores_efectivos": 7.0,
+        "origen_etiqueta": {
+          "humana-xclick": 7
+        },
+        "por_subset": {
+          "train": 7
+        },
+        "reserva_disponible": 7
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 1,
+        "seleccionadas_v2": 1,
+        "instancias_fisicas_unicas": 1,
+        "autores_unicos": 1,
+        "autores_efectivos": 1.0,
+        "origen_etiqueta": {
+          "humana-xclick": 1
+        },
+        "por_subset": {
+          "train": 1
+        },
+        "reserva_disponible": 1
+      }
+    },
+    "sofa": {
+      "entrenamiento": {
+        "candidatos_elegibles": 712,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 263,
+        "autores_efectivos": 227.27,
+        "origen_etiqueta": {
+          "humana-activemil": 157,
+          "humana-xclick": 143
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 37,
+        "seleccionadas_v2": 35,
+        "instancias_fisicas_unicas": 35,
+        "autores_unicos": 35,
+        "autores_efectivos": 35.0,
+        "origen_etiqueta": {
+          "humana-xclick": 35
+        },
+        "por_subset": {
+          "train": 34,
+          "validation": 1
+        },
+        "reserva_disponible": 35
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 48,
+        "seleccionadas_v2": 40,
+        "instancias_fisicas_unicas": 40,
+        "autores_unicos": 40,
+        "autores_efectivos": 40.0,
+        "origen_etiqueta": {
+          "humana-xclick": 40
+        },
+        "por_subset": {
+          "train": 38,
+          "validation": 2
+        },
+        "reserva_disponible": 40
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 51,
+        "seleccionadas_v2": 44,
+        "instancias_fisicas_unicas": 44,
+        "autores_unicos": 44,
+        "autores_efectivos": 44.0,
+        "origen_etiqueta": {
+          "humana-xclick": 44
+        },
+        "por_subset": {
+          "train": 42,
+          "validation": 2
+        },
+        "reserva_disponible": 44
+      }
+    },
+    "tabla_cortar": {
+      "entrenamiento": {
+        "candidatos_elegibles": 33,
+        "seleccionadas_v2": 33,
+        "instancias_fisicas_unicas": 33,
+        "autores_unicos": 33,
+        "autores_efectivos": 33.0,
+        "origen_etiqueta": {
+          "humana-xclick": 33
+        },
+        "por_subset": {
+          "train": 33
+        },
+        "reserva_disponible": 33
+      },
+      "calibracion": {
+        "candidatos_elegibles": 8,
+        "seleccionadas_v2": 7,
+        "instancias_fisicas_unicas": 7,
+        "autores_unicos": 7,
+        "autores_efectivos": 7.0,
+        "origen_etiqueta": {
+          "humana-xclick": 7
+        },
+        "por_subset": {
+          "train": 6,
+          "validation": 1
+        },
+        "reserva_disponible": 7
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 14,
+        "seleccionadas_v2": 13,
+        "instancias_fisicas_unicas": 13,
+        "autores_unicos": 13,
+        "autores_efectivos": 13.0,
+        "origen_etiqueta": {
+          "humana-xclick": 13
+        },
+        "por_subset": {
+          "train": 11,
+          "validation": 2
+        },
+        "reserva_disponible": 13
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 9,
+        "seleccionadas_v2": 9,
+        "instancias_fisicas_unicas": 9,
+        "autores_unicos": 9,
+        "autores_efectivos": 9.0,
+        "origen_etiqueta": {
+          "humana-xclick": 9
+        },
+        "por_subset": {
+          "train": 9
+        },
+        "reserva_disponible": 9
+      }
+    },
+    "tabla_surf": {
+      "entrenamiento": {
+        "candidatos_elegibles": 188,
+        "seleccionadas_v2": 142,
+        "instancias_fisicas_unicas": 142,
+        "autores_unicos": 114,
+        "autores_efectivos": 94.22,
+        "origen_etiqueta": {
+          "humana-xclick": 142
+        },
+        "por_subset": {
+          "train": 142
+        },
+        "reserva_disponible": 142
+      },
+      "calibracion": {
+        "candidatos_elegibles": 16,
+        "seleccionadas_v2": 14,
+        "instancias_fisicas_unicas": 14,
+        "autores_unicos": 14,
+        "autores_efectivos": 14.0,
+        "origen_etiqueta": {
+          "humana-xclick": 14
+        },
+        "por_subset": {
+          "train": 13,
+          "validation": 1
+        },
+        "reserva_disponible": 14
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 56,
+        "seleccionadas_v2": 19,
+        "instancias_fisicas_unicas": 19,
+        "autores_unicos": 19,
+        "autores_efectivos": 19.0,
+        "origen_etiqueta": {
+          "humana-xclick": 19
+        },
+        "por_subset": {
+          "train": 19
+        },
+        "reserva_disponible": 19
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 21,
+        "seleccionadas_v2": 17,
+        "instancias_fisicas_unicas": 17,
+        "autores_unicos": 17,
+        "autores_efectivos": 17.0,
+        "origen_etiqueta": {
+          "humana-xclick": 17
+        },
+        "por_subset": {
+          "train": 17
+        },
+        "reserva_disponible": 17
+      }
+    },
+    "tableta": {
+      "entrenamiento": {
+        "candidatos_elegibles": 216,
+        "seleccionadas_v2": 192,
+        "instancias_fisicas_unicas": 192,
+        "autores_unicos": 145,
+        "autores_efectivos": 118.15,
+        "origen_etiqueta": {
+          "humana-activemil": 2,
+          "humana-xclick": 190
+        },
+        "por_subset": {
+          "train": 192
+        },
+        "reserva_disponible": 192
+      },
+      "calibracion": {
+        "candidatos_elegibles": 27,
+        "seleccionadas_v2": 20,
+        "instancias_fisicas_unicas": 20,
+        "autores_unicos": 20,
+        "autores_efectivos": 20.0,
+        "origen_etiqueta": {
+          "humana-xclick": 20
+        },
+        "por_subset": {
+          "train": 18,
+          "validation": 2
+        },
+        "reserva_disponible": 20
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 24,
+        "seleccionadas_v2": 18,
+        "instancias_fisicas_unicas": 18,
+        "autores_unicos": 18,
+        "autores_efectivos": 18.0,
+        "origen_etiqueta": {
+          "humana-xclick": 18
+        },
+        "por_subset": {
+          "train": 18
+        },
+        "reserva_disponible": 18
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 28,
+        "seleccionadas_v2": 22,
+        "instancias_fisicas_unicas": 22,
+        "autores_unicos": 22,
+        "autores_efectivos": 22.0,
+        "origen_etiqueta": {
+          "humana-xclick": 22
+        },
+        "por_subset": {
+          "train": 22
+        },
+        "reserva_disponible": 22
+      }
+    },
+    "taladro": {
+      "entrenamiento": {
+        "candidatos_elegibles": 41,
+        "seleccionadas_v2": 40,
+        "instancias_fisicas_unicas": 40,
+        "autores_unicos": 36,
+        "autores_efectivos": 32.0,
+        "origen_etiqueta": {
+          "humana-activemil": 4,
+          "humana-xclick": 36
+        },
+        "por_subset": {
+          "train": 40
+        },
+        "reserva_disponible": 40
+      },
+      "calibracion": {
+        "candidatos_elegibles": 34,
+        "seleccionadas_v2": 4,
+        "instancias_fisicas_unicas": 4,
+        "autores_unicos": 4,
+        "autores_efectivos": 4.0,
+        "origen_etiqueta": {
+          "humana-xclick": 4
+        },
+        "por_subset": {
+          "train": 4
+        },
+        "reserva_disponible": 4
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 4,
+        "seleccionadas_v2": 4,
+        "instancias_fisicas_unicas": 4,
+        "autores_unicos": 4,
+        "autores_efectivos": 4.0,
+        "origen_etiqueta": {
+          "humana-xclick": 4
+        },
+        "por_subset": {
+          "train": 4
+        },
+        "reserva_disponible": 4
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 3,
+        "seleccionadas_v2": 3,
+        "instancias_fisicas_unicas": 3,
+        "autores_unicos": 3,
+        "autores_efectivos": 3.0,
+        "origen_etiqueta": {
+          "humana-xclick": 3
+        },
+        "por_subset": {
+          "train": 3
+        },
+        "reserva_disponible": 3
+      }
+    },
+    "taza": {
+      "entrenamiento": {
+        "candidatos_elegibles": 1247,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 280,
+        "autores_efectivos": 260.12,
+        "origen_etiqueta": {
+          "humana-activemil": 9,
+          "humana-xclick": 291
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 196,
+        "seleccionadas_v2": 150,
+        "instancias_fisicas_unicas": 150,
+        "autores_unicos": 150,
+        "autores_efectivos": 150.0,
+        "origen_etiqueta": {
+          "humana-xclick": 150
+        },
+        "por_subset": {
+          "train": 140,
+          "validation": 10
+        },
+        "reserva_disponible": 152
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 162,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 56,
+          "validation": 4
+        },
+        "reserva_disponible": 81
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 198,
+        "seleccionadas_v2": 100,
+        "instancias_fisicas_unicas": 100,
+        "autores_unicos": 100,
+        "autores_efectivos": 100.0,
+        "origen_etiqueta": {
+          "humana-xclick": 100
+        },
+        "por_subset": {
+          "train": 95,
+          "validation": 5
+        },
+        "reserva_disponible": 135
+      }
+    },
+    "teclado": {
+      "entrenamiento": {
+        "candidatos_elegibles": 978,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 264,
+        "autores_efectivos": 229.59,
+        "origen_etiqueta": {
+          "humana-activemil": 4,
+          "humana-xclick": 296
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 163,
+        "seleccionadas_v2": 115,
+        "instancias_fisicas_unicas": 115,
+        "autores_unicos": 115,
+        "autores_efectivos": 115.0,
+        "origen_etiqueta": {
+          "humana-xclick": 115
+        },
+        "por_subset": {
+          "train": 113,
+          "validation": 2
+        },
+        "reserva_disponible": 115
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 120,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 57,
+          "validation": 3
+        },
+        "reserva_disponible": 81
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 112,
+        "seleccionadas_v2": 90,
+        "instancias_fisicas_unicas": 90,
+        "autores_unicos": 90,
+        "autores_efectivos": 90.0,
+        "origen_etiqueta": {
+          "humana-xclick": 90
+        },
+        "por_subset": {
+          "train": 88,
+          "validation": 2
+        },
+        "reserva_disponible": 90
+      }
+    },
+    "televisor": {
+      "entrenamiento": {
+        "candidatos_elegibles": 716,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 270,
+        "autores_efectivos": 241.94,
+        "origen_etiqueta": {
+          "humana-xclick": 300
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 103,
+        "seleccionadas_v2": 90,
+        "instancias_fisicas_unicas": 90,
+        "autores_unicos": 90,
+        "autores_efectivos": 90.0,
+        "origen_etiqueta": {
+          "humana-xclick": 90
+        },
+        "por_subset": {
+          "train": 88,
+          "validation": 2
+        },
+        "reserva_disponible": 90
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 103,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 59,
+          "validation": 1
+        },
+        "reserva_disponible": 81
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 95,
+        "seleccionadas_v2": 84,
+        "instancias_fisicas_unicas": 84,
+        "autores_unicos": 84,
+        "autores_efectivos": 84.0,
+        "origen_etiqueta": {
+          "humana-xclick": 84
+        },
+        "por_subset": {
+          "train": 82,
+          "validation": 2
+        },
+        "reserva_disponible": 84
+      }
+    },
+    "tenedor": {
+      "entrenamiento": {
+        "candidatos_elegibles": 244,
+        "seleccionadas_v2": 239,
+        "instancias_fisicas_unicas": 239,
+        "autores_unicos": 217,
+        "autores_efectivos": 196.29,
+        "origen_etiqueta": {
+          "humana-activemil": 68,
+          "humana-xclick": 171
+        },
+        "por_subset": {
+          "train": 239
+        },
+        "reserva_disponible": 239
+      },
+      "calibracion": {
+        "candidatos_elegibles": 37,
+        "seleccionadas_v2": 34,
+        "instancias_fisicas_unicas": 34,
+        "autores_unicos": 34,
+        "autores_efectivos": 34.0,
+        "origen_etiqueta": {
+          "humana-xclick": 34
+        },
+        "por_subset": {
+          "train": 30,
+          "validation": 4
+        },
+        "reserva_disponible": 34
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 25,
+        "seleccionadas_v2": 20,
+        "instancias_fisicas_unicas": 20,
+        "autores_unicos": 20,
+        "autores_efectivos": 20.0,
+        "origen_etiqueta": {
+          "humana-xclick": 20
+        },
+        "por_subset": {
+          "train": 19,
+          "validation": 1
+        },
+        "reserva_disponible": 20
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 27,
+        "seleccionadas_v2": 27,
+        "instancias_fisicas_unicas": 27,
+        "autores_unicos": 27,
+        "autores_efectivos": 27.0,
+        "origen_etiqueta": {
+          "humana-xclick": 27
+        },
+        "por_subset": {
+          "train": 27
+        },
+        "reserva_disponible": 27
+      }
+    },
+    "tetera": {
+      "entrenamiento": {
+        "candidatos_elegibles": 157,
+        "seleccionadas_v2": 154,
+        "instancias_fisicas_unicas": 154,
+        "autores_unicos": 135,
+        "autores_efectivos": 118.58,
+        "origen_etiqueta": {
+          "humana-xclick": 154
+        },
+        "por_subset": {
+          "train": 154
+        },
+        "reserva_disponible": 154
+      },
+      "calibracion": {
+        "candidatos_elegibles": 21,
+        "seleccionadas_v2": 20,
+        "instancias_fisicas_unicas": 20,
+        "autores_unicos": 20,
+        "autores_efectivos": 20.0,
+        "origen_etiqueta": {
+          "humana-xclick": 20
+        },
+        "por_subset": {
+          "train": 20
+        },
+        "reserva_disponible": 20
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 19,
+        "seleccionadas_v2": 17,
+        "instancias_fisicas_unicas": 17,
+        "autores_unicos": 17,
+        "autores_efectivos": 17.0,
+        "origen_etiqueta": {
+          "humana-xclick": 17
+        },
+        "por_subset": {
+          "train": 15,
+          "validation": 2
+        },
+        "reserva_disponible": 17
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 23,
+        "seleccionadas_v2": 20,
+        "instancias_fisicas_unicas": 20,
+        "autores_unicos": 20,
+        "autores_efectivos": 20.0,
+        "origen_etiqueta": {
+          "humana-xclick": 20
+        },
+        "por_subset": {
+          "train": 18,
+          "validation": 2
+        },
+        "reserva_disponible": 20
+      }
+    },
+    "tijeras": {
+      "entrenamiento": {
+        "candidatos_elegibles": 91,
+        "seleccionadas_v2": 86,
+        "instancias_fisicas_unicas": 86,
+        "autores_unicos": 76,
+        "autores_efectivos": 67.24,
+        "origen_etiqueta": {
+          "humana-activemil": 7,
+          "humana-xclick": 79
+        },
+        "por_subset": {
+          "train": 86
+        },
+        "reserva_disponible": 86
+      },
+      "calibracion": {
+        "candidatos_elegibles": 11,
+        "seleccionadas_v2": 10,
+        "instancias_fisicas_unicas": 10,
+        "autores_unicos": 10,
+        "autores_efectivos": 10.0,
+        "origen_etiqueta": {
+          "humana-xclick": 10
+        },
+        "por_subset": {
+          "train": 10
+        },
+        "reserva_disponible": 10
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 17,
+        "seleccionadas_v2": 14,
+        "instancias_fisicas_unicas": 14,
+        "autores_unicos": 14,
+        "autores_efectivos": 14.0,
+        "origen_etiqueta": {
+          "humana-xclick": 14
+        },
+        "por_subset": {
+          "train": 14
+        },
+        "reserva_disponible": 14
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 10,
+        "seleccionadas_v2": 10,
+        "instancias_fisicas_unicas": 10,
+        "autores_unicos": 10,
+        "autores_efectivos": 10.0,
+        "origen_etiqueta": {
+          "humana-xclick": 10
+        },
+        "por_subset": {
+          "train": 10
+        },
+        "reserva_disponible": 10
+      }
+    },
+    "toalla": {
+      "entrenamiento": {
+        "candidatos_elegibles": 37,
+        "seleccionadas_v2": 37,
+        "instancias_fisicas_unicas": 37,
+        "autores_unicos": 35,
+        "autores_efectivos": 31.84,
+        "origen_etiqueta": {
+          "humana-activemil": 4,
+          "humana-xclick": 33
+        },
+        "por_subset": {
+          "train": 37
+        },
+        "reserva_disponible": 37
+      },
+      "calibracion": {
+        "candidatos_elegibles": 4,
+        "seleccionadas_v2": 4,
+        "instancias_fisicas_unicas": 4,
+        "autores_unicos": 4,
+        "autores_efectivos": 4.0,
+        "origen_etiqueta": {
+          "humana-xclick": 4
+        },
+        "por_subset": {
+          "train": 3,
+          "validation": 1
+        },
+        "reserva_disponible": 4
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 10,
+        "seleccionadas_v2": 9,
+        "instancias_fisicas_unicas": 9,
+        "autores_unicos": 9,
+        "autores_efectivos": 9.0,
+        "origen_etiqueta": {
+          "humana-xclick": 9
+        },
+        "por_subset": {
+          "train": 8,
+          "validation": 1
+        },
+        "reserva_disponible": 9
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 13,
+        "seleccionadas_v2": 8,
+        "instancias_fisicas_unicas": 8,
+        "autores_unicos": 8,
+        "autores_efectivos": 8.0,
+        "origen_etiqueta": {
+          "humana-xclick": 8
+        },
+        "por_subset": {
+          "train": 7,
+          "validation": 1
+        },
+        "reserva_disponible": 8
+      }
+    },
+    "tomate": {
+      "entrenamiento": {
+        "candidatos_elegibles": 329,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 250,
+        "autores_efectivos": 213.27,
+        "origen_etiqueta": {
+          "humana-activemil": 93,
+          "humana-xclick": 207
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 315
+      },
+      "calibracion": {
+        "candidatos_elegibles": 30,
+        "seleccionadas_v2": 26,
+        "instancias_fisicas_unicas": 26,
+        "autores_unicos": 26,
+        "autores_efectivos": 26.0,
+        "origen_etiqueta": {
+          "humana-xclick": 26
+        },
+        "por_subset": {
+          "train": 23,
+          "validation": 3
+        },
+        "reserva_disponible": 26
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 29,
+        "seleccionadas_v2": 25,
+        "instancias_fisicas_unicas": 25,
+        "autores_unicos": 25,
+        "autores_efectivos": 25.0,
+        "origen_etiqueta": {
+          "humana-xclick": 25
+        },
+        "por_subset": {
+          "train": 23,
+          "validation": 2
+        },
+        "reserva_disponible": 25
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 35,
+        "seleccionadas_v2": 29,
+        "instancias_fisicas_unicas": 29,
+        "autores_unicos": 29,
+        "autores_efectivos": 29.0,
+        "origen_etiqueta": {
+          "humana-xclick": 29
+        },
+        "por_subset": {
+          "train": 29
+        },
+        "reserva_disponible": 29
+      }
+    },
+    "tostadora": {
+      "entrenamiento": {
+        "candidatos_elegibles": 21,
+        "seleccionadas_v2": 21,
+        "instancias_fisicas_unicas": 21,
+        "autores_unicos": 18,
+        "autores_efectivos": 16.33,
+        "origen_etiqueta": {
+          "humana-xclick": 21
+        },
+        "por_subset": {
+          "train": 21
+        },
+        "reserva_disponible": 21
+      },
+      "calibracion": {
+        "candidatos_elegibles": 0,
+        "seleccionadas_v2": 0,
+        "instancias_fisicas_unicas": 0,
+        "autores_unicos": 0,
+        "autores_efectivos": 0.0,
+        "origen_etiqueta": {},
+        "por_subset": {},
+        "reserva_disponible": 0
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 3,
+        "seleccionadas_v2": 3,
+        "instancias_fisicas_unicas": 3,
+        "autores_unicos": 3,
+        "autores_efectivos": 3.0,
+        "origen_etiqueta": {
+          "humana-xclick": 3
+        },
+        "por_subset": {
+          "train": 3
+        },
+        "reserva_disponible": 3
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 3,
+        "seleccionadas_v2": 3,
+        "instancias_fisicas_unicas": 3,
+        "autores_unicos": 3,
+        "autores_efectivos": 3.0,
+        "origen_etiqueta": {
+          "humana-xclick": 3
+        },
+        "por_subset": {
+          "train": 3
+        },
+        "reserva_disponible": 3
+      }
+    },
+    "vela": {
+      "entrenamiento": {
+        "candidatos_elegibles": 284,
+        "seleccionadas_v2": 271,
+        "instancias_fisicas_unicas": 271,
+        "autores_unicos": 247,
+        "autores_efectivos": 221.88,
+        "origen_etiqueta": {
+          "humana-activemil": 10,
+          "humana-xclick": 261
+        },
+        "por_subset": {
+          "train": 271
+        },
+        "reserva_disponible": 271
+      },
+      "calibracion": {
+        "candidatos_elegibles": 34,
+        "seleccionadas_v2": 30,
+        "instancias_fisicas_unicas": 30,
+        "autores_unicos": 30,
+        "autores_efectivos": 30.0,
+        "origen_etiqueta": {
+          "humana-xclick": 30
+        },
+        "por_subset": {
+          "train": 27,
+          "validation": 3
+        },
+        "reserva_disponible": 30
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 40,
+        "seleccionadas_v2": 39,
+        "instancias_fisicas_unicas": 39,
+        "autores_unicos": 39,
+        "autores_efectivos": 39.0,
+        "origen_etiqueta": {
+          "humana-xclick": 39
+        },
+        "por_subset": {
+          "train": 36,
+          "validation": 3
+        },
+        "reserva_disponible": 39
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 41,
+        "seleccionadas_v2": 35,
+        "instancias_fisicas_unicas": 35,
+        "autores_unicos": 35,
+        "autores_efectivos": 35.0,
+        "origen_etiqueta": {
+          "humana-xclick": 35
+        },
+        "por_subset": {
+          "train": 34,
+          "validation": 1
+        },
+        "reserva_disponible": 35
+      }
+    },
+    "ventilador": {
+      "entrenamiento": {
+        "candidatos_elegibles": 302,
+        "seleccionadas_v2": 260,
+        "instancias_fisicas_unicas": 260,
+        "autores_unicos": 220,
+        "autores_efectivos": 184.7,
+        "origen_etiqueta": {
+          "humana-activemil": 30,
+          "humana-xclick": 230
+        },
+        "por_subset": {
+          "train": 260
+        },
+        "reserva_disponible": 260
+      },
+      "calibracion": {
+        "candidatos_elegibles": 24,
+        "seleccionadas_v2": 19,
+        "instancias_fisicas_unicas": 19,
+        "autores_unicos": 19,
+        "autores_efectivos": 19.0,
+        "origen_etiqueta": {
+          "humana-xclick": 19
+        },
+        "por_subset": {
+          "train": 19
+        },
+        "reserva_disponible": 19
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 46,
+        "seleccionadas_v2": 34,
+        "instancias_fisicas_unicas": 34,
+        "autores_unicos": 34,
+        "autores_efectivos": 34.0,
+        "origen_etiqueta": {
+          "humana-xclick": 34
+        },
+        "por_subset": {
+          "train": 34
+        },
+        "reserva_disponible": 34
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 23,
+        "seleccionadas_v2": 21,
+        "instancias_fisicas_unicas": 21,
+        "autores_unicos": 21,
+        "autores_efectivos": 21.0,
+        "origen_etiqueta": {
+          "humana-xclick": 21
+        },
+        "por_subset": {
+          "train": 21
+        },
+        "reserva_disponible": 21
+      }
+    },
+    "zanahoria": {
+      "entrenamiento": {
+        "candidatos_elegibles": 139,
+        "seleccionadas_v2": 138,
+        "instancias_fisicas_unicas": 138,
+        "autores_unicos": 118,
+        "autores_efectivos": 101.3,
+        "origen_etiqueta": {
+          "humana-activemil": 33,
+          "humana-xclick": 105
+        },
+        "por_subset": {
+          "train": 138
+        },
+        "reserva_disponible": 138
+      },
+      "calibracion": {
+        "candidatos_elegibles": 17,
+        "seleccionadas_v2": 14,
+        "instancias_fisicas_unicas": 14,
+        "autores_unicos": 14,
+        "autores_efectivos": 14.0,
+        "origen_etiqueta": {
+          "humana-xclick": 14
+        },
+        "por_subset": {
+          "train": 14
+        },
+        "reserva_disponible": 14
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 11,
+        "seleccionadas_v2": 11,
+        "instancias_fisicas_unicas": 11,
+        "autores_unicos": 11,
+        "autores_efectivos": 11.0,
+        "origen_etiqueta": {
+          "humana-xclick": 11
+        },
+        "por_subset": {
+          "train": 11
+        },
+        "reserva_disponible": 11
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 16,
+        "seleccionadas_v2": 14,
+        "instancias_fisicas_unicas": 14,
+        "autores_unicos": 14,
+        "autores_efectivos": 14.0,
+        "origen_etiqueta": {
+          "humana-xclick": 14
+        },
+        "por_subset": {
+          "train": 14
+        },
+        "reserva_disponible": 14
+      }
+    },
+    "zapato": {
+      "entrenamiento": {
+        "candidatos_elegibles": 3362,
+        "seleccionadas_v2": 300,
+        "instancias_fisicas_unicas": 300,
+        "autores_unicos": 266,
+        "autores_efectivos": 233.16,
+        "origen_etiqueta": {
+          "humana-activemil": 78,
+          "humana-xclick": 222
+        },
+        "por_subset": {
+          "train": 300
+        },
+        "reserva_disponible": 405
+      },
+      "calibracion": {
+        "candidatos_elegibles": 365,
+        "seleccionadas_v2": 150,
+        "instancias_fisicas_unicas": 150,
+        "autores_unicos": 150,
+        "autores_efectivos": 150.0,
+        "origen_etiqueta": {
+          "humana-xclick": 150
+        },
+        "por_subset": {
+          "train": 145,
+          "validation": 5
+        },
+        "reserva_disponible": 203
+      },
+      "desarrollo": {
+        "candidatos_elegibles": 324,
+        "seleccionadas_v2": 60,
+        "instancias_fisicas_unicas": 60,
+        "autores_unicos": 60,
+        "autores_efectivos": 60.0,
+        "origen_etiqueta": {
+          "humana-xclick": 60
+        },
+        "por_subset": {
+          "train": 60
+        },
+        "reserva_disponible": 81
+      },
+      "piloto_maestros": {
+        "candidatos_elegibles": 347,
+        "seleccionadas_v2": 100,
+        "instancias_fisicas_unicas": 100,
+        "autores_unicos": 100,
+        "autores_efectivos": 100.0,
+        "origen_etiqueta": {
+          "humana-xclick": 100
+        },
+        "por_subset": {
+          "train": 95,
+          "validation": 5
+        },
+        "reserva_disponible": 135
+      }
+    }
+  }
+}
