@@ -37,7 +37,7 @@ CLASES_36 = frozenset({
     "reloj", "silla", "sofa", "taza", "teclado", "televisor", "vela", "ventilador", "zapato",
 })
 ROLES_T1 = ("entrenamiento", "calibracion", "desarrollo")
-FACTOR_RESERVA_CONOCIDAS = 1.40
+FACTOR_RESERVA_CONOCIDAS = 2.80
 MAX_POR_DESCONOCIDA = 8
 
 
