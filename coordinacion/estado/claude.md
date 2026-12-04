@@ -24,7 +24,7 @@ F1 en curso (activada el 2026-12-04). F0 cerrada.
   - Maestros: cambios D-11 a D-15.
 - **Disponibilidad v2** (`fabrica/evaluacion/disponibilidad-v2.json`): A-F1-4 = **36/50**, idéntico al recuento
   de antigravity. Sustituye a la estimación de 62 clases.
-- **E1/E5 del evaluador** (`fabrica/evaluacion/e1e5-f1.json`, vectores regenerados y C3 congelada):
+- **E1/E5 del evaluador**, en curso (`fabrica/evaluacion/e1e5-f1.json`, vectores regenerados y C3 congelada):
   - sesión s8 frente a s9: delta −0,021 (IC95 [−0,083, 0,047]), sin efecto detectable;
   - instancia 5: cobertura 0,688;
   - E5: 26 de 1438 decisiones cambian entre lote 1 y lote 8.
