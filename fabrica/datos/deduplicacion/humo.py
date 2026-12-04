@@ -20,10 +20,13 @@ def main() -> None:
     salida = args.salida.resolve()
     salida.mkdir(parents=True, exist_ok=True)
 
+    import test_deduplicacion  # noqa: E402
+    import test_privacidad  # noqa: E402
+
     cargador = unittest.TestLoader()
     suite = unittest.TestSuite()
-    suite.addTests(cargador.discover(str(DIR_DATOS), pattern="test_privacidad.py"))
-    suite.addTests(cargador.discover(str(CARPETA), pattern="test_deduplicacion.py"))
+    suite.addTests(cargador.loadTestsFromModule(test_privacidad))
+    suite.addTests(cargador.loadTestsFromModule(test_deduplicacion))
 
     resultado = unittest.TextTestRunner(verbosity=2).run(suite)
     if not resultado.wasSuccessful():

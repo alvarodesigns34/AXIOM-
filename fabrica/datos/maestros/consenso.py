@@ -1,44 +1,62 @@
 """Estudio estratificado de consenso entre maestros locales para F1-D4 (carril antigravity, B6).
 
-Prepara la evaluación rigurosa del consenso entre:
-- owlv2-base-patch16-ensemble@1.0.0 (detector de vocabulario abierto local)
-- siglip2-base-patch16-224@1.0.0 (clasificador cero-disparo local)
+Ejecuta y evalúa el consenso entre los maestros registrados:
+- owlv2-base-patch16-ensemble@1.0.0 (coordinacion/registro/modelos/antigravity-owlv2-base-patch16-ensemble-1.0.0.json)
+- siglip2-base-patch16-224@1.0.0    (coordinacion/registro/modelos/antigravity-siglip2-base-patch16-224-1.0.0.json)
 
 Garantías:
-1. En F0 NO se descarga ni se ejecuta ningún peso de maestros: la ejecución local exige autorización
-   expresa de F1 ('autorizada: true' y 'autorizacion_propietario') en coordinacion/presupuesto.json.
-2. Aislamiento estricto: solo acepta muestras de la partición 'piloto_maestros' (rechaza 'calibracion',
-   'desarrollo', 'entrenamiento' y 'test' para evitar contaminación).
-3. Veto biométrico y taxonomía cerrada: solo evalúa clases activas de coordinacion/taxonomia/objetos.json.
+1. Comprueba autorización de F1 en coordinacion/presupuesto.json, licencias verificadas, revisión y
+   SHA-256 de los artefactos en el registro oficial.
+2. Verifica estrictamente los destinos de red contra fases.F1.autorizacion_condicionada.hosts_d2.antigravity:
+   comprueba redirecciones HEAD de huggingface.co SIN seguirlas y bloquea cualquier host CDN no listado
+   en D2 (p. ej. us.gcp.cdn.hf.co) lanzando ErrorHostMaestroNoAutorizado.
+3. Aislamiento estricto: solo acepta muestras de 'piloto_maestros' (rechaza calibracion/desarrollo/test).
 4. Criterio estadístico A-F1-5 (plan-f1-f2.md §2.5): una clase solo es apta para etiquetado automático si
    alcanza n_consenso >= 100 imágenes independientes Y límite inferior de Wilson 95 % >= 0,90.
-5. Parada temprana presupuestaria: si el presupuesto de CPU de F1 (4 h) no alcanza para todas las clases,
-   reduce el número de clases evaluadas, pero NUNCA reduce n < 100 por clase.
+5. Parada temprana presupuestaria: reduce el número de clases evaluadas, nunca reduce n < 100 por clase.
 """
 from __future__ import annotations
 
+import http.client
 import json
 import math
 import os
+import resource
 import sys
+import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable
+from urllib.parse import urlparse
 
 CARPETA = Path(__file__).resolve().parent
 RAIZ = CARPETA.parents[2]
 sys.path.insert(0, str(RAIZ / "fabrica" / "comun"))
+sys.path.insert(0, str(RAIZ / "fabrica" / "datos" / "openimages-v7"))
 sys.path.insert(0, str(RAIZ / "fabrica" / "datos" / "pipeline"))
 import axiom3  # noqa: E402
+import descargar as oi_descargar  # noqa: E402
 import motor  # noqa: E402
 
 MAESTRO_OWLV2 = "owlv2-base-patch16-ensemble@1.0.0"
 MAESTRO_SIGLIP2 = "siglip2-base-patch16-224@1.0.0"
+FICHA_OWLV2 = "antigravity-owlv2-base-patch16-ensemble-1.0.0.json"
+FICHA_SIGLIP2 = "antigravity-siglip2-base-patch16-224-1.0.0.json"
 RUTA_PRESUPUESTO = RAIZ / "coordinacion" / "presupuesto.json"
 
 N_MIN_WILSON_CLASE = 100
 UMBRAL_WILSON_95 = 0.90
 Z_95 = 1.959963984540054
+
+
+class ErrorHostMaestroNoAutorizado(PermissionError):
+    """El destino de descarga de pesos de maestros redirige a un host CDN no incluido en hosts_d2."""
+
+    def __init__(self, mensaje: str, *, host_detectado: str, modelo: str) -> None:
+        super().__init__(mensaje)
+        self.host_detectado = host_detectado
+        self.modelo = modelo
 
 
 @dataclass(frozen=True)
@@ -73,22 +91,95 @@ def limite_inferior_wilson(aciertos: int, n: int, z: float = Z_95) -> float:
 
 
 def exigir_autorizacion_maestros_f1(ruta_presupuesto: Path = RUTA_PRESUPUESTO) -> dict:
-    """Puerta obligatoria antes de descargar o ejecutar pesos de OWLv2 o SigLIP2-B."""
+    """Valida autorización F1, fichas, licencias verificadas, revisiones y SHA-256 de OWLv2 y SigLIP2-B."""
     lim = motor.exigir_fase_autorizada("F1", ruta_presupuesto=ruta_presupuesto)
+    hosts_d2 = oi_descargar.hosts_autorizados_presupuesto(ruta_presupuesto)
     reg_dir = RAIZ / "coordinacion" / "registro" / "modelos"
     fichas = {}
-    for nombre_archivo, id_esp in (
-        ("antigravity-owlv2-base-patch16-ensemble.json", MAESTRO_OWLV2),
-        ("antigravity-siglip2-base-patch16-224.json", MAESTRO_SIGLIP2),
+    for nombre_archivo, id_esperado in (
+        (FICHA_OWLV2, "owlv2-base-patch16-ensemble"),
+        (FICHA_SIGLIP2, "siglip2-base-patch16-224"),
     ):
         ruta = reg_dir / nombre_archivo
         if not ruta.is_file():
             raise FileNotFoundError(f"Falta la ficha de modelo maestro: {ruta}")
         ficha = json.loads(ruta.read_text(encoding="utf-8"))
-        if ficha.get("id") != id_esp or not ficha.get("licencia", {}).get("verificada"):
-            raise PermissionError(f"Ficha de maestro inválida o licencia no verificada: {nombre_archivo}")
-        fichas[id_esp] = ficha
-    return {"limites_f1": lim, "maestros_verificados": sorted(fichas)}
+        lic_pesos = ficha.get("licencias", {}).get("pesos", {})
+        art = (ficha.get("artefactos") or [{}])[0]
+        if (
+            ficha.get("id") != id_esperado
+            or not lic_pesos.get("verificada")
+            or not ficha.get("origen", {}).get("commit")
+            or len(art.get("sha256", "")) != 64
+        ):
+            raise PermissionError(f"Ficha de maestro inválida o incompleta: {nombre_archivo}")
+        fichas[f"{id_esperado}@{ficha['version']}"] = {
+            "archivo": nombre_archivo,
+            "commit": ficha["origen"]["commit"],
+            "licencia": lic_pesos.get("nombre"),
+            "url_pesos": art["url"],
+            "bytes": art["bytes"],
+            "sha256": art["sha256"],
+        }
+    return {"limites_f1": lim, "hosts_d2": sorted(hosts_d2), "maestros_verificados": fichas}
+
+
+def inspeccionar_destino_head_sin_seguir(
+    url: str,
+    hosts_autorizados: frozenset[str],
+    *,
+    modelo: str,
+    timeout: int = 15,
+) -> dict:
+    """Hace HEAD a la URL autorizada SIN seguir redirecciones y valida si Location está en hosts_d2."""
+    oi_descargar.validar_host_autorizado(url, hosts_autorizados)
+    p = urlparse(url)
+    conn = http.client.HTTPSConnection(p.hostname, p.port or 443, timeout=timeout)
+    try:
+        ruta = p.path + (f"?{p.query}" if p.query else "")
+        conn.request("HEAD", ruta, headers={"User-Agent": "AXIOM3-F1D4-Check/1.0"})
+        resp = conn.getresponse()
+        status = resp.status
+        location = resp.getheader("Location")
+    finally:
+        conn.close()
+
+    if 300 <= status < 400 and location:
+        dest = urlparse(location)
+        host_dest = (dest.hostname or "").lower()
+        autorizado = dest.scheme == "https" and host_dest in hosts_autorizados
+        if not autorizado:
+            raise ErrorHostMaestroNoAutorizado(
+                f"El maestro {modelo} redirige (HTTP {status}) al host «{host_dest}» no incluido en "
+                f"hosts_d2 ({sorted(hosts_autorizados)}). Se detiene sin contactar el CDN.",
+                host_detectado=host_dest,
+                modelo=modelo,
+            )
+        return {"status": status, "host_destino": host_dest, "autorizado": True}
+    return {"status": status, "host_destino": p.hostname, "autorizado": True}
+
+
+def verificar_pesos_locales_o_red(
+    dir_pesos: Path,
+    *,
+    ruta_presupuesto: Path = RUTA_PRESUPUESTO,
+    inspeccionar_red: bool = True,
+) -> dict:
+    """Comprueba si los pesos verificados por SHA-256 ya existen en disco o si su descarga respeta hosts_d2."""
+    auth = exigir_autorizacion_maestros_f1(ruta_presupuesto)
+    hosts_d2 = frozenset(auth["hosts_d2"])
+    estado = {}
+    for modelo_id, meta in auth["maestros_verificados"].items():
+        ruta_local = dir_pesos / modelo_id.replace("@", "_") / "model.safetensors"
+        if ruta_local.is_file() and axiom3.sha256_archivo(ruta_local) == meta["sha256"]:
+            estado[modelo_id] = {"disponible_local": True, "ruta": str(ruta_local), "sha256_verificado": True}
+            continue
+        if inspeccionar_red:
+            red_info = inspeccionar_destino_head_sin_seguir(meta["url_pesos"], hosts_d2, modelo=modelo_id)
+            estado[modelo_id] = {"disponible_local": False, "descarga_autorizada": True, **red_info}
+        else:
+            estado[modelo_id] = {"disponible_local": False, "descarga_autorizada": False}
+    return {"autorizacion": auth, "pesos": estado}
 
 
 def seleccionar_clases_bajo_presupuesto(
@@ -136,13 +227,7 @@ def evaluar_consenso_estratificado(
     n_min_clase: int = N_MIN_WILSON_CLASE,
     umbral_wilson: float = UMBRAL_WILSON_95,
 ) -> dict:
-    """Evalúa el consenso estratificado OWLv2 + SigLIP2-B sobre muestras de piloto_maestros.
-
-    Valida:
-    - Todas las muestras pertenecen exclusivamente a 'piloto_maestros' (sin contaminar cal/dev/test).
-    - Sin duplicados de image_id dentro de una misma clase (independencia estadística para Wilson).
-    - Solo clases activas de coordinacion/taxonomia/objetos.json.
-    """
+    """Evalúa el consenso estratificado OWLv2 + SigLIP2-B sobre muestras de piloto_maestros."""
     activas = {c["id"] for c in axiom3.clases_activas()}
     excluidas = {e["id"] for e in axiom3.taxonomia()["excluidas"]}
 
@@ -316,14 +401,60 @@ def evaluar_consenso_estratificado(
 
 
 def ejecutar_piloto_maestros_f1(
+    entradas_piloto: list[dict],
     salida: Path,
     *,
+    dir_pesos: Path | None = None,
+    motor_inferencia: Callable[[dict], EvaluacionMuestraMaestros] | None = None,
+    piloto_rendimiento_n: int = 50,
     ruta_presupuesto: Path = RUTA_PRESUPUESTO,
 ) -> dict:
-    """Puerta de ejecución real de F1-D4: bloqueada en F0 hasta autorización de F1 en presupuesto.json."""
+    """Ejecuta el piloto F1-D4 (rendimiento de 50 imgs + consenso estratificado) verificando D2 y presupuesto."""
+    t_reloj0 = time.monotonic()
+    t_cpu0 = time.process_time()
+
     auth = exigir_autorizacion_maestros_f1(ruta_presupuesto)
+    if motor_inferencia is None:
+        # Si no hay backend inyectado en prueba, exige pesos verificados en local o descarga autorizada por D2.
+        dir_p = dir_pesos or (RAIZ / "fabrica" / "datos" / "local" / "maestros")
+        verificar_pesos_locales_o_red(dir_p, ruta_presupuesto=ruta_presupuesto, inspeccionar_red=True)
+        raise RuntimeError(
+            "Los pesos de OWLv2/SigLIP2 están verificados pero falta el runtime local de inferencia (torch/transformers)."
+        )
+
+    # 1. Piloto de rendimiento sobre las primeras <= 50 imágenes para medir coste real/imagen antes de escalar.
+    muestras_eval: list[EvaluacionMuestraMaestros] = []
+    t_pil0 = time.process_time()
+    n_rend = min(piloto_rendimiento_n, len(entradas_piloto))
+    for item in entradas_piloto[:n_rend]:
+        muestras_eval.append(motor_inferencia(item))
+    cpu_pil = max(1e-6, time.process_time() - t_pil0)
+    seg_img_medido = cpu_pil / max(1, n_rend)
+
+    # 2. Continúa con el resto respetando estrictamente max_cpu_segundos de F1.
+    max_cpu_s = auth["limites_f1"]["max_cpu_segundos"]
+    detenido_por_presupuesto = False
+    for item in entradas_piloto[n_rend:]:
+        if (time.process_time() - t_cpu0) >= max_cpu_s * 0.95:
+            detenido_por_presupuesto = True
+            break
+        muestras_eval.append(motor_inferencia(item))
+
+    informe = evaluar_consenso_estratificado(muestras_eval)
+    informe["piloto_rendimiento"] = {
+        "imagenes_piloto": n_rend,
+        "cpu_segundos_piloto": round(cpu_pil, 4),
+        "segundos_cpu_por_imagen_real": round(seg_img_medido, 5),
+        "detenido_por_presupuesto": detenido_por_presupuesto,
+    }
+    informe["consumo_total"] = {
+        "segundos_reloj": round(time.monotonic() - t_reloj0, 3),
+        "segundos_cpu": round(time.process_time() - t_cpu0, 3),
+        "memoria_rss_max_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, 2),
+    }
+
     salida.mkdir(parents=True, exist_ok=True)
-    tmp = salida / ".autorizacion_f1_d4.json.part"
-    tmp.write_text(json.dumps(auth, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp, salida / "autorizacion_f1_d4.json")
-    return auth
+    tmp = salida / ".piloto_maestros_f1_d4.json.part"
+    tmp.write_text(json.dumps(informe, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, salida / "piloto_maestros_f1_d4.json")
+    return informe

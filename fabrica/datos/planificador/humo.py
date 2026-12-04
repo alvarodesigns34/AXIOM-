@@ -18,7 +18,9 @@ def main() -> None:
     salida = args.salida.resolve()
     salida.mkdir(parents=True, exist_ok=True)
 
-    suite = unittest.TestLoader().discover(str(CARPETA), pattern="test_planificador.py")
+    import test_planificador
+
+    suite = unittest.TestLoader().loadTestsFromModule(test_planificador)
     resultado = unittest.TextTestRunner(verbosity=2).run(suite)
     if not resultado.wasSuccessful():
         sys.exit(1)

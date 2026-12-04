@@ -18,7 +18,9 @@ def main() -> None:
     salida = args.salida.resolve()
     salida.mkdir(parents=True, exist_ok=True)
 
-    suite = unittest.TestLoader().discover(str(CARPETA), pattern="test_pipeline.py")
+    import test_pipeline
+
+    suite = unittest.TestLoader().loadTestsFromModule(test_pipeline)
     resultado = unittest.TextTestRunner(verbosity=2).run(suite)
     if not resultado.wasSuccessful():
         sys.exit(1)
@@ -26,8 +28,8 @@ def main() -> None:
     metricas = {
         "pruebas_ejecutadas": resultado.testsRun,
         "fallos": len(resultado.failures) + len(resultado.errors),
-        "etapas_pipeline": 11,
-        "bloqueo_f1_en_f0": 1,
+        "etapas_pipeline": 8,
+        "originales_persistidos": 0,
     }
     (salida / "metricas.json").write_text(
         json.dumps({"metricas": metricas}, ensure_ascii=False, indent=2) + "\n",

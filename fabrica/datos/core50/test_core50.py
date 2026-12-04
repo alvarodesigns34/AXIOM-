@@ -146,7 +146,16 @@ class PruebasRegresionA02(unittest.TestCase):
         self.assertIn("resumen_vector", filas_a0[0])
 
         # 2. Tope de fase acota peticiones mayores (10 GB -> 45 MB en F0).
-        self.assertEqual(preparar.tope_descarga_fase(10 * 1024**3), preparar.MAX_BYTES_DESCARGA_F0)
+        with tempfile.TemporaryDirectory() as tmp_p:
+            p_f0 = Path(tmp_p) / "pres_f0.json"
+            p_f0.write_text(
+                json.dumps({"fase_actual": "F0", "fases": {"F0": {"autorizada": True, "max_datos_gb": 2}}}),
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                preparar.tope_descarga_fase(10 * 1024**3, ruta_presupuesto=p_f0),
+                preparar.MAX_BYTES_DESCARGA_F0,
+            )
 
         # 3. Redirección 302 falla de inmediato sin reintentos.
         peticiones = {"n": 0}
