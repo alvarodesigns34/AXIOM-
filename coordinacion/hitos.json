@@ -602,7 +602,7 @@
       "fase": "F1",
       "tipo": "entrega",
       "titulo": "Estabilidad del extractor entre entornos y lotes (paridad completa)",
-      "estado": "integrada",
+      "estado": "en_curso",
       "depende_de": [
         "F0-cierre",
         "F1-D3"
@@ -612,10 +612,8 @@
         "docs/axiom3/plan-f1-f2.md §2.2"
       ],
       "commits": {
-        "publicado": "01ba81cecaa377207caa61e65c6e4922fa70f93a",
-        "integrado": "01ba81cecaa377207caa61e65c6e4922fa70f93a"
+        "publicado": "01ba81cecaa377207caa61e65c6e4922fa70f93a"
       },
-      "auditoria": "fabrica/evaluacion/e1e5-f1.json",
       "nota": "2026-12-04: en el entorno del evaluador, lote 1 frente a lote 8: coseno mínimo 0,964, mediana 0,9925; 26/1438 decisiones de C3 cambian (12 en i5). La paridad entre entornos frente al carril espera la decisión D2 del propietario."
     },
     {
