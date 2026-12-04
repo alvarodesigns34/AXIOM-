@@ -78,9 +78,9 @@ test('ninguna fase posterior a F0 se autoriza sin la autorización del propietar
   const base = JSON.parse(readFileSync(new URL('../coordinacion/presupuesto.json', import.meta.url), 'utf8'));
   assert.deepEqual(validarPresupuesto(base), []);
   const sinFirma = structuredClone(base);
-  sinFirma.fases.F1.autorizada = true; sinFirma.fase_actual = 'F1';
-  assert.match(validarPresupuesto(sinFirma).join('\n'), /F1 está autorizada sin autorizacion_propietario/);
-  sinFirma.fases.F1.autorizacion_propietario = {fecha: '2026-12-04', referencia: 'Autorizo F1 con los límites del plan'};
+  sinFirma.fases.F2.autorizada = true; sinFirma.fase_actual = 'F2';
+  assert.match(validarPresupuesto(sinFirma).join('\n'), /F2 está autorizada sin autorizacion_propietario/);
+  sinFirma.fases.F2.autorizacion_propietario = {fecha: '2026-12-04', referencia: 'Autorizo F2 con los límites del plan'};
   assert.deepEqual(validarPresupuesto(sinFirma), []);
 });
 
@@ -92,9 +92,8 @@ const H = (id, extra = {}) => ({id, carril: 'antigravity', fase: 'F0', tipo: 'en
 const SHA = 'a'.repeat(40), SHA2 = 'b'.repeat(40);
 const errHitos = (hitos, p = presupuesto, opc = {}) => validarHitos({hitos}, p, carriles, opc).errores.join('\n');
 
-test('el registro de hitos real es coherente y F1 sigue sin activar', () => {
+test('el registro de hitos real es coherente con el presupuesto', () => {
   assert.deepEqual(validarHitos(hitosDoc, presupuesto, carriles).errores, []);
-  assert.equal(presupuesto.fases.F1.autorizada, false);
   assert.deepEqual(presupuesto.fases.F1.autorizacion_condicionada.hitos_requeridos, ['A3.2', 'F0-cierre']);
 });
 
@@ -126,7 +125,7 @@ test('dependencias: inexistentes, de fase posterior, sin integrar o en ciclo', (
 });
 
 test('el trabajo de una fase sin autorizar solo puede estar pendiente', () => {
-  assert.match(errHitos([H('a', {fase: 'F1', estado: 'en_curso'})]), /la fase F1 no está autorizada/);
+  assert.match(errHitos([H('a', {fase: 'F2', estado: 'en_curso'})]), /la fase F2 no está autorizada/);
 });
 
 test('la autorización condicionada de F1 no se puede activar antes de integrar A3.2 y cerrar F0', () => {
@@ -134,7 +133,11 @@ test('la autorización condicionada de F1 no se puede activar antes de integrar 
   activada.fases.F1.autorizada = true;
   activada.fases.F1.autorizacion_propietario = {fecha: '2026-12-04', referencia: 'r'};
   activada.fase_actual = 'F1';
-  const e = validarHitos(hitosDoc, activada, carriles).errores.join('\n');
+  const abiertos = structuredClone(hitosDoc);   // estado anterior al cierre de F0, independiente del registro real
+  for (const h of abiertos.hitos) if (['A3.2', 'F0-cierre'].includes(h.id)) {
+    Object.assign(h, {estado: 'pendiente', commits: {}, defectos_bloqueantes: []}); delete h.auditoria;
+  }
+  const e = validarHitos(abiertos, activada, carriles).errores.join('\n');
   assert.match(e, /F1 está autorizada pero F0-cierre está «pendiente»/);
   assert.match(e, /su condición A3.2 está «pendiente»/);
   assert.match(e, /fase_actual F1 sin F0-cierre integrado/);
@@ -152,12 +155,12 @@ test('un contrato obsoleto en un hito se detecta', () => {
 });
 
 test('el tablero clasifica lo listo, lo bloqueado y lo que espera auditoría', () => {
-  const c = clasificar([H('a'), H('b', {depende_de: ['a']}), H('c', {estado: 'publicada'}), H('d', {fase: 'F1'})], presupuesto);
+  const c = clasificar([H('a'), H('b', {depende_de: ['a']}), H('c', {estado: 'publicada'}), H('d', {fase: 'F2'})], presupuesto);
   const s = Object.fromEntries(c.map(h => [h.id, h.situacion]));
   assert.equal(s.a, 'listo para empezar');
   assert.equal(s.b, 'bloqueado por a');
   assert.equal(s.c, 'espera auditoría del integrador');
-  assert.equal(s.d, 'fase F1 sin autorizar');
+  assert.equal(s.d, 'fase F2 sin autorizar');
 });
 
 test('el tablero ignora las entregas ya recogidas por cherry-pick -x', () => {

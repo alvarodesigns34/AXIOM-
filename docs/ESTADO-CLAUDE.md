@@ -33,6 +33,8 @@ con la CI completa en verde y prueba de humo contra la web publicada), como pidi
 - **F0 bloqueado solo por A3.2** (antigravity): defectos de privacidad, red y presupuesto en la receta de Open
   Images. A0.2 es recomendable. Plan y decisiones del propietario en `docs/axiom3/plan-f1-f2.md` §1, §2.4 y §6.
 
+- **2026-12-04 (tarde): F0 cerrada y F1 activada** tras integrar A3.2, A0.2 y el laboratorio de codex. Punto de
+  control en `coordinacion/estado/claude.md`.
 - **2026-12-04: dirección técnica autónoma.**
   - F1 está autorizada de forma condicionada y registrada, pero **no activada**: A3.2 aún no está publicado.
   - Hechos: tablero e hitos con validación en CI, diagnóstico T1, herramientas F1-K1/K2/K4/K5 y plan §2.5.

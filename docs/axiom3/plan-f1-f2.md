@@ -548,7 +548,13 @@ No por ahora: T1 y T2 caben en CPU. Se replantea para T3.
 El propietario autorizó F1 **de forma condicionada**: plan del 2026-12-03, con D1, D2, D-P y D-V. Las 13 condiciones
 están registradas literalmente en `coordinacion/presupuesto.json` (`fases.F1.autorizacion_condicionada`).
 
-**Estado: no activada.** Faltan las condiciones 1 y 2: A3.2 no está publicada y, por tanto, F0 no está cerrada.
+**Estado: activada el 2026-12-04.**
+
+- Condiciones 1 y 2: A3.2 se auditó e integró (merge `0b76cb5`) y F0-cierre está integrado. La auditoría está en
+  `coordinacion/solicitudes/claude-20261204-a3-2-a0-2-integrados.md`.
+- Condición 3: la verificación de compatibilidad de abajo, sin cambios desde su registro.
+- Condiciones 4–13: siguen en vigor en `presupuesto.json` y en el código (`red_segura.py`, la receta A3.2 y el
+  validador).
 
 **Verificación de compatibilidad con las reglas vigentes (condición 3).** La autorización es compatible:
 
