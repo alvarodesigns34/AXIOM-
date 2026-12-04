@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "axiom3/simulacion-fisica/1",
+  "title": "Caso de simulación física con verdad de referencia",
+  "description": "Antigravity genera los casos en fabrica/simulaciones/. Las pruebas del motor de codex (fabrica/motor/) los consumen en solo lectura. Las unidades son SI. Las coordenadas de imagen están en píxeles, con el origen arriba a la izquierda.",
+  "type": "object",
+  "required": ["contrato", "id", "semilla", "modelo", "parametros", "camara", "observaciones", "verdad"],
+  "additionalProperties": false,
+  "properties": {
+    "contrato": {"const": "simulacion-fisica/1"},
+    "id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+    "semilla": {"type": "integer"},
+    "modelo": {"enum": ["reposo", "mru", "mrua", "proyectil", "pendulo", "caida_con_arrastre"]},
+    "parametros": {"type": "object", "description": "Parámetros físicos verdaderos en unidades SI (por ejemplo g_m_s2, v0_m_s, angulo_rad, longitud_m).", "additionalProperties": {"type": "number"}},
+    "camara": {
+      "type": "object",
+      "required": ["ancho_px", "alto_px", "homografia_plano_a_imagen", "plano_conocido"],
+      "additionalProperties": false,
+      "properties": {
+        "ancho_px": {"type": "integer", "minimum": 1},
+        "alto_px": {"type": "integer", "minimum": 1},
+        "homografia_plano_a_imagen": {"type": "array", "items": {"type": "number"}, "minItems": 9, "maxItems": 9, "description": "H de 3 × 3 por filas: del plano del movimiento, en metros, a píxeles."},
+        "plano_conocido": {
+          "type": ["object", "null"],
+          "description": "Rectángulo de medidas conocidas que vería el usuario. Si es null, no hay escala y el motor debe abstenerse de dar medidas métricas.",
+          "required": ["ancho_m", "alto_m", "esquinas_px"],
+          "additionalProperties": false,
+          "properties": {
+            "ancho_m": {"type": "number", "exclusiveMinimum": 0},
+            "alto_m": {"type": "number", "exclusiveMinimum": 0},
+            "esquinas_px": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}}
+          }
+        }
+      }
+    },
+    "ruido": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sigma_px": {"type": "number", "minimum": 0},
+        "sigma_tiempo_s": {"type": "number", "minimum": 0},
+        "fotogramas_perdidos": {"type": "number", "minimum": 0, "maximum": 1},
+        "sigma_esquinas_px": {"type": "number", "minimum": 0}
+      }
+    },
+    "observaciones": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "object", "required": ["t_s", "x_px", "y_px"], "additionalProperties": false, "properties": {"t_s": {"type": "number"}, "x_px": {"type": "number"}, "y_px": {"type": "number"}}}
+    },
+    "verdad": {
+      "type": "object",
+      "required": ["trayectoria_m"],
+      "additionalProperties": false,
+      "properties": {
+        "trayectoria_m": {"type": "array", "items": {"type": "object", "required": ["t_s", "x_m", "y_m"], "additionalProperties": false, "properties": {"t_s": {"type": "number"}, "x_m": {"type": "number"}, "y_m": {"type": "number"}}}},
+        "velocidad_media_m_s": {"type": "number"},
+        "aceleracion_m_s2": {"type": "number"}
+      }
+    }
+  }
+}

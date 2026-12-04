@@ -3,6 +3,26 @@
 Rama de trabajo: `claude/kind-cannon-elaurr`. AXIOM 2.0 se publicó el 2026-12-03 en `main` (avance rápido,
 con la CI completa en verde y prueba de humo contra la web publicada), como pidió el propietario.
 
+## Resumen consolidado para el propietario (2026-12-04, noche)
+
+- **Gobernanza.** El mandato maestro queda registrado (`docs/axiom3/gobernanza.md`) y Claude es el director
+  técnico.
+  - La cola de trabajo es `coordinacion/hitos.json` y se puede ver con `node scripts/axiom3/tablero.mjs`.
+  - La hoja de ruta es `docs/axiom3/hoja-de-ruta.md`.
+- **F1.** Cumplen A-F1-1, A-F1-3, A-F1-6, A-F1-7 y A-F1-8.
+  - A-F1-4 está registrado como no cumplido, con 36 de 50.
+  - A-F1-5 es negativo, así que T1 se entrena solo con etiquetas humanas.
+  - **Falta A-F1-2.** Se resuelve con el plan prerregistrado §6.3, que usted autorizó: 29 clases, filtro OWLv2
+    validado antes de usarlo y una auditoría definitiva única.
+- **En marcha:**
+  - antigravity: filtro OWLv2 y simulaciones físicas;
+  - codex: preparación de T1 y motor físico.
+  - Producción (`main`) no cambia.
+- **Dependencias suyas:**
+  - Siguen abiertas las de «Pendiente del propietario», más abajo. La prueba en el iPhone 13 es la más valiosa.
+  - De F1 no hay ninguna nueva. Aparecería una solo si la auditoría definitiva falla, porque entonces haría falta
+    una revisión humana independiente.
+
 ## AXIOM 3.0 (desde el 2026-12-03)
 
 - Infraestructura de coordinación publicada:
