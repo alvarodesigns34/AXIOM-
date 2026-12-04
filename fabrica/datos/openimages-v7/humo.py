@@ -1,7 +1,8 @@
-"""Prueba de humo sin red externa para Open Images V7 (A3.1) y correspondencias (A4.1).
+"""Prueba de humo sin red externa para Open Images V7 (A3.2) y correspondencias (A4.1).
 
 Ejecuta:
-1. Suite de seguridad HTTP, límites de transferencia, metadatos, bloqueo S3 y minimización (test_openimages.py).
+1. Suite de seguridad HTTP, redirecciones, topes de fase, metadatos, privacidad conservadora,
+   trazabilidad original/MD5, orientación 0.0 y guardado transaccional (test_openimages.py).
 2. Suite de regresión semántica y recuentos exactos de A4.1 (fabrica/datos/test_taxonomia.py).
 
 No contacta ningún servidor externo (ni S3 ni Google Cloud Storage).

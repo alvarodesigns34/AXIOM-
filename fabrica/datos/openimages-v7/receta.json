@@ -2,7 +2,7 @@
   "$schema": "../../../coordinacion/contratos/receta.schema.json",
   "id": "antigravity-openimages-v7-humo",
   "carril": "antigravity",
-  "descripcion": "Receta endurecida A3.1 de Open Images V7 train y validación semántica A4.1 (humo F0 100 % sin red externa ni S3).",
+  "descripcion": "Receta endurecida A3.2 de Open Images V7 train/validation y validación semántica A4.1 (humo F0 100 % sin red externa ni S3).",
   "python": "3.12",
   "requisitos": "requirements.txt",
   "datos": [
@@ -24,7 +24,7 @@
     "tiempo_max_s": 60,
     "salida": "../salida/receta-openimages-humo/metricas.json",
     "metricas": {
-      "pruebas_ejecutadas": 8,
+      "pruebas_ejecutadas": 11,
       "fallos": 0,
       "clases_mapeadas_openimages": 97,
       "clases_origen_openimages": 125,
@@ -40,5 +40,5 @@
       "ruta": "../salida/receta-openimages-humo/metricas.json"
     }
   ],
-  "notas": "En F0 solo storage.googleapis.com está autorizado y la prueba de humo corre íntegramente sin red externa (servidor local 127.0.0.1 + datos sintéticos). El servidor de imágenes S3 queda bloqueado hasta autorización expresa del propietario en F1."
+  "notas": "A3.2: privacidad conservadora ante cajas sensibles inválidas, sha256_original y OriginalMD5 en memoria, HTTPRedirectHandler seguro, topes acotados por coordinacion/presupuesto.json, orientación Rotation==0.0 y guardado transaccional. Coste máximo de train-images-boxable-with-rotation.csv sin tope: 638 MB (en F0 acotado a 64 MB). Margen en vuelo <= 4 x 64 KB = 256 KB. S3 sigue bloqueado en F0."
 }
