@@ -151,7 +151,7 @@ export function App() {
           {sheet.value === 'lab' && lab.value.marks.map((m, i) => {
             const p = map.toScreen({x: m.x, y: m.y, w: 0, h: 0});
             return <g key={'m' + i}><circle cx={p.x} cy={p.y} r="7" fill="none" stroke="var(--accent)" stroke-width="2" />
-              <text class="box-label" x={p.x + 11} y={p.y + 4}>{i < 4 ? i + 1 : 'centro'}</text></g>;
+              <text class="box-label" x={p.x + 11} y={p.y + 4}>{(lab.value.mode === 'marking' ? i < 8 : i < 4) ? (i % 4) + 1 : 'centro'}</text></g>;
           })}
           {sheet.value === 'lab' && lab.value.marks.length >= 4 && <polygon points={lab.value.marks.slice(0, 4).map(m => { const p = map.toScreen({x: m.x, y: m.y, w: 0, h: 0}); return p.x + ',' + p.y; }).join(' ')}
             fill="rgba(242,178,74,.08)" stroke="var(--accent)" stroke-width="1.5" />}
