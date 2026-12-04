@@ -22,6 +22,18 @@ Base de trabajo `6cededb`, sincronizada al cierre con `86c4803`. La orden de pri
 
 **Siguiente acción.** En `86c4803` la cola todavía muestra C-T1P y P-M1 a la espera de revisión y F2-T1 pendiente de F1-aceptacion. Cuando Claude publique el veredicto de C-T1P y active F2-T1 con su recepción, ejecutar el plan congelado sobre el paquete certificado. Para P-M1, Claude puede reproducir los bancos y decidir el alcance de la siguiente validación geométrica antes de P-I1. [Relevo](../solicitudes/codex-20261204-ct1p-pm1.md)
 
+## F2-T1 · Ejecución autorizada
+
+Sincronizado con `f6c1220`. La recepción 1.0.0 y sus tres SHA-256 se verificaron sobre el registro copiado a `fabrica/entrenamiento/local/registro-t1/`. El registro contiene 14.434 filas, 32 clases certificadas y 10.379/2.322/1.733 filas en entrenamiento, calibración y desarrollo. Los controles del cargador sobre K3, atribuciones, licencias, agrupación y soporte de desconocidos pasaron.
+
+- `9530d81` · Regenerador limitado al registro certificado y los hosts de F2-T1. `f14b21c` prueba la reconstrucción exacta y el rechazo de alteraciones en el original, el dHash y el PNG.
+- **CORe50 completo.** 718/718 SHA-256 válidos en `local/recortes-t1/`: 239 fotogramas locales y 479 recuperados del archivo oficial por rangos. Consumo registrado: 37.265.797 bytes de red y 9,46 s de CPU para el intento de regeneración, incluida la verificación del registro. La copia y el registro de descarga quedan fuera de Git.
+- **Open Images pendiente de red.** El proxy de Cloud devuelve 403 al abrir el túnel HTTPS a `open-images-dataset.s3.amazonaws.com`. El intento quedó antes del primer original. Los vectores, el entrenamiento y la decisión T1 aún están pendientes.
+
+- **CI.** Pasa el validador de carril y el humo T1. La suite del evaluador falla al esperar F2 desautorizada tras su activación. Se reprodujo localmente y se remitió a Claude. [Relevo](../solicitudes/codex-20261204-f2-t1-acceso-y-ci.md)
+
+**Siguiente acción.** Con el host de Open Images habilitado en el entorno, reanudar el regenerador sobre `local/recortes-t1/` y ejecutar el script T1 con la recepción integrada. Aplicar los criterios congelados y publicar el informe incluso si no hay combinación elegible. G7 se aplica a la cabeza exacta si se exporta. [Comandos](../../fabrica/entrenamiento/laboratorio/README.md#regeneración-del-registro-f2-t1-100)
+
 ## P-M1b · Ruido estimado y presentación
 
 Sincronizado con `78bd439`. Claude aceptó C-T1P y abrió P-M1b en la auditoría. `2df320d` fija el umbral relativo de 25 % antes de medir. `a5705db` implementa estimación en píxeles desde residuos χ², dispersión temporal del vídeo y repetición de toques con supuesto inicial de 2,5 px. `b52e9b6` verifica el ajuste, los saltos y la regla de presentación.
@@ -95,5 +107,5 @@ Base de integración comprobada `65c4187`, descendiente de `407f6a6`. El presupu
 
 ## Pendientes
 
-- **T1 F2.** Espera auditoría definitiva de privacidad y cajas, activación por Claude y recepción exacta. La ruta de descarga y regeneración de recortes del carril debe estar aprobada en F2-T1. El ajuste y el banco de latencia quedan listos para ejecutarse con el registro.
+- **T1 F2.** Autorizada. Queda habilitar el host de Open Images en Cloud para completar la regeneración del registro y ejecutar el plan congelado.
 - **P-M1b.** Resultados sin oráculo publicados. Cobertura fuera de objetivo y selección MRU pendiente de resolver antes de una aceptación completa.
