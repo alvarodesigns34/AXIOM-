@@ -142,7 +142,9 @@ def probar_vectorizacion_sintetica_portable(salida: Path) -> dict:
 
 
 def ejecutar_pruebas_regresion() -> dict:
-    suite = unittest.TestLoader().discover(str(CARPETA), pattern="test_core50.py")
+    import test_core50  # noqa: E402
+
+    suite = unittest.TestLoader().loadTestsFromModule(test_core50)
     resultado = unittest.TextTestRunner(verbosity=1).run(suite)
     if not resultado.wasSuccessful():
         sys.exit(1)

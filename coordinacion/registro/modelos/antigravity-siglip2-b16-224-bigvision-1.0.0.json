@@ -1,0 +1,47 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "siglip2-b16-224-bigvision",
+  "version": "1.0.0",
+  "carril": "antigravity",
+  "tarea": "maestro",
+  "estado": "experimento",
+  "fecha": "2026-12-04",
+  "arquitectura": "SigLIP 2 ViT-B/16 (224×224, checkpoint oficial big_vision en formato NPZ, inferencia local NumPy CPU)",
+  "parametros": 375000000,
+  "origen": {
+    "padre": null,
+    "url": "https://github.com/google-research/big_vision/blob/main/big_vision/configs/proj/image_text/README_siglip2.md",
+    "commit": "7f662cea36eedf97ec34719202edfe3f1953de5b"
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "CC-BY-4.0",
+      "url": "https://github.com/google-research/big_vision/blob/main/big_vision/configs/proj/image_text/README_siglip2.md",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-04",
+      "uso_comercial": true,
+      "restricciones": "Fuente primaria big_vision/README_siglip2.md (Google LLC 2025): software Apache-2.0 y demás materiales (pesos y tokenizador) CC-BY-4.0 (uso comercial permitido con atribución); README principal de big_vision declara Apache-2.0 salvo indicación contraria."
+    },
+    "codigo": {
+      "nombre": "Apache-2.0",
+      "url": "https://github.com/google-research/big_vision/blob/main/LICENSE",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-04",
+      "uso_comercial": true,
+      "restricciones": "Apache License, Version 2.0 en google-research/big_vision."
+    },
+    "datos": []
+  },
+  "artefactos": [
+    {
+      "url": "https://storage.googleapis.com/big_vision/siglip2/siglip2_b16_224.npz",
+      "formato": "otro",
+      "precision": "fp32",
+      "bytes": 1500772264,
+      "sha256": "74abfd2488a01f78c1cce5a38861dc929ea42aeabe8f622eaaa60ddfffeaad4e"
+    }
+  ],
+  "notas": "Alternativa oficial por host autorizado storage.googleapis.com (claude-20261204-f1-decisiones-antigravity.md §4). Comprobado x-goog-hash MD5 e3K8n0wf3VVAf/oYLAdTUg== y SHA-256 en descarga. Tokenizador emparejado en storage.googleapis.com/big_vision/gemma_tokenizer.model (4 241 111 B, MD5 +hW5zFJ2AwGNHzQTVzCLtQ==, SHA-256 6969e64047744a44bb3abfb5c50f8de0f7ed8b571d5444426ef931f651d1a0ef, Apache-2.0/CC-BY-4.0 en google-research/big_vision). Cargado exclusivamente con np.load(allow_pickle=False), sin torch ni hosts adicionales."
+}

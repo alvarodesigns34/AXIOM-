@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "antigravity-vectorizacion-escala",
+  "carril": "antigravity",
+  "descripcion": "Receta incremental, fragmentada y reanudable de vectorización en lote 1 para ~40 000 vistas con dinov2s-q8@1.0.0 (B5).",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [],
+  "modelos": [
+    "dinov2s-q8@1.0.0"
+  ],
+  "semillas": [
+    700
+  ],
+  "red": [],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py",
+      "../salida/receta-vectorizacion-humo"
+    ],
+    "tiempo_max_s": 120,
+    "salida": "../salida/receta-vectorizacion-humo/metricas.json",
+    "metricas": {
+      "pruebas_ejecutadas": 2,
+      "fallos": 0,
+      "lote_produccion": 1,
+      "dimension_vector": 384
+    },
+    "tolerancia": 0.0
+  },
+  "produce": [
+    {
+      "tipo": "informe",
+      "ruta": "../salida/receta-vectorizacion-humo/metricas.json"
+    }
+  ],
+  "notas": "100 % sin red externa y portable entre CPUs. Vectoriza en lote 1 con public/models/dinov2s-q8.onnx, persiste fragmentos atómicos verificados por SHA-256, detecta y regenera fragmentos corruptos, registra telemetría completa y prohíbe mezclar espacios vectoriales distintos."
+}

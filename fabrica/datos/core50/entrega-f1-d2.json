@@ -1,0 +1,162 @@
+{
+  "version_paquete": "F1-D2",
+  "conjunto": "core50",
+  "carril": "antigravity",
+  "extractor": "dinov2s-q8@1.0.0",
+  "extractor_sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb",
+  "espacio": "dinov2s-q8-cls-v1",
+  "lote_referencia": 1,
+  "lote_alternativo_e5": 8,
+  "filas": 1440,
+  "filas_solo_ajuste": 720,
+  "filas_por_particion": {
+    "calibracion": 320,
+    "desarrollo": 320,
+    "desarrollo_i5": 80,
+    "entrenamiento": 720
+  },
+  "grupos_fisicos_por_particion": {
+    "calibracion": 40,
+    "desarrollo": 40,
+    "desarrollo_i5": 10,
+    "entrenamiento": 24
+  },
+  "clases_por_particion": {
+    "calibracion": 10,
+    "desarrollo": 10,
+    "desarrollo_i5": 10,
+    "entrenamiento": 8
+  },
+  "separacion_diagnostico_vs_ajuste": "Las particiones calibracion (s8 i1-4), desarrollo (s9 i1-4) y desarrollo_i5 (s9 i5) son exclusivamente para el panel diagnóstico E1–E6 (comparten objetos físicos con entrenamiento en sesiones distintas). El archivo manifiesto-f1-d2-solo-ajuste.jsonl contiene únicamente las 720 filas de entrenamiento (s1,2,4,5,6; instancias 1–3; 8 clases conocidas).",
+  "manifiesto_sha256": "858af764e94aafc909075724b547ed5d4b0655b5d6577dcb6cb61543383f7221",
+  "manifiesto_solo_ajuste_sha256": "cc391773d3cb7b79881cb36c34ca80f11ac012c3317cdcec1ec7dc249dce6788",
+  "cabecera_lote1_sha256": "118198753e867598aff0bfb0c703702e8688aa85f6ee9964333c94a40437e626",
+  "vectores_lote1_sha256": "94043af013f2f3303421fed6067b1e276771d4d563da4799259c282a21eb8aee",
+  "cabecera_lote_alternativo_sha256": "009b382d325f2a0516a05be63d2749ce3a5602d12fd525d542150dd754dfe2df",
+  "vectores_lote_alternativo_sha256": "7fd62a790478c701528115f5dd3a9041c0f3ced254658641b7412b0c9911f44d",
+  "fugas_sellados_exactas": 0,
+  "hashes_sellados_contrastados": 1600,
+  "deduplicado_frente_a_sellados_k5": false,
+  "nota_k5": "Pendiente de comprobación de exclusiones F1-K5/F1-K2 por el evaluador (dHash 9x8 LANCZOS incluido en cada fila).",
+  "comparacion_emparejada_e5": {
+    "lote_referencia": 1,
+    "lote_alternativo": 8,
+    "filas": 1440,
+    "coseno_minimo": 0.964324,
+    "coseno_mediana": 0.992624,
+    "coseno_p05": 0.986997,
+    "delta_componente_max": 1.7129,
+    "delta_componente_mediana": 0.9179
+  },
+  "transferencia_http": {
+    "bytes_ejecucion_actual": 0,
+    "bytes_directorio_central_ejecucion": 0,
+    "bytes_imagenes_zip_ejecucion": 0,
+    "archivos_descargados_ejecucion": 0,
+    "bytes_acumulados": 70607080,
+    "bytes_directorio_central_acumulados": 18179737,
+    "bytes_imagenes_zip_acumulados": 52427343,
+    "archivos_descargados_acumulados": 1440,
+    "ejecuciones_con_descarga": 1,
+    "tope_bytes_por_ejecucion": 167772160,
+    "desglose_tope": {
+      "tope_bytes": 47185920,
+      "directorio_central_estimado_bytes": 18874368,
+      "imagenes_400_png_y_cabeceras_estimado_bytes": 15728640,
+      "margen_operativo_bytes": 12582912
+    }
+  },
+  "telemetria_lote1": {
+    "fase": "F1",
+    "extractor": "dinov2s-q8@1.0.0",
+    "extractor_sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb",
+    "espacio_vectorial": "dinov2s-q8-cls-v1",
+    "preprocesado_exacto": {
+      "tamano": 224,
+      "redimensionado": "directo a 224×224 sin recorte central",
+      "canales": "RGB",
+      "escala": "1/255",
+      "media": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "desviacion": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "filtro_interpolacion": "PIL.Image.Resampling.BICUBIC",
+      "espacio_color": "RGB",
+      "lote": 1,
+      "aumento": "ninguno",
+      "normalizada_l2": false
+    },
+    "hilos_ort": 1,
+    "vistas_totales": 1440,
+    "fragmentos_totales": 6,
+    "fragmentos_reutilizados": 6,
+    "fragmentos_corruptos_regenerados": 0,
+    "segundos_reloj": 0.064,
+    "segundos_cpu": 0.063,
+    "memoria_rss_max_mb": 68.45,
+    "latencia": {
+      "medidas": 0,
+      "media_ms": null,
+      "p50_ms": null,
+      "p90_ms": null,
+      "p99_ms": null,
+      "max_ms": null
+    },
+    "imagenes_por_segundo_medidas": null,
+    "proyeccion_40000_vistas_horas": null,
+    "verificacion_integridad": {
+      "ok": true,
+      "espacio": "dinov2s-q8-cls-v1",
+      "modelo": "dinov2s-q8@1.0.0",
+      "filas": 1440,
+      "dimension": 384,
+      "norma_min": 42.0636,
+      "norma_max": 48.9574
+    },
+    "cabecera_sha256": "118198753e867598aff0bfb0c703702e8688aa85f6ee9964333c94a40437e626",
+    "entorno": {
+      "cpu": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+      "simd": [
+        "avx",
+        "avx2"
+      ],
+      "python": "3.12.16",
+      "onnxruntime": "1.24.4",
+      "numpy": "2.2.6",
+      "pillow": "11.2.1"
+    }
+  },
+  "telemetria_lote_alternativo": {
+    "lote_inferencia": 8,
+    "segundos_vectorizacion": 336.57,
+    "ms_por_imagen": 233.7
+  },
+  "consumo_total": {
+    "segundos_reloj": 359.21,
+    "segundos_cpu": 355.32,
+    "memoria_rss_max_mb": 239.71,
+    "archivos_descargados_ejecucion": 0,
+    "bytes_http_ejecucion": 0
+  },
+  "referencias_historicas_conservadas": {
+    "a0_lote16_manifiesto_sha256": "454cf7bb1700418ba0a0e633cbddac768807be97ea4c80b63fb7a647ae5e2720",
+    "a02_lote1_manifiesto_sha256": "5fbe3cef227058775de88888d098dd40998bfc824b76a7653ea0a8f0b5e5cc42"
+  },
+  "entorno": {
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+    "simd": [
+      "avx",
+      "avx2"
+    ],
+    "python": "3.12.16",
+    "onnxruntime": "1.24.4",
+    "numpy": "2.2.6",
+    "pillow": "11.2.1"
+  }
+}
