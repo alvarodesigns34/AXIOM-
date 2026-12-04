@@ -1,0 +1,147 @@
+{
+  "hito": "F1-D3",
+  "paquete": "openimages-v7-t1-36clases-v2-post-k5-m1-m2-m3",
+  "manifiesto": "fabrica/datos/openimages-v7/manifiesto-t1-36clases.jsonl",
+  "manifiesto_sha256": "8cdb2eaf644c1065af49236d93ba118cb41fd558ffe4f8456e6edb9682ef7a1b",
+  "extractor": "dinov2s-q8@1.0.0",
+  "extractor_sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb",
+  "espacio_vectorial": "dinov2s-q8-cls-v1",
+  "preprocesado_exacto": {
+    "tamano": 224,
+    "redimensionado": "directo a 224×224 sin recorte central",
+    "canales": "RGB",
+    "escala": "1/255",
+    "media": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "desviacion": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "filtro_interpolacion": "PIL.Image.Resampling.BICUBIC",
+    "espacio_color": "RGB",
+    "lote": 1,
+    "aumento": "ninguno",
+    "normalizada_l2": false
+  },
+  "lote": 1,
+  "hilos_ort": 1,
+  "vectores_publicados_en_git": false,
+  "filas_vectorizadas_en_paquete_final": 13716,
+  "filas_reutilizadas_sin_recalculo": 13716,
+  "vectores_npy_sha256": "4ed25d8abb3088818c08e28a7575de9b4e4f562e73b3bf09f87638f1a32bffaf",
+  "vectores_cabecera_sha256": "959816ac64dec1c6ffc12b074dfa1ec97b09acc8d97d9e9021d53b8502c90f08",
+  "vectores_cabecera": {
+    "espacio": "dinov2s-q8-cls-v1",
+    "modelo": "dinov2s-q8@1.0.0",
+    "dimension": 384,
+    "filas": 13716,
+    "normalizada_l2": false,
+    "aumento": "ninguno",
+    "conjuntos": [
+      "openimages-v7"
+    ],
+    "npy": {
+      "ruta": "vectores.npy",
+      "sha256": "4ed25d8abb3088818c08e28a7575de9b4e4f562e73b3bf09f87638f1a32bffaf"
+    },
+    "ids": {
+      "ruta": "vectores.jsonl",
+      "sha256": "257610a8f657f85d2fd8984edc0cb10d490cfddec504abc9220f2bd552efe909"
+    }
+  },
+  "verificacion_integridad": {
+    "ok": true,
+    "espacio": "dinov2s-q8-cls-v1",
+    "modelo": "dinov2s-q8@1.0.0",
+    "filas": 13716,
+    "dimension": 384,
+    "norma_min": 40.435,
+    "norma_max": 51.6599
+  },
+  "telemetria_vectorizacion": {
+    "vistas_calculadas_original": 14817,
+    "fragmentos_verificados": 60,
+    "segundos_cpu_total": 3585.22,
+    "horas_cpu_total": 0.9959,
+    "segundos_reloj_acumulados_fragmentos": 3654.91,
+    "memoria_rss_max_mb": 187.13,
+    "referencia_en_frio_sin_contencion_256_vistas": {
+      "vistas": 256,
+      "segundos_reloj": 61.82,
+      "segundos_cpu": 60.758,
+      "ms_cpu_por_vista": 237.34,
+      "memoria_rss_max_mb": 134.4
+    },
+    "entorno": {
+      "cpu": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+      "simd": [
+        "avx",
+        "avx2"
+      ],
+      "python": "3.12.16",
+      "onnxruntime": "1.24.4",
+      "numpy": "2.2.6",
+      "pillow": "11.2.1"
+    },
+    "preprocesado_exacto": {
+      "tamano": 224,
+      "redimensionado": "directo a 224×224 sin recorte central",
+      "canales": "RGB",
+      "escala": "1/255",
+      "media": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "desviacion": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "filtro_interpolacion": "PIL.Image.Resampling.BICUBIC",
+      "espacio_color": "RGB",
+      "lote": 1,
+      "aumento": "ninguno",
+      "normalizada_l2": false
+    },
+    "extractor": "dinov2s-q8@1.0.0",
+    "extractor_sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb",
+    "espacio_vectorial": "dinov2s-q8-cls-v1",
+    "hilos_ort": 1,
+    "lote": 1
+  },
+  "k2_interno_inter_roles_cos_ge_097": {
+    "entrenamiento_vs_desarrollo": 0,
+    "entrenamiento_vs_calibracion": 0,
+    "calibracion_vs_desarrollo": 0,
+    "nota": "Comprobación interna entre roles del carril; el K2 oficial frente a S1 y S2 lo ejecuta Claude Code."
+  },
+  "comparacion_funcional_A_F1_6": {
+    "procedimiento": "claude-20261204-k3-paquete-t1-36.md §3 (centroides L2 de entrenamiento de las 36 clases)",
+    "archivo_decisiones": "fabrica/datos/vectorizacion/decisiones-referencia-t1-36.jsonl",
+    "archivo_decisiones_sha256": "c557d4bbbd4ec9f5710788bd879d1b741c0d18275e1111af9ef0f45329bf8bb7",
+    "clases_centroides": 36,
+    "filas_evaluadas_total": 4055,
+    "filas_evaluadas_conocidas": 3864,
+    "filas_evaluadas_desconocidas": 191,
+    "aciertos_conocidas": 3218,
+    "precision_conocidas": 0.8328,
+    "por_rol_conocidas": {
+      "calibracion": {
+        "aciertos": 1784,
+        "total": 2185,
+        "precision": 0.8165
+      },
+      "desarrollo": {
+        "aciertos": 1434,
+        "total": 1679,
+        "precision": 0.8541
+      }
+    }
+  },
+  "apto_entrenamiento_definitivo": false
+}

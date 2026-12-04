@@ -34,7 +34,7 @@ MODELO_ID = "efficientdet-lite0@1.0.0"
 ARTEFACTO_DEFECTO = RAIZ / "public" / "models" / "detector.tflite"
 SHA256_ESPERADO = "0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb"
 UMBRAL_PERSONA_CONGELADO = 0.30
-UMBRAL_SOLAPE_CONGELADO = 0.10
+UMBRAL_SOLAPE_CONGELADO = 0.0  # Medida M2 (claude-20261204-k3-paquete-t1-36.md): solape > 0 descarta el recorte
 TAM_ENTRADA = 320
 INDICE_PERSONA_COCO = 0
 IOU_NMS = 0.50
@@ -199,7 +199,10 @@ class DetectorPersonasEfficientDet:
             s = privacidad.fraccion_cubierta(caja_recorte_xywh, det["caja_xywh"])
             if s > max_solape:
                 max_solape = s
-        descartada = max_solape >= self.umbral_solape - 1e-12
+        if self.umbral_solape <= 0.0:
+            descartada = max_solape > 0.0
+        else:
+            descartada = max_solape >= self.umbral_solape - 1e-12
         registro = {
             "modelo": self.modelo,
             "sha256": self.sha256,
