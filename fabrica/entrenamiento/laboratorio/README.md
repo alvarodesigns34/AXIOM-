@@ -101,3 +101,12 @@ node "$base/latencia/medir.mjs" --chromium /usr/bin/chromium \
   --cabeza "$candidato/cabeza.onnx" --politica "$candidato/politica.json" \
   --cabeza-json "$candidato/cabeza.json" > "$candidato/latencia.json"
 ```
+
+## Ensayo C-T1P de extremo a extremo
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0
+fabrica/entrenamiento/local/venv/bin/python fabrica/entrenamiento/laboratorio/ensayo_t1.py
+```
+
+El ensayo instancia dos registros `fila-f1` con vocabularios sintéticos de 3 y 5 clases. Los PNG se generan localmente y sus CLS proceden de un extractor simulado. Cada registro recorre las 13 configuraciones, cinco semillas, cinco pliegues y 10.000 remuestreos del plan 0.2.0. Verifica filtrado del ajuste, distinción entre desconocidos y conocidos fuera del vocabulario, selección, cabeza JSON, ONNX y diagnóstico sobre desarrollo sintético. El resultado queda en `salida/ensayo-t1-fixture.json`. El comando de producción de candidatos sigue protegido por la fase publicada y el prerregistro integrado.

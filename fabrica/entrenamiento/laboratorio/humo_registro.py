@@ -13,10 +13,10 @@ from regenerar import ruta_recorte
 import fila_f1
 
 
-def fixture(destino):
+def fixture(destino, casos=None, vocabulario=("taza", "lata")):
     filas, atribuciones = [], []
     nombre_atribuciones = "atribuciones-fixture.jsonl"
-    casos = {
+    casos = casos or {
         "entrenamiento": ("taza", "lata"),
         "calibracion": ("taza", DESCONOCIDO, DESCONOCIDO),
         "desarrollo": ("mando", "lata", DESCONOCIDO, DESCONOCIDO),
@@ -24,7 +24,7 @@ def fixture(destino):
     recortes = destino.parent / "recortes"
     for rol, clases in casos.items():
         subset = "train" if rol == "entrenamiento" else "validation"
-        autores = (f"https://example.invalid/sintetico/{rol}/{i}" for i in range(500))
+        autores = (f"https://example.invalid/sintetico/{rol}/{i}" for i in range(40_000))
         for clase in clases:
             imagen = f"{len(filas):016x}"
             perfil = next(p for p in autores if part.rol(p, subset, set()) == rol)
@@ -47,8 +47,9 @@ def fixture(destino):
     for i, fila in enumerate(filas):
         ruta = ruta_recorte(recortes, fila)
         ruta.parent.mkdir(parents=True, exist_ok=True)
-        im = Image.new("RGB", (20, 20), (10 * i, 50, 20))
-        im.paste((50, 200, 30 + i * 10), (2 + i, 2, 12 + i, 15))
+        c = sorted({f["clase"] for f in filas}).index(fila["clase"])
+        im = Image.new("RGB", (20, 20), (c, i % 256, i // 256))
+        im.paste((50, 200, 30), (2, 2, 12, 15))
         im.save(ruta, format="PNG")
         fila["sha256"] = axiom3.sha256_archivo(ruta)
 
@@ -66,7 +67,7 @@ def fixture(destino):
     evidencia = {
         "formato": "axiom-codex-registro-f2-v1", "objetivo": "F2-T1", "version": "0.0.1",
         "particiones_version": part.VERSION, "taxonomia": axiom3.taxonomia()["version"],
-        "vocabulario": ["taza", "lata"], "archivo_atribuciones": nombre_atribuciones,
+        "vocabulario": list(vocabulario), "archivo_atribuciones": nombre_atribuciones,
         "openimages_entrenamiento_condicionado_verificado": True,
         "digests": {n: axiom3.sha256_archivo(destino / n)
                     for n in ("manifiesto.jsonl", "auditoria.json", nombre_atribuciones)},
