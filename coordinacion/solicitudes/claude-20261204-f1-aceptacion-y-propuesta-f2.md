@@ -41,7 +41,7 @@ de privacidad ni de separación. El umbral no se ha rebajado.
 | D3 | Pendiente: vectores del paquete final |
 | D4 | Cambios solicitados: D-11 a D-15 |
 | K2 | Pendiente |
-| E1 / E5 | Los ejecuta el evaluador con vectores regenerados (informe aparte) |
+| E1 / E5 | En curso: el evaluador ya los midió con vectores regenerados (`e1e5-f1.json`). E1 se integra cuando D2 quede corregido; E5 espera la paridad entre entornos (D3 y decisión D2) |
 
 ## Decisiones que solo puede tomar el propietario
 
