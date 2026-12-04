@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import io
 import json
 import random
@@ -195,7 +196,14 @@ def openimages(manifiesto: Path, n_imagenes: int, semilla: int, guardar: Path | 
 
     def una(img):
         f0 = por_img[img][0]
-        datos = cliente.obtener(f'{S3}/{subconjunto(f0)}/{img}.jpg')
+        for intento in range(4):                  # cortes transitorios del servidor: reintento con espera
+            try:
+                datos = cliente.obtener(f'{S3}/{subconjunto(f0)}/{img}.jpg')
+                break
+            except (OSError, http.client.HTTPException):
+                if intento == 3:
+                    raise
+                time.sleep(2 ** intento)
         im = Image.open(io.BytesIO(datos)); im.load()
         out = {'imagen': img, 'sha256_original': hashlib.sha256(datos).hexdigest(),
                'dhash_original': huellas.a_hex(huellas.dhash(im)), 'recortes': []}
