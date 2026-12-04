@@ -666,6 +666,86 @@ paquete, entre dos regeneraciones en entornos distintos:
   entre entornos.
 - La comparación sobre datos nuevos excluye los fotogramas ya usados en C3: E5 los marca por separado.
 
+### 6.3 Resolución estructural de A-F1-2 (mandato del 2026-12-04, opciones 1 + 2)
+
+El propietario autorizó en el mandato maestro (§10) las opciones 1 + 2 de
+`claude-20261204-k3-paquete-t1-36.md` §8. Se prerregistra aquí, **antes de descargar OWLv2 y antes de ver ningún
+resultado**. Nada de esta sección se ajusta después.
+
+**1. Vocabulario.** Zapato y guitarra salen del primer T1. Quedan **29 clases**. Las dos siguen en la taxonomía y
+en el manifiesto de la fábrica, y vuelven cuando haya un filtro o una fuente que las cubra. Población resultante
+(paquete `b4756bd` sin los 40 ids de K5): **11 525 filas** de **10 493 imágenes**, con 7970 de entrenamiento, 2079 de
+calibración y 1476 de desarrollo.
+
+**2. Filtro OWLv2 (antigravity, hito F1-P1).**
+
+- **Modelo.** `google/owlv2-base-patch16-ensemble`, revisión `cfd3195b…`, `model.safetensors` con SHA-256
+  `e1e130b9…`. Se descarga solo por `huggingface.co` y `us.gcp.cdn.hf.co`. Se carga con `local_files_only` y torch
+  CPU, con versiones fijadas y hashes. Un host distinto detiene la descarga.
+- **Consultas fijas:** «a photo of a person», «a human face», «a human head», «a human leg», «a human foot», «a human
+  arm», «a human torso». No se añaden ni se quitan después. Las manos no se consultan: A5 no las veta.
+- **Paso 0. Coste.** 50 imágenes del paquete, en el orden de `random.Random(20261209)`. Se mide el tiempo de CPU
+  por imagen con 960 px de entrada.
+  - El filtrado completo debe caber en **un solo trabajo de ≤ 4 h de CPU**, con un 25 % de margen.
+  - Si a 960 px no cabe, se baja la entrada a la mayor de {768, 640, 480} que quepa, con la interpolación de
+    posiciones de transformers. La resolución queda fijada antes del paso 1.
+  - Si ni a 480 px cabe, se para y se informa. **No se trocea para eludir el límite.**
+- **Paso 1. Sensibilidad, antes de tocar el paquete.**
+  - **Referencia.** 1000 imágenes de Open Images V7 **validation** con al menos una caja oficial humana (Person,
+    Man, Woman, Boy, Girl, Human face, Human head, Human body, Human leg, Human foot, Human arm). Se excluyen las
+    imágenes del paquete y los autores de S2. Se eligen con `random.Random(20261209)` sobre los ids ordenados.
+    Mitad A: las 500 primeras; mitad B: las 500 siguientes.
+  - **Unidad.** Caja oficial humana con ambos lados ≥ 16 px en la imagen original.
+  - **Cubierta.** Una caja queda cubierta si una detección de cualquier consulta, con una puntuación ≥ t, cubre al
+    menos el 50 % de su área.
+  - **Umbral t.** Uno solo para todas las consultas. Se elige **en A**: el mayor de {0,05, 0,075, 0,10, 0,15, 0,20,
+    0,25, 0,30} con *recall* ≥ 0,97 en caras y cabezas y ≥ 0,95 en el resto. Si ninguno llega, t = 0,05.
+  - **Aceptación, solo en B y una vez:**
+    - caras y cabezas: *recall* ≥ 0,95 y límite inferior de Wilson al 95 % ≥ 0,92;
+    - resto de partes y personas: *recall* ≥ 0,92 y límite inferior ≥ 0,88.
+  - Se publican A y B por consulta y por tamaño, más el *recall* de la unión con EfficientDet y con las cajas
+    oficiales.
+- **Paso 2. Aplicación, solo si pasa el paso 1.** Sobre la imagen original completa de cada fila de la población,
+  con t fijado. **Se descarta un recorte** si:
+  - una detección de cara o cabeza lo toca, por poco que sea; o
+  - una detección de persona o de otra parte cubre ≥ 5 % de su área. Es la mitad del 10 % del criterio de fallo 3
+    de la auditoría.
+
+  Se publican los descartes por motivo y por clase. Las filas que quedan conservan sus vectores, su K5 y su K2: son un
+  subconjunto de filas ya comprobadas. No se revectoriza nada.
+
+**3. Volumen.** A-F1-4 se recuenta **una sola vez** sobre el paquete filtrado: ≥ 200 de entrenamiento y ≥ 30 de
+desarrollo, con instancias independientes.
+
+- Las clases que bajen del umbral quedan aplazadas del primer T1, con el motivo «volumen tras el filtro de
+  privacidad». No desaparecen de AXIOM.
+- Es una regla determinista que se aplica una vez. No depende de ninguna auditoría visual. Varias clases están en el
+  límite: ventilador y sofá tienen exactamente 30 de desarrollo.
+- **Si quedan menos de 20 clases, no se entrena.** Se informa al propietario con alternativas estructurales, por
+  ejemplo una fuente nueva.
+
+**4. Auditoría visual definitiva (Claude, hito F1-A2).**
+
+- **Muestra.** 381 filas del paquete final, con `random.Random(20261209).sample(sorted(ids), 381)`.
+- **Reglas.** Las mismas de `claude-20261204-k3-paquete-t1-36.md` §5. A-F1-2 se cumple solo con **0 fallos**.
+- **Si hay un fallo o más:**
+  - no se vuelve a muestrear ni se retiran más clases por ese resultado;
+  - A-F1-2 se registra como no cumplido por la auditoría del modelo;
+  - el cierre queda **pendiente de una revisión humana independiente**. Es una dependencia del propietario,
+    identificada en la cola. El resto del trabajo sigue.
+- **Limitación.** Aunque pase, la hizo un modelo. Constará así: no equivale a una revisión humana.
+
+**5. Reproducibilidad.** Con el vocabulario final se rehacen las decisiones de referencia por centroides
+(`k2_f1.py referencia`) en el entorno del carril y en el del evaluador. Se comparan con la tolerancia de §6.2: ≤ 10 %
+de decisiones distintas y ≤ 1 punto de aciertos.
+
+**6. Cierre.** Con A-F1-2, A-F1-3, A-F1-6, A-F1-7 y A-F1-8 cumplidos, y A-F1-4 y A-F1-5 registrados como
+resultados, Claude:
+
+- certifica F1 y el manifiesto de datos de T1: las clases finales, los desconocidos y el ajuste de CORe50 de 718
+  filas;
+- autoriza F2-T1 sin otra aprobación, como permite el mandato §5 y §10.
+
 ### D5 · Autorizar F2 (T1 y T2)
 
 Después de cumplir A-F1.
