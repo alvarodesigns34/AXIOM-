@@ -241,9 +241,10 @@ def ejecutar_fabricacion_v2(
                 item = {**item, "recortes": recs_filtrados}
             cola_completa.append(item)
 
-    # Contabilizar cuántos recortes aceptados ya tenemos por (rol, clase) y (rol, clase, grupo) desde el checkpoint
+    # Contabilizar cuántos recortes aceptados ya tenemos por (rol, clase), (rol, clase, grupo) y (rol, clase_origen) en desconocidos
     aceptados_rc: Counter[tuple[str, str]] = Counter()
     aceptados_rcg: Counter[tuple[str, str, str]] = Counter()
+    aceptados_desc_orig: Counter[tuple[str, str]] = Counter()
     for reg in procesadas.values():
         if reg.get("estado") != "ok":
             continue
@@ -253,10 +254,20 @@ def ejecutar_fabricacion_v2(
             cl = rec["clase"]
             aceptados_rc[(rol_r, cl)] += 1
             aceptados_rcg[(rol_r, cl, grp_r)] += 1
+            if cl == "desconocido":
+                aceptados_desc_orig[(rol_r, rec["clase_origen"])] += 1
 
-    # Instanciar segunda opinión real EfficientDet-Lite0 (1 hilo por worker; usamos un bloqueo sobre el intérprete)
-    detector = se.DetectorPersonasEfficientDet(hilos=1)
-    lock_det = threading.Lock()
+    # Instanciar un intérprete EfficientDet-Lite0 por hilo worker (12 MB/hilo) para aprovechar los 2 vCPUs en paralelo
+    det_local = threading.local()
+    det_meta = se.DetectorPersonasEfficientDet(hilos=1)
+
+    def _detector_hilo() -> se.DetectorPersonasEfficientDet:
+        d = getattr(det_local, "detector", None)
+        if d is None:
+            d = se.DetectorPersonasEfficientDet(hilos=1)
+            det_local.detector = d
+        return d
+
     lock_io = threading.Lock()
 
     tandas_errores: Counter[str] = Counter()
@@ -270,6 +281,8 @@ def ejecutar_fabricacion_v2(
         for r in item["recortes"]:
             cl = r["clase"]
             if aceptados_rc[(rol_i, cl)] < lim["por_clase"] and aceptados_rcg[(rol_i, cl, grp_i)] < lim["por_autor_y_clase"]:
+                if cl == "desconocido" and aceptados_desc_orig[(rol_i, r["clase_origen"])] >= 8:
+                    continue
                 return True
         return False
 
@@ -341,8 +354,8 @@ def ejecutar_fabricacion_v2(
             dhash_orig = huellas.a_hex(huellas.dhash(im))
             # Segunda opinión real EfficientDet-Lite0 sobre la imagen ORIGINAL en memoria
             t0_det = time.monotonic()
-            with lock_det:
-                dets_persona = detector.detectar_personas(im)
+            det = _detector_hilo()
+            dets_persona = det.detectar_personas(im)
             ms_det = round((time.monotonic() - t0_det) * 1000.0, 2)
 
             rec_aceptados: list[dict] = []
@@ -350,7 +363,7 @@ def ejecutar_fabricacion_v2(
             for idx_r, rec in enumerate(item["recortes"]):
                 x0n, x1n, y0n, y1n = rec["caja"]
                 caja_xywh = (x0n, y0n, x1n - x0n, y1n - y0n)
-                reg_so, sol_so = detector.evaluar_recorte(caja_xywh, dets_persona)
+                reg_so, sol_so = det.evaluar_recorte(caja_xywh, dets_persona)
                 if reg_so["descartada"]:
                     descartes_so += 1
                     continue
@@ -405,6 +418,7 @@ def ejecutar_fabricacion_v2(
             "autor_url": item["autor_url"],
             "original_url": item["original_url"],
             "landing_url": item["landing_url"],
+            "titulo": item.get("titulo", ""),
             "orden_v2": item["orden_v2"],
             "sha256_original": sha_orig,
             "dhash": dhash_orig,
@@ -449,6 +463,8 @@ def ejecutar_fabricacion_v2(
                             for r in res["recortes_aceptados"]:
                                 aceptados_rc[(res["particion"], r["clase"])] += 1
                                 aceptados_rcg[(res["particion"], r["clase"], res["grupo"])] += 1
+                                if r["clase"] == "desconocido":
+                                    aceptados_desc_orig[(res["particion"], r["clase_origen"])] += 1
                         else:
                             tandas_errores[res.get("motivo") or res["estado"]] += 1
                 f_out.flush()
@@ -475,52 +491,49 @@ def ejecutar_fabricacion_v2(
             cand_por_rc[(reg["particion"], r["clase"])].append((reg["orden_v2"], reg, r))
 
     # Selección determinista por orden_v2 aplicando topes exactos de particiones_f1.LIMITES y dedup inter-roles dHash<=6
-    dhash_por_rol: list[tuple[int, str, str, int]] = []  # (prioridad, rol, id, dhash_int)
     filas_seleccionadas: list[tuple[dict, dict]] = []  # (fila_f1, meta_local)
     descartes_inter_rol_dhash = 0
     descartes_sha_duplicado = 0
     shas_vistos: set[str] = set()
-    dhashes_aceptados_por_rol: dict[str, list[tuple[str, int]]] = defaultdict(list)
+    dhashes_roles_previos: set[int] = set()
+    umbral_hamming = deduplicar.UMBRAL_HAMMING
 
     for rol_ in ("desarrollo", "piloto_maestros", "calibracion", "entrenamiento"):
         if roles_objetivo and rol_ not in roles_objetivo:
             continue
         lim = part.LIMITES[rol_]
+        dhashes_prev_lista = tuple(dhashes_roles_previos)
+        dhashes_rol_actual: set[int] = set()
         clases_en_rol = sorted({cl for (r, cl) in cand_por_rc if r == rol_})
         for cl in clases_en_rol:
             lista = sorted(cand_por_rc[(rol_, cl)], key=lambda x: (x[0], x[2]["id"]))
             n_cl = 0
             aut_cl: Counter[str] = Counter()
             imgs_cl: set[str] = set()
+            orig_desc_cl: Counter[str] = Counter()
             for _, reg, r in lista:
                 if n_cl >= lim["por_clase"]:
                     break
                 if reg["imagen"] in imgs_cl or aut_cl[reg["grupo"]] >= lim["por_autor_y_clase"]:
+                    continue
+                if cl == "desconocido" and orig_desc_cl[r["clase_origen"]] >= 8:
                     continue
                 if r["sha256"] in shas_vistos:
                     descartes_sha_duplicado += 1
                     continue
                 dh_int = int(reg["dhash"], 16)
                 # Comprobar casi-duplicado dHash <= 6 frente a roles ya aceptados de mayor prioridad
-                choca_otro_rol = False
-                for otro_rol, lista_dh in dhashes_aceptados_por_rol.items():
-                    if otro_rol == rol_:
-                        continue
-                    for _, dh_otro in lista_dh:
-                        if deduplicar.distancia_hamming(dh_int, dh_otro) <= deduplicar.UMBRAL_HAMMING:
-                            choca_otro_rol = True
-                            break
-                    if choca_otro_rol:
-                        break
-                if choca_otro_rol:
+                if dhashes_prev_lista and any((dh_int ^ dh_otro).bit_count() <= umbral_hamming for dh_otro in dhashes_prev_lista):
                     descartes_inter_rol_dhash += 1
                     continue
 
                 shas_vistos.add(r["sha256"])
                 imgs_cl.add(reg["imagen"])
                 aut_cl[reg["grupo"]] += 1
+                if cl == "desconocido":
+                    orig_desc_cl[r["clase_origen"]] += 1
                 n_cl += 1
-                dhashes_aceptados_por_rol[rol_].append((r["id"], dh_int))
+                dhashes_rol_actual.add(dh_int)
 
                 solape_ef = max(float(r["solape_persona_a5"]), float(r["solape_persona_so"]))
                 fila_f1 = {
@@ -558,11 +571,13 @@ def ejecutar_fabricacion_v2(
                     "autor_url": reg["autor_url"],
                     "original_url": reg["original_url"],
                     "landing_url": reg["landing_url"],
+                    "titulo": reg.get("titulo", ""),
                     "bytes_png": r["bytes_png"],
                     "ancho_px": r["ancho_px"],
                     "alto_px": r["alto_px"],
                 }
                 filas_seleccionadas.append((fila_f1, meta_local))
+        dhashes_roles_previos.update(dhashes_rol_actual)
 
     # Orden determinista global
     filas_seleccionadas.sort(key=lambda x: (PRIORIDAD_ROLES[x[0]["particion"]], x[0]["clase"], x[0]["id"]))
@@ -615,13 +630,25 @@ def ejecutar_fabricacion_v2(
     )
     os.replace(atrib_tmp, atrib_ruta)
 
-    # Estadísticas reales acumuladas (conserva acumulados originales al reanudar!)
+    # Estadísticas reales acumuladas de solo anexión (conserva acumulados originales al reanudar!)
     t_reloj_tanda = round(time.monotonic() - t_reloj0, 2)
     t_cpu_tanda = round(time.process_time() - t_cpu0, 2)
     bytes_http_acum = bytes_acum_prev + presupuesto.consumidos
     cpu_acum = round(cpu_acum_prev + t_cpu_tanda, 2)
     reloj_acum = round(reloj_acum_prev + t_reloj_tanda, 2)
     rss_mb = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, 2)
+    historial_tandas = list(estado_prev.get("historial_tandas") or [])
+    historial_tandas.append(
+        {
+            "tanda": tandas_prev + 1,
+            "parada": parada_motivo,
+            "nuevas_imagenes": nuevas_procesadas,
+            "bytes_http": presupuesto.consumidos,
+            "segundos_reloj": t_reloj_tanda,
+            "segundos_cpu": t_cpu_tanda,
+            "memoria_rss_max_mb": rss_mb,
+        }
+    )
 
     errores_acum = Counter()
     total_rec_evaluados_so = 0
@@ -673,16 +700,17 @@ def ejecutar_fabricacion_v2(
         "segundos_reloj_acumulados": reloj_acum,
         "segundos_cpu_esta_tanda": t_cpu_tanda,
         "segundos_cpu_acumulados": cpu_acum,
-        "memoria_rss_max_mb": rss_mb,
+        "memoria_rss_max_mb": max(rss_mb, float(estado_prev.get("memoria_rss_max_mb", 0.0))),
+        "historial_tandas": historial_tandas,
         "originales_en_disco": 0,
         "fugas_sellados_exactas": 0,
         "md5_aplicables": md5_ap_tot,
         "md5_no_aplicables_reescaladas": md5_no_tot,
         "segunda_opinion_efficientdet": {
-            "modelo": detector.modelo,
-            "sha256": detector.sha256,
-            "umbral_persona": detector.umbral_persona,
-            "umbral_solape": detector.umbral_solape,
+            "modelo": det_meta.modelo,
+            "sha256": det_meta.sha256,
+            "umbral_persona": det_meta.umbral_persona,
+            "umbral_solape": det_meta.umbral_solape,
             "imagenes_con_persona_detectada": imgs_con_persona_so,
             "recortes_evaluados": total_rec_evaluados_so,
             "recortes_descartados_segunda_opinion": total_rec_descartados_so,
@@ -721,6 +749,7 @@ def main() -> None:
     ap.add_argument("--clases", nargs="*", default=None, help="Filtrar clases específicas")
     ap.add_argument("--max-imagenes-tanda", type=int, default=None)
     ap.add_argument("--max-reloj-tanda-s", type=float, default=420.0)
+    ap.add_argument("--nombre-atribuciones", default="atribuciones-v2.jsonl")
     args = ap.parse_args()
     res = ejecutar_fabricacion_v2(
         args.seleccion.resolve(),
@@ -730,6 +759,7 @@ def main() -> None:
         clases_objetivo=set(args.clases) if args.clases else None,
         max_imagenes_tanda=args.max_imagenes_tanda,
         max_reloj_tanda_s=args.max_reloj_tanda_s,
+        nombre_atribuciones=args.nombre_atribuciones,
     )
     print(json.dumps(res, ensure_ascii=False, indent=2))
 

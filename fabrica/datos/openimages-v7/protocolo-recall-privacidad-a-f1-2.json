@@ -1,0 +1,47 @@
+{
+  "protocolo": "recall-segunda-opinion-privacidad-a-f1-2/1",
+  "hito": "A-F1-2",
+  "fecha_prerregistro": "2026-12-04",
+  "carril": "antigravity",
+  "objetivo": "Medir empíricamente la sensibilidad (recall) y tasa de falsos negativos del detector de segunda opinión EfficientDet-Lite0 (umbral person >= 0,30 y solape >= 0,10) sobre cajas humanas oficiales de Person, Human face y Human head en Open Images V7 validation (sin descargar ni almacenar ninguna imagen en disco).",
+  "fuente": {
+    "conjunto": "openimages-v7",
+    "subset": "validation",
+    "excluye_autores_s2": true,
+    "excluye_particion_test_s2": true,
+    "licencia_permitida": "https://creativecommons.org/licenses/by/2.0/",
+    "rotacion_permitida": "0",
+    "origen_etiqueta": "xclick",
+    "excluye_is_depiction": true,
+    "excluye_is_group_of": true
+  },
+  "categorias_sensibles": {
+    "Person": "/m/01g317",
+    "Human face": "/m/0dzct",
+    "Human head": "/m/04hgtk"
+  },
+  "muestreo_determinista": {
+    "orden": "particiones_f1.orden(ImageID) ascendente (SHA-256 con semilla v2.0)",
+    "imagenes_objetivo_por_categoria": 200,
+    "max_por_autor_y_categoria": 1,
+    "nota": "Una misma imagen de validation puede aportar cajas humanas a más de una categoría si contiene anotaciones xclick válidas de ambas; cada imagen se descarga como máximo una vez en memoria."
+  },
+  "detector_evaluado": {
+    "modelo": "efficientdet-lite0@1.0.0",
+    "ruta_artefacto": "public/models/detector.tflite",
+    "sha256_esperado": "0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb",
+    "umbral_persona": 0.3,
+    "umbral_solape_caja": 0.1
+  },
+  "metricas_comprometidas": [
+    "recall_imagen_por_categoria (detecta al menos una persona >= 0,30 en la imagen)",
+    "recall_caja_por_categoria (solape >= 0,10 entre alguna detección person >= 0,30 y la caja humana GT)",
+    "tasa_falso_negativo_caja e intervalo de Wilson 95% (inferior y superior)",
+    "desglose de recall_caja por escala relativa de la caja (< 2% área, 2%-10% área, >= 10% área)"
+  ],
+  "privacidad_estricta": {
+    "imagenes_persistidas_en_disco": 0,
+    "recortes_persistidos_en_disco": 0,
+    "sin_ids_ni_urls_personales_en_informe": true
+  }
+}
