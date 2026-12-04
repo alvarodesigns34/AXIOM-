@@ -2,10 +2,13 @@
 
 Verifica:
 1. Cálculo exacto de intervalos de Wilson al 95 % (`wilson_95`).
-2. Evaluación de unión E ∪ S (`_evaluar_par`) sobre registros sintéticos A/B (cara/cabeza, cuerpo, negativos e intermedios).
-3. Coherencia aritmética y de contrato de `paso0-coste.json` (parada obligatoria por coste > 3,0 h CPU).
-4. Coherencia aritmética y de veredicto de `sensibilidad.json` (Paso 1' §6.4: resultado negativo en mitad B, sin tocar paquete).
-5. Bloqueo de licencia y hosts permitidos en `descargar_siglip2.py` (sin descargar nada).
+2. Evaluación de unión E ∪ S (`_evaluar_par`) sobre registros sintéticos A/B (§6.4).
+3. Coherencia aritmética y de contrato de `paso0-coste.json` (§6.3, parada obligatoria > 3,0 h CPU).
+4. Coherencia aritmética y de veredicto de `sensibilidad.json` (§6.4, resultado negativo en mitad B).
+5. Constantes fijadas de descarga de SigLIP2-B (`descargar_siglip2.py`).
+6. Verificación de fichas primarias y licencias Apache-2.0 de los 3 detectores de Opción C (`opcion_c_mediapipe.py`).
+7. Evaluación de unión F ∪ P ∪ M y regla de desempate en A/B sobre datos sintéticos (`opcion_c_paso1.py`).
+8. Coherencia aritmética y de veredicto de `opcion-c-paso0.json` y `opcion-c-sensibilidad.json` (§6.5, resultado negativo, 0 imágenes en disco).
 """
 from __future__ import annotations
 
@@ -16,6 +19,8 @@ from pathlib import Path
 CARPETA = Path(__file__).resolve().parent
 sys.path.insert(0, str(CARPETA))
 import descargar_siglip2 as dsig  # noqa: E402
+import opcion_c_mediapipe as oc  # noqa: E402
+import opcion_c_paso1 as ocp1  # noqa: E402
 import paso1_sensibilidad as p1  # noqa: E402
 
 
@@ -77,6 +82,52 @@ def _probar_constantes_descarga() -> None:
     assert len(p1.CONSULTAS_SIGLIP2) == 7
 
 
+def _probar_fichas_opcion_c() -> None:
+    lics = oc.verificar_fichas_y_licencias()
+    assert set(lics.keys()) == {"F", "P", "M"}
+    for info in lics.values():
+        assert info["licencia"] == "Apache-2.0"
+        assert info["uso_comercial"] is True
+        assert len(info["sha256"]) == 64
+
+
+def _probar_evaluacion_opcion_c_sintetica() -> None:
+    regs_a = [
+        {"verdad_ref": "positivo_cara_cabeza", "escala_px": "grande", "s_F": 0.80, "s_P": 0.05, "s_M": 0.01},
+        {"verdad_ref": "positivo_cuerpo", "escala_px": "medio", "s_F": 0.10, "s_P": 0.45, "s_M": 0.01},
+        {"verdad_ref": "positivo_cuerpo", "escala_px": "pequeno", "s_F": 0.10, "s_P": 0.05, "s_M": 0.25},
+        {"verdad_ref": "negativo", "escala_px": "grande", "s_F": 0.10, "s_P": 0.05, "s_M": 0.01},
+    ]
+    res = ocp1.elegir_en_A_y_verificar_en_B(regs_a, regs_a)
+    ea = res["eleccion_en_A"]
+    assert ea["regla"] == "cumple_097_en_A_min_descarte_negativos"
+    # Desempate: umbrales más altos t_M=0.20, t_P=0.40, t_F=0.7
+    assert (ea["t_F_elegido"], ea["t_P_elegido"], ea["t_M_elegido"]) == (0.7, 0.40, 0.20)
+    assert ea["metricas_A"]["recall_total"] == 1.0
+    assert ea["metricas_A"]["tasa_descarte_negativos"] == 0.0
+
+
+def _probar_informes_opcion_c() -> None:
+    p0c = json.loads((CARPETA / "opcion-c-paso0.json").read_text(encoding="utf-8"))
+    assert p0c["decision_paso_0_doble_prima"] == "pasa_a_paso_1_doble_prima"
+    assert p0c["coste_medido"]["cabe_con_25pct_margen"] is True
+    assert p0c["muestra_coste"]["n_muestra"] == 50
+
+    sc = json.loads((CARPETA / "opcion-c-sensibilidad.json").read_text(encoding="utf-8"))
+    assert sc["hito"] == "F1-P1"
+    assert sc["semilla_referencia"] == 20261209
+    assert len(sc["rejilla_completa_A"]) == 125
+    vb = sc["verificacion_unica_en_B"]
+    mb = vb["metricas_B"]
+    li, ls = p1.wilson_95(mb["detectados_total"], mb["positivos_total"])
+    assert mb["wilson_95_total"] == [li, ls]
+    assert vb["pasa_paso_1_doble_prima"] is False
+    assert vb["aplicar_al_paquete_en_este_paso"] is False
+    assert sc["telemetria"]["completo"] is True
+    assert sc["telemetria"]["originales_en_disco"] == 0
+    assert sc["telemetria"]["recortes_en_disco"] == 0
+
+
 def main() -> int:
     dir_salida = Path(sys.argv[1]) if len(sys.argv) > 1 else CARPETA.parent / "salida" / "receta-privacidad-owlv2-humo"
     dir_salida.mkdir(parents=True, exist_ok=True)
@@ -86,6 +137,9 @@ def main() -> int:
         _probar_paso0,
         _probar_sensibilidad,
         _probar_constantes_descarga,
+        _probar_fichas_opcion_c,
+        _probar_evaluacion_opcion_c_sintetica,
+        _probar_informes_opcion_c,
     ]
     fallos = 0
     for fn in pruebas:
@@ -99,6 +153,7 @@ def main() -> int:
         "fallos": fallos,
         "consultas_siglip2": len(p1.CONSULTAS_SIGLIP2),
         "pares_rejilla_ab": len(p1.REJILLA_TE) * len(p1.REJILLA_TS),
+        "ternas_rejilla_opcion_c": len(ocp1.REJILLA_TF) * len(ocp1.REJILLA_TP) * len(ocp1.REJILLA_TM),
     }
     (dir_salida / "metricas.json").write_text(
         json.dumps({"metricas": metricas}, ensure_ascii=False, indent=2) + "\n",

@@ -2,7 +2,7 @@
   "$schema": "../../../coordinacion/contratos/receta.schema.json",
   "id": "antigravity-privacidad-f1-p1",
   "carril": "antigravity",
-  "descripcion": "Evaluación prerregistrada de coste (Paso 0, §6.3) y sensibilidad A/B en validation (Paso 1', §6.4) para el filtro estructural de privacidad F1-P1.",
+  "descripcion": "Evaluación prerregistrada de coste y sensibilidad A/B en validation para el filtro estructural de privacidad F1-P1: §6.3 (OWLv2), §6.4 (EfficientDet-Lite0 + SigLIP2-B) y §6.5 (Opción C MediaPipe F+P+M).",
   "python": "3.12",
   "requisitos": "requirements.txt",
   "datos": [
@@ -11,7 +11,10 @@
   "modelos": [
     "efficientdet-lite0@1.0.0",
     "owlv2-base-patch16-ensemble@1.0.0",
-    "siglip2-base-patch16-224@1.0.0"
+    "siglip2-base-patch16-224@1.0.0",
+    "mediapipe-blazeface-short-range@1.0.0",
+    "mediapipe-efficientdet-lite2@1.0.0",
+    "mediapipe-selfie-multiclass-256@1.0.0"
   ],
   "semillas": [
     20261209
@@ -26,10 +29,11 @@
     "tiempo_max_s": 60,
     "salida": "../salida/receta-privacidad-owlv2-humo/metricas.json",
     "metricas": {
-      "pruebas_ejecutadas": 5,
+      "pruebas_ejecutadas": 8,
       "fallos": 0,
       "consultas_siglip2": 7,
-      "pares_rejilla_ab": 60
+      "pares_rejilla_ab": 60,
+      "ternas_rejilla_opcion_c": 125
     },
     "tolerancia": 0.0
   },
@@ -41,7 +45,15 @@
     {
       "tipo": "informe",
       "ruta": "sensibilidad.json"
+    },
+    {
+      "tipo": "informe",
+      "ruta": "opcion-c-paso0.json"
+    },
+    {
+      "tipo": "informe",
+      "ruta": "opcion-c-sensibilidad.json"
     }
   ],
-  "notas": "La prueba de humo corre 100 % sin red ni pesos. La ejecución completa de Paso 0 y Paso 1' usa el entorno aislado con hashes fijados en fabrica/datos/maestros/requirements-owlv2.lock y los hosts autorizados en presupuesto.json."
+  "notas": "La prueba de humo corre 100 % sin red ni pesos. La ejecución completa de §6.3, §6.4 y §6.5 usa el entorno aislado con hashes fijados en fabrica/datos/maestros/requirements-owlv2.lock y exclusivamente hosts ya autorizados en presupuesto.json."
 }
