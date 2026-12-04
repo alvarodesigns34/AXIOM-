@@ -237,7 +237,8 @@
       ],
       "defectos_bloqueantes": [],
       "criterios": [
-        "coordinacion/solicitudes/claude-20261203-a3-2-a0-2.md"
+        "coordinacion/solicitudes/claude-20261203-a3-2-a0-2.md",
+        "coordinacion/solicitudes/claude-20261204-precisiones-f1.md (punto 1: regla de OriginalMD5 por tamaño)"
       ],
       "bloquea": [
         "F0-cierre"
@@ -323,7 +324,9 @@
       ],
       "defectos_bloqueantes": [],
       "criterios": [
-        "docs/axiom3/plan-f1-f2.md §2.2"
+        "docs/axiom3/plan-f1-f2.md §2.2",
+        "docs/axiom3/plan-f1-f2.md §2.5",
+        "coordinacion/solicitudes/claude-20261204-precisiones-f1.md"
       ]
     },
     {
@@ -356,7 +359,9 @@
       ],
       "defectos_bloqueantes": [],
       "criterios": [
-        "docs/axiom3/plan-f1-f2.md §2.2"
+        "docs/axiom3/plan-f1-f2.md §2.2",
+        "docs/axiom3/plan-f1-f2.md §2.5",
+        "coordinacion/solicitudes/claude-20261204-precisiones-f1.md"
       ]
     },
     {
@@ -372,7 +377,9 @@
       ],
       "defectos_bloqueantes": [],
       "criterios": [
-        "docs/axiom3/plan-f1-f2.md §2.2"
+        "docs/axiom3/plan-f1-f2.md §2.2",
+        "docs/axiom3/plan-f1-f2.md §2.5",
+        "coordinacion/solicitudes/claude-20261204-precisiones-f1.md"
       ]
     },
     {
@@ -387,7 +394,8 @@
       ],
       "defectos_bloqueantes": [],
       "criterios": [
-        "docs/axiom3/plan-f1-f2.md §2.2"
+        "docs/axiom3/plan-f1-f2.md §2.2",
+        "docs/axiom3/plan-f1-f2.md §2.5"
       ]
     },
     {
@@ -405,7 +413,8 @@
       ],
       "defectos_bloqueantes": [],
       "criterios": [
-        "docs/axiom3/plan-f1-f2.md §2.2"
+        "docs/axiom3/plan-f1-f2.md §2.2",
+        "docs/axiom3/plan-f1-f2.md §2.5"
       ]
     },
     {
@@ -435,7 +444,8 @@
       ],
       "defectos_bloqueantes": [],
       "criterios": [
-        "docs/axiom3/plan-f1-f2.md §2.2"
+        "docs/axiom3/plan-f1-f2.md §2.2",
+        "docs/axiom3/plan-f1-f2.md §2.5"
       ]
     },
     {
@@ -451,7 +461,8 @@
       ],
       "defectos_bloqueantes": [],
       "criterios": [
-        "docs/axiom3/plan-f1-f2.md §2.2"
+        "docs/axiom3/plan-f1-f2.md §2.2",
+        "docs/axiom3/plan-f1-f2.md §2.5"
       ]
     },
     {
