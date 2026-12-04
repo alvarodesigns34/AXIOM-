@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "antigravity-consenso-maestros",
+  "carril": "antigravity",
+  "descripcion": "Infraestructura del estudio estratificado de consenso entre maestros locales (OWLv2 + SigLIP2-B, F1-D4 / B6), sin descarga ni ejecución de maestros en F0.",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [
+    "openimages-v7"
+  ],
+  "modelos": [
+    "owlv2-base-patch16-ensemble@1.0.0",
+    "siglip2-base-patch16-224@1.0.0"
+  ],
+  "semillas": [
+    20261203
+  ],
+  "red": [],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py",
+      "../salida/receta-maestros-humo"
+    ],
+    "tiempo_max_s": 60,
+    "salida": "../salida/receta-maestros-humo/metricas.json",
+    "metricas": {
+      "pruebas_ejecutadas": 4,
+      "fallos": 0,
+      "maestros_bloqueados_en_f0": 1,
+      "n_min_wilson": 100
+    },
+    "tolerancia": 0.0
+  },
+  "produce": [
+    {
+      "tipo": "informe",
+      "ruta": "../salida/receta-maestros-humo/metricas.json"
+    }
+  ],
+  "notas": "100 % sin red ni pesos en F0. Implementa límite inferior de Wilson 95 % (>= 0,90 con n >= 100), matriz de desacuerdo, confusiones semánticas, sensibilidad por escala/contexto, parada temprana presupuestaria (reduce clases, nunca n < 100) y bloqueo estricto hasta autorización de F1 en presupuesto.json."
+}
