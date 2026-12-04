@@ -12,7 +12,8 @@ Qué comprueba, sin red y sin ver imágenes:
 - etiquetas humanas `xclick` (o CORe50) en calibración, desarrollo y piloto;
 - topes por clase y por autor y clase, y una instancia por imagen y clase;
 - cero solapes de imagen, instancia física, grupo o SHA-256 entre roles;
-- A-F1-4: clases con ≥ 200 instancias independientes de entrenamiento y ≥ 30 de desarrollo;
+- A-F1-4: clases con ≥ 200 instancias independientes de entrenamiento y ≥ 30 de desarrollo (sin el panel
+  diagnóstico de CORe50, que comparte objetos con el ajuste);
 - con las huellas privadas del evaluador, las exclusiones frente a S1 sellado, S2 y S3 (solo ids del carril);
 - F1-D4: Wilson LI ≥ 0,90 y n ≥ 100 por clase, recalculados con los recuentos del informe.
 
@@ -41,6 +42,7 @@ CLASES = {c['id'] for c in json.loads((RAIZ / 'coordinacion/taxonomia/objetos.js
 CORE50_ROL = {s: r for r, ss in (('entrenamiento', (1, 2, 4, 5, 6)), ('calibracion', (8,)), ('desarrollo', (9,))) for s in ss}
 CORE50_SELLADAS = {3, 7, 10, 11}
 MIN_ENTRENAMIENTO, MIN_DESARROLLO, MIN_CLASES = 200, 30, 50
+DESCONOCIDO, MAX_POR_DESCONOCIDA = 'desconocido', 8
 
 
 def wilson_li(k: int, n: int, z: float = 1.959963984540054) -> float:
@@ -75,7 +77,12 @@ def fila(f: dict) -> list[str]:
     pv = f.get('privacidad') or {}
     if pv.get('apta') is not True or pv.get('interseccion_sensible') != 0 or not (0 <= pv.get('solape_persona', 1) < 0.1):
         e.append('privacidad no apta')
-    if f.get('clase') not in CLASES:
+    if f.get('clase') == DESCONOCIDO:
+        if f.get('conjunto') != 'openimages-v7' or f.get('particion') not in ('calibracion', 'desarrollo'):
+            e.append('desconocido solo en calibración y desarrollo de Open Images')
+        if not f.get('clase_origen'):
+            e.append('desconocido sin clase_origen')
+    elif f.get('clase') not in CLASES:
         e.append(f'clase {f.get("clase")!r} fuera de la taxonomía')
     oi = f.get('conjunto') == 'openimages-v7'
     if oi != (f.get('licencia') == 'https://creativecommons.org/licenses/by/2.0/'):
@@ -113,7 +120,17 @@ def particion(f: dict, excluidos: set[str]) -> list[str]:
             e.append('grupo o instancia de CORe50 no es el objeto')
         if rol in part.ROLES_EVALUACION and f.get('origen_etiqueta') != 'humana-core50':
             e.append('etiqueta no humana en un rol de evaluación')
+        if 'uso' in f and f['uso'] != uso_de(f):
+            e.append(f'CORe50 en {rol} solo admite uso={uso_de(f)}')
     return e
+
+
+def uso_de(f: dict) -> str | None:
+    """«uso» es opcional en fila-f1/1 (cambio compatible): si falta, se deriva del rol. En CORe50 solo el entrenamiento
+    es ajuste; calibración y desarrollo son panel diagnóstico (grupos repetidos, nunca selector independiente)."""
+    if f.get('conjunto') != 'core50':
+        return f.get('uso')
+    return 'ajuste' if f.get('particion') == 'entrenamiento' else 'panel_diagnostico'
 
 
 def topes_y_solapes(filas: list[dict]) -> dict:
@@ -129,6 +146,10 @@ def topes_y_solapes(filas: list[dict]) -> dict:
         autores = Counter(f['grupo'] for f in fs)
         if autores and max(autores.values()) > lim['por_autor_y_clase']:
             out['topes'].append(f'{rol}/{clase}: {max(autores.values())} por autor > {lim["por_autor_y_clase"]}')
+        if clase == DESCONOCIDO:
+            origen = Counter(f.get('clase_origen') for f in fs)
+            if max(origen.values()) > MAX_POR_DESCONOCIDA:
+                out['topes'].append(f'{rol}/desconocido: más de {MAX_POR_DESCONOCIDA} de una misma clase de origen')
         imgs = Counter(f['instancia_fisica'] for f in fs)
         if imgs and max(imgs.values()) > 1:
             out['topes'].append(f'{rol}/{clase}: varias instancias de la misma imagen')
@@ -147,6 +168,8 @@ def volumen(filas: list[dict]) -> dict:
     """A-F1-4 con instancias físicas independientes (imagen en Open Images, objeto en CORe50)."""
     ent, dev = defaultdict(set), defaultdict(set)
     for f in filas:
+        if uso_de(f) == 'panel_diagnostico':
+            continue                    # el panel de CORe50 no es evaluación independiente
         destino = {'entrenamiento': ent, 'desarrollo': dev}.get(f.get('particion'))
         if destino is not None:
             destino[f['clase']].add(f['instancia_fisica'])
@@ -174,18 +197,24 @@ def auditar(filas: list[dict], excluidos: set[str] | None = None, con_huellas: b
     if ids and max(ids.values()) > 1:
         errores['ids_repetidos'] = sorted(i for i, n in ids.items() if n > 1)[:20]
     malas = defaultdict(list)
+    conformes = []
     for f in filas:
-        for e in fila(f) + particion(f, excluidos):
+        de_contrato = fila(f)
+        for e in de_contrato + (particion(f, excluidos) if not de_contrato else []):
             malas[e].append(f.get('id'))
+        if not de_contrato:
+            conformes.append(f)
     if malas:
         errores['filas'] = {e: {'n': len(v), 'ejemplos': v[:5]} for e, v in sorted(malas.items())}
-    ts = topes_y_solapes(filas)
+    # Las comprobaciones agregadas solo usan filas que cumplen el contrato; las demás ya son un error.
+    ts = topes_y_solapes(conformes)
     if ts['topes']:
         errores['topes'] = ts['topes'][:50]
     if any(ts['solapes'].values()):
         errores['solapes_entre_roles'] = ts['solapes']
-    r = {'filas': len(filas), 'por_rol': dict(Counter(f.get('particion') for f in filas)), 'solapes_entre_roles': ts['solapes'],
-         'volumen': volumen(filas), 'errores': errores}
+    r = {'filas': len(filas), 'filas_conformes_al_contrato': len(conformes),
+         'por_rol': dict(Counter(f.get('particion') for f in filas)), 'solapes_entre_roles': ts['solapes'],
+         'volumen': volumen(conformes), 'errores': errores}
     if con_huellas:
         import huellas_k5
         r['exclusiones'] = huellas_k5.excluir(filas)

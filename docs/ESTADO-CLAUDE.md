@@ -38,6 +38,16 @@ con la CI completa en verde y prueba de humo contra la web publicada), como pidi
   - Particiones de F1 v2.0 prerregistradas, por autor en train y validation, sin cambiar los criterios.
   - Listos el contrato `fila-f1/1`, el auditor K3 y el tipo de evaluación de S3.
   - Decisiones para antigravity en `coordinacion/solicitudes/claude-20261204-f1-decisiones-antigravity.md`.
+
+- **2026-12-04 (tarde): auditoría de los datos reales de F1. F1 no se puede cerrar todavía.**
+  - Integrados antigravity `3fc273d` y codex `564ad68` con `merge --no-ff`. El propietario autorizó el CDN
+    `us.gcp.cdn.hf.co` solo para los maestros; está registrado en `presupuesto.json`.
+  - A-F1-4 llega a **36/50** con las reglas v2: dos recuentos independientes idénticos.
+  - Decisiones D1 (alcance de A-F1-4) y D2 (paridad sin canal de vectores) pendientes del propietario.
+  - Dictamen: `coordinacion/solicitudes/claude-20261204-k3-dictamen-f1.md`.
+  - Aceptación y propuesta de F2: `coordinacion/solicitudes/claude-20261204-f1-aceptacion-y-propuesta-f2.md`.
+  - Siguiente: revisar las correcciones de antigravity (D-11 a D-15 y los 2 ids de CORe50) y, tras el piloto de
+    maestros, K2 vectorial y la auditoría del residuo de privacidad.
   - **Pendiente del propietario:** autorizar o no el CDN `us.gcp.cdn.hf.co`. Sin él, OWLv2 queda fuera y SigLIP2
     se descarga por GCS.
 - **2026-12-04 (noche): F1-K1 (S2 v1.2, 3503 recortes, vectores de producción) y F1-K4 (S3, 450 imágenes de

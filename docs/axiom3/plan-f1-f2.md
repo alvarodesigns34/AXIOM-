@@ -83,9 +83,9 @@ cabe en las cuotas que ya incluyen los planes de cada agente.
 | A-F1-1 Licencias | El 100 % de las imágenes usadas tiene licencia CC BY 2.0 por imagen, o la licencia verificada de su conjunto. Maestros con ficha verificada. |
 | A-F1-2 Privacidad (G8) | Cero recortes con solape ≥ 0,1 con personas; **cero intersecciones con caras, cabezas o matrículas**; cero clases excluidas. Recuento de descartes por motivo publicado. Además, la auditoría de §2.3: límite superior de Wilson del residuo ≤ 0,01. |
 | A-F1-3 Sin fugas | Cero imágenes de S1 o S2 en los manifiestos, y cero casi duplicados con coseno ≥ 0,97, comprobado por el integrador. |
-| A-F1-4 Volumen y diversidad | Al menos 50 clases de la taxonomía con ≥ 200 recortes de entrenamiento y ≥ 30 de desarrollo, contados como **instancias físicas independientes**: en Open Images, una imagen distinta; en CORe50, un objeto distinto. Los fotogramas del mismo objeto no suman. El número real de clases que llegan solo se sabe al contar las cajas de train (pendiente: se mide en F1-D1 antes de descargar imágenes). |
+| A-F1-4 Volumen y diversidad | Al menos 50 clases de la taxonomía con ≥ 200 recortes de entrenamiento y ≥ 30 de desarrollo, contados como **instancias físicas independientes**: en Open Images, una imagen distinta; en CORe50, un objeto distinto. Los fotogramas del mismo objeto no suman. El número real de clases que llegan solo se sabe al contar las cajas de train (pendiente: se mide en F1-D1 antes de descargar imágenes). **2026-12-04: no cumplido (36/50); el umbral no cambia y el primer T1 se limita a esas 36 clases por decisión del propietario (§6.2).** |
 | A-F1-5 Etiquetado automático | Por clase: precisión del consenso de maestros con límite inferior de Wilson ≥ 0,90 frente a las etiquetas humanas de validation, con n ≥ 100 etiquetas aceptadas (una por imagen y clase). Con n = 100 se toleran 4 errores; con n = 50, ninguno. Las clases que no llegan **no reciben etiquetas automáticas** (§6 de la especificación). Se publica cuántas clases pasan. |
-| A-F1-6 Reproducibilidad | Cada receta pasa `auditar.py` en un entorno limpio, con métricas dentro de ±0,005. Los paquetes de vectores pasan la paridad completa (coseno por fila: mínimo ≥ 0,95 y mediana ≥ 0,985) frente a la regeneración del integrador. Los umbrales se fijaron antes de usarlos. Cada receta se ejecuta al menos una vez **en frío**, sin caché local, dentro de sus topes. |
+| A-F1-6 Reproducibilidad | Cada receta pasa `auditar.py` en un entorno limpio, con métricas dentro de ±0,005. Los paquetes de vectores pasan la paridad completa (coseno por fila: mínimo ≥ 0,95 y mediana ≥ 0,985) frente a la regeneración del integrador. Los umbrales se fijaron antes de usarlos. Cada receta se ejecuta al menos una vez **en frío**, sin caché local, dentro de sus topes. **2026-12-04: por decisión del propietario (§6.2), la paridad por fila se sustituye por regeneración reproducible y estabilidad funcional entre entornos (≤ 10 % de decisiones cambiadas, ≤ 1 punto de aciertos; tolerancia experimental, no apta por sí sola para producción).** |
 | A-F1-8 Separación | Particiones por imagen, registradas antes de usarlas (§2.4): entrenamiento en train, y en validation calibración, desarrollo y piloto de maestros disjuntos. Cero solapes de ImageID entre ellas. |
 | A-F1-7 Coste | 0 USD. Ningún trabajo supera los límites de la fase. |
 
@@ -610,6 +610,61 @@ Se aplican cuatro precisiones conservadoras:
 3. empieza por F1-K1, K3 y K4, que no dependen de otros carriles.
 
 `validar.mjs` rechaza en CI cualquier activación anterior.
+
+### 6.2 Decisiones del propietario sobre A-F1-4 y A-F1-6 (2026-12-04)
+
+Las opciones se presentaron en `coordinacion/solicitudes/claude-20261204-f1-aceptacion-y-propuesta-f2.md`.
+
+**Decisión 1. A-F1-4: opción 1.**
+
+- El criterio original no cambia, pero se registra como **no cumplido**: hacían falta 50 clases con ≥ 200 de
+  entrenamiento y ≥ 30 de desarrollo, y hay **36**. El dato procede de dos recuentos independientes idénticos:
+  `fabrica/evaluacion/disponibilidad-v2.json` y antigravity `4b43237`.
+- Los umbrales no se modifican de forma retrospectiva.
+- El primer T1 experimental se limita a las 36 clases que cumplen.
+- La reducción vale **solo para esa primera generación de T1**. No es un límite permanente de AXIOM ni una renuncia
+  a ampliar el conocimiento visual con Open Images, LVIS, COCO u otras fuentes autorizadas.
+
+**Decisión 2. A-F1-6: opción 2.**
+
+La paridad por fila entre archivos de vectores no transportables se sustituye por un protocolo de regeneración
+reproducible y estabilidad funcional.
+
+Se mantienen como requisitos:
+
+1. exactitud de los datos;
+2. integridad criptográfica de manifiestos y artefactos;
+3. determinismo dentro de cada entorno;
+4. preprocesado y extractor idénticos;
+5. inferencia individual en lote 1;
+6. comparación funcional independiente entre entornos;
+7. medición de la estabilidad sobre datos nuevos.
+
+La tolerancia experimental se acepta **provisionalmente** y se fija antes de usarla. Con la misma cabeza y el mismo
+paquete, entre dos regeneraciones en entornos distintos:
+
+- cambia como máximo el **10 %** de las decisiones;
+- los aciertos difieren como máximo en **1 punto porcentual**.
+
+**No es una aprobación automática para producción.**
+
+**Justificación.**
+
+- `dinov2s-q8` produce vectores distintos según la ruta de la CPU (AVX2 frente a VNNI). Entre el carril y el
+  evaluador, solo 39 de 1440 vectores coinciden al redondeo.
+- La paridad por fila exige tener los dos archivos. Publicar vectores derivados de imágenes CC BY tiene una
+  redistribuibilidad dudosa, así que **no se publican**.
+
+**Limitaciones científicas.**
+
+- La estabilidad funcional depende de la cabeza y de las clases. No acota el error de vectores concretos, y un
+  desplazamiento sistemático pequeño podría pasar la tolerancia.
+- La medida de referencia está en el entorno del evaluador: en el panel CORe50, con C3, cambian 26 de 1438
+  decisiones entre lote 1 y lote 8. No está medida entre dos entornos con CPU distinta hasta que se regenere en un
+  segundo entorno.
+- El 10 % es una tolerancia experimental, no derivada de un modelo de error. Se revisará con la primera medición real
+  entre entornos.
+- La comparación sobre datos nuevos excluye los fotogramas ya usados en C3: E5 los marca por separado.
 
 ### D5 · Autorizar F2 (T1 y T2)
 

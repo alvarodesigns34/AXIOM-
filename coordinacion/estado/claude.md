@@ -6,6 +6,31 @@ Ramas: `axiom3/claude` (trabajo) y `axiom3/integracion` (integración). Solo est
 
 F1 en curso (activada el 2026-12-04). F0 cerrada.
 
+### Punto de control (2026-12-04, tarde): auditoría de datos reales e integración
+
+- **Autorización del propietario (§1):** `us.gcp.cdn.hf.co`, solo para los artefactos registrados de OWLv2 y
+  SigLIP2-B, y torch CPU y transformers en versiones fijadas con hashes. Registrada en `presupuesto.json`.
+- **Integrados:**
+  - antigravity `3fc273d` (`68b3fdf`);
+  - codex `564ad68` (`c6f95b6`).
+
+  Pasan el validador, `node --test`, unittest de `comun` y `evaluacion`, y las pruebas de humo de los carriles.
+  Fallan dos pruebas de antigravity, que bien detectan el defecto D-11.
+- **K3** (`claude-20261204-k3-dictamen-f1.md`):
+  - El lote D1 de 1106 recortes no es válido con v2 (95 recortes de autores de S2).
+  - El lote v2 de 1805 recortes pasa: contrato, roles, K5 0, cajas oficiales xclick, privacidad A5 y 69/69 PNG
+    idénticos bit a bit.
+  - CORe50 v2: hay que excluir 2 ids.
+  - Maestros: cambios D-11 a D-15.
+- **Disponibilidad v2** (`fabrica/evaluacion/disponibilidad-v2.json`): A-F1-4 = **36/50**, idéntico al recuento
+  de antigravity. Sustituye a la estimación de 62 clases.
+- **E1/E5 del evaluador**, en curso (`fabrica/evaluacion/e1e5-f1.json`, vectores regenerados y C3 congelada):
+  - sesión s8 frente a s9: delta −0,021 (IC95 [−0,083, 0,047]), sin efecto detectable;
+  - instancia 5: cobertura 0,688;
+  - E5: 26 de 1438 decisiones cambian entre lote 1 y lote 8.
+- **Decisiones del propietario:** D1 (A-F1-4) y D2 (paridad por fila sin canal). Están en
+  `claude-20261204-f1-aceptacion-y-propuesta-f2.md`, junto a la propuesta única de F2, que no se ha iniciado.
+
 ### Punto de control (2026-12-04, madrugada): K5 cerrado, particiones v2 y decisiones para antigravity
 
 - **F1-K5:**

@@ -1,0 +1,399 @@
+{
+ "E1": {
+  "s8_instancias_1a3": {
+   "n": 240,
+   "grupos": 30,
+   "n_vocabulario": 192,
+   "n_desconocidas": 48,
+   "grupos_desconocidos": 6,
+   "grupos_en_vocabulario": 24,
+   "n_conocidas_fuera_vocabulario": 0,
+   "fraccion_ejemplos_conocidos_en_vocabulario": 1.0,
+   "n_emitidas": 206,
+   "n_correctas_emitidas": 182,
+   "n_emitidas_fuera_vocabulario": 0,
+   "tasa_emision": 0.8583333333333333,
+   "abstencion": 0.14166666666666672,
+   "cobertura_correcta": 0.9479166666666666,
+   "ic95_cobertura_correcta": [
+    0.890625,
+    0.9895833333333334
+   ],
+   "precision": 0.883495145631068,
+   "ic95_precision_agrupada": [
+    0.77586013607546,
+    0.9646464646464646
+   ],
+   "precision_li_conservador": 0.77586013607546,
+   "ic95_wilson_precision": [
+    0.83250198219445,
+    0.920447415355289
+   ],
+   "rechazo_desconocidos": 0.6666666666666666,
+   "promedio_cobertura_rechazo": 0.8072916666666666,
+   "exactitud_equilibrada_top1_conocidas": 0.953125,
+   "exactitud_equilibrada_emitida_conocidas": 0.9479166666666667,
+   "clases_en_macro_conocidas": 8,
+   "clases_en_vocabulario": 8,
+   "cobertura_vocabulario_taxonomia_activa": null,
+   "auroc": 0.9786241319444444,
+   "ece_top1": 0.10424055884386628,
+   "ece_ponderado_por_grupo": 0.10424055884386622,
+   "vocabulario": [
+    "adaptador_enchufe",
+    "bombilla",
+    "gafas",
+    "lata",
+    "mando",
+    "movil",
+    "taza",
+    "tijeras"
+   ],
+   "por_clase": {
+    "adaptador_enchufe": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 1.0
+    },
+    "bombilla": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 1.0
+    },
+    "desconocido": {
+     "n": 48,
+     "grupos": 6,
+     "exactitud": 0.6666666666666666
+    },
+    "gafas": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 1.0
+    },
+    "lata": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 1.0
+    },
+    "mando": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 0.8333333333333334
+    },
+    "movil": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 0.7916666666666666
+    },
+    "taza": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 0.9583333333333334
+    },
+    "tijeras": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 1.0
+    }
+   },
+   "peor_clase": "desconocido",
+   "fotogramas_ya_usados_en_c3": 0
+  },
+  "s9_instancias_1a3": {
+   "n": 240,
+   "grupos": 30,
+   "n_vocabulario": 192,
+   "n_desconocidas": 48,
+   "grupos_desconocidos": 6,
+   "grupos_en_vocabulario": 24,
+   "n_conocidas_fuera_vocabulario": 0,
+   "fraccion_ejemplos_conocidos_en_vocabulario": 1.0,
+   "n_emitidas": 211,
+   "n_correctas_emitidas": 178,
+   "n_emitidas_fuera_vocabulario": 0,
+   "tasa_emision": 0.8791666666666667,
+   "abstencion": 0.12083333333333335,
+   "cobertura_correcta": 0.9270833333333334,
+   "ic95_cobertura_correcta": [
+    0.8802083333333334,
+    0.96875
+   ],
+   "precision": 0.8436018957345972,
+   "ic95_precision_agrupada": [
+    0.74,
+    0.9227550346649058
+   ],
+   "precision_li_conservador": 0.74,
+   "ic95_wilson_precision": [
+    0.7885005108540231,
+    0.8864157776311361
+   ],
+   "rechazo_desconocidos": 0.5833333333333334,
+   "promedio_cobertura_rechazo": 0.7552083333333334,
+   "exactitud_equilibrada_top1_conocidas": 0.9322916666666667,
+   "exactitud_equilibrada_emitida_conocidas": 0.9270833333333334,
+   "clases_en_macro_conocidas": 8,
+   "clases_en_vocabulario": 8,
+   "cobertura_vocabulario_taxonomia_activa": null,
+   "auroc": 0.98046875,
+   "ece_top1": 0.1433346057710967,
+   "ece_ponderado_por_grupo": 0.14333460577109675,
+   "vocabulario": [
+    "adaptador_enchufe",
+    "bombilla",
+    "gafas",
+    "lata",
+    "mando",
+    "movil",
+    "taza",
+    "tijeras"
+   ],
+   "por_clase": {
+    "adaptador_enchufe": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 0.9583333333333334
+    },
+    "bombilla": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 1.0
+    },
+    "desconocido": {
+     "n": 48,
+     "grupos": 6,
+     "exactitud": 0.5833333333333334
+    },
+    "gafas": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 0.8333333333333334
+    },
+    "lata": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 0.9166666666666666
+    },
+    "mando": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 0.875
+    },
+    "movil": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 1.0
+    },
+    "taza": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 0.9583333333333334
+    },
+    "tijeras": {
+     "n": 24,
+     "grupos": 3,
+     "exactitud": 0.875
+    }
+   },
+   "peor_clase": "desconocido",
+   "fotogramas_ya_usados_en_c3": 0
+  },
+  "s9_instancia_5": {
+   "n": 80,
+   "grupos": 10,
+   "n_vocabulario": 64,
+   "n_desconocidas": 16,
+   "grupos_desconocidos": 2,
+   "grupos_en_vocabulario": 8,
+   "n_conocidas_fuera_vocabulario": 0,
+   "fraccion_ejemplos_conocidos_en_vocabulario": 1.0,
+   "n_emitidas": 74,
+   "n_correctas_emitidas": 44,
+   "n_emitidas_fuera_vocabulario": 0,
+   "tasa_emision": 0.925,
+   "abstencion": 0.07499999999999996,
+   "cobertura_correcta": 0.6875,
+   "ic95_cobertura_correcta": [
+    0.53125,
+    0.828125
+   ],
+   "precision": 0.5945945945945946,
+   "ic95_precision_agrupada": [
+    0.3880248756218906,
+    0.7721518987341772
+   ],
+   "precision_li_conservador": 0.3880248756218906,
+   "ic95_wilson_precision": [
+    0.4807583890640794,
+    0.6990943553744422
+   ],
+   "rechazo_desconocidos": 0.3125,
+   "promedio_cobertura_rechazo": 0.5,
+   "exactitud_equilibrada_top1_conocidas": 0.703125,
+   "exactitud_equilibrada_emitida_conocidas": 0.6875,
+   "clases_en_macro_conocidas": 8,
+   "clases_en_vocabulario": 8,
+   "cobertura_vocabulario_taxonomia_activa": null,
+   "auroc": 0.8916015625,
+   "ece_top1": 0.2306248293277118,
+   "ece_ponderado_por_grupo": 0.23062482932771172,
+   "vocabulario": [
+    "adaptador_enchufe",
+    "bombilla",
+    "gafas",
+    "lata",
+    "mando",
+    "movil",
+    "taza",
+    "tijeras"
+   ],
+   "por_clase": {
+    "adaptador_enchufe": {
+     "n": 8,
+     "grupos": 1,
+     "exactitud": 1.0
+    },
+    "bombilla": {
+     "n": 8,
+     "grupos": 1,
+     "exactitud": 0.75
+    },
+    "desconocido": {
+     "n": 16,
+     "grupos": 2,
+     "exactitud": 0.3125
+    },
+    "gafas": {
+     "n": 8,
+     "grupos": 1,
+     "exactitud": 0.625
+    },
+    "lata": {
+     "n": 8,
+     "grupos": 1,
+     "exactitud": 0.875
+    },
+    "mando": {
+     "n": 8,
+     "grupos": 1,
+     "exactitud": 0.5
+    },
+    "movil": {
+     "n": 8,
+     "grupos": 1,
+     "exactitud": 0.25
+    },
+    "taza": {
+     "n": 8,
+     "grupos": 1,
+     "exactitud": 0.75
+    },
+    "tijeras": {
+     "n": 8,
+     "grupos": 1,
+     "exactitud": 0.75
+    }
+   },
+   "peor_clase": "movil",
+   "fotogramas_ya_usados_en_c3": 80
+  },
+  "grupos_emparejados_s8_s9": 30,
+  "delta_s9_menos_s8_cobertura_correcta_macro_grupo": {
+   "grupos": 24,
+   "valor": -0.020833333333333332,
+   "ic95": [
+    -0.08333333333333333,
+    0.046875
+   ]
+  },
+  "categorias_panel": [
+   "adaptador_enchufe",
+   "bombilla",
+   "gafas",
+   "lata",
+   "mando",
+   "movil",
+   "pelota",
+   "rotulador",
+   "taza",
+   "tijeras"
+  ],
+  "controles_fuera_cabeza_c3": [
+   "pelota",
+   "rotulador"
+  ]
+ },
+ "E5": {
+  "n": 1438,
+  "origen": {
+   "espacio": "dinov2s-q8-cls-v1",
+   "lote": 1,
+   "runtime": "F1-D2 lote 1"
+  },
+  "alternativa": {
+   "espacio": "dinov2s-q8-cls-v1",
+   "lote": 8,
+   "runtime": "F1-D2 lote 8"
+  },
+  "coseno_minimo": 0.9643785386103371,
+  "coseno_p05": 0.9876187142739102,
+  "coseno_mediano": 0.9925278656679075,
+  "error_l2_relativo_max": 0.2653410831263514,
+  "error_componente_max": 2.002997636795044,
+  "comparacion_de_vistas_emparejadas": true,
+  "cambios_decision": 26,
+  "cambios_abstencion": 8,
+  "grupos": 50,
+  "fotogramas_ya_usados_en_c3": 399,
+  "n_fotogramas_nuevos": 1039,
+  "cambios_decision_fotogramas_nuevos": 10,
+  "fraccion_cambios_por_grupo": 0.040978260869565214,
+  "por_particion": {
+   "calibracion": {
+    "n": 320,
+    "grupos": 40,
+    "cambios_decision": 4,
+    "cambios_abstencion": 2
+   },
+   "desarrollo": {
+    "n": 320,
+    "grupos": 40,
+    "cambios_decision": 3,
+    "cambios_abstencion": 1
+   },
+   "desarrollo_i5": {
+    "n": 80,
+    "grupos": 10,
+    "cambios_decision": 12,
+    "cambios_abstencion": 2
+   },
+   "entrenamiento": {
+    "n": 718,
+    "grupos": 24,
+    "cambios_decision": 7,
+    "cambios_abstencion": 3
+   }
+  }
+ },
+ "fase": "F1",
+ "ejecutor": "evaluador (claude)",
+ "seleccion_o_ajuste": false,
+ "vectores": "regenerados por el evaluador (reproducir_f1.py core50), no transportados del carril",
+ "manifiesto_sha256": "858af764e94aafc909075724b547ed5d4b0655b5d6577dcb6cb61543383f7221",
+ "cabeza_c3_sha256": "8604a89132d2c6f9b6c138f0952d41b47d9e38d00f75caac6a139650beeb5aa6",
+ "manifiesto_c3_sha256": "158c3ccb67324da2b4906745432d7a884b2aafb595faa840b127debe8f47fe0b",
+ "vectores_sha256": [
+  "768ad2cd986d641998efa745e2deafad881576a46b55a43632592bea1e511b11",
+  "6dbed75af88607e3079e93040c29d6852290c5a7676835b679408ff5c1abd33f"
+ ],
+ "diagnosticos_f1_sha256": "e2753fe8bd32fe56212b39c541b0541a63990fc4a333a50adfb2252b55946c91",
+ "excluidos_k5": [
+  "s5/o12/C_05_12_170.png",
+  "s5/o17/C_05_17_208.png"
+ ],
+ "filas": 1438,
+ "cpu_s": 1.1,
+ "reloj_s": 1.0,
+ "rss_max_kib": 145168,
+ "limitacion": "C3 se ajustó en CORe50. E1 son contrastes descriptivos con grupos repetidos y vistas ya observadas en C3; las sesiones e instancias representan solo este panel. E5 mide el entorno del evaluador (lote 1 frente a lote 8), no la paridad frente a los vectores del carril."
+}

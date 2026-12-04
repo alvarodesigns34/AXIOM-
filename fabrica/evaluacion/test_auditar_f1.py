@@ -38,7 +38,7 @@ def fila_core50(sesion, objeto=1, k=0, rol=None):
             'particiones_version': '2.0', 'grupo': f'core50:o{objeto}', 'instancia_fisica': f'core50:o{objeto}',
             'sesion': sesion, 'objeto': objeto, 'clase': 'adaptador_enchufe', 'caja': [0, 1, 0, 1],
             'sha256': hashlib.sha256(rid.encode()).hexdigest(), 'dhash': 'fedcba9876543210', 'licencia': 'CC-BY-4.0',
-            'origen_etiqueta': 'humana-core50',
+            'origen_etiqueta': 'humana-core50', 'uso': 'ajuste' if (rol or au.CORE50_ROL.get(sesion)) == 'entrenamiento' else 'panel_diagnostico',
             'privacidad': {'apta': True, 'metodo': 'ficha_conjunto', 'solape_persona': 0.0, 'interseccion_sensible': 0}}
 
 
@@ -74,6 +74,31 @@ class AuditarF1(unittest.TestCase):
     def test_core50_sellado_y_reparto_por_sesiones(self):
         self.assertFalse(auditar([fila_core50(3, rol='entrenamiento')])['ok'])
         self.assertFalse(auditar([fila_core50(9, rol='calibracion')])['ok'])
+
+    def test_panel_diagnostico_de_core50_marcado_y_fuera_del_volumen(self):
+        f = fila_core50(9); self.assertEqual(f['uso'], 'panel_diagnostico')
+        self.assertTrue(auditar([f])['ok'])
+        self.assertEqual(auditar([f])['volumen']['por_clase'], {})
+        self.assertFalse(auditar([dict(f, uso='ajuste')])['ok'])
+        sin_uso = auditar([{k: v for k, v in fila_core50(9).items() if k != 'uso'}])
+        self.assertNotIn('filas', sin_uso['errores'])          # opcional: se deriva del rol
+        self.assertEqual(sin_uso['volumen']['por_clase'], {})  # y el panel derivado tampoco cuenta para A-F1-4
+
+    def test_desconocidos_solo_en_calibracion_y_desarrollo_e_independientes(self):
+        d = dict(fila_oi('desarrollo', 20), clase='desconocido', clase_origen='/m/0zzz')
+        self.assertTrue(auditar([d])['ok'], auditar([d])['errores'])
+        self.assertFalse(auditar([dict(fila_oi('entrenamiento', 21), clase='desconocido', clase_origen='/m/0zzz')])['ok'])
+        self.assertFalse(auditar([dict(d, clase_origen='')])['ok'])
+        clave, _ = autor_con_rol('desarrollo')
+        dos = [dict(fila_oi('desarrollo', i, autor=clave), clase='desconocido', clase_origen=f'/m/{i}') for i in (30, 31)]
+        self.assertIn('topes', auditar(dos)['errores'])         # un desconocido por autor y rol
+        nueve = [dict(fila_oi('desarrollo', i, autor=autor_con_rol('desarrollo', desde=i * 50)[0]), clase='desconocido',
+                      clase_origen='/m/igual') for i in range(9)]
+        self.assertTrue(any('clase de origen' in t for t in auditar(nueve)['errores'].get('topes', [])))
+
+    def test_filas_fuera_de_contrato_no_rompen_la_auditoria(self):
+        r = auditar([{'conjunto': 'openimages-v7', 'id': 'x', 'particion': 'desarrollo_i5'}])
+        self.assertFalse(r['ok']); self.assertEqual(r['filas_conformes_al_contrato'], 0)
 
     def test_privacidad_y_contrato(self):
         f = fila_oi('entrenamiento', 4); f['privacidad'] = dict(f['privacidad'], interseccion_sensible=1)
