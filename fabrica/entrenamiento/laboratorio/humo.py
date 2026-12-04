@@ -2,19 +2,23 @@
 import hashlib
 from pathlib import Path
 import tempfile
+from unittest.mock import patch
 
 import numpy as np
+from jsonschema import ValidationError
 
 import adaptacion
-from calibracion import Politica, pliegues
+from calibracion import Politica, pliegues, intervalo
 from deteccion import propuestas, sugerir_regiones
 import diagnosticos
+import diagnosticos_f1
 import ejecutar
 import evolucion
 from exportacion import exportar
-from metodos import ajustar
+from metodos import ajustar, vecinos_estables
 from metricas import medir
-from paquetes import DESCONOCIDO, ESPACIO, Paquete, cargar_matriz, comprobar_filas, exigir_fase
+from paquetes import (DESCONOCIDO, ESPACIO, Paquete, cargar_matriz, comprobar_filas, comprobar_auditoria,
+                      comprobar_soporte, exigir_fase, particiones_f1)
 from receta import SALIDA, axiom3, entorno, escribir_json, leer_json, sesion_cpu
 from robustez import Serie, comparar, cuantizar_fixture, perfilar
 import t1 as evaluador_t1
@@ -73,13 +77,14 @@ def transporte(destino, paquete):
         base, paquete.vectores, ids, espacio=ESPACIO, modelo="fixture@1.0.0", normalizada_l2=False,
     )
     rutas = {f"vectores.{ext}": base.with_suffix(f".{ext}") for ext in ("npy", "jsonl")}
-    x, orden = cargar_matriz(cabecera, rutas, set(ids))
+    x, orden = cargar_matriz(cabecera, rutas, ids)
     assert orden == ids and isinstance(x, np.memmap) and not x.flags.writeable
     np.testing.assert_array_equal(x, paquete.vectores)
-    falla(lambda: cargar_matriz({**cabecera, "dimension": 12}, rutas, set(ids)))
-    falla(lambda: cargar_matriz(cabecera, rutas, set(ids[:-1])))
+    falla(lambda: cargar_matriz({**cabecera, "dimension": 12}, rutas, ids))
+    falla(lambda: cargar_matriz(cabecera, rutas, ids[:-1]))
+    falla(lambda: cargar_matriz(cabecera, rutas, ids[::-1]))
     rutas["vectores.jsonl"].write_text('{"id":"alterado"}\n', encoding="utf-8")
-    falla(lambda: cargar_matriz(cabecera, rutas, set(ids)))
+    falla(lambda: cargar_matriz(cabecera, rutas, ids))
 
 
 def escala(destino):
@@ -91,7 +96,7 @@ def escala(destino):
     x[:, 0] = 1
     x.flush()
     del x
-    ids = {f"sintetico-{i}" for i in range(filas)}
+    ids = [f"sintetico-{i}" for i in range(filas)]
     ruta_ids = carpeta / "vectores.jsonl"
     with ruta_ids.open("w", encoding="utf-8") as salida:
         for i in range(filas):
@@ -102,6 +107,81 @@ def escala(destino):
     x, orden = cargar_matriz(cabecera, {matriz.name: matriz, ruta_ids.name: ruta_ids}, ids)
     assert isinstance(x, np.memmap) and not x.flags.writeable and orden[-1] == "sintetico-39999"
     return filas
+
+
+def contrato_f1():
+    p = particiones_f1
+    filas = []
+    for parte in ("entrenamiento", "calibracion", "desarrollo"):
+        subset = "train" if parte != "calibracion" else "validation"
+        resumen = next(
+            r for i in range(500) if (r := p.resumen(f"autor-sintetico-{i}"))
+            and p.rol_de_cubeta(p.cubeta_de_resumen(r), subset) == parte
+        )
+        nombres = ("taza", "lata") if parte == "entrenamiento" else ("taza",)
+        for clase in nombres:
+            imagen = f"{len(filas):016x}"
+            filas.append({
+                "conjunto": "openimages-v7", "id": imagen + "#0", "imagen": imagen,
+                "fuente": f"openimages-v7-{subset}", "particion": parte, "particiones_version": p.VERSION,
+                "grupo": "autor:" + resumen, "cubeta": p.cubeta_de_resumen(resumen),
+                "instancia_fisica": "oi:" + imagen, "clase": clase, "caja": [.1, .9, .2, .8],
+                "sha256": p.resumen(f"recorte-sintetico-{imagen}"), "dhash": imagen,
+                "licencia": "https://creativecommons.org/licenses/by/2.0/", "origen_etiqueta": "humana-xclick",
+                "privacidad": {"apta": True, "metodo": "fixture", "solape_persona": 0, "interseccion_sensible": 0},
+            })
+    core = {k: v for k, v in filas[0].items() if k not in {"imagen", "cubeta"}}
+    filas.append({**core, "id": "s1/o17/C_fixture.png", "conjunto": "core50", "fuente": "core50",
+                  "licencia": "CC-BY-4.0", "sesion": 1, "objeto": 17, "grupo": "core50:o17",
+                  "instancia_fisica": "core50:o17", "caja": [0, 1, 0, 1],
+                  "sha256": p.resumen("core50-fixture"), "origen_etiqueta": "humana-core50"})
+    comprobar_filas(filas)
+    falla(lambda: comprobar_soporte(filas, 5))
+    for i, cambios, error in (
+        (0, {"particiones_version": "1.1"}, ValidationError),
+        (0, {"fuente": "openimages-v7-validation"}, ValueError),
+        (0, {"licencia": "CC-BY-4.0"}, ValueError),
+        (0, {"grupo": filas[0]["imagen"]}, ValidationError),
+        (0, {"instancia_fisica": filas[1]["instancia_fisica"]}, ValueError),
+        (0, {"cubeta": filas[0]["cubeta"] + 1}, ValueError),
+        (0, {"origen_etiqueta": "maestro"}, ValueError),
+        (2, {"origen_etiqueta": "humana-activemil"}, ValueError),
+        (2, {"clase": DESCONOCIDO}, ValueError),
+        (2, {"privacidad": {**filas[2]["privacidad"], "interseccion_sensible": False}}, ValidationError),
+        (3, {"id": filas[3]["imagen"] + "_00"}, ValueError),
+        (3, {"sha256": filas[0]["sha256"]}, ValueError),
+        (4, {"grupo": "core50:o18"}, ValueError),
+        (4, {"sesion": 3, "id": "s3/o17/C_fixture.png"}, ValueError),
+    ):
+        mutadas = list(filas)
+        mutadas[i] = {**mutadas[i], **cambios}
+        falla(lambda: comprobar_filas(mutadas), error)
+    with patch.object(p, "autores_s2", return_value={filas[0]["grupo"].split(":")[1]}):
+        falla(lambda: comprobar_filas(filas))
+    informe = {"ok": True, "errores": {}, "manifiesto_sha256": p.resumen("manifiesto de fixture"),
+               "filas": 5, "por_rol": {"entrenamiento": 3, "calibracion": 1, "desarrollo": 1},
+               "exclusiones": {"excluir": [], "n_manifiesto": 5, "sin_dhash": 0,
+                               "coincidencias_por_capa": {"exacto": 0, "dhash": 0}}}
+    comprobar_auditoria(informe, informe["manifiesto_sha256"], filas)
+    falla(lambda: comprobar_auditoria(informe, "informe de otro paquete", filas))
+    falla(lambda: comprobar_auditoria({**informe, "exclusiones": {}}, informe["manifiesto_sha256"], filas))
+
+
+def exactitud_optimizaciones():
+    similitud = np.random.default_rng(42).integers(0, 5, size=(128, 27)).astype(np.float32)
+    for k in (1, 5, 27):
+        esperado = np.argsort(-similitud, axis=1, kind="stable")[:, :k]
+        np.testing.assert_array_equal(vecinos_estables(similitud, k), esperado)
+    grupos = np.repeat(np.arange(19).astype(str), 3)
+    numerador = np.arange(len(grupos)) % 3 == 0
+    denominador = np.arange(len(grupos)) % 5 != 0
+    real = intervalo(numerador & denominador, denominador, grupos, 123)
+    referencia = evaluador_t1.metricas(
+        [{"clase": "taza" if e else None, "mejor": "taza", "puntuacion": .6, "confianza": .6}
+         for e in denominador],
+        ["taza" if x else "lata" for x in numerador], grupos.tolist(), ["taza", "lata"], remuestreos=123,
+    )
+    np.testing.assert_allclose(real, referencia["t1_precision_grupos"]["ic95"], rtol=0, atol=1e-12)
 
 
 def metrica_integrador():
@@ -121,6 +201,9 @@ def metrica_integrador():
     np.testing.assert_allclose(propia["ic95_cobertura_correcta"], ref["t1_cobertura"]["ic95"])
     np.testing.assert_allclose(propia["ic95_precision_agrupada"], ref["t1_precision_grupos"]["ic95"])
     assert propia["n_emitidas_fuera_vocabulario"] == 1
+    assert propia["grupos_desconocidos"] == 1
+    assert propia["exactitud_equilibrada_top1_conocidas"] == .5
+    assert propia["promedio_cobertura_rechazo"] == .875
     assert propia["cobertura_correcta"] == ref["t1_cobertura"]["valor"]
     assert propia["precision"] == ref["t1_precision"]["valor"]
     assert propia["auroc"] == ref["t1_auroc"]["valor"]
@@ -226,6 +309,20 @@ def exportaciones(destino, paquete, plan):
         carpeta = destino / metodo
         carpeta.mkdir()
         res[metodo] = exportar(carpeta, m, politica, xc[:16], metadatos)
+        if metodo == "prototipos":
+            filas, x_panel = [], []
+            for sesion, instancia in ((8, 1), (9, 1), (9, 5)):
+                for j, clase in enumerate(("taza", "pelota")):
+                    filas.append({"id": f"{sesion}/{instancia}/{clase}", "grupo": f"{instancia}/{clase}",
+                                  "sesion": sesion, "instancia": instancia, "clase": clase,
+                                  "particion": "calibracion" if sesion == 8 else "desarrollo"})
+                    x_panel.append(xc[j])
+            panel = np.array(x_panel)
+            diag = diagnosticos_f1.medir_panel(leer_json(carpeta / "cabeza.json"), filas, panel, panel,
+                                              remuestreos=64)
+            assert diag["E1"]["grupos_emparejados_s8_s9"] == 2
+            assert diag["E1"]["s9_instancia_5"]["n_desconocidas"] == 1
+            assert diag["E5"]["n"] == 6 and diag["E5"]["cambios_decision"] == 0
     return res
 
 
@@ -258,6 +355,8 @@ def principal():
         falla(lambda: exigir_fase("F2", "entrenamiento real en F0"), PermissionError)
     plan = {**plan, "remuestreos": 64, "ajuste": {**plan["ajuste"], "epocas": 5}}
     metrica_integrador()
+    contrato_f1()
+    exactitud_optimizaciones()
     datos = fixture()
     grupos = np.array([f["grupo"] for f in datos.filas])
     vistos = np.zeros(len(grupos), dtype=int)

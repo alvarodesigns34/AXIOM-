@@ -1,5 +1,6 @@
 """Ajusta confianza y abstención usando grupos de calibración disjuntos."""
 from dataclasses import dataclass
+from functools import lru_cache
 import sys
 from pathlib import Path
 
@@ -99,6 +100,21 @@ def ajustar_confianza(tipo, logits, puntos, y, grupos):
     raise ValueError(f"Calibrador desconocido: {tipo}")
 
 
+@lru_cache(maxsize=2)
+def _multiplicidades(k, repeticiones, semilla):
+    """La resiembra conserva la referencia. Dos matrices acotadas reutilizan los sorteos."""
+    p = np.full(k, 1 / k)
+    rng = np.random.default_rng(semilla)
+    pesos = np.empty((repeticiones, k), dtype=np.uint16)
+    for inicio in range(0, repeticiones, 32):
+        bloque = rng.multinomial(k, p, size=min(32, repeticiones - inicio))
+        if bloque.max() > np.iinfo(pesos.dtype).max:
+            raise ValueError("Multiplicidad agrupada fuera del rango")
+        pesos[inicio:inicio + len(bloque)] = bloque
+    pesos.flags.writeable = False
+    return pesos
+
+
 def intervalo(numerador, denominador, grupos, repeticiones=10000, semilla=12345):
     _, ids = np.unique(grupos, return_inverse=True)
     k = int(ids.max()) + 1 if len(ids) else 0
@@ -106,11 +122,15 @@ def intervalo(numerador, denominador, grupos, repeticiones=10000, semilla=12345)
         return [0.0, 0.0]
     a = np.bincount(ids, weights=numerador)
     b = np.bincount(ids, weights=denominador)
-    p = np.full(k, 1 / k)
-    rng = np.random.default_rng(semilla)
     resultados = []
-    for inicio in range(0, repeticiones, 32):
-        pesos = rng.multinomial(k, p, size=min(32, repeticiones - inicio))
+    rng = np.random.default_rng(semilla)
+    p = np.full(k, 1 / k)
+    # Cuando k es grande, conserva el modo por bloques sin reservar una matriz completa.
+    cache = _multiplicidades(k, repeticiones, semilla) if k * repeticiones * 2 <= 128_000_000 else None
+    for inicio in range(0, repeticiones, 64):
+        n = min(64, repeticiones - inicio)
+        bloque = rng.multinomial(k, p, size=n) if cache is None else cache[inicio:inicio + n]
+        pesos = bloque.astype(np.float64)
         resultados.extend((pesos @ a) / np.maximum(pesos @ b, 1))
     return np.quantile(resultados, [0.025, 0.975]).tolist()
 
@@ -190,22 +210,30 @@ def ajustar_politica(logits, similitud, etiquetas, grupos, clases, regla, criter
     raise ValueError("Regla de abstención desconocida")
 
 
-def pliegues(grupos, n, semilla):
+def pliegues(grupos, n, semilla, desconocidas=None):
     unicos = np.unique(grupos)
     if not 2 <= n <= len(unicos):
         raise ValueError("No hay suficientes grupos para estos pliegues")
     rng = np.random.default_rng(semilla)
-    for retenidos in np.array_split(rng.permutation(unicos), n):
+    if desconocidas is None:
+        bloques = np.array_split(rng.permutation(unicos), n)
+    else:
+        con_desconocidos = np.unique(grupos[desconocidas])
+        sin_desconocidos = np.setdiff1d(unicos, con_desconocidos, assume_unique=True)
+        a = np.array_split(rng.permutation(con_desconocidos), n)
+        b = np.array_split(rng.permutation(sin_desconocidos), n)
+        bloques = [np.concatenate((u, v)) for u, v in zip(a, b, strict=True)]
+    for retenidos in bloques:
         prueba = np.isin(grupos, retenidos)
         yield ~prueba, prueba
 
 
-def cruzar(logits, similitud, etiquetas, grupos, clases, regla, criterios, n, semilla):
+def cruzar(logits, similitud, etiquetas, grupos, clases, regla, criterios, n, semilla, desconocidas=None):
     mejores = np.empty(len(etiquetas), dtype=clases.dtype)
     puntuaciones = np.empty(len(etiquetas), dtype=np.float64)
     confianzas = np.empty_like(puntuaciones)
     emitidas = np.empty(len(etiquetas), dtype=bool)
-    for ajuste, prueba in pliegues(grupos, n, semilla):
+    for ajuste, prueba in pliegues(grupos, n, semilla, desconocidas):
         politica = ajustar_politica(
             logits[ajuste], similitud[ajuste], etiquetas[ajuste], grupos[ajuste], clases, regla, criterios,
         )
