@@ -178,15 +178,17 @@ def caja_oi(f: dict) -> tuple[float, float, float, float]:
     return x, x + w, y, y + h
 
 
-def openimages(manifiesto: Path, n_imagenes: int, semilla: int) -> dict:
+def openimages(manifiesto: Path, n_imagenes: int, semilla: int, guardar: Path | None = None) -> dict:
+    """Con `guardar`: todas las imágenes, solo lote 1 y vectores en local/ (K2 vectorial y estabilidad entre entornos)."""
     from PIL import Image
     filas = leer_jsonl(manifiesto)
     por_img: dict[str, list[dict]] = {}
     for f in filas:
         por_img.setdefault(f['imagen'], []).append(f)
-    elegidas = sorted(random.Random(semilla).sample(sorted(por_img), min(n_imagenes, len(por_img))))
+    elegidas = sorted(por_img) if guardar else sorted(random.Random(semilla).sample(sorted(por_img), min(n_imagenes, len(por_img))))
     hosts, tope = red.limites_fase('F1')
-    cliente = red.Cliente({'open-images-dataset.s3.amazonaws.com'} & hosts, max_total=200 * 1024 * 1024,
+    cliente = red.Cliente({'open-images-dataset.s3.amazonaws.com'} & hosts,
+                          max_total=(8 * 1024 ** 3) if guardar else 200 * 1024 * 1024,
                           max_respuesta=8 * 1024 * 1024, tope_fase=tope)
     dir_ = LOCAL / 'openimages'; dir_.mkdir(parents=True, exist_ok=True)
     t0 = time.process_time(); r0 = time.time()
@@ -210,9 +212,25 @@ def openimages(manifiesto: Path, n_imagenes: int, semilla: int) -> dict:
                                     'dhash': huellas.a_hex(huellas.dhash(rec)), 'ruta': ruta,
                                     'tam': [rec.width, rec.height]})
         return out
-    with ThreadPoolExecutor(4) as ex:
+    with ThreadPoolExecutor(8 if guardar else 4) as ex:
         res = list(ex.map(una, elegidas))
     idx = {f['id']: f for f in filas}
+    if guardar:                                   # orden del manifiesto, solo lote 1, vectores fuera de git
+        por_id = {r['id']: r for o in res for r in o['recortes']}
+        rutas = [por_id[f['id']]['ruta'] for f in filas]
+        v1 = Extractor()(rutas, 1)
+        for q in rutas:
+            q.unlink()
+        guardar.mkdir(parents=True, exist_ok=True)
+        np.save(guardar / 'lote1.npy', v1)
+        (guardar / 'ids.json').write_text(json.dumps([f['id'] for f in filas]))
+        distintos = sorted(f['id'] for f in filas if por_id[f['id']]['sha256'] != f['sha256'])
+        return {'modo': 'completo_lote1', 'filas': len(filas), 'imagenes': len(res),
+                'sha256_original': sum(o['sha256_original'] == por_img[o['imagen']][0]['sha256_original'] for o in res),
+                'dhash_original': sum(o['dhash_original'] == por_img[o['imagen']][0]['dhash'] for o in res),
+                'sha256_recorte': len(filas) - len(distintos), 'recortes_distintos': distintos[:50],
+                'vectores_sha256': hashlib.sha256(v1.tobytes()).hexdigest(), 'bytes_red': cliente.total,
+                'cpu_s': round(time.process_time() - t0, 1), 'reloj_s': round(time.time() - r0, 1)}
     rec = [r for o in res for r in o['recortes']]
     exact = {'imagenes': len(res), 'recortes': len(rec),
              'sha256_original': sum(o['sha256_original'] == por_img[o['imagen']][0]['sha256_original'] for o in res),
@@ -305,7 +323,7 @@ def auditar_cajas(manifiesto: Path, jerarquia: Path, nombres_csv: Path | None = 
     """Privacidad A5 (recalculada con las cajas oficiales) y origen de cada caja (xclick o activemil)."""
     filas = leer_jsonl(manifiesto)
     hosts, tope = red.limites_fase('F1')
-    cliente = red.Cliente({'storage.googleapis.com'} & hosts, max_total=400 * 1024 * 1024, max_respuesta=64 * 1024,
+    cliente = red.Cliente({'storage.googleapis.com'} & hosts, max_total=3 * 1024 ** 3, max_respuesta=64 * 1024,
                           tope_fase=tope)
     nombres = {}
     datos = cliente.obtener('https://storage.googleapis.com/openimages/v7/oidv7-class-descriptions-boxable.csv') \
@@ -371,7 +389,8 @@ if __name__ == '__main__':
     if a.conjunto == 'cajas':
         r = auditar_cajas(a.manifiesto, a.jerarquia)
     else:
-        r = core50(a.manifiesto, guardar=a.guardar_vectores) if a.conjunto == 'core50' else openimages(a.manifiesto, a.imagenes, a.semilla)
+        r = core50(a.manifiesto, guardar=a.guardar_vectores) if a.conjunto == 'core50' else \
+            openimages(a.manifiesto, a.imagenes, a.semilla, guardar=a.guardar_vectores)
     r['manifiesto_sha256'] = hashlib.sha256(a.manifiesto.read_bytes()).hexdigest()
     texto = json.dumps(r, ensure_ascii=False, indent=1)
     if a.salida:
