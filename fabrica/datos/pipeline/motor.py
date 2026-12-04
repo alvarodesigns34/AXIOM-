@@ -51,6 +51,7 @@ import axiom3  # noqa: E402
 import conjuntos  # noqa: E402
 import deduplicar  # noqa: E402
 import descargar as oi_descargar  # noqa: E402
+import huellas  # noqa: E402
 import privacidad  # noqa: E402
 import sellado  # noqa: E402
 
@@ -326,6 +327,7 @@ class PipelineDatos:
         vectorizador: Callable[[list[Path]], tuple[np.ndarray, str, str]] | None = None,
         huellas_phash_selladas: list[tuple[str, int]] | None = None,
         vectores_sellados: tuple[list[str], np.ndarray, str] | None = None,
+        exclusiones_evaluador: set[str] | None = None,
     ) -> None:
         self.dir_trabajo = dir_trabajo
         self.dir_cache = dir_trabajo / "cache"
@@ -344,6 +346,7 @@ class PipelineDatos:
         self.vectorizador = vectorizador
         self.huellas_phash_selladas = huellas_phash_selladas or []
         self.vectores_sellados = vectores_sellados
+        self.exclusiones_evaluador = set(exclusiones_evaluador or ())
         self._validador_etiqueta = Draft202012Validator(
             json.loads(ESQUEMA_ETIQUETA.read_text(encoding="utf-8"))
         )
@@ -547,7 +550,9 @@ class PipelineDatos:
             if sha_real != f["sha256_original"]:
                 self.estado.registrar_error("verificacion", f["id"], "sha256_cache_corrupto")
                 continue
-            md5_ok, md5_verif = oi_descargar.verificar_original_md5(cuerpo, f.get("original_md5"))
+            md5_ok, md5_aplicable, md5_verif = oi_descargar.verificar_original_md5(
+                cuerpo, f.get("original_md5"), f.get("original_size")
+            )
             if not md5_ok:
                 self.estado.registrar_descarte("verificacion", f["id"], "md5_original_invalido")
                 continue
@@ -558,11 +563,19 @@ class PipelineDatos:
                 with Image.open(io.BytesIO(cuerpo)) as im:
                     im.load()
                     ancho, alto = im.size
+                    dhash_orig_hex = huellas.a_hex(huellas.dhash(im))
             except Exception:
                 self.estado.registrar_descarte("verificacion", f["id"], "imagen_corrupta")
                 continue
             verificadas.append(
-                {**f, "md5_original_verificado": md5_verif, "ancho": ancho, "alto": alto}
+                {
+                    **f,
+                    "md5_aplicable": md5_aplicable,
+                    "md5_original_verificado": md5_verif,
+                    "dhash_original": dhash_orig_hex,
+                    "ancho": ancho,
+                    "alto": alto,
+                }
             )
         rel = "etapa_05_verificacion.jsonl"
         _escribir_jsonl_atomico(self.dir_trabajo / rel, verificadas)
@@ -658,6 +671,7 @@ class PipelineDatos:
                         p_dest = self.dir_recortes / nombre
                         rec_im.save(p_tmp, format="JPEG", quality=92)
                         pendientes.append((p_tmp, p_dest))
+                        h_rec = huellas.dhash(rec_im)
                         vistas_img.append(
                             {
                                 "vista_id": vid,
@@ -669,12 +683,14 @@ class PipelineDatos:
                                 "privacidad": rec["privacidad"],
                                 "licencia": f["licencia"],
                                 "autor": f["autor"],
+                                "autor_perfil": f.get("autor_perfil", ""),
                                 "objeto": f.get("objeto"),
                                 "sha256": f["sha256_original"],
                                 "sha256_original": f["sha256_original"],
                                 "sha256_recorte": axiom3.sha256_archivo(p_tmp),
-                                "dhash": deduplicar.dhash64(rec_im),
-                                "dhash64": deduplicar.dhash64_hex(rec_im),
+                                "dhash": h_rec,
+                                "dhash64": huellas.a_hex(h_rec),
+                                "dhash_original": f.get("dhash_original", ""),
                                 "ruta_recorte": f"recortes/{nombre}",
                                 "ancho": rec_im.width,
                                 "alto": rec_im.height,
@@ -698,6 +714,16 @@ class PipelineDatos:
     def _etapa_deduplicacion(self, *, espacio_esperado: str) -> None:
         vistas = leer_jsonl_verificado(self.dir_trabajo / "etapa_07_recortes.jsonl")
 
+        # Exclusiones del evaluador (F1-K5: lista opaca de IDs sin exponer lo sellado).
+        if self.exclusiones_evaluador:
+            filtradas_ev = []
+            for v in vistas:
+                if v["id"] in self.exclusiones_evaluador or v["vista_id"] in self.exclusiones_evaluador:
+                    self.estado.registrar_descarte("deduplicacion_evaluador_k5", v["vista_id"], "excluido_por_evaluador")
+                else:
+                    filtradas_ev.append(v)
+            vistas = filtradas_ev
+
         # Capa 1: exacta (por vista_id y sha256_recorte + sellados por id/sha256_original).
         candidatos_c1 = [
             {"conjunto": v["conjunto"], "id": v["vista_id"], "sha256": v["sha256_recorte"], "_v": v}
@@ -708,7 +734,7 @@ class PipelineDatos:
             self.estado.registrar_descarte("deduplicacion_exacta", d["id"], d["motivo"])
         vistas_c1 = [x["_v"] for x in c1_ok]
 
-        # Capa 2: perceptual dHash64 (frente a huellas selladas externas F1-K5 y duplicados internos).
+        # Capa 2: perceptual dHash64 (frente a huellas selladas externas y duplicados internos).
         candidatos_c2 = [{"id": v["vista_id"], "dhash": v["dhash"], "_v": v} for v in vistas_c1]
         c2_ok, c2_desc, c2_cont = deduplicar.filtrar_phash(
             candidatos_c2, self.huellas_phash_selladas, deduplicar_internos=True
@@ -797,20 +823,24 @@ class PipelineDatos:
                 doc_etiqueta["instancia"] = str(v["objeto"])
             self._validador_etiqueta.validate(doc_etiqueta)
 
-        # Agrupa por imagen original para verificar ausencia estricta de solapes entre particiones.
+        # Agrupa por imagen original con campos F1-D3 (grupo, particion, fuente, dhash LANCZOS).
         por_img: dict[tuple[str, str], dict] = {}
         for v in vistas:
             clave = (v["particion"], v["id"])
             if clave not in por_img:
+                grupo = str(v.get("objeto") or v.get("autor_perfil") or v.get("autor") or v["id"])
                 por_img[clave] = {
                     "conjunto": v["conjunto"],
                     "id": v["id"],
                     "particion": v["particion"],
+                    "grupo": grupo,
+                    "fuente": "humana_conjunto",
                     "licencia": v["licencia"],
                     "autor": v["autor"],
                     "objeto": v.get("objeto"),
                     "sha256": v["sha256_original"],
                     "sha256_original": v["sha256_original"],
+                    "dhash": v.get("dhash_original") or v["dhash64"],
                     "recortes": [],
                 }
             por_img[clave]["recortes"].append(
@@ -821,6 +851,7 @@ class PipelineDatos:
                     "ruta": v["ruta_recorte"],
                     "ruta_normalizada": v["ruta_normalizada"],
                     "sha256": v["sha256_recorte"],
+                    "dhash": v["dhash64"],
                     "dhash64": v["dhash64"],
                     "privacidad": v["privacidad"],
                 }

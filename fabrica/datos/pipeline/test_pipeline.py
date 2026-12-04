@@ -209,10 +209,12 @@ class PruebasPipelineIndustrial(unittest.TestCase):
         im_a.save(buf_casi, format="JPEG", quality=85)
         img_a_casi = buf_casi.getvalue()
 
-        # Huella perceptual sellada simulada (igual al recorte de img_c)
+        # Huella perceptual sellada simulada (igual al recorte de img_c, LANCZOS 9x8 como F1-K5)
+        sys.path.insert(0, str(RAIZ / "fabrica" / "evaluacion"))
+        import huellas
         im_c = Image.open(io.BytesIO(img_c))
         rec_c = im_c.crop((16, 16, 80, 80)).convert("RGB")
-        dhash_sellado = deduplicar.dhash64(rec_c)
+        dhash_sellado = huellas.dhash(rec_c)
 
         class Manejador(http.server.BaseHTTPRequestHandler):
             def do_GET(self):

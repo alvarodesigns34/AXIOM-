@@ -62,6 +62,7 @@ sys.path.insert(0, str(RAIZ / "fabrica" / "datos" / "deduplicacion"))
 sys.path.insert(0, str(RAIZ / "fabrica" / "evaluacion"))
 import axiom3  # noqa: E402
 import deduplicar  # noqa: E402
+import huellas  # noqa: E402
 import privacidad  # noqa: E402
 import sellado  # noqa: E402
 
@@ -465,7 +466,9 @@ def _extraer_meta_fila_imagen(fila: dict) -> dict:
     return {
         "License": fila.get("License", "").strip(),
         "Author": fila.get("Author", "").strip(),
+        "AuthorProfileURL": fila.get("AuthorProfileURL", "").strip(),
         "OriginalLandingURL": fila.get("OriginalLandingURL", "").strip(),
+        "OriginalSize": fila.get("OriginalSize", "").strip(),
         "OriginalMD5": fila.get("OriginalMD5", "").strip(),
         "Rotation": fila.get("Rotation", "").strip(),
         "Thumbnail300KURL": fila.get("Thumbnail300KURL", "").strip(),
@@ -717,6 +720,8 @@ def seleccionar_candidatos(
         if not recortes_ok:
             continue
 
+        tam_orig_raw = (meta.get("OriginalSize") or "").strip()
+        tam_orig = int(tam_orig_raw) if tam_orig_raw.isdigit() else None
         entrada = {
             "conjunto": CONJUNTO,
             "id": img_id,
@@ -724,7 +729,9 @@ def seleccionar_candidatos(
             "licencia": "CC-BY-2.0",
             "licencia_url": licencia_raw,
             "autor": autor_raw,
+            "autor_perfil": (meta.get("AuthorProfileURL") or "").strip(),
             "url_origen": meta.get("OriginalLandingURL", ""),
+            "original_size": tam_orig,
             "original_md5": (meta.get("OriginalMD5") or "").strip(),
             "rotacion": 0.0,
             "rotacion_verificada": True,
@@ -773,6 +780,7 @@ def _guardar_recortes_en_disco(
     dir_img: Path,
     *,
     sha256_original: str,
+    md5_aplicable: bool,
     md5_original_verificado: bool,
     bytes_original: int,
     solo_recortes: bool,
@@ -782,6 +790,7 @@ def _guardar_recortes_en_disco(
     img_id = entrada["id"]
     guardar_solo_recortes = solo_recortes or bool(entrada.get("tiene_cajas_sensibles"))
     ancho_orig, alto_orig = im.size
+    dhash_original = huellas.a_hex(huellas.dhash(im))
     sufijo_tmp = f".tmp_{img_id}_{os.getpid()}_{threading.get_ident()}"
 
     if guardar_solo_recortes:
@@ -809,12 +818,14 @@ def _guardar_recortes_en_disco(
                 tam = tmp_archivo.stat().st_size
                 bytes_totales += tam
                 pendientes_mover.append((tmp_archivo, destino))
+                dhash_rec = huellas.a_hex(huellas.dhash(recorte_im))
                 recortes_guardados.append(
                     {
                         **rec,
                         "ruta": rel,
                         "sha256": axiom3.sha256_archivo(tmp_archivo),
-                        "dhash64": deduplicar.dhash64_hex(recorte_im),
+                        "dhash": dhash_rec,
+                        "dhash64": dhash_rec,
                         "bytes": tam,
                         "ancho": recorte_im.width,
                         "alto": recorte_im.height,
@@ -837,9 +848,11 @@ def _guardar_recortes_en_disco(
             "ruta": recortes_guardados[0]["ruta"],
             "sha256": sha256_original,
             "sha256_original": sha256_original,
+            "md5_aplicable": md5_aplicable,
             "md5_original_verificado": md5_original_verificado,
             "bytes_original": bytes_original,
-            "dhash64": recortes_guardados[0]["dhash64"],
+            "dhash": dhash_original,
+            "dhash64": dhash_original,
             "bytes": bytes_totales,
             "ancho": ancho_orig,
             "alto": alto_orig,
@@ -867,25 +880,39 @@ def _guardar_recortes_en_disco(
         "sha256": sha256_original,
         "sha256_original": sha256_original,
         "sha256_guardado": sha_guardado,
+        "md5_aplicable": md5_aplicable,
         "md5_original_verificado": md5_original_verificado,
         "bytes_original": bytes_original,
-        "dhash64": deduplicar.dhash64_hex(im),
+        "dhash": dhash_original,
+        "dhash64": dhash_original,
         "bytes": tam_guardado,
         "ancho": ancho_orig,
         "alto": alto_orig,
     }
 
 
-def verificar_original_md5(cuerpo: bytes, original_md5_b64: str | None) -> tuple[bool, bool]:
-    """Comprueba OriginalMD5 (base64 del MD5 binario) si está informado en el CSV.
+def verificar_original_md5(
+    cuerpo: bytes,
+    original_md5_b64: str | None,
+    original_size: int | None = None,
+) -> tuple[bool, bool, bool]:
+    """Comprueba OriginalMD5 siguiendo la precisión 2026-12-04 (igual que fabrica/evaluacion/s2_preparar.py).
 
-    Devuelve (valido, verificado). Si original_md5_b64 está vacío devuelve (True, False).
+    - Si OriginalMD5 está vacío -> (True, False, False).
+    - Si OriginalSize está informado y difiere de len(cuerpo) (copia reescalada en el bucket) ->
+      no descarta la imagen y registra md5_aplicable=False: (True, False, False).
+    - Si len(cuerpo) == OriginalSize (o OriginalSize ausente) -> comprueba MD5 base64 y descarta si difiere.
+
+    Devuelve (valido, md5_aplicable, md5_verificado).
     """
     esperado = (original_md5_b64 or "").strip()
     if not esperado:
-        return True, False
+        return True, False, False
+    if original_size is not None and int(original_size) > 0 and len(cuerpo) != int(original_size):
+        return True, False, False
     actual = base64.b64encode(hashlib.md5(cuerpo).digest()).decode("ascii")
-    return actual == esperado, True
+    coincide = actual == esperado
+    return coincide, True, coincide
 
 
 def descargar_una_imagen(
@@ -964,7 +991,9 @@ def descargar_una_imagen(
         return None, ultimo_error
 
     sha256_original = hashlib.sha256(cuerpo).hexdigest()
-    md5_ok, md5_verificado = verificar_original_md5(cuerpo, entrada.get("original_md5"))
+    md5_ok, md5_aplicable, md5_verificado = verificar_original_md5(
+        cuerpo, entrada.get("original_md5"), entrada.get("original_size")
+    )
     if not md5_ok:
         return None, "md5_original_invalido"
 
@@ -976,6 +1005,7 @@ def descargar_una_imagen(
                 entrada,
                 dir_img,
                 sha256_original=sha256_original,
+                md5_aplicable=md5_aplicable,
                 md5_original_verificado=md5_verificado,
                 bytes_original=len(cuerpo),
                 solo_recortes=solo_recortes,
