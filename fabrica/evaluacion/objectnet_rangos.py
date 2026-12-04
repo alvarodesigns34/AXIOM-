@@ -82,35 +82,78 @@ def quitar_borde(imagen, px: int = 1):
     return imagen.crop((px, px, w - px, h - px))
 
 
-def extraer(zf: zipfile.ZipFile, seleccion: dict[str, list[str]], salida: Path, pwd: bytes) -> list[dict]:
+def _fila(n: str, clase: str, datos: bytes, salida: Path) -> dict:
+    sha = hashlib.sha256(datos).hexdigest()
+    destino = salida / 'imagenes' / f'{sha[:16]}{Path(n).suffix.lower()}'
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    if not destino.exists():
+        tmp = destino.with_suffix(destino.suffix + '.tmp')
+        tmp.write_bytes(datos); tmp.replace(destino)
+    return {'conjunto': 'objectnet', 'id': n, 'sha256': sha, 'clase': clase,
+            'ruta': str(destino.relative_to(salida)), 'bytes': len(datos)}
+
+
+def _comprobar_salida(salida: Path) -> None:
     if 'local' not in salida.resolve().parts:
         raise ValueError('S3 solo se escribe bajo un directorio local/ (fuera de git)')
+
+
+def extraer(zf: zipfile.ZipFile, seleccion: dict[str, list[str]], salida: Path, pwd: bytes) -> list[dict]:
+    """Reanudable: cada fila se añade a manifiesto.jsonl al terminar su imagen y las ya presentes se saltan."""
+    _comprobar_salida(salida)
     salida.mkdir(parents=True, exist_ok=True)
-    filas = []
+    man = salida / 'manifiesto.jsonl'
+    filas = [json.loads(l) for l in man.read_text().splitlines() if l] if man.exists() else []
+    hechos = {f['id'] for f in filas}
     for clase, nombres in sorted(seleccion.items()):
         for n in nombres:
+            if n in hechos:
+                continue
             info = zf.getinfo(n)
             if info.file_size > MAX_IMAGEN:
                 raise red.RedNoAutorizada(f'{n}: {info.file_size} bytes supera el tope por imagen')
             datos = zf.read(n, pwd=pwd)        # zipfile comprueba el CRC-32 tras descifrar
-            sha = hashlib.sha256(datos).hexdigest()
-            destino = salida / 'imagenes' / f'{sha[:16]}{Path(n).suffix.lower()}'
-            destino.parent.mkdir(parents=True, exist_ok=True)
-            tmp = destino.with_suffix(destino.suffix + '.tmp')
-            tmp.write_bytes(datos); tmp.replace(destino)
-            filas.append({'conjunto': 'objectnet', 'id': n, 'sha256': sha, 'clase': clase,
-                          'ruta': str(destino.relative_to(salida)), 'bytes': len(datos)})
+            fila = _fila(n, clase, datos, salida)
+            with man.open('a') as f:
+                f.write(json.dumps(fila, ensure_ascii=False) + '\n')
+            filas.append(fila); hechos.add(n)
     return filas
 
 
-def abrir(url: str, max_total: int, fase: str = 'F1', cliente: red.Cliente | None = None) -> zipfile.ZipFile:
+def reconstruir(zf: zipfile.ZipFile, seleccion: dict[str, list[str]], salida: Path) -> list[dict]:
+    """Rehace manifiesto.jsonl a partir de las imágenes ya descargadas, sin red: empareja el CRC-32 y el tamaño de
+    cada archivo local con los de las entradas seleccionadas (directorio central). Un emparejamiento ambiguo detiene."""
+    import zlib
+    _comprobar_salida(salida)
+    locales = {}
+    for p in sorted((salida / 'imagenes').glob('*')):
+        if p.suffix == '.tmp':
+            continue
+        d = p.read_bytes()
+        locales.setdefault((zlib.crc32(d), len(d)), []).append((p, d))
+    filas = []
+    for clase, nombres in sorted(seleccion.items()):
+        for n in nombres:
+            i = zf.getinfo(n)
+            cand = locales.get((i.CRC, i.file_size), [])
+            if len(cand) > 1:
+                raise ValueError(f'{n}: emparejamiento ambiguo')
+            if cand:
+                filas.append(_fila(n, clase, cand[0][1], salida))
+    (salida / 'manifiesto.jsonl').write_text(''.join(json.dumps(f, ensure_ascii=False) + '\n' for f in filas))
+    return filas
+
+
+def abrir(url: str, max_total: int, fase: str = 'F1', cliente: red.Cliente | None = None,
+          bloque: int = 256 * 1024) -> zipfile.ZipFile:
+    # Bloques de 256 KB: con 1 MB, los bloques parciales de cada imagen desperdiciaban ≈ 1 MB por imagen.
     c = cliente or red.Cliente.de_fase(fase, max_total=max_total, max_respuesta=4 * 1024 * 1024)
-    return zipfile.ZipFile(red.ArchivoRemoto(c, url, bloque=1024 * 1024))
+    return zipfile.ZipFile(red.ArchivoRemoto(c, url, bloque=bloque))
 
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('orden', choices=['listar', 'extraer']); p.add_argument('--url', required=True)
+    p.add_argument('orden', choices=['listar', 'extraer', 'reconstruir']); p.add_argument('--url', required=True)
     p.add_argument('--pwd', required=True); p.add_argument('--max-gb', type=float, default=2.0)
     p.add_argument('--correspondencia', type=Path); p.add_argument('--por-clase', type=int, default=15)
     p.add_argument('--semilla', type=int, default=2026); p.add_argument('--salida', type=Path)
@@ -120,9 +163,12 @@ if __name__ == '__main__':
         print(json.dumps(listar(zf), ensure_ascii=False, indent=1))
     else:
         if not (a.correspondencia and a.salida):
-            p.error('extraer necesita --correspondencia y --salida')
+            p.error('extraer y reconstruir necesitan --correspondencia y --salida')
         corr = json.loads(a.correspondencia.read_text(encoding='utf-8'))['carpetas']
         sel = seleccionar([i.filename for i in zf.infolist()], corr, a.por_clase, a.semilla)
-        filas = extraer(zf, sel, a.salida, a.pwd.encode())
-        (a.salida / 'manifiesto.jsonl').write_text(''.join(json.dumps(f, ensure_ascii=False) + '\n' for f in filas))
-        print(json.dumps({'imagenes': len(filas), 'clases': len(sel), 'bytes': sum(f['bytes'] for f in filas)}))
+        if a.orden == 'reconstruir':
+            filas = reconstruir(zf, sel, a.salida)
+        else:
+            filas = extraer(zf, sel, a.salida, a.pwd.encode())
+        print(json.dumps({'imagenes': len(filas), 'seleccionadas': sum(map(len, sel.values())), 'clases': len(sel),
+                          'bytes_imagenes': sum(f['bytes'] for f in filas), 'bytes_red_ejecucion': zf.fp.c.total}))
