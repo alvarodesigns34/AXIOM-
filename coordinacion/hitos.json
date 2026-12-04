@@ -1,0 +1,514 @@
+{
+  "version": 1,
+  "descripcion": "Registro de hitos de AXIOM 3.0. Lo mantiene solo el integrador (claude). Estados: pendiente → en_curso → publicada (commit en la rama del carril) → auditada o cambios_solicitados → integrada (commit en axiom3/integracion). descartada cierra un hito sin integrarlo. Los carriles anuncian sus entregas en su archivo de estado y con commits «Entrega <id>: …»; el integrador actualiza este registro. `node scripts/axiom3/tablero.mjs` muestra el estado y `node scripts/axiom3/validar.mjs` comprueba su coherencia. «entregas» lista los identificadores de commit «Entrega <id>» que cubre un hito cuando no coinciden con su id.",
+  "parada": {
+    "regla": "docs/axiom3/plan-f1-f2.md §4",
+    "condiciones": [
+      "El propietario escribe «Para F1» (o la fase en curso)",
+      "Un trabajo supera 4 h de CPU o 20 GB en F1 (0,25 h y 2 GB en F0)",
+      "Cualquier gasto distinto de 0 USD, uso de GPU o de APIs de pago",
+      "Una petición a un host no autorizado o una redirección a otro host",
+      "Un hallazgo de privacidad (cara o matrícula legible) en la auditoría de F1",
+      "Una fuga de datos sellados hacia un carril de entrenamiento"
+    ]
+  },
+  "hitos": [
+    {
+      "id": "K1",
+      "carril": "claude",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "Coordinación: especificación, contratos, taxonomía, carriles, presupuesto, validador y CI",
+      "estado": "integrada",
+      "depende_de": [],
+      "commits": {
+        "publicado": "5ffb36acae4d0a93d0c7e0c74cefbb5dc0f4b357",
+        "integrado": "5ffb36acae4d0a93d0c7e0c74cefbb5dc0f4b357"
+      },
+      "auditoria": "coordinacion/estado/claude.md",
+      "defectos_bloqueantes": []
+    },
+    {
+      "id": "K2",
+      "carril": "claude",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "S2 sellado sobre Open Images V7 test (v1.1)",
+      "estado": "integrada",
+      "depende_de": [],
+      "commits": {
+        "publicado": "8eb7729da99326f1c45b262c7899a40a93073aac",
+        "integrado": "8eb7729da99326f1c45b262c7899a40a93073aac"
+      },
+      "auditoria": "fabrica/evaluacion/s2/correccion-v1.1.json",
+      "defectos_bloqueantes": []
+    },
+    {
+      "id": "K3-K5",
+      "carril": "claude",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "Evaluador, contrato de cabeza T1 e integración en la app sin conectar, auditoría de entregas",
+      "estado": "integrada",
+      "depende_de": [],
+      "commits": {
+        "publicado": "15f3d43342392f48d6a495f51b0dbe22e2f6f12e",
+        "integrado": "15f3d43342392f48d6a495f51b0dbe22e2f6f12e"
+      },
+      "auditoria": "coordinacion/estado/claude.md",
+      "defectos_bloqueantes": []
+    },
+    {
+      "id": "K6",
+      "carril": "claude",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "T1 conectado al evaluador (evaluar.py --cabeza, decidir --tarea t1, T1 v2) y paridad completa",
+      "estado": "integrada",
+      "depende_de": [
+        "C3"
+      ],
+      "commits": {
+        "publicado": "407f6a65233000abc3b0d2e23062de7f44f3d41d",
+        "integrado": "407f6a65233000abc3b0d2e23062de7f44f3d41d"
+      },
+      "auditoria": "coordinacion/estado/claude.md",
+      "defectos_bloqueantes": []
+    },
+    {
+      "id": "C1-C2-C4-C5",
+      "carril": "codex",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "Plantilla de recetas, exportación DINOv2 oficial, banco de latencia y licencias de esqueletos",
+      "estado": "integrada",
+      "depende_de": [],
+      "commits": {
+        "publicado": [
+          "e0f8f776c81ddf2081df7102bd008749a77c59bd",
+          "56f0dad0d720448585a1b57c4917f77a25e8bb20"
+        ],
+        "integrado": "0a67ec0c8a3b7cfb7ef874b3b3b53be49538d9c6"
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261203-auditoria-codex-f0.md",
+      "defectos_bloqueantes": []
+    },
+    {
+      "id": "A0",
+      "carril": "antigravity",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "Paquete CORe50 de 400 vectores para T1 (referencia de C3)",
+      "estado": "integrada",
+      "depende_de": [],
+      "commits": {
+        "publicado": "cf0aa9c4929f7c09652ae1f1a7e0468cd1cdbdab",
+        "integrado": "340900bf92d505013f3fed4b62f48b63ad845fbe"
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261203-c3-desbloqueado.md",
+      "defectos_bloqueantes": []
+    },
+    {
+      "id": "C3",
+      "carril": "codex",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "Primer T1 real con CORe50 A0 (experimento negativo: precisión de desarrollo 40/74)",
+      "estado": "integrada",
+      "depende_de": [
+        "A0"
+      ],
+      "commits": {
+        "publicado": "629111c86b1b89482f3eb7929006e8b88bc49e4e",
+        "integrado": "5a5e228059eeb470677801457aeed9561e34d401"
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261203-c3-reproducido.md",
+      "defectos_bloqueantes": [],
+      "nota": "Se conserva como experimento negativo. No se promueve. Referencias inmutables: paquete A0 (manifiesto 158c3ccb…, vectores 8a762983…), cabeza 8604a891…, ONNX fb5f00d9…, política e0583946…."
+    },
+    {
+      "id": "A1",
+      "carril": "antigravity",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "Licencias primarias de seis conjuntos",
+      "estado": "integrada",
+      "depende_de": [],
+      "commits": {
+        "publicado": "23eba63c905a7bb56f994bb765572027aa071c99",
+        "integrado": "eb8c166b2eed5bec2115c277821fe28739a9e44b"
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261203-correcciones-a3-a4-a5.md",
+      "defectos_bloqueantes": []
+    },
+    {
+      "id": "A2",
+      "carril": "antigravity",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "Fichas de los cuatro maestros locales",
+      "estado": "integrada",
+      "depende_de": [],
+      "commits": {
+        "publicado": "2e9c54efc8d638ba029be3c0129f30ee5d2317c4",
+        "integrado": "bd5d073ec2cd77e4f90401a186dd59f174460023"
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261203-correcciones-a3-a4-a5.md",
+      "defectos_bloqueantes": []
+    },
+    {
+      "id": "A5-A6",
+      "carril": "antigravity",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "Filtro de privacidad (intersección cero) y deduplicación en tres capas",
+      "estado": "integrada",
+      "depende_de": [],
+      "commits": {
+        "publicado": [
+          "8ac5d43dfececeedaa91c751ec4cc6fb33e1d5d5",
+          "bd2a00ec38d5271ff5068cd5ef4b0c3e975b2475"
+        ],
+        "integrado": "149f7124bea9c24a7ac880c4171b8fcc944b3c11"
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261203-a3-2-a0-2.md",
+      "defectos_bloqueantes": []
+    },
+    {
+      "id": "A4.1",
+      "carril": "antigravity",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "Correspondencias con la taxonomía (Open Images V7 y LVIS v1)",
+      "estado": "integrada",
+      "depende_de": [],
+      "commits": {
+        "publicado": [
+          "ab232fbf1bc8005f0c69f9e2447080b83c17e731",
+          "90b5f7710ecf1b698be73c76e2585059eb10b3bc"
+        ],
+        "integrado": "505b2a5210446efc266e1fb6b8d2e8bb4d6385dc"
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261203-a3-2-a0-2.md",
+      "defectos_bloqueantes": []
+    },
+    {
+      "id": "A3.1",
+      "carril": "antigravity",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "Receta de Open Images V7 (A3 y A3.1)",
+      "estado": "cambios_solicitados",
+      "depende_de": [],
+      "commits": {
+        "publicado": [
+          "0610b00a58a9cfe93c1cff9b4a30049eafa480b4",
+          "a435616122d3ad17a9b664019bd7ecedab312470"
+        ]
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261203-a3-2-a0-2.md",
+      "defectos_bloqueantes": [
+        "Una caja sensible con coordenadas inválidas se ignora en lugar de descartar la imagen",
+        "Se pierde el hash del original al guardar solo recortes",
+        "Se siguen redirecciones sin validar el host",
+        "Los topes se amplían por parámetro",
+        "Rotación sin verificar",
+        "Recortes huérfanos ante errores parciales"
+      ],
+      "nota": "Sustituida por A3.2.",
+      "criterios": [
+        "coordinacion/solicitudes/claude-20261203-a3-2-a0-2.md"
+      ],
+      "entregas": [
+        "A3",
+        "A3.1"
+      ]
+    },
+    {
+      "id": "A3.2",
+      "carril": "antigravity",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "Receta de Open Images corregida (privacidad, redirecciones, topes, original, orientación, escrituras parciales)",
+      "estado": "pendiente",
+      "depende_de": [
+        "A4.1",
+        "A5-A6"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "coordinacion/solicitudes/claude-20261203-a3-2-a0-2.md"
+      ],
+      "bloquea": [
+        "F0-cierre"
+      ]
+    },
+    {
+      "id": "A0.1",
+      "carril": "antigravity",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "CORe50 en lote 1 con paridad en dos niveles",
+      "estado": "cambios_solicitados",
+      "depende_de": [
+        "A0"
+      ],
+      "commits": {
+        "publicado": "2c06aa1700012ceac123d6f19d36399055f6aae2"
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261203-a3-2-a0-2.md",
+      "defectos_bloqueantes": [
+        "En frío aborta al llegar a 25 MB tras 205 de 400 fotogramas",
+        "Sustituye el manifiesto A0 en vez de conservarlo"
+      ],
+      "nota": "Sustituida por A0.2. No bloquea F0: A0 sigue siendo la referencia.",
+      "criterios": [
+        "coordinacion/solicitudes/claude-20261203-a3-2-a0-2.md"
+      ],
+      "entregas": [
+        "A0.1"
+      ]
+    },
+    {
+      "id": "A0.2",
+      "carril": "antigravity",
+      "fase": "F0",
+      "tipo": "entrega",
+      "titulo": "CORe50 lote 1 con tope medido, prueba en frío y manifiesto A0 conservado",
+      "estado": "pendiente",
+      "depende_de": [
+        "A0"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "coordinacion/solicitudes/claude-20261203-a3-2-a0-2.md"
+      ]
+    },
+    {
+      "id": "F0-cierre",
+      "carril": "claude",
+      "fase": "F0",
+      "tipo": "hito",
+      "titulo": "Cierre técnico de F0",
+      "estado": "pendiente",
+      "depende_de": [
+        "K1",
+        "K2",
+        "K3-K5",
+        "K6",
+        "C1-C2-C4-C5",
+        "A0",
+        "C3",
+        "A1",
+        "A2",
+        "A5-A6",
+        "A4.1",
+        "A3.2"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §1"
+      ]
+    },
+    {
+      "id": "F1-D1",
+      "carril": "antigravity",
+      "fase": "F1",
+      "tipo": "entrega",
+      "titulo": "Recortes de Open Images V7 train con licencia, privacidad, exclusión de S2 y diversidad controlada",
+      "estado": "pendiente",
+      "depende_de": [
+        "F0-cierre",
+        "A3.2"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §2.2"
+      ]
+    },
+    {
+      "id": "F1-D2",
+      "carril": "antigravity",
+      "fase": "F1",
+      "tipo": "entrega",
+      "titulo": "CORe50 ampliado (E1 y ajuste), sin sesiones selladas",
+      "estado": "pendiente",
+      "depende_de": [
+        "F0-cierre",
+        "A0"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §2.2"
+      ]
+    },
+    {
+      "id": "F1-D3",
+      "carril": "antigravity",
+      "fase": "F1",
+      "tipo": "entrega",
+      "titulo": "Vectores de producción en lote 1 de F1-D1 y F1-D2",
+      "estado": "pendiente",
+      "depende_de": [
+        "F0-cierre",
+        "F1-D1",
+        "F1-D2"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §2.2"
+      ]
+    },
+    {
+      "id": "F1-D4",
+      "carril": "antigravity",
+      "fase": "F1",
+      "tipo": "entrega",
+      "titulo": "Piloto estratificado de maestros (OWLv2, SigLIP2) en la parte «piloto» de validation",
+      "estado": "pendiente",
+      "depende_de": [
+        "F0-cierre",
+        "A3.2"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §2.2"
+      ]
+    },
+    {
+      "id": "F1-K1",
+      "carril": "claude",
+      "fase": "F1",
+      "tipo": "entrega",
+      "titulo": "Referencia S2 en el entorno del evaluador",
+      "estado": "pendiente",
+      "depende_de": [
+        "F0-cierre"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §2.2"
+      ]
+    },
+    {
+      "id": "F1-K2",
+      "carril": "claude",
+      "fase": "F1",
+      "tipo": "entrega",
+      "titulo": "Fugas y casi duplicados frente a S1 y S2 sin exponer lo sellado",
+      "estado": "pendiente",
+      "depende_de": [
+        "F0-cierre",
+        "F1-K1",
+        "F1-K5",
+        "F1-D3"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §2.2"
+      ]
+    },
+    {
+      "id": "F1-K3",
+      "carril": "claude",
+      "fase": "F1",
+      "tipo": "entrega",
+      "titulo": "Auditoría reproducible de cada entrega de F1",
+      "estado": "pendiente",
+      "depende_de": [
+        "F0-cierre"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §2.2"
+      ]
+    },
+    {
+      "id": "F1-K4",
+      "carril": "claude",
+      "fase": "F1",
+      "tipo": "entrega",
+      "titulo": "S3: submuestra de ObjectNet por rangos, solo evaluador",
+      "estado": "pendiente",
+      "depende_de": [
+        "F0-cierre"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §2.2"
+      ]
+    },
+    {
+      "id": "F1-K5",
+      "carril": "claude",
+      "fase": "F1",
+      "tipo": "entrega",
+      "titulo": "Huellas dHash privadas de S1 y S2 (solo en el entorno del evaluador)",
+      "estado": "pendiente",
+      "depende_de": [
+        "F0-cierre",
+        "F1-K1"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §2.2"
+      ]
+    },
+    {
+      "id": "F1-E1",
+      "carril": "claude",
+      "fase": "F1",
+      "tipo": "entrega",
+      "titulo": "Diagnóstico sesión frente a instancia con la cabeza C3 congelada (sin entrenar)",
+      "estado": "pendiente",
+      "depende_de": [
+        "F0-cierre",
+        "F1-D2"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §2.2"
+      ]
+    },
+    {
+      "id": "F1-E5",
+      "carril": "claude",
+      "fase": "F1",
+      "tipo": "entrega",
+      "titulo": "Estabilidad del extractor entre entornos y lotes (paridad completa)",
+      "estado": "pendiente",
+      "depende_de": [
+        "F0-cierre",
+        "F1-D3"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §2.2"
+      ]
+    },
+    {
+      "id": "F1-aceptacion",
+      "carril": "claude",
+      "fase": "F1",
+      "tipo": "hito",
+      "titulo": "Informe A-F1-1 a A-F1-8 y propuesta de F2",
+      "estado": "pendiente",
+      "depende_de": [
+        "F0-cierre",
+        "F1-D1",
+        "F1-D2",
+        "F1-D3",
+        "F1-D4",
+        "F1-K1",
+        "F1-K2",
+        "F1-K3",
+        "F1-K4",
+        "F1-K5"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-f1-f2.md §2.2"
+      ]
+    }
+  ]
+}

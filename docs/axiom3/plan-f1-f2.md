@@ -407,6 +407,42 @@ No por ahora: T1 y T2 caben en CPU. Se replantea para T3.
 - **Parada:** «Para F1», un incumplimiento de A-F1-2 o A-F1-7, o un host no autorizado.
 - **Frase sugerida:** «Autorizo F1 con el plan del 2026-12-03, D1, D2, D-P y D-V».
 
+### 6.1 Registro de la autorización condicionada de F1 (2026-12-04)
+
+El propietario autorizó F1 **de forma condicionada**: plan del 2026-12-03, con D1, D2, D-P y D-V. Las 13 condiciones
+están registradas literalmente en `coordinacion/presupuesto.json` (`fases.F1.autorizacion_condicionada`).
+
+**Estado: no activada.** Faltan las condiciones 1 y 2: A3.2 no está publicada y, por tanto, F0 no está cerrada.
+
+**Verificación de compatibilidad con las reglas vigentes (condición 3).** La autorización es compatible:
+
+- Gasto y cómputo: 0 USD, sin GPU, y 4 h de CPU y 20 GB por trabajo. Coinciden con `presupuesto.json` para F1.
+- Producción: no toca `main`, producción, Supabase ni Cloudflare.
+- Fases: no autoriza F2–F4.
+- Mistral: no lo usa.
+- Privacidad: D-V excluye lo biométrico, igual que A5.
+- S2: el adelanto de su preparación a F1 queda en el evaluador.
+
+Se aplican cuatro precisiones conservadoras:
+
+- **D2, CDN de Hugging Face.** El plan dice «huggingface.co y su CDN de LFS», sin nombrar el host. Por la
+  condición 8, ese CDN no se usa hasta que el propietario nombre su host exacto. Si los pesos de OWLv2 o SigLIP2 lo
+  necesitan, F1-D4 se para en ese punto y se pregunta; no se buscan rutas alternativas.
+- **Licencias de los maestros.** Antes de descargar un modelo, el integrador vuelve a comprobar su licencia en la
+  ficha primaria y en `coordinacion/registro/maestros`.
+- **ObjectNet (F1-K4).** Su licencia prohíbe redistribuir y entrenar. Solo se usa en el evaluador, y nada se
+  publica en D1.
+- **Auditoría de privacidad (D-V).** La hace un modelo y no equivale a una revisión humana independiente
+  (§2.3, limitaciones). Cualquier caso dudoso se descarta.
+
+**Activación.** Solo cuando `hitos.json` marque A3.2 y F0-cierre como `integrada`. Entonces el integrador:
+
+1. pone `autorizada = true`, la referencia de esta autorización y `fase_actual = F1`;
+2. lo deja escrito en `coordinacion/estado/claude.md`;
+3. empieza por F1-K1, K3 y K4, que no dependen de otros carriles.
+
+`validar.mjs` rechaza en CI cualquier activación anterior.
+
 ### D5 · Autorizar F2 (T1 y T2)
 
 Después de cumplir A-F1.

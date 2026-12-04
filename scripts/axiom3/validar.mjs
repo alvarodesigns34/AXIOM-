@@ -236,6 +236,112 @@ export function validarPresupuesto(p) {
   return errores;
 }
 
+export const ESTADOS_HITO = ['pendiente', 'en_curso', 'publicada', 'cambios_solicitados', 'auditada', 'integrada', 'descartada'];
+const ORDEN_FASE = f => Number(String(f).replace(/^F/, ''));
+
+/**
+ * Coherencia del registro de hitos (coordinacion/hitos.json) con el presupuesto, los carriles y git.
+ * git: función opcional (args) => salida o null si git no está disponible o el objeto no existe.
+ */
+export function validarHitos(doc, presupuesto, carriles, {git = null, existe = () => true, contratos = null} = {}) {
+  const errores = [], avisos = [];
+  const hitos = doc?.hitos ?? [];
+  const porId = new Map();
+  for (const h of hitos) {
+    const donde = `hitos: ${h.id ?? '(sin id)'}`;
+    if (!h.id || !h.carril || !h.fase || !h.titulo) { errores.push(`${donde}: faltan id, carril, fase o título`); continue; }
+    if (porId.has(h.id)) errores.push(`${donde}: id repetido`);
+    porId.set(h.id, h);
+    if (!carriles.carriles[h.carril]) errores.push(`${donde}: carril desconocido «${h.carril}»`);
+    if (!presupuesto.fases?.[h.fase]) errores.push(`${donde}: fase desconocida «${h.fase}»`);
+    if (!ESTADOS_HITO.includes(h.estado)) errores.push(`${donde}: estado desconocido «${h.estado}»`);
+    for (const k of ['depende_de', 'defectos_bloqueantes', 'criterios', 'bloquea', 'contratos', 'entregas'])
+      if (h[k] != null && !(Array.isArray(h[k]) && h[k].every(x => typeof x === 'string'))) errores.push(`${donde}: «${k}» debe ser una lista de textos`);
+    if (!['integrada', 'descartada'].includes(h.estado) && !h.criterios?.length) errores.push(`${donde}: un hito abierto necesita criterios de aceptación`);
+    const pub = [].concat(h.commits?.publicado ?? []), integ = [].concat(h.commits?.integrado ?? []);
+    const defectos = h.defectos_bloqueantes ?? [];
+    if (['publicada', 'cambios_solicitados', 'auditada', 'integrada'].includes(h.estado) && h.tipo !== 'hito' && !pub.length)
+      errores.push(`${donde}: «${h.estado}» exige commits.publicado`);
+    if (['cambios_solicitados', 'auditada', 'integrada'].includes(h.estado)) {
+      if (!h.auditoria) errores.push(`${donde}: «${h.estado}» exige la referencia de su auditoría`);
+      else if (!existe(h.auditoria)) errores.push(`${donde}: no existe la auditoría ${h.auditoria}`);
+    }
+    if (h.estado === 'cambios_solicitados' && !defectos.length) errores.push(`${donde}: cambios_solicitados sin defectos_bloqueantes`);
+    if (['auditada', 'integrada'].includes(h.estado) && defectos.length) errores.push(`${donde}: «${h.estado}» con defectos bloqueantes abiertos`);
+    if (h.estado === 'integrada' && h.tipo !== 'hito' && !integ.length) errores.push(`${donde}: integrada sin commits.integrado`);
+    for (const c of [...pub, ...integ]) if (!/^[0-9a-f]{40}$/.test(c)) errores.push(`${donde}: commit «${c}» no es un SHA-1 completo`);
+    if (git) {
+      for (const c of integ) {
+        if (git(['cat-file', '-e', `${c}^{commit}`]) === null) errores.push(`${donde}: el commit integrado ${c.slice(0, 7)} no existe`);
+        else if (git(['merge-base', '--is-ancestor', c, 'HEAD']) === null) errores.push(`${donde}: el commit integrado ${c.slice(0, 7)} no está en la historia de HEAD`);
+      }
+      for (const c of pub) if (git(['cat-file', '-e', `${c}^{commit}`]) === null) avisos.push(`${donde}: el commit publicado ${c.slice(0, 7)} no está en este clon`);
+    }
+    // Trabajo de una fase no autorizada: solo se puede planificar.
+    const fase = presupuesto.fases?.[h.fase];
+    if (fase && !fase.autorizada && !['pendiente', 'descartada'].includes(h.estado))
+      errores.push(`${donde}: la fase ${h.fase} no está autorizada y el hito está «${h.estado}»`);
+    for (const id of h.contratos ?? []) if (contratos && !contratos.has(id)) errores.push(`${donde}: usa el contrato «${id}», que no es la versión vigente`);
+  }
+  for (const h of hitos) {
+    for (const d of h.depende_de ?? []) {
+      const dep = porId.get(d);
+      if (!dep) { errores.push(`hitos: ${h.id} depende de «${d}», que no existe`); continue; }
+      if (ORDEN_FASE(dep.fase) > ORDEN_FASE(h.fase)) errores.push(`hitos: ${h.id} (${h.fase}) depende de ${d} (${dep.fase}), de una fase posterior`);
+      if (h.estado === 'integrada' && dep.estado !== 'integrada') errores.push(`hitos: ${h.id} está integrada pero su dependencia ${d} está «${dep.estado}»`);
+    }
+  }
+  // Ciclos en las dependencias.
+  const visita = new Map();
+  const dfs = id => {
+    if (visita.get(id) === 1) return true;
+    if (visita.get(id) === 2) return false;
+    visita.set(id, 1);
+    const ciclo = (porId.get(id)?.depende_de ?? []).some(d => porId.has(d) && dfs(d));
+    visita.set(id, 2);
+    return ciclo;
+  };
+  for (const id of porId.keys()) if (dfs(id)) { errores.push(`hitos: hay un ciclo de dependencias que pasa por ${id}`); break; }
+  // Autorizaciones: una fase autorizada exige el cierre de la anterior; una autorización condicionada, sus condiciones.
+  for (const [id, f] of Object.entries(presupuesto.fases ?? {})) {
+    const cond = f.autorizacion_condicionada;
+    if (cond) for (const c of cond.hitos_requeridos ?? []) if (!porId.has(c)) errores.push(`presupuesto: ${id} condicionada a «${c}», que no es un hito`);
+    if (id === 'F0' || !f.autorizada) continue;
+    const cierre = porId.get(`F${ORDEN_FASE(id) - 1}-cierre`);
+    if (cierre && cierre.estado !== 'integrada') errores.push(`presupuesto: ${id} está autorizada pero ${cierre.id} está «${cierre.estado}»`);
+    for (const c of cond?.hitos_requeridos ?? []) {
+      const h = porId.get(c);
+      if (h && h.estado !== 'integrada') errores.push(`presupuesto: ${id} está activada pero su condición ${c} está «${h.estado}»`);
+    }
+  }
+  if (presupuesto.fase_actual && ORDEN_FASE(presupuesto.fase_actual) > 0) {
+    const cierre = porId.get(`F${ORDEN_FASE(presupuesto.fase_actual) - 1}-cierre`);
+    if (cierre && cierre.estado !== 'integrada') errores.push(`presupuesto: fase_actual ${presupuesto.fase_actual} sin ${cierre.id} integrado`);
+  }
+  return {errores, avisos};
+}
+
+/** Versiones vigentes de los contratos ($id) y referencias $schema obsoletas en el registro. */
+export function validarContratos(raiz) {
+  const errores = [], vigentes = new Set();
+  const dirC = join(raiz, 'coordinacion/contratos');
+  for (const f of readdirSync(dirC).filter(f => f.endsWith('.schema.json'))) {
+    const id = leer(join(dirC, f)).$id;
+    if (!id) errores.push(`contratos: ${f} sin $id`);
+    else vigentes.add(id);
+  }
+  const dir = join(raiz, 'coordinacion/registro');
+  for (const sub of existsSync(dir) ? readdirSync(dir) : []) {
+    const d = join(dir, sub);
+    if (!statSync(d).isDirectory()) continue;
+    for (const f of readdirSync(d).filter(f => f.endsWith('.json'))) {
+      const s = leer(join(d, f)).$schema;
+      if (s && !existsSync(join(d, s))) errores.push(`coordinacion/registro/${sub}/${f}: $schema «${s}» no existe`);
+    }
+  }
+  return {errores, vigentes};
+}
+
 /** Glob mínimo: «*» final o prefijo literal. */
 const encaja = (rama, patron) => patron.endsWith('*') ? rama.startsWith(patron.slice(0, -1)) : rama === patron;
 
@@ -283,15 +389,35 @@ export function validarTodo(raiz) {
   const tax = leer(join(raiz, 'coordinacion/taxonomia/objetos.json'));
   const presupuesto = leer(join(raiz, 'coordinacion/presupuesto.json'));
   const carriles = leer(join(raiz, 'coordinacion/carriles.json'));
+  const contratos = validarContratos(raiz);
   const errores = [
     ...validarEsquema(tax, es.taxonomia).map(m => `taxonomía: ${m}`),
     ...validarTaxonomia(tax),
     ...validarPresupuesto(presupuesto),
     ...validarRegistro(raiz),
-    ...validarEvaluacion(raiz)
+    ...validarEvaluacion(raiz),
+    ...contratos.errores
   ];
   for (const [id, c] of Object.entries(carriles.carriles)) if (!c.ramas?.length || !c.rutas?.length) errores.push(`carriles: «${id}» sin ramas o rutas`);
+  const rutaHitos = join(raiz, 'coordinacion/hitos.json');
+  if (existsSync(rutaHitos)) {
+    const git = gitDe(raiz);
+    const h = validarHitos(leer(rutaHitos), presupuesto, carriles,
+      {git, existe: r => existsSync(join(raiz, r)), contratos: contratos.vigentes});
+    errores.push(...h.errores);
+    validarTodo.avisos = [...h.avisos, ...(git ? [] : ['sin historia completa de git: no se comprobaron los commits de los hitos'])];
+  } else errores.push('coordinacion/hitos.json no existe');
   return errores;
+}
+
+/** git sin lanzar excepciones: devuelve la salida o null (fallo, objeto ausente o git no disponible). */
+export function gitDe(raiz) {
+  try {
+    execFileSync('git', ['rev-parse', 'HEAD'], {cwd: raiz, stdio: 'pipe'});
+    // En un clon superficial faltan commits antiguos: no se puede afirmar nada sobre la historia.
+    if (execFileSync('git', ['rev-parse', '--is-shallow-repository'], {cwd: raiz, encoding: 'utf8', stdio: 'pipe'}).trim() === 'true') return null;
+  } catch { return null; }
+  return args => { try { return execFileSync('git', args, {cwd: raiz, encoding: 'utf8', stdio: 'pipe'}).trim(); } catch { return null; } };
 }
 
 function cambiados(raiz, base) {
@@ -312,6 +438,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const errores = validarTodo(raiz);
   const rama = arg('--carril');
   if (rama) errores.push(...comprobarCarril(rama, cambiados(raiz, arg('--base') ?? 'origin/axiom3/integracion'), leer(join(raiz, 'coordinacion/carriles.json'))));
+  for (const a of validarTodo.avisos ?? []) console.warn(`  aviso: ${a}`);
   if (errores.length) {
     console.error(`✗ ${errores.length} problema(s):\n` + errores.map(e => '  - ' + e).join('\n'));
     process.exit(1);
