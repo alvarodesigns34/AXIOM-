@@ -664,7 +664,7 @@
       "fase": "F1",
       "tipo": "entrega",
       "titulo": "Filtro de privacidad adicional: OWLv2 (coste) y EfficientDet+SigLIP2 (sensibilidad) negativos; opción C (MediaPipe: cara, persona y segmentación) como última alternativa automática",
-      "estado": "en_curso",
+      "estado": "integrada",
       "depende_de": [
         "F1-D4"
       ],
@@ -682,25 +682,28 @@
       "rama": "axiom3/antigravity",
       "limites": "Un trabajo ≤ 4 h de CPU y ≤ 20 GB, sin trocear; sin GPU; 0 USD",
       "autorizacion": "Mandato maestro §10; sustitución por el director técnico (§6.4), artefactos ya registrados (EfficientDet-Lite0, SigLIP2-B 75de2d55)",
-      "siguiente_accion": "Opción C, §6.5: paso 0'' (licencias en la ficha primaria, SHA-256 y coste) y paso 1'' (A/B); publicar antes de aplicar.",
-      "nota": "Paso 0 (6ef0588): OWLv2 sin presupuesto. Paso 1' (6edbc83): B recall 0,904 < 0,95, negativo. Opción C prerregistrada en §6.5.",
+      "siguiente_accion": "Ninguna: protocolo completo con resultado negativo.",
+      "nota": "Resultado negativo completo y prerregistrado: OWLv2 por coste (paso 0); E+S con B 0,904 (paso 1'); opción C MediaPipe con B 0,936, Wilson LI 0,899 y 73 % de negativos descartados (§6.5). El paquete no se tocó. A-F1-2 pasa a revisión humana (F1-A2).",
       "commits": {
         "publicado": [
           "6ef05889423fc1e58fd3b8f8a94cdff71f785a61",
           "6edbc83c3864d53da03d3cdad484b40c66a20e35",
-          "3d84baf56b02e7a9a7fd21b12670793de9c7f4f8"
+          "3d84baf56b02e7a9a7fd21b12670793de9c7f4f8",
+          "506fd681652ee122c8d0eea4528de00908561e32"
         ],
         "integrado": [
-          "28de8be29e82efe4fe48a6b0796ccf94441291c4"
+          "28de8be29e82efe4fe48a6b0796ccf94441291c4",
+          "6509187a48d49742a88cbcd51dcc7535b30a7b69"
         ]
-      }
+      },
+      "auditoria": "coordinacion/solicitudes/claude-20261204-a-f1-2-revision-humana.md"
     },
     {
       "id": "F1-A2",
       "carril": "claude",
       "fase": "F1",
       "tipo": "entrega",
-      "titulo": "Auditoría visual definitiva del residuo (n = 381, semilla 20261209, 0 fallos)",
+      "titulo": "A-F1-2: revisión humana independiente del paquete y auditoría definitiva única (n = 381, semilla 20261209)",
       "estado": "pendiente",
       "depende_de": [
         "F1-P1"
@@ -708,13 +711,14 @@
       "defectos_bloqueantes": [],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §6.3",
-        "coordinacion/solicitudes/claude-20261204-k3-paquete-t1-36.md §5"
+        "coordinacion/solicitudes/claude-20261204-k3-paquete-t1-36.md §5",
+        "coordinacion/solicitudes/claude-20261204-a-f1-2-revision-humana.md"
       ],
       "prioridad": 1,
       "rama": "axiom3/claude",
       "limites": "0 USD; ≤ 4 h de CPU y ≤ 20 GB por trabajo; sin GPU; solo hosts de presupuesto.json",
       "autorizacion": "Mandato maestro §10",
-      "siguiente_accion": "Auditar F1-P1; si pasa, muestrear y revisar una sola vez. Si falla: dependencia del propietario (revisión humana), sin remuestreo."
+      "siguiente_accion": "DEPENDENCIA DEL PROPIETARIO: decidir la vía de revisión humana (coordinacion/solicitudes/claude-20261204-a-f1-2-revision-humana.md)."
     },
     {
       "id": "C-T1P",
