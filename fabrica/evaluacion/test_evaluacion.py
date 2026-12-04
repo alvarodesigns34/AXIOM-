@@ -429,6 +429,32 @@ class FlujoT1(unittest.TestCase):
         self.assertFalse(p['t1-core50-a0-desarrollo']['sellado'])
         self.assertIn('core50_a0_t1', evaluar.TIPOS_CABEZA)
 
+    def test_s3_objectnet_t1_sin_desconocidos(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            m = Path(t) / 'manifiesto.jsonl'
+            m.write_text(''.join(json.dumps({'id': f'objectnet-1.0/images/mug/{i}.png', 'clase': 'taza',
+                                             'ruta': f'imagenes/{i:016x}.png'}) + '\n' for i in range(3)))
+            p = {'tipo': 'objectnet_t1', 'manifiesto_local': str(m), 'sellado': True}
+            ids, etiquetas, grupos = evaluar.elementos_t1(p, ['taza'])
+            self.assertEqual(ids, [f'{i:016x}' for i in range(3)])
+            self.assertEqual(etiquetas, ['taza'] * 3); self.assertEqual(grupos, ids)
+            self.assertIn('objectnet_t1', evaluar.TIPOS_CABEZA)
+        reg = json.loads((AQUI / 'protocolos.json').read_text())['protocolos']['s3-objectnet']
+        self.assertEqual((reg['tipo'], reg['sellado'], reg['uso']), ('objectnet_t1', True, 'robustez'))
+
+    def test_s2_v12_excluye_sin_renumerar(self):
+        p = json.loads((AQUI / 'protocolos.json').read_text())['protocolos']['s2-final']
+        fuera = json.loads((evaluar.axiom3.RAIZ / p['excluidos']).read_text())
+        ids, etiquetas, grupos = evaluar.elementos_t1(p, [])
+        base = len((evaluar.axiom3.RAIZ / p['recortes']).read_text().splitlines())
+        self.assertEqual(len(ids), base - len(fuera['ids']))
+        self.assertFalse(set(ids) & set(fuera['ids']))
+        self.assertTrue(set(ids) | set(fuera['ids']) == {f's2-{i:05d}' for i in range(base)})   # ids estables
+        self.assertEqual(len(evaluar.filas_t1(p)), len(ids))
+        malo = dict(p, excluidos='fabrica/evaluacion/s2/exclusiones-v1.2.json')
+        self.assertEqual(evaluar.elementos_t1(malo, [])[0], ids)
+
 
 class DiagnosticoT1(unittest.TestCase):
     """El diagnóstico encuentra defectos que la media oculta, sin cambiar ninguna decisión."""
@@ -504,7 +530,9 @@ class S2V11(unittest.TestCase):
         excluidas = set(cor['clases_oi_excluidas_de_desconocidos'])
         self.assertFalse([r for r in v11 if r['clase'] == 'desconocido' and r['oi'] in excluidas])
         self.assertTrue(set(s2_v11.EXCLUIDAS_A4) <= excluidas)
-        self.assertEqual(json.loads((AQUI / 'protocolos.json').read_text())['protocolos']['s2-final']['version'], '1.1')
+        # v1.2 conserva v1.1 como base y solo añade una lista de exclusiones (test_s2_v12_excluye_sin_renumerar).
+        self.assertEqual(json.loads((AQUI / 'protocolos.json').read_text())['protocolos']['s2-final']['recortes'],
+                         'fabrica/evaluacion/s2/recortes-v1.1.jsonl')
 
 
 if __name__ == '__main__':

@@ -1,0 +1,133 @@
+{
+ "version": "2.0",
+ "fecha": "2026-12-04",
+ "estado": "prerregistrado",
+ "sustituye": {
+  "version": "1.1",
+  "regla": "validation por sha256(AuthorProfileURL) en 0–49 / 50–74 / 75–99",
+  "motivo": "Medido por antigravity solo con metadatos de validation (sin imágenes ni modelos): tras los filtros quedan 3014 imágenes aptas; al 25 % solo 6 clases llegan a 30 en desarrollo y 1 a 100 en el piloto. A-F1-4 y A-F1-5 serían inalcanzables por construcción, no por calidad de los datos."
+ },
+ "momento": "Antes de descargar ninguna imagen de train o validation y sin resultados de ningún modelo. Lo único visto: recuentos de disponibilidad de los metadatos de validation (antigravity-20261204-disponibilidad-validation-f1.md).",
+ "implementacion": {
+  "ruta": "fabrica/comun/particiones_f1.py",
+  "sha256": "922a04d1095d4c7121abca13dfdc4c0fa09be13233ccc7f582228650cec14c9b",
+  "pruebas": "fabrica/comun/test_particiones_f1.py"
+ },
+ "open_images": {
+  "fuentes": [
+   "train",
+   "validation"
+  ],
+  "nunca": "test (S2)",
+  "unidad_independencia": "autor: AuthorProfileURL normalizada, o la imagen si no hay autor",
+  "sal": "axiom3-f1-particiones-v2",
+  "cubeta": "int(sha256(sal + '|' + sha256(clave_autor))[:8 bytes]) mod 1000",
+  "roles": [
+   {
+    "rol": "entrenamiento",
+    "cubetas": [
+     0,
+     699
+    ],
+    "fuentes": [
+     "train"
+    ]
+   },
+   {
+    "rol": "calibracion",
+    "cubetas": [
+     700,
+     799
+    ],
+    "fuentes": [
+     "train",
+     "validation"
+    ]
+   },
+   {
+    "rol": "desarrollo",
+    "cubetas": [
+     800,
+     899
+    ],
+    "fuentes": [
+     "train",
+     "validation"
+    ]
+   },
+   {
+    "rol": "piloto_maestros",
+    "cubetas": [
+     900,
+     999
+    ],
+    "fuentes": [
+     "train",
+     "validation"
+    ]
+   }
+  ],
+  "validation_en_cubetas_de_entrenamiento": "sin_uso",
+  "autores_excluidos": {
+   "ruta": "fabrica/comun/autores_s2.json",
+   "n": 2723,
+   "motivo": "Autores de S2: S2 mide generalización a autores nuevos. S2 no cambia."
+  },
+  "cajas": {
+   "todas": "IsGroupOf = 0 e IsDepiction = 0",
+   "evaluacion": "Source = xclick (dibujada por personas)",
+   "entrenamiento": "Source en {xclick, activemil}, registrado en origen_etiqueta"
+  },
+  "topes": {
+   "entrenamiento": {
+    "por_clase": 300,
+    "por_autor_y_clase": 3
+   },
+   "calibracion": {
+    "por_clase": 150,
+    "por_autor_y_clase": 1
+   },
+   "desarrollo": {
+    "por_clase": 60,
+    "minimo_por_clase": 30,
+    "por_autor_y_clase": 1
+   },
+   "piloto_maestros": {
+    "por_clase": 100,
+    "por_autor_y_clase": 1
+   }
+  },
+  "una_instancia_por_imagen_y_clase": true,
+  "seleccion": "Determinista: orden por sha256(sal + '|orden|' + ImageID) dentro de cada (rol, clase), voraz con los topes.",
+  "filtros_previos": "Los de A3.2 y A5 sin cambios: CC BY 2.0, Rotation = 0.0, lado ≥ 0,08, área ≥ 0,01, privacidad (§privacidad)."
+ },
+ "core50": {
+  "entrenamiento": [
+   1,
+   2,
+   4,
+   5,
+   6
+  ],
+  "calibracion": [
+   8
+  ],
+  "desarrollo": [
+   9
+  ],
+  "nunca": [
+   3,
+   7,
+   10,
+   11
+  ],
+  "grupo": "core50:o<objeto>",
+  "instancia_fisica": "core50:o<objeto>"
+ },
+ "casi_duplicados_entre_roles": "dHash Hamming ≤ 6 o coseno ≥ 0,97 entre roles distintos: se conserva el de evaluación con prioridad desarrollo > piloto_maestros > calibracion > entrenamiento y se descarta el otro. Frente a S1 sellado, S2 y S3: servicio del evaluador (huellas_k5.excluir).",
+ "regla_de_decision": {
+  "criterios": "A-F1-4 y A-F1-5 sin cambios: ≥ 50 clases con ≥ 200 instancias independientes de entrenamiento y ≥ 30 de desarrollo; por clase, Wilson LI ≥ 0,90 con n ≥ 100 en el piloto.",
+  "viabilidad": "Antes de descargar imágenes, antigravity cuenta con los metadatos (CSV oficiales de train, 2,26 GB de cajas y 638 MB de imágenes en storage.googleapis.com) cuántas clases alcanzan cada tope en cada rol, y lo publica. Si menos de 50 clases alcanzan los mínimos, se informa y F1 no declara A-F1-4: no se bajan umbrales ni se recombinan particiones después de ver datos.",
+  "estadistica": "Una instancia por autor y clase en evaluación: unidades independientes para Wilson. T1 v2 usa además el mínimo con el bootstrap por autor (grupo)."
+ }
+}

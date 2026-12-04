@@ -63,6 +63,8 @@ def estratos_de_filas(filas: list[dict], tipo: str) -> dict[str, list[str]]:
     if tipo == 'core50_a0_t1':
         return {'dominio': ['core50'] * len(filas), 'sesion': [f's{f.get("sesion", "?")}' for f in filas],
                 'instancia': [f'{f["clase"]}#o{f["objeto"]}' for f in filas]}
+    if tipo == 'objectnet_t1':
+        return {'dominio': ['objectnet'] * len(filas)}
     raise ValueError(f'tipo sin estratos: {tipo}')
 
 

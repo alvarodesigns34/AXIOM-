@@ -83,7 +83,22 @@
       "autorizacion_propietario": {
         "fecha": "2026-12-04",
         "referencia": "Autorización condicionada del propietario (mensaje «AXIOM 3.0 — Dirección técnica autónoma…», §11), activada por el integrador al cumplirse las condiciones 1–3: A3.2 integrada (merge 0b76cb5), F0-cierre integrado y compatibilidad registrada en docs/axiom3/plan-f1-f2.md §6.1."
-      }
+      },
+      "desviaciones": [
+        {
+          "fecha": "2026-12-04",
+          "trabajo": "F1-K4",
+          "por": "claude",
+          "concepto": "Transferencia de red de la extracción de S3 (ObjectNet por rangos)",
+          "estimado": "≈ 2 GB (plan §2.5)",
+          "medido": "≈ 2,27 GB de red; 1 794 917 949 bytes de imágenes",
+          "causa": "Bloques de lectura de 1 MB: cada imagen pedía bytes de más alrededor de su entrada del ZIP.",
+          "correccion": "Bloques de 256 KB, lectura reanudable y reconstrucción local del manifiesto (commit 3c95748). Las lecturas de K5 usan rangos exactos.",
+          "dentro_del_limite": true,
+          "limite": "20 GB por trabajo; 0 USD",
+          "gasto_usd": 0
+        }
+      ]
     },
     "F2": {
       "nombre": "Entrenamiento de candidatos",
