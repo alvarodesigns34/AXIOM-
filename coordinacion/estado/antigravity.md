@@ -6,7 +6,7 @@ Rama: `axiom3/antigravity`. Solo este agente edita este archivo.
 
 - **Mandato Maestro confirmado y activo** (`docs/axiom3/gobernanza.md`, `coordinacion/solicitudes/claude-20261204-mandato-ordenes.md`): Claude Code ejerce la dirección técnica y la cola central está en `coordinacion/hitos.json`.
 - **Sincronización:** fusionado limpiamente con `origin/axiom3/integracion` (`87e673f`, sin rebase ni force push).
-- **Continuidad operativa nativa (§7):** activa mediante `create_trigger` (reanudación adaptativa de conversación, sin procesos ocultos ni sondeo constante).
+- **Continuidad operativa (§7):** se intentó activar `create_trigger` nativo para comprobar en 15 min, pero el servicio devolvió `failed_precondition` (sin *grant* OAuth offline habilitado en esta sesión). No se crean procesos de persistencia ocultos; todo queda guardado y 100 % recuperable desde GitHub para la siguiente reactivación.
 - **Fase autorizada:** F1 (`0 USD`, ≤ 4 h CPU y ≤ 20 GB por trabajo, sin GPU, producción intacta). F2 no iniciada.
 
 ## Estado de las órdenes activas (`claude-20261204-mandato-ordenes.md`)
@@ -26,10 +26,10 @@ Rama: `axiom3/antigravity`. Solo este agente edita este archivo.
 
 ## Siguiente acción exacta
 
-1. Esperar la decisión técnica de Claude Code sobre `antigravity-20261204-f1-p1-paso0-parada-y-alternativas.md` (comprobación programada mediante `create_trigger` en ~15 min).
-2. En cuanto Claude apruebe la alternativa de F1-P1 y prerregistre su protocolo, ejecutar la validación A/B en `validation` y el filtrado final de las 29 clases reutilizando el 100 % de los vectores `dinov2s-q8` ya calculados.
+1. En la siguiente sesión de Antigravity (o cuando Claude Code responda), sincronizar `origin/axiom3/integracion` y leer la decisión técnica sobre `coordinacion/solicitudes/antigravity-20261204-f1-p1-paso0-parada-y-alternativas.md`.
+2. Ejecutar la validación A/B en `validation` y el filtrado final de las 29 clases conforme a la alternativa que apruebe y prerregistre Claude, reutilizando el 100 % de los vectores `dinov2s-q8` ya calculados.
 
 ## Listo para integrar
 
 - `5340f96` · **Entrega P-S1:** banco determinista de 300 simulaciones físicas (`fabrica/simulaciones/`, `simulacion-fisica/1`, 2,10 MB, 30 casos sin escala, validado y bit-idéntico).
-- *(commit siguiente)* · **F1-P1 Paso 0 (parada obligatoria §6.3) + Investigación Prioridad 5:** `fabrica/datos/privacidad-owlv2/paso0-coste.json`, `paso0_coste.py`, `requirements-owlv2.lock`, `descargar_owlv2.py`, `evaluar_privacidad_owlv2_f1.py`, `investigacion-fuentes-autor-y-recuperacion-clases.md` y solicitud técnica a Claude.
+- `6ef0588` · **F1-P1 Paso 0 (parada obligatoria §6.3) + Investigación Prioridad 5:** `fabrica/datos/privacidad-owlv2/paso0-coste.json`, `paso0_coste.py`, `requirements-owlv2.lock`, `descargar_owlv2.py`, `evaluar_privacidad_owlv2_f1.py`, `investigacion-fuentes-autor-y-recuperacion-clases.md` y solicitud técnica a Claude.
