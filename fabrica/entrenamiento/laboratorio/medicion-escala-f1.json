@@ -1,0 +1,79 @@
+{
+  "cpu_s_con_generacion": 46.784795759,
+  "pared_s_con_generacion": 46.93928206499993,
+  "rss_max_kib": 514680,
+  "bytes_entrada": 61440000,
+  "bytes_salida": 92808646,
+  "cpu_s_por_configuracion": {
+    "prototipos": 3.4955407679999992,
+    "multiprototipos": 3.6959715079999995,
+    "1-nn": 2.366672203000002,
+    "k-nn": 3.232766457999997,
+    "lineal": 1.0874604049999999,
+    "logistica": 13.573901069000001,
+    "mlp": 11.780844558999998,
+    "logistica-distancia": 0.6858220880000019,
+    "logistica-margen": 0.6901344119999919,
+    "logistica-incertidumbre": 0.7311251060000004,
+    "logistica-temperatura": 2.803592952999999,
+    "logistica-isotonica": 0.8410063070000007,
+    "logistica-por-categoria": 0.437890354000011
+  },
+  "entorno": {
+    "commit": "5aa5704435c59573650fe0921a61af17c2832bc3",
+    "cambios_locales": false,
+    "plataforma": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "arquitectura": "x86_64",
+    "python": "3.12.14",
+    "paquetes": {
+      "numpy": "2.2.6",
+      "onnx": "1.20.1",
+      "onnxruntime": "1.24.4",
+      "jsonschema": "4.26.0"
+    },
+    "semillas": [
+      17,
+      29,
+      43,
+      61,
+      89
+    ],
+    "dispositivo": "cpu",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C"
+  },
+  "forma": [
+    40000,
+    384
+  ],
+  "plan_sha256": "c481c75882735a54b89110ab61585b778cb85ab8e7519a61413a735d72a65ac8",
+  "vectores_sinteticos_sha256": "6c2b3e45f7fe52b919ccc1c9643b149e57a638fa8e00886e575834509da55c41",
+  "bytes_modelos_por_metodo": {
+    "1-nn": 43110372,
+    "k-nn": 43446330,
+    "lineal": 200416,
+    "logistica": 1002140,
+    "mlp": 800220,
+    "multiprototipos": 2064140,
+    "prototipos": 200432
+  },
+  "particiones": {
+    "entrenamiento": {
+      "filas": 28000,
+      "grupos": 7000
+    },
+    "calibracion": {
+      "filas": 6000,
+      "grupos": 1500
+    },
+    "desarrollo": {
+      "filas": 6000,
+      "grupos": 1500
+    }
+  },
+  "comparaciones": 13,
+  "semillas": 5,
+  "pliegues": 5,
+  "remuestreos": 10000,
+  "entrenamiento_real": false,
+  "seleccion_fixture": false
+}

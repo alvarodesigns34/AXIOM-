@@ -13,6 +13,13 @@ from receta import OPSET, RAIZ, axiom3, artefacto, escribir_json, leer_json, ses
 import cabeza
 
 
+def predecir_json(documento, entradas):
+    referencia = cabeza.cargar(documento)
+    filas = [cabeza.aplicar(referencia, fila) for fila in entradas]
+    return (np.array([f["mejor"] for f in filas]), np.array([f["puntuacion"] for f in filas]),
+            np.array([f["confianza"] for f in filas]), np.array([f["clase"] is not None for f in filas]))
+
+
 def afine(metodo, regla):
     return (
         metodo in {"prototipos", "lineal", "logistica"}

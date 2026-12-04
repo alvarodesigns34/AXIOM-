@@ -27,6 +27,24 @@ def pesos_equilibrados(etiquetas, grupos, factores):
     return (pesos / pesos.mean()).astype(np.float32)
 
 
+def vecinos_estables(similitud, k):
+    """Top-k exacto. Los empates en el corte conservan el orden del paquete."""
+    n = similitud.shape[1]
+    if not 1 <= k <= n:
+        raise ValueError("k fuera de rango")
+    if k == n:
+        return np.argsort(-similitud, axis=1, kind="stable")
+    parcial = np.argpartition(similitud, n - k, axis=1)[:, -k:]
+    for i, fila in enumerate(similitud):
+        candidatas = parcial[i]
+        corte = fila[candidatas].min()
+        mejores = candidatas[fila[candidatas] > corte]
+        empates = np.flatnonzero(fila == corte)
+        indices = np.concatenate((mejores, empates[:k - len(mejores)]))
+        parcial[i] = indices[np.lexsort((indices, -fila[indices]))]
+    return parcial
+
+
 @dataclass
 class Modelo:
     metodo: str
@@ -42,12 +60,11 @@ class Modelo:
             if self.metodo == "multiprototipos":
                 puntuaciones = np.column_stack([(q @ c.T).max(axis=1) for c in p["grupos"]])
             elif self.metodo == "1-nn":
-                puntuaciones = np.column_stack([(q @ p["x"][p["y"] == i].T).max(axis=1)
-                                                for i in range(len(self.clases))])
+                puntuaciones = np.maximum.reduceat(q @ p["x"].T, p["inicios"], axis=1)
             elif self.metodo == "k-nn":
                 similitud = q @ p["x"].T
                 # Orden estable: los empates conservan el orden canónico del paquete.
-                vecinos = np.argsort(-similitud, axis=1, kind="stable")[:, :p["k"]]
+                vecinos = vecinos_estables(similitud, p["k"])
                 puntuaciones = np.zeros((len(q), len(self.clases)), dtype=np.float32)
                 np.add.at(puntuaciones, (np.arange(len(q))[:, None], p["y"][vecinos]), p["peso"][vecinos])
                 puntuaciones /= puntuaciones.sum(axis=1, keepdims=True)
@@ -116,8 +133,11 @@ def ajustar(metodo, x, etiquetas, grupos, semilla, config):
         p = {"w": centros.T, "b": np.zeros(len(clases), dtype=np.float32)}
     elif metodo == "multiprototipos":
         p = {"grupos": [_centros(x[i], peso[i], config["prototipos"], rng) for i in posiciones]}
-    elif metodo in {"1-nn", "k-nn"}:
-        p = {"x": x, "y": y, "peso": peso, "k": min(len(x), config["k"] if metodo == "k-nn" else 1)}
+    elif metodo == "1-nn":
+        orden = np.concatenate(posiciones)
+        p = {"x": x[orden], "inicios": np.r_[0, np.cumsum([len(i) for i in posiciones[:-1]])]}
+    elif metodo == "k-nn":
+        p = {"x": x, "y": y, "peso": peso, "k": min(len(x), config["k"])}
     elif metodo == "lineal":
         z = np.column_stack((x, np.ones(len(x), dtype=np.float32)))
         regularizacion = np.eye(z.shape[1]) * config["regularizacion"] * len(z)

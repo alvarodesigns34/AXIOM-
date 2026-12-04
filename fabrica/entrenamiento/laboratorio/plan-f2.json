@@ -1,10 +1,11 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "objetivo": "T1",
   "criterios_t1_version": 2,
   "semillas": [17, 29, 43, 61, 89],
   "semilla_exportable": 17,
   "pliegues": 5,
+  "estratificacion_desconocidos": true,
   "remuestreos": 10000,
   "ajuste": {
     "k": 5,
@@ -36,5 +37,5 @@
     {"id": "logistica-isotonica", "metodo": "logistica", "calibrador": "isotonica"},
     {"id": "logistica-por-categoria", "metodo": "logistica", "abstencion": "categoria"}
   ],
-  "seleccion": "Solo calibración cruzada por grupo. Las cinco semillas pasan las comprobaciones T1 v2 de desarrollo interno. Elegir entre combinaciones representables por el contrato de cabeza por mayor mediana de cobertura correcta, menor mediana de ECE y orden declarado. Congelar la primera semilla y medir una vez en desarrollo fresco."
+  "seleccion": "Solo calibración cruzada por grupo de independencia con estratificación por presencia de desconocidos explícitos. Las cinco semillas pasan las comprobaciones T1 v2 de desarrollo interno. Elegir entre combinaciones representables por el contrato de cabeza por mayor mediana de cobertura correcta, menor mediana de ECE y orden declarado. Congelar la primera semilla y medir una vez en desarrollo fresco con el JSON exacto exportado."
 }
