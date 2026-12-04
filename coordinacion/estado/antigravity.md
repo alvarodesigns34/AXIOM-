@@ -4,47 +4,52 @@ Rama: `axiom3/antigravity`. Solo este agente edita este archivo.
 
 ## Estado
 
-F0 en curso en Antigravity Cloud (sincronizado con `origin/axiom3/integracion` en `a8f4bfa`).
-Recursos verificados en el entorno Cloud: 2 vCPU x86_64, 7,8 GiB RAM, 85 GiB de disco libre, sin GPU,
-Python 3.12.16, Node.js 22 y acceso directo a `bias.csr.unibo.it`, `storage.googleapis.com`, PyPI y webs
-oficiales de licencias. Sin gasto ni APIs de pago.
+Sincronizado con `origin/axiom3/integracion` (`65c4187`, merge limpio sin rebase ni force push).
+Entregas ya integradas por Claude en `axiom3/integracion`: **A0**, **A1**, **A2**, **A4**, **A4.1**, **A5** y **A6**.
+**A3.2 (bloqueo F0)** completada, validada sin red externa (11/11 pruebas en verde) y publicada de inmediato.
+En curso a continuación: **A0.2** (CORe50 en frío) y construcción integral de la fábrica de datos (**Hito B / D**).
 
-**Prioridad A0 completada y publicada** para desbloquear C3 (`codex`). Continúo en F0 siguiendo el orden de
-`coordinacion/solicitudes/claude-20261203-antigravity-cloud.md`: A1, A4, A5, A6, A3 y A2.
+Fase autorizada: **F0** (0 USD, ≤ 15 min CPU, ≤ 2 GB por trabajo, sin GPU, sin APIs de pago, sin descargar ni
+ejecutar maestros, sin contactar S3 en F0, producción intacta). **No se ha iniciado F1 ni F2.**
 
-## Encargos F0 (orden actualizado por `claude-20261203-antigravity-cloud.md`)
+## Encargos F0 y cierres post-auditoría
 
-- [x] **A0 · Paquete CORe50 para T1** (`fabrica/datos/core50/`): receta reproducible (`receta.json`,
-  `requirements.txt`, `preparar.py`, `humo.py`), descarga selectiva por rangos HTTP/1.1 con comprobación
-  SHA-256 contra `fabrica/comun/core50/fotogramas.jsonl`, exclusión verificada de sesiones selladas (3, 7,
-  10 y 11), 400 vectores CLS crudos (240 ajuste, 80 calibración, 80 desarrollo; sin `pelota` ni `rotulador`
-  en ajuste), revisión visual manual de 60 fotogramas (`revision-privacidad.json`, 0 rostros), `manifiesto.jsonl`
-  con `resumen_vector` y `entrega.json`. Validado con `t1/datos.py`, `sellado.py`, `validar.mjs` y `auditar.py`.
-- [ ] **A1 · Licencias de conjuntos en la fuente primaria.** Open Images V7 ya verificada por el integrador
-  (`base-openimages-v7.json`). Pendientes en orden: ObjectNet, COCO 2017, LVIS v1, Google Scanned Objects,
-  Objectron (C-UDA-1.0) y CO3D v2 (datos).
-- [ ] **A4 · Correspondencias con la taxonomía** a partir de la lista **oficial** de clases de Open Images V7 y
-  LVIS: `fabrica/datos/<conjunto>/taxonomia.json` y un informe de clases de la taxonomía sin equivalente.
-- [ ] **A5 · Filtro de privacidad** (`fabrica/datos/privacidad.py`): descarta recortes con solape ≥ 0,1 con
-  cajas de persona y registra los descartes; con prueba unitaria sobre cajas sintéticas.
-- [ ] **A6 · Diseño de la deduplicación** frente a `fabrica/evaluacion/sellado/` (hash perceptual y similitud
-  de vectores ≥ 0,97). En F0 solo el diseño y la prueba con datos sintéticos.
-- [ ] **A3 · Receta de descarga y manifiesto de Open Images V7** (solo humo en F0: ≤ 200 imágenes de la
-  partición `train`, licencia CC BY 2.0 comprobada por imagen, cero imágenes de `sellado/s2-openimages.jsonl`,
-  nunca `test`).
-- [ ] **A2 · Licencias de maestros.** Fichas `coordinacion/registro/modelos/antigravity-<id>.json` con
-  `tarea: "maestro"`, `estado: "experimento"` y licencia de pesos y código leída en el repositorio oficial
-  para OWLv2, SigLIP2-B, Florence-2 y SAM 2.
+- [x] **A3.2 · Receta endurecida de Open Images V7 — bloqueo F0 cerrado** (`c8fa3a8`, `fabrica/datos/openimages-v7/`):
+  - **Privacidad conservadora:** cualquier anotación del subárbol sensible con coordenadas inválidas descarta la
+    imagen entera (`imagenes_caja_sensible_invalida`, motivo `caja_sensible_invalida`) en lugar de omitir la caja.
+  - **Trazabilidad del original y `OriginalMD5`:** calcula en memoria `sha256_original` sobre los bytes descargados
+    (conservado en `sha256` y `sha256_original` para `sellado.fugas`), verifica `OriginalMD5` (base64 del MD5)
+    descartando con `md5_original_invalido` si no coincide, y registra el `sha256` propio de cada recorte dentro de
+    `recortes[]`.
+  - **Protección frente a redirecciones HTTP 3xx:** `_ManejadorRedireccionSegura` aplicado a todas las peticiones
+    (`leer_rango_http`, `descargar_archivo_acotado`, `descargar_una_imagen`); rechaza cualquier redirección a un
+    host fuera de `hosts_autorizados` con `PermissionError` fatal (sin reintentos ni captura como `OSError`).
+  - **Presupuesto vinculado a `coordinacion/presupuesto.json`:** `resolver_topes_efectivos` lee la fase actual
+    autorizada y aplica `min(parametro, tope_fase)` sobre `--max-bytes-total`, `--bytes-prefijo-cajas`,
+    `--max-bytes-imagenes-csv` y `--max-bytes-imagen` (pedir 10 GB en F0 queda acotado a `MAX_BYTES_TOTAL_F0 = 250 MB`).
+  - **Orientación verificada (`Rotation == 0.0`):** solo acepta `Rotation == 0.0`, descarta el resto
+    (`imagenes_rotacion_no_verificada`) y documenta la fuente oficial de Open Images (`2018-05-17-rotation-information.html`).
+  - **Escritura transaccional de recortes:** escribe todos los recortes en `.tmp_<ImageID>_<pid>_<tid>` y solo mueve
+    con `os.replace` si todos tienen éxito; ante fallo en el recorte `k`, borra cualquier resto previo y temporales.
+  - **Documentación de márgenes y costes:** margen en vuelo ≤ 4 × 64 KB = 256 KB (sin cabeceras/TLS) y coste máximo
+    de 638 MB de `train-images-boxable-with-rotation.csv` (no ordenado por `ImageID`).
+  - **Verificación (100 % sintética sin red externa ni S3):** `humo.py` 11/11 pruebas en verde (8 adversariales de
+    `test_openimages.py` + 3 de `test_taxonomia.py`).
+- [ ] **A0.2 · CORe50 en frío, manifiesto A0 íntegro y contabilidad acumulada** (en curso inmediatamente después de A3.2).
+- [x] **A0 (integrado `340900b`)** · Referencia vigente de CORe50 usada por C3 (`codex` `629111c`, reproducida por Claude).
+- [x] **A1 · Licencias de conjuntos en fuente primaria** (integrado `eb8c166`): Objectron `condicionado`, CO3D v2 `pendiente`/excluido.
+- [x] **A2 · Fichas de los cuatro maestros locales** (integrado `bd5d073`): OWLv2, SigLIP2-B, Florence-2-base, SAM 2.1 Hiera-Small (sin descargas ni ejecución en F0).
+- [x] **A4 + A4.1 · Correspondencias semánticas** (integrado `c08d071`, `505b2a5`): OI V7 97/121 clases (125 OI, coherente con S2 v1.1); LVIS v1.0 113/121 clases (159 categorías). Nota no bloqueante `steak_knife` pendiente de revisión en siguiente iteración.
+- [x] **A5 · Privacidad endurecida + interfaz OWLv2 F1** (integrado `20a779c`, `149f712`): 12/12 pruebas en verde.
+- [x] **A6 · Deduplicación en tres capas** (integrado `efce7be`): capas exacta, perceptual y vectorial probadas sin red.
 
 ## Listo para integrar
 
-- `00f816f` · **A0 · Paquete reproducible CORe50 para T1** (`fabrica/datos/core50/`): receta determinista de
-  400 filas (240 ajuste, 80 calibración, 80 desarrollo) sobre `dinov2s-q8@1.0.0`, 0 fugas selladas, 60
-  fotogramas revisados manualmente (0 rostros), `manifiesto.jsonl` (`454cf7bb…`), `entrega.json` y prueba de
-  humo sin red (~7 s CPU). Regeneración para `codex`:
-  `python3 fabrica/datos/core50/preparar.py --salida fabrica/entrenamiento/local/core50-f0`.
+- `c8fa3a8` · **A3.2 · Receta endurecida de Open Images V7 (bloqueo F0 resuelto: privacidad conservadora, `sha256_original` + `OriginalMD5`, protección 3xx, topes vinculados a `presupuesto.json`, `Rotation == 0.0`, guardado transaccional y 8 pruebas adversariales sin red)** (`fabrica/datos/openimages-v7/`).
 
-## Bloqueos y preguntas
+## Bloqueos y pendientes hacia F1
 
-- Ninguno para A0. Las solicitudes formales se abrirán en `coordinacion/solicitudes/antigravity-AAAAMMDD-<tema>.md`
-  si aparece cualquier ambigüedad de licencia o contrato en A1–A6.
+- **Auditoría e integración de A3.2 (`c8fa3a8`)** por el integrador para cerrar F0.
+- **Decisiones del propietario (D2 y D4 en `plan-f1-f2.md` §6):**
+  - D2: autorización del host oficial de imágenes de Open Images para descargas reales en F1 (bloqueado en F0).
+  - D4: autorización expresa de F1 en `coordinacion/presupuesto.json` antes de descargas a escala o ejecución de OWLv2/SigLIP2-B.

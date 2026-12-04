@@ -1,11 +1,13 @@
 {
+  "version_paquete": "A0.2",
   "conjunto": "core50",
   "carril": "antigravity",
   "receta": "fabrica/datos/core50/receta.json",
   "extractor": "dinov2s-q8@1.0.0",
   "extractor_sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb",
-  "manifiesto_sha256": "454cf7bb1700418ba0a0e633cbddac768807be97ea4c80b63fb7a647ae5e2720",
-  "cabecera_sha256": "317a4603bf349bbe5a55086ea6a32210aed73ca182b0d7916d34d4a229cb1a92",
+  "lote_inferencia": 1,
+  "manifiesto_sha256": "5fbe3cef227058775de88888d098dd40998bfc824b76a7653ea0a8f0b5e5cc42",
+  "cabecera_sha256": "8fd11e21207c8f264d28844a39dd16e0f49eadc8a6c356fdc8add3f7c08e015e",
   "privacidad_revisada": true,
   "deduplicado_frente_a_sellados": true,
   "filas": 400,
@@ -15,11 +17,67 @@
     "entrenamiento": 240
   },
   "hashes_sellados_contrastados": 1600,
+  "evidencia_deduplicacion": {
+    "metodo": "sha256_e_id_exactos",
+    "ids_contrastados": 400,
+    "hashes_sellados_contrastados": 1600,
+    "fugas_sellados": 0,
+    "cruces_sha256_sellados": 0,
+    "duplicados_internos": 0,
+    "nota_casi_duplicados": "El carril antigravity no descarga sesiones selladas (3, 7, 10, 11); la comprobación de casi duplicados corresponde al evaluador (auditoría A0: CLS coseno máx. 0,914; dHash dist. mín. 9)."
+  },
   "revision_privacidad": {
     "muestra_revisada": 60,
+    "total_declarado": 60,
+    "todos_en_seleccion": true,
+    "fuera_de_seleccion": 0,
     "rostros_detectados": 0,
-    "metodo": "inspeccion_visual_manual_y_ficha_conjunto",
-    "nota": "Manos del operador sujetando los objetos declaradas en base-core50; 0 rostros en la muestra manual de 60 fotogramas (10 clases, 7 sesiones no selladas y 5 instancias).",
-    "archivo_muestra": "revision-privacidad.json"
+    "matriculas_detectadas": 0,
+    "documentos_o_tarjetas_detectados": 0,
+    "pantallas_con_texto_personal": 0,
+    "metodo": "inspeccion_visual_manual_muestra_estratificada",
+    "fecha": "2026-12-03",
+    "archivo_muestra": "revision-privacidad.json",
+    "archivo_muestra_sha256": "546e3f8ba55a2e7acc62c6533c2dcab138dbb78df220e130ed47529c7b657fc7",
+    "nota": "Se revisaron visualmente los fotogramas muestreados cubriendo las 10 clases, las 7 sesiones no selladas (1, 2, 4, 5, 6, 8, 9) y las 5 instancias (1-5). Solo aparece la mano del operador sujetando el objeto (ya declarado en base-core50); cero rostros ni contenido personal."
+  },
+  "transferencia_http": {
+    "bytes_ejecucion_actual": 32835609,
+    "bytes_directorio_central_ejecucion": 18179737,
+    "bytes_imagenes_zip_ejecucion": 14655872,
+    "archivos_descargados_ejecucion": 400,
+    "bytes_acumulados": 32835609,
+    "bytes_directorio_central_acumulados": 18179737,
+    "bytes_imagenes_zip_acumulados": 14655872,
+    "archivos_descargados_acumulados": 400,
+    "ejecuciones_con_descarga": 1,
+    "tope_bytes_por_ejecucion": 47185920,
+    "desglose_tope": {
+      "tope_bytes": 47185920,
+      "directorio_central_estimado_bytes": 18874368,
+      "imagenes_400_png_y_cabeceras_estimado_bytes": 15728640,
+      "margen_operativo_bytes": 12582912
+    }
+  },
+  "entorno_generacion": {
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+    "simd": [
+      "avx",
+      "avx2"
+    ],
+    "python": "3.12.16",
+    "onnxruntime": "1.24.4",
+    "numpy": "2.2.6",
+    "pillow": "11.2.1"
+  },
+  "version_anterior_a0": {
+    "version": "A0",
+    "commit_antigravity": "00f816f",
+    "commit_integracion": "340900b",
+    "lote_inferencia": 16,
+    "manifiesto_archivo": "manifiesto-a0-lote16.jsonl",
+    "manifiesto_sha256": "454cf7bb1700418ba0a0e633cbddac768807be97ea4c80b63fb7a647ae5e2720",
+    "cabecera_sha256": "317a4603bf349bbe5a55086ea6a32210aed73ca182b0d7916d34d4a229cb1a92",
+    "archivo": "referencia-a0-lote16.json"
   }
 }
