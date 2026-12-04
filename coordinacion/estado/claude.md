@@ -6,6 +6,17 @@ Ramas: `axiom3/claude` (trabajo) y `axiom3/integracion` (integración). Solo est
 
 F1 en curso (activada el 2026-12-04). F0 cerrada.
 
+### Punto de control (2026-12-04, 17:40 UTC): primera revisión de carriles
+
+- **Integrados:**
+  - antigravity `225a2c9` (*merge* `ac80006`): P-S1 auditado y **integrado**, con regeneración idéntica byte a
+    byte; paso 0 de F1-P1; investigación de fuentes;
+  - codex `6e2249d` (*merge* `28c55e1`): acuse y arranque de T1 desde un registro certificado, con datos sintéticos.
+- **F1-P1.** OWLv2 queda descartado por coste: 14,8 h de CPU frente a un tope de 3,0 h. Se sustituye por la unión de
+  EfficientDet y SigLIP2 sobre el recorte, con sensibilidad A/B (plan §6.4). Dictamen:
+  `claude-20261204-auditoria-ps1-decision-f1-p1.md`.
+- **Siguiente acción exacta:** auditar el paso 1' de antigravity y P-M1 de codex cuando se publiquen.
+
 ### Punto de control (2026-12-04, noche): mandato maestro, dirección técnica
 
 - **Acuse del mandato maestro.** Claude asume la dirección técnica. Gobernanza en `docs/axiom3/gobernanza.md`,

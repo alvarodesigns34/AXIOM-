@@ -746,6 +746,72 @@ resultados, Claude:
   filas;
 - autoriza F2-T1 sin otra aprobación, como permite el mandato §5 y §10.
 
+### 6.4 F1-P1: sustitución de OWLv2 tras la parada por coste (2026-12-04)
+
+**Hecho.** El paso 0 de §6.3, medido por antigravity (`fabrica/datos/privacidad-owlv2/paso0-coste.json`), da
+**5,08 s de CPU por imagen** incluso a 480 px. Eso proyecta **14,8 h de CPU** para las 10 493 imágenes, frente a un
+tope de 3,0 h (4 h con un 25 % de margen). La parada era la prevista y es correcta. OWLv2 queda registrado como
+**resultado negativo por coste**: no cabe en los límites de F1 sin trocear el trabajo, y no se trocea.
+
+**Decisión del director técnico.** El filtro adicional pasa a ser la **unión de dos clasificadores no biométricos
+aplicados al propio recorte**. Se fija antes de medir sensibilidad alguna y antes de tocar el paquete. Es la opción B
+de `antigravity-20261204-f1-p1-paso0-parada-y-alternativas.md`. Se descarta la cascada (opción A) porque sus umbrales
+de enrutado añaden grados de libertad sin validación propia.
+
+- **E.** EfficientDet-Lite0, el artefacto ya registrado, sobre el recorte ampliado a 320 × 320. Su puntuación
+  `s_E` es la máxima de la clase `person`.
+- **S.** SigLIP2-B/16-224, el artefacto registrado `75de2d55…`, sobre el recorte. Su puntuación `s_S` es el máximo,
+  sobre las 7 consultas fijas de §6.3, de `sigmoid(logit)`, con el texto «a photo of <consulta>».
+- **Descarte:** `s_E ≥ t_E` **o** `s_S ≥ t_S`.
+
+**Por qué el recorte.** El criterio de fallo de la auditoría se refiere al contenido del recorte. Medir la
+sensibilidad en esa misma unidad alinea el filtro con lo que se audita. Además, el coste estimado (unas 2 h de CPU
+para el paquete) cabe en un solo trabajo.
+
+**Sensibilidad (paso 1'), antes de tocar el paquete:**
+
+- **Referencia.**
+  - Imágenes de Open Images V7 *validation* que no estén en el paquete y cuyo autor no esté en S2.
+  - Se ordenan con `random.Random(20261209)` sobre los ids ordenados. La imagen k va a la mitad A si k es par y a la
+    B si es impar.
+  - Recortes: las cajas oficiales de las 29 clases, con las mismas reglas de fabricación salvo los filtros de
+    personas, para que haya positivos.
+  - Se recorre la lista hasta que cada mitad tenga ≥ 300 recortes positivos y ≥ 80 de ellos de cara o cabeza, o
+    hasta agotar la lista.
+- **Verdad de referencia**, con cajas oficiales y la misma definición de fallo de la auditoría:
+  - **positivo de cara o cabeza:** una caja Human face o Human head que toque el recorte;
+  - **positivo de cuerpo:** una caja de persona o de parte del cuerpo distinta de la mano (Person, Man, Woman, Boy,
+    Girl, Human body, Human leg, Human foot o Human arm) que cubra ≥ 10 % del recorte;
+  - **negativo:** ninguna caja humana que toque el recorte.
+  - Los casos intermedios se publican aparte y no cuentan.
+- **Rejilla.**
+  - `t_E` ∈ {0,10, 0,15, 0,20, 0,25, 0,30, 0,40}.
+  - `t_S` ∈ {0,001, 0,002, 0,005, 0,01, 0,02, 0,05, 0,1, 0,2, 0,3, 0,5}.
+- **Elección en A.** Entre los pares con *recall* ≥ 0,97 en total y ≥ 0,97 en cara o cabeza, gana el que menos
+  negativos descarta. Si hay empate, el de umbrales más altos, por este orden: `t_S` y después `t_E`. Si ningún par
+  llega, gana el de mayor *recall*.
+- **Aceptación, solo en B y una vez:**
+  - *recall* total ≥ 0,95, con un límite inferior de Wilson al 95 % ≥ 0,92;
+  - *recall* de cara o cabeza ≥ 0,95.
+  - Se publican, para A y B, el *recall* por tipo y por tamaño y la tasa de descarte en negativos.
+- **Si no pasa:**
+  - se publica y no se aplica nada;
+  - queda una única alternativa con su propio prerregistro: la opción C, un detector dedicado con licencia
+    verificada;
+  - si esa tampoco pasa, el cierre depende de una revisión humana, que es una dependencia del propietario.
+
+**Aplicación (paso 2').** Solo si pasa el paso 1'. Se aplica, con `(t_E, t_S)` fijados, a las 11 525 filas de la
+población de §6.3, en **un solo trabajo ≤ 4 h de CPU**. Se publican los descartes por motivo y por clase. Los puntos 3
+a 6 de §6.3 siguen igual.
+
+**Limitaciones:**
+
+- Los positivos de referencia son personas **anotadas**. El residuo del paquete son, por construcción, personas
+  **no anotadas**, a menudo pequeñas o parciales, así que la sensibilidad en ellas puede ser menor. Por eso la prueba
+  decisiva sigue siendo la auditoría única de F1-A2.
+- La comprobación diagnóstica de antigravity sobre los 5 fallos de M3 (3 de 5 detectados) es *post hoc*, con n = 5,
+  y no se usa como evidencia ni para elegir umbrales.
+
 ### D5 · Autorizar F2 (T1 y T2)
 
 Después de cumplir A-F1.
