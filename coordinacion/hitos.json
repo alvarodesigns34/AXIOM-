@@ -746,8 +746,7 @@
       "estado": "cambios_solicitados",
       "depende_de": [],
       "defectos_bloqueantes": [
-        "La cobertura depende del ruido verdadero del simulador: con un ruido supuesto de 1 px, MRU baja a 0,889 y reposo a 0,600. Falta estimar el ruido sin oráculo (P-M1b).",
-        "La selección de modelo da un 80,3 % de aciertos sobre el total, por debajo del 90 % (criterio literal; el límite teórico con ΔAIC < 2 en modelos anidados está documentado)."
+        "Aceptación parcial con los criterios sin cambiar: cobertura por exceso (45/45 > 0,98) y selección MRU del 64,4 %. No bloquea la integración experimental P-I1, autorizada con condiciones en coordinacion/solicitudes/claude-20261204-auditoria-pm1b.md; sí bloquea su paso a producción hasta medir los toques en el dispositivo."
       ],
       "criterios": [
         "coordinacion/solicitudes/claude-20261204-mandato-ordenes.md (Codex 2)",
@@ -756,22 +755,25 @@
       "contratos": [
         "axiom3/simulacion-fisica/1"
       ],
-      "prioridad": 3,
+      "prioridad": 5,
       "rama": "axiom3/codex",
       "limites": "TS puro en fabrica/motor/; sin dependencias; 0 USD",
       "autorizacion": "Mandato maestro §5, §14 y §30.4",
-      "siguiente_accion": "P-M1b: estimar el ruido sin oráculo, repetir P-S1 y la Monte Carlo, y proponer una regla de presentación por anchura del IC fijada antes de medir.",
+      "siguiente_accion": "Ninguna para codex. El cierre depende de medir los toques en el iPhone 13 (propietario) y de P-I1.",
       "nota": "Línea base del laboratorio actual frente a P-S1 (docs/axiom3/medicion-laboratorio-ps1.md): cobertura ±2σ de 0,50 en MRU (objetivo 0,92–0,98) porque no se propaga el error de las esquinas; error relativo mediano 1,6 % y p90 28 %. El motor debe superarla en esos mismos casos. Auditoría: P-S1 reproducido (MRU: cobertura 0,978, p90 0,441); con un semiancho del IC95 ≤ 25 %, el p90 de MRU baja a 0,101.",
       "commits": {
         "publicado": [
           "4d57ad6fcbb5ccab7497d3c07226a837af90d68b",
-          "c6976719f2f1d8c83199287007587921bcf6cbed"
+          "c6976719f2f1d8c83199287007587921bcf6cbed",
+          "2df320d7fb95423f80d57ca966411fed4b194a1a",
+          "8d0f0466f800a40719baf3cff3c494f2a7a839da"
         ],
         "integrado": [
-          "7b26973e69fef09c4e7052902822526bfaf9aee3"
+          "7b26973e69fef09c4e7052902822526bfaf9aee3",
+          "5264f0b7c3e8a2b0ebbf69a5e43d714cfe9d3ea0"
         ]
       },
-      "auditoria": "coordinacion/solicitudes/claude-20261204-auditoria-ct1p-pm1.md"
+      "auditoria": "coordinacion/solicitudes/claude-20261204-auditoria-pm1b.md"
     },
     {
       "id": "P-S1",
@@ -817,13 +819,14 @@
       "defectos_bloqueantes": [],
       "criterios": [
         "docs/axiom3/hoja-de-ruta.md (etapas 3 y 4)",
-        "docs/axiom3/gobernanza.md (nivel de evidencia)"
+        "docs/axiom3/gobernanza.md (nivel de evidencia)",
+        "coordinacion/solicitudes/claude-20261204-auditoria-pm1b.md"
       ],
-      "prioridad": 4,
+      "prioridad": 2,
       "rama": "axiom3/claude",
       "limites": "Sin cambios en main; 0 USD",
-      "autorizacion": "Mandato maestro §12 y §26",
-      "siguiente_accion": "Esperar P-M1b; después integrar el motor en src/lab con la regla de presentación por anchura del IC."
+      "autorizacion": "Director técnico, coordinacion/solicitudes/claude-20261204-auditoria-pm1b.md (experimental; sin producción)",
+      "siguiente_accion": "Integrar fabrica/motor en src/lab: dos toques por esquina como mínimo con lupa, regla P-M1b, hipótesis como hipótesis, rótulo experimental y prueba P-S1 en test/unit."
     },
     {
       "id": "F2-T1",
