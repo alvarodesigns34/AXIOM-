@@ -227,10 +227,12 @@ class PrepararS2(ConServidor):
                 {'imagen': 'img3', 'clase': 'lata', 'oi': 'z', 'caja': [0.0, 0.3, 0.0, 0.3]},
                 {'imagen': 'img4', 'clase': 'lata', 'oi': 'z', 'caja': [0.0, 0.3, 0.0, 0.3]},
                 {'imagen': 'img4', 'clase': 'lata', 'oi': 'z', 'caja': [0.5, 0.4, 0.0, 0.3]}]))   # caja inválida
-            (d / 'img.csv').write_text('ImageID,License,OriginalMD5,Rotation\n'
-                                       f'img2,{lic},AAAA,90.0\nimg1,{lic},{md5},0.0\n'
-                                       'img3,https://flickr.com/todos-los-derechos,,\n'
-                                       f'img4,{lic},,\n')
+            t1 = len(RECURSOS['/test/img1.jpg'])
+            (d / 'img.csv').write_text('ImageID,License,OriginalMD5,OriginalSize,Rotation\n'
+                                       f'img2,{lic},AAAA,999999,90.0\nimg1,{lic},{md5},{t1},0.0\n'
+                                       'img3,https://flickr.com/todos-los-derechos,,,\n'
+                                       f'img4,{lic},,,\n'
+                                       f'img5,{lic},AAAA,{len(RECURSOS["/test/img2.jpg"])},0.0\n')
             antes = s2p.URL; s2p.URL = self.base + '/test/{}.jpg'
             try:
                 salida = d / 'local' / 's2'
@@ -246,12 +248,28 @@ class PrepararS2(ConServidor):
             self.assertEqual(r['recuento']['ya_preparada'], 2)           # img1 e img2, de la ejecución anterior
             self.assertEqual(r['recortes'], 4)
             priv = {json.loads(l)['imagen']: json.loads(l) for l in (salida / 'imagenes.jsonl').read_text().splitlines()}
-            self.assertTrue(priv['img1']['md5_coincide']); self.assertFalse(priv['img2']['md5_coincide'])
+            self.assertTrue(priv['img1']['md5_coincide'])
+            self.assertFalse(priv['img2']['md5_aplicable']); self.assertIsNone(priv['img2']['md5_coincide'])  # copia reescalada
             self.assertEqual(priv['img2']['rotation_csv'], '90.0')
             self.assertEqual(priv['img1']['sha256_original'], hashlib.sha256(RECURSOS['/test/img1.jpg']).hexdigest())
             self.assertEqual(set(json.loads((salida / 'huellas.json').read_text())), {'img1', 'img2', 'img4'})
             self.assertEqual(json.loads((salida / 'recortes' / 'manifest.json').read_text()),
                              ['s2-00000.png', 's2-00001.png', 's2-00002.png', 's2-00004.png'])
+
+    def test_md5_aplicable_que_no_coincide_se_descarta(self):
+        RECURSOS['/test/img5.jpg'] = png((5, 5, 5), (40, 30))
+        lic = 'https://creativecommons.org/licenses/by/2.0/'
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            (d / 'rec.jsonl').write_text(json.dumps({'imagen': 'img5', 'clase': 'x', 'oi': 'x', 'caja': [0, 1, 0, 1]}) + '\n')
+            (d / 'img.csv').write_text(f'ImageID,License,OriginalMD5,OriginalSize,Rotation\nimg5,{lic},AAAA,'
+                                       f'{len(RECURSOS["/test/img5.jpg"])},0.0\n')
+            antes = s2p.URL; s2p.URL = self.base + '/test/{}.jpg'
+            try:
+                r = s2p.preparar(d / 'rec.jsonl', d / 'img.csv', d / 'local' / 's2', self.cliente())
+            finally:
+                s2p.URL = antes
+            self.assertEqual(r['recuento'], {'md5_no_coincide': 1}); self.assertEqual(r['recortes'], 0)
 
     def test_caja_px(self):
         self.assertEqual(s2p.caja_px([0.1, 0.5, 0.2, 0.9], 100, 80), (10, 16, 50, 72))

@@ -13,9 +13,10 @@ Reglas:
 - Red: `red_segura.Cliente` con los hosts de D2 del evaluador, sin redirecciones, 32 MB por imagen y tope total.
 - Licencia: cada imagen debe tener una URL de CC BY 2.0 en el CSV. Si no, no se descarga y se cuenta.
 - Original: no se conserva (minimización); solo sus recortes, en el entorno del evaluador.
-- `OriginalMD5` describe el archivo original de Flickr; no está verificado que la copia del bucket sea idéntica
-  byte a byte. Aquí se **mide** la coincidencia y se registra. Si en las primeras imágenes no coincide nunca, la
-  regla de A3.2 («descartar si no coincide») debe cambiarse a «registrar», y se avisa a antigravity.
+- `OriginalMD5` y `OriginalSize` describen el archivo original de Flickr. La copia del bucket puede estar
+  reescalada. Regla fijada antes de ver ningún dato (2026-12-04): el MD5 solo se comprueba cuando el tamaño
+  descargado es igual a `OriginalSize`. En otro caso se registra `md5_aplicable: false`. Un MD5 aplicable que no
+  coincide aborta la imagen.
 - Rotación: se registra `Rotation` y la orientación EXIF, sin girar nada. Qué hacer con los recortes de imágenes
   rotadas se decide y se registra antes de evaluar ningún candidato en S2, nunca a la vista de un resultado.
 - Escrituras: los recortes de una imagen van a un directorio temporal y se mueven al final; un fallo no deja
@@ -93,8 +94,12 @@ def procesar_imagen(datos: bytes, meta: dict, lineas: list[tuple[int, dict]], de
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     md5 = meta.get('OriginalMD5') or None
+    # OriginalMD5 y OriginalSize describen el archivo de Flickr. Solo si el descargado tiene ese mismo tamaño es el
+    # mismo archivo y el MD5 es comprobable; si no (copia reescalada), no aplica y se registra.
+    aplicable = bool(md5) and str(len(datos)) == (meta.get('OriginalSize') or '')
     info = {'imagen': meta['ImageID'], 'sha256_original': hashlib.sha256(datos).hexdigest(), 'bytes': len(datos),
-            'md5_csv': md5, 'md5_coincide': (md5_b64(datos) == md5) if md5 else None,
+            'original_size_csv': meta.get('OriginalSize') or None, 'md5_aplicable': aplicable,
+            'md5_coincide': (md5_b64(datos) == md5) if aplicable else None,
             'rotation_csv': meta.get('Rotation', ''), 'orientacion_exif': exif, 'tamano': [w, h],
             'licencia': meta.get('License', ''), 'recortes': len(lineas), 'dhash': huellas.a_hex(huellas.dhash(rgb))}
     return info
@@ -123,10 +128,12 @@ def preparar(ruta_recortes: Path, csv_ruta: Path, salida: Path, cliente: red.Cli
             if not any(l in m.get('License', '') for l in LICENCIA_CC_BY):
                 cuenta['licencia_no_cc_by'] += 1; continue
             datos = cliente.obtener(URL.format(i))
+            if m.get('OriginalMD5') and str(len(datos)) == (m.get('OriginalSize') or '') and md5_b64(datos) != m['OriginalMD5']:
+                cuenta['md5_no_coincide'] += 1; continue
             info = procesar_imagen(datos, m, por_imagen[i], dir_rec)
             f.write(json.dumps(info, ensure_ascii=False) + '\n'); f.flush()
             cuenta['preparada'] += 1
-            cuenta[f'md5_{info["md5_coincide"]}'] += 1
+            cuenta['md5_comprobado' if info['md5_aplicable'] else 'md5_no_aplicable'] += 1
             cuenta[f'rotation_{info["rotation_csv"] or "vacia"}'] += 1
     # Las huellas se reconstruyen del registro privado: una ejecución interrumpida no deja imágenes sin huella.
     todas = {d['imagen']: int(d['dhash'], 16) for d in map(json.loads, privado.read_text().splitlines())}
