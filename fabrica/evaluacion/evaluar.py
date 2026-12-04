@@ -172,7 +172,11 @@ def evaluar_cabeza(prot: dict, ruta_cabeza: Path, dir_vectores: Path, diagnostic
     datos, modelo = cabeza_registrada(ruta_cabeza)
     cargada = cab.cargar(datos)
     ids, etiquetas, grupos = elementos_t1(prot, datos['clases'])
-    v, ids_v, cabecera = axiom3.leer_vectores(dir_vectores / 'vectores.json', datos['espacio'])
+    # Paquete de un carril (vectores.json) o salida de vectorizar.py (original.json: la vista sin espejo).
+    base = dir_vectores / 'vectores.json'
+    if not base.exists():
+        base = dir_vectores / 'original.json'
+    v, ids_v, cabecera = axiom3.leer_vectores(base, datos['espacio'])
     if cabecera['modelo'] != datos['extractor']:
         raise ValueError(f'Los vectores son de {cabecera["modelo"]}, no del extractor de la cabeza ({datos["extractor"]}).')
     pos = {i: k for k, i in enumerate(ids_v)}
