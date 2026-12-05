@@ -84,8 +84,12 @@ def confianza(tipo, parametros, logits, puntos):
     raise ValueError(f"Calibrador desconocido: {tipo}")
 
 
-def ajustar_confianza(tipo, logits, puntos, y, grupos):
+def ajustar_confianza(tipo, logits, puntos, y, grupos, peso_mezcla=None):
     pesos = pesos_grupo(grupos)
+    if peso_mezcla is not None:
+        # Plan 0.5.0: el calibrador se ajusta con la misma mezcla con la que se mide (35/49/16).
+        pesos = pesos * peso_mezcla
+        pesos = pesos / pesos.mean()
     if tipo == "sigmoide":
         return _sigmoide(puntos, y, pesos)
     if tipo == "isotonica":
@@ -136,13 +140,19 @@ def intervalo(numerador, denominador, grupos, repeticiones=10000, semilla=12345)
     return np.quantile(resultados, [0.025, 0.975]).tolist()
 
 
-def umbral(puntos, aciertos, grupos, soporte, criterios, *, minimo_grupos=1):
-    """Elige máxima emisión factible. Una clase sin soporte se abstiene."""
+def umbral(puntos, aciertos, grupos, soporte, criterios, *, minimo_grupos=1, pesos=None):
+    """Elige máxima emisión factible. Una clase sin soporte se abstiene.
+
+    Con `pesos` (plan 0.5.0), la precisión y el Wilson usan los recuentos ponderados por la mezcla y el tamaño
+    efectivo, igual que el filtro interno de `metricas.medir`. El soporte mínimo sigue contando filas reales."""
     if len(puntos) < soporte:
         return None
     orden = np.argsort(-puntos, kind="stable")
     s = puntos[orden].astype(np.float64)
     acumulados = np.cumsum(aciertos[orden])
+    if pesos is not None:
+        w = np.asarray(pesos, dtype=np.float64)[orden]
+        w_acum, w2_acum, wc_acum = np.cumsum(w), np.cumsum(w * w), np.cumsum(w * aciertos[orden])
     grupos_vistos = set()
     ultimo = None
     for i, j in enumerate(orden):
@@ -152,9 +162,14 @@ def umbral(puntos, aciertos, grupos, soporte, criterios, *, minimo_grupos=1):
         n = i + 1
         if n < soporte or len(grupos_vistos) < minimo_grupos:
             continue
-        correctos = int(acumulados[i])
-        if (correctos / n >= criterios["min_precision"]
-                and estadistica.wilson(correctos, n)[0] >= criterios["min_wilson_precision"]):
+        if pesos is None:
+            correctos, n_prec, prec = int(acumulados[i]), n, acumulados[i] / n
+        else:
+            prec = wc_acum[i] / w_acum[i]
+            n_prec = w_acum[i] ** 2 / w2_acum[i]
+            correctos = prec * n_prec
+        if (prec >= criterios["min_precision"]
+                and estadistica.wilson(correctos, n_prec)[0] >= criterios["min_wilson_precision"]):
             mejor = s[i] if n == len(s) else (s[i] + s[i + 1]) / 2
             if n < len(s) and mejor <= s[i + 1]:
                 mejor = s[i]
@@ -184,15 +199,15 @@ class Politica:
         return mejores, puntos, conf, puntos >= cortes
 
 
-def ajustar_politica(logits, similitud, etiquetas, grupos, clases, regla, criterios):
+def ajustar_politica(logits, similitud, etiquetas, grupos, clases, regla, criterios, peso_mezcla=None):
     pred = clases[logits.argmax(axis=1)]
     puntos = puntuacion(logits, similitud, regla["puntuacion"])
     acierto = pred == etiquetas
     calibrador = regla["calibrador"]
-    parametros = ajustar_confianza(calibrador, logits, puntos, acierto, grupos)
+    parametros = ajustar_confianza(calibrador, logits, puntos, acierto, grupos, peso_mezcla)
     def cortar(filas, minimo_grupos):
         return umbral(puntos[filas], acierto[filas], grupos[filas], regla["minimo_aceptadas"], criterios,
-                      minimo_grupos=minimo_grupos)
+                      minimo_grupos=minimo_grupos, pesos=None if peso_mezcla is None else peso_mezcla[filas])
 
     if regla["abstencion"] == "global":
         return Politica(regla["puntuacion"], calibrador, parametros, cortar(slice(None), 2), None)
@@ -229,7 +244,9 @@ def pliegues(grupos, n, semilla, desconocidas=None):
         yield ~prueba, prueba
 
 
-def cruzar(logits, similitud, etiquetas, grupos, clases, regla, criterios, n, semilla, desconocidas=None):
+def cruzar(logits, similitud, etiquetas, grupos, clases, regla, criterios, n, semilla, desconocidas=None,
+           pesos_ajuste=None):
+    """`pesos_ajuste(filas)` (plan 0.5.0) devuelve los pesos de la mezcla para las filas de ajuste de cada pliegue."""
     mejores = np.empty(len(etiquetas), dtype=clases.dtype)
     puntuaciones = np.empty(len(etiquetas), dtype=np.float64)
     confianzas = np.empty_like(puntuaciones)
@@ -237,6 +254,7 @@ def cruzar(logits, similitud, etiquetas, grupos, clases, regla, criterios, n, se
     for ajuste, prueba in pliegues(grupos, n, semilla, desconocidas):
         politica = ajustar_politica(
             logits[ajuste], similitud[ajuste], etiquetas[ajuste], grupos[ajuste], clases, regla, criterios,
+            None if pesos_ajuste is None else pesos_ajuste(ajuste),
         )
         mejores[prueba], puntuaciones[prueba], confianzas[prueba], emitidas[prueba] = politica.aplicar(
             logits[prueba], similitud[prueba], clases,
