@@ -111,6 +111,33 @@ fabrica/entrenamiento/local/venv/bin/python fabrica/entrenamiento/laboratorio/en
 
 El ensayo genera dos registros `fila-f1` con vocabularios de 3 y 5 clases, PNG sintéticos y un extractor simulado. Recorre 13 configuraciones, cinco semillas, cinco pliegues y 10.000 remuestreos. Comprueba los negativos fuera del vocabulario, la reponderación, la cabeza contractual y la paridad de exportación. Escribe `salida/ensayo-t1-fixture.json`. [Resultados T1b](resultados-t1b-fixtures.md)
 
+### Regeneración del registro F2-T1 1.0.0
+
+Desde la raíz, con la recepción integrada y F2-T1 activa:
+
+```bash
+base=fabrica/entrenamiento
+recepcion=coordinacion/solicitudes/claude-20261204-recepcion-t1.json
+mkdir -p "$base/local/registro-t1"
+cp -n fabrica/evaluacion/registro-t1/*.json* "$base/local/registro-t1/"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0
+"$base/local/venv/bin/python" -u "$base/laboratorio/reconstruir_recortes.py" \
+  --registro "$base/local/registro-t1" --recepcion "$recepcion" --salida "$base/local/recortes-t1"
+bash "$base/laboratorio/ejecutar-f2.sh" "$base/local/registro-t1" "$recepcion" \
+  "$base/salida/t1-f2-registro-1.0.0" "$base/local/recortes-t1"
+```
+
+El regenerador vuelve a ejecutar las comprobaciones del registro certificado antes de abrir la red. CORe50 reutiliza los fotogramas locales que coinciden con el SHA-256 aprobado; recupera el resto por rangos. Open Images obtiene cada original en memoria, verifica SHA-256 y dHash y vuelve a comprobar el SHA-256 del PNG. Usa la receta de recorte del evaluador con Pillow 11.2.1, sin guardar originales ni seguir redirecciones. En una reanudación reutiliza únicamente PNG cuyo hash sigue siendo exacto y registra el consumo acumulado en `recortes-t1/descarga.json`.
+
+Si se interrumpe la descarga, el comando siguiente extrae los CLS de los recortes certificados ya disponibles. Guarda una caché local en el registro y deja pendiente el entrenamiento. Al completar la descarga, el script habitual puede reutilizar esos CLS si coinciden la CPU, las versiones, el extractor, el código de preprocesado y las huellas del registro y de la caché. El ensamblado final exige los 14.434 recortes y vuelve a comprobar cada SHA-256.
+
+```bash
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0 \
+  "$base/local/venv/bin/python" "$base/laboratorio/ejecutar.py" \
+  --paquete "$base/local/registro-t1" --recepcion "$recepcion" \
+  --recortes "$base/local/recortes-t1" --preparar-cls-disponibles
+```
+
 ### T1b 0.4.0
 
 El ajuste lineal añade a la pérdida ridge una penalización cuadrática por las puntuaciones positivas de los negativos fuera del vocabulario. La suma de los excesos cuadrados de todas las salidas acota el exceso cuadrático de la máxima. El ajuste sigue siendo afín y conserva las mismas clases. Solo lineal usa negativos para modificar los pesos. Todas las configuraciones los ven como errores de top-1 en calibración y en la elección del umbral. Wilson ≥ 0,95 sigue aplicándose a los recuentos en cada pliegue de ajuste.
