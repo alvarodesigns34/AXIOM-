@@ -1,6 +1,6 @@
 {
   "hito": "F2-T1b-D",
-  "fase_registro": "metadatos_y_privacidad_a5_prerregistro",
+  "fase_registro": "completo",
   "descartes_imagenes_metadatos": {
     "autor_en_s2": 393744,
     "rol_sin_uso_o_piloto": 124656,
@@ -506,6 +506,26 @@
     }
   },
   "descartes_descarga_y_dedup": {
-    "pendiente_autorizacion_hosts_f2": true
+    "http_y_validacion": {
+      "md5_original_invalido": 1
+    },
+    "ensamblaje_y_topes": {
+      "casi_duplicado_dhash_inter_rol": 15,
+      "clase_ya_presente_en_registro_t1": 371
+    },
+    "por_clase_descarga_y_topes": {
+      "boligrafo": {
+        "clase_ya_presente_en_registro_t1": 58
+      },
+      "movil": {
+        "clase_ya_presente_en_registro_t1": 120
+      },
+      "paraguas": {
+        "clase_ya_presente_en_registro_t1": 120
+      },
+      "peluche": {
+        "clase_ya_presente_en_registro_t1": 73
+      }
+    }
   }
 }

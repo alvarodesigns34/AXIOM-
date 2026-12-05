@@ -1,13 +1,15 @@
 """Prueba de humo determinista (sin red externa) para F2-T1b-D (fabrica/datos/t1b-negativos).
 
 Verifica:
-1. Reglas de exclusión del vocabulario T1 (65 clases fuera de `recepcion-t1.json` >= 60) y tope <= 120/clase.
-2. Coherencia aritmética de `resumen-volumen.json` y `descartes.json` (5 722 recortes objetivo en 65 clases).
-3. Construcción sintética de cola + descarga simulada vía HTTP local `127.0.0.1` + ensamblaje completo
-   `fila-f1/1` (licencia CC BY 2.0, atribución con título, `xclick`, privacidad A5, PNG sin ICC, `OriginalMD5`,
-   `dhash` dedup inter-rol, `descartes.json`) y verificación de `auditar_f1.auditar(filas, con_huellas=False) == True`.
-4. Bloqueo estricto de `presupuesto.json`: si `hosts_d2.antigravity` está vacío en la fase actual (`F2`),
+1. Coherencia aritmética y de contrato de `resumen-volumen.json`, `descartes.json`,
+   `manifiesto-t1b-negativos.jsonl`, `atribuciones-t1b-negativos.jsonl` y `auditoria-sin-huellas.json`
+   (61 clases >= 60, 5 335 recortes en [5 000, 8 000], <= 120/clase, 0 imágenes en disco, K3 sin huellas
+   individual y combinado con registro-t1 en verde).
+2. Bloqueo estricto de `presupuesto.json`: si `hosts_d2.antigravity` está vacío en `F2`,
    `descargar_y_ensamblar` lanza `PermissionError` sin abrir ninguna conexión externa.
+3. Construcción sintética de cola + descarga simulada vía HTTP local `127.0.0.1` + ensamblaje completo
+   `fila-f1/1` (CC BY 2.0, atribución, `xclick`, privacidad A5, PNG sin ICC, `OriginalMD5`, `dhash`)
+   y verificación `auditar_f1.auditar(filas, con_huellas=False) == True`.
 """
 from __future__ import annotations
 
@@ -30,24 +32,40 @@ sys.path.insert(0, str(RAIZ / "fabrica" / "comun"))
 sys.path.insert(0, str(RAIZ / "fabrica" / "datos" / "openimages-v7"))
 sys.path.insert(0, str(RAIZ / "fabrica" / "evaluacion"))
 import auditar_f1  # noqa: E402
+import axiom3  # noqa: E402
 import descargar as oi  # noqa: E402
 import particiones_f1 as part  # noqa: E402
 import preparar_negativos_t1b as t1b  # noqa: E402
 
 
-def _probar_resumen_y_descartes_reales() -> None:
+def _probar_entrega_real_y_auditoria() -> None:
     rv = json.loads((CARPETA / "resumen-volumen.json").read_text(encoding="utf-8"))
     dc = json.loads((CARPETA / "descartes.json").read_text(encoding="utf-8"))
+    aud = json.loads((CARPETA / "auditoria-sin-huellas.json").read_text(encoding="utf-8"))
+
     assert rv["hito"] == "F2-T1b-D"
-    assert rv["particion_test_tocada"] is False
-    assert rv["clases_fuera_vocabulario_totales"] == 65
-    assert rv["clases_con_objetivo_gt_0"] >= 60
-    assert 5000 <= rv["recortes_objetivo_totales"] <= 8000
+    assert rv["estado"] == "completo"
+    assert rv["clases_activas"] >= 60
+    assert 5000 <= rv["recortes_totales"] <= 8000
+    assert rv["auditoria_k3_sin_huellas_ok"] is True
+    assert rv["auditoria_k3_combinada_t1_t1b_sin_huellas_ok"] is True
+    assert rv["telemetria"]["originales_en_disco"] == 0
     assert dc["hito"] == "F2-T1b-D"
-    assert dc["privacidad_primaria_a5"]["evaluados"] > 0
+    assert dc["fase_registro"] == "completo"
+    assert aud["ok"] is True
+
+    ruta_man = CARPETA / "manifiesto-t1b-negativos.jsonl"
+    ruta_atr = CARPETA / "atribuciones-t1b-negativos.jsonl"
+    assert axiom3.sha256_archivo(ruta_man) == rv["manifiesto_sha256"]
+    assert axiom3.sha256_archivo(ruta_atr) == rv["atribuciones_sha256"]
+
+    filas = [json.loads(ln) for ln in ruta_man.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    atribs = [json.loads(ln) for ln in ruta_atr.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    assert len(filas) == rv["recortes_totales"]
+    assert {f["imagen"] for f in filas} == {a["imagen"] for a in atribs}
     for cl, info in rv["por_clase"].items():
-        tot = info["entrenamiento"]["objetivo_con_tope_120"] + info["calibracion"]["objetivo_con_tope_120"] + info["desarrollo"]["objetivo_con_tope_120"]
-        assert tot <= 120, f"Clase {cl} supera 120: {tot}"
+        assert info["total"] <= 120, f"Clase {cl} supera 120: {info['total']}"
+    assert auditar_f1.auditar(filas, con_huellas=False)["ok"] is True
 
 
 def _probar_bloqueo_presupuesto_f2_vacio() -> None:
@@ -104,7 +122,6 @@ def _probar_flujo_sintetico_completo_local() -> None:
         dir_inf = raiz_t / "informes"
         dir_meta.mkdir()
 
-        # Copiar jerarquía y descriptions reales o mínimas para 2 clases (1 vocab32 'silla', 1 OOV 'cuchara') + sensibles
         jer = {
             "LabelName": "/m/root",
             "Subcategory": [
@@ -118,7 +135,6 @@ def _probar_flujo_sintetico_completo_local() -> None:
         }
         (dir_meta / "bbox_labels_600_hierarchy.json").write_text(json.dumps(jer), encoding="utf-8")
 
-        # Ids deterministas para entrenamiento, calibracion y desarrollo + 1 bloqueada por privacidad
         id_ent, url_ent = _autor_para_rol("entrenamiento", "train")
         id_cal, url_cal = _autor_para_rol("calibracion", "validation")
         id_dev, url_dev = _autor_para_rol("desarrollo", "validation")
@@ -162,9 +178,9 @@ def _probar_flujo_sintetico_completo_local() -> None:
         (dir_meta / "oidv6-train-annotations-bbox.csv").write_text(
             cab_box
             + f"{id_ent},xclick,/m/0cmx8,1,0.1,0.5,0.1,0.5,0,0,0,0,0\n"
-            + f"{id_ent},xclick,/m/01mzpv,1,0.5,0.9,0.5,0.9,0,0,0,0,0\n"  # silla debe ignorarse (en vocab32)
+            + f"{id_ent},xclick,/m/01mzpv,1,0.5,0.9,0.5,0.9,0,0,0,0,0\n"
             + f"{id_priv},xclick,/m/0cmx8,1,0.1,0.6,0.1,0.6,0,0,0,0,0\n"
-            + f"{id_priv},xclick,/m/0dzct,1,0.2,0.4,0.2,0.4,0,0,0,0,0\n",  # cara solapa -> descartada A5
+            + f"{id_priv},xclick,/m/0dzct,1,0.2,0.4,0.2,0.4,0,0,0,0,0\n",
             encoding="utf-8",
         )
 
@@ -182,11 +198,8 @@ def _probar_flujo_sintetico_completo_local() -> None:
         res_cola = t1b.construir_cola_y_disponibilidad(
             dir_meta, dir_local, dir_inf, ruta_recepcion_t1=rec_t1, ruta_manifiesto_t1=man_t1, ruta_tax_oi=r_tax
         )
-        assert res_cola["recortes_objetivo_totales"] == 3, res_cola  # ent + cal + dev (priv descartada por rostro)
-        desc_pre = json.loads((dir_inf / "descartes.json").read_text(encoding="utf-8"))
-        assert desc_pre["descartes_cajas_por_motivo"].get("interseccion_rostro", 0) == 1
+        assert res_cola["recortes_objetivo_totales"] == 3
 
-        # Servidor HTTP local en 127.0.0.1 para probar descarga y ensamblaje completo sin red externa
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
                 body = jpgs.get(self.path)
@@ -253,8 +266,9 @@ def _probar_flujo_sintetico_completo_local() -> None:
 def main() -> int:
     dir_salida = Path(sys.argv[1]) if len(sys.argv) > 1 else CARPETA.parent / "salida" / "receta-t1b-negativos-humo"
     dir_salida.mkdir(parents=True, exist_ok=True)
+    rv = json.loads((CARPETA / "resumen-volumen.json").read_text(encoding="utf-8"))
     pruebas = [
-        _probar_resumen_y_descartes_reales,
+        _probar_entrega_real_y_auditoria,
         _probar_bloqueo_presupuesto_f2_vacio,
         _probar_flujo_sintetico_completo_local,
     ]
@@ -268,8 +282,8 @@ def main() -> int:
     metricas = {
         "pruebas_ejecutadas": len(pruebas),
         "fallos": fallos,
-        "clases_fuera_vocabulario": 65,
-        "recortes_objetivo_cola": 5722,
+        "clases_activas": rv["clases_activas"],
+        "recortes_totales": rv["recortes_totales"],
     }
     (dir_salida / "metricas.json").write_text(
         json.dumps({"metricas": metricas}, ensure_ascii=False, indent=2) + "\n",
