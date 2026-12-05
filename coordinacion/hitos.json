@@ -1069,6 +1069,27 @@
       "limites": "0 USD; red de la sesión abierta por decisión del propietario (hosts usados en el informe); sin tope de horas; sin conjuntos sellados; app: superar descarga y latencia solo en «Modelos experimentales»",
       "autorizacion": "Propietario 2026-12-05 (presupuesto.json F2 ampliaciones)",
       "siguiente_accion": "Decisión del propietario: T2-01 (0.8.0) precisión 0,9487; T2-02 (0.9.0, umbral 0,975) sin candidato por cobertura 0,10–0,23. Sin consultas selladas (8 de 10)."
+    },
+    {
+      "id": "F2-T2V",
+      "carril": "codex",
+      "fase": "F2",
+      "tipo": "entrega",
+      "titulo": "T2-V: vocabulario mayor (clases de la taxonomía 1.0.0 con datos suficientes) para la cabeza T1 sobre DINOv2-B",
+      "estado": "pendiente",
+      "depende_de": [
+        "F2-T2"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "coordinacion/solicitudes/claude-20261205-encargo-codex-t2v.md",
+        "fabrica/evaluacion/criterios.json (T1 v2)"
+      ],
+      "prioridad": 1,
+      "rama": "axiom3/codex",
+      "limites": "Los de la ampliación T2 (presupuesto.json F2): red abierta con hosts declarados, sin tope de horas, 0 USD; sin conjuntos sellados; PARADA para certificación de datos por Claude",
+      "autorizacion": "Propietario 2026-12-05 («Sí, opción 1 para codex en la nube»)",
+      "siguiente_accion": "codex: disponibilidad por clase, vocabulario nuevo, recortes y PARADA para certificación."
     }
   ]
 }
