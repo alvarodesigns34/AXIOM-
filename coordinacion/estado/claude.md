@@ -6,6 +6,17 @@ Ramas: `axiom3/claude` (trabajo) y `axiom3/integracion` (integración). Solo est
 
 F1 en curso (activada el 2026-12-04). F0 cerrada.
 
+### Punto de control (2026-12-05, 10:50 UTC): T1c negativo en desarrollo fresco; S2 sin consultar
+
+- **Lo hecho.** Diagnóstico de parches (mejora clara, 5/5 en media), plan 0.6.0 y corrida T1c-01.
+- **T1c-01.** `lineal` pasa la calibración cruzada en 5/5 semillas, pero falla el desarrollo fresco: precisión 0,939
+  y límite conservador 0,893.
+- **Consultas selladas.** No se consulta S2: van 1 de 10 en F2.
+- **App.** El worker devuelve el CLS y la media de parches, y una cabeza solo se acepta en un espacio permitido. No
+  hay cabeza publicada.
+- **Pendiente.** Decisión del propietario sobre el siguiente enfoque.
+- **Detalle.** `fabrica/evaluacion/t1-f2/README.md`.
+
 ### Punto de control (2026-12-05, 03:40 UTC): T1 rechazado en S2; laboratorio publicado en main
 
 - **Corrida 02** (plan 0.3.0, aprobada por el propietario): candidato `t1-f2-afine@0.3.0`, revisado por un subagente
