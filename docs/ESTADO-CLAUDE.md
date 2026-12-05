@@ -2,6 +2,15 @@
 
 Rama de trabajo: `claude/kind-cannon-elaurr`. AXIOM 2.0 se publicó el 2026-12-03 en `main` (avance rápido,
 con la CI completa en verde y prueba de humo contra la web publicada), como pidió el propietario.
+## Mañana del 2026-12-05: T1b y T1c sin candidato aprobado
+
+- **T1b.** Los negativos fuera del vocabulario arreglan el error de la corrida 02, que nombraba clases que nunca vio.
+  Con la calibración ponderada, la cobertura se queda en 0,19.
+- **T1c (media de parches).** La cobertura sube a 0,50, pero en desarrollo fresco la precisión es 0,939, por debajo
+  del 0,95 exigido.
+- **Examen sellado.** No se hace. Van 1 de las 10 consultas de F2.
+- **Siguiente.** Decide el propietario. Detalle en `fabrica/evaluacion/t1-f2/README.md`.
+
 ## Resumen de la noche del 2026-12-05 (Claude en solitario, por decisión del propietario)
 
 - **T1 completo, de principio a fin.**

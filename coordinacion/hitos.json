@@ -980,8 +980,8 @@
       "rama": "axiom3/codex",
       "limites": "Los de F2 en presupuesto.json; una consulta sellada a S2",
       "autorizacion": "Propietario 2026-12-05 (encargo a codex de T1b: coordinacion/solicitudes/claude-20261205-encargo-codex.md)",
-      "siguiente_accion": "Corrida T1c (plan 0.6.0, media de parches), elegida por el diagnóstico prerregistrado; revisión por subagente y una consulta sellada si hay candidato.",
-      "nota": "T1b-01 (0.4.0): ECE 0,08. T1b-02 (0.5.0): ECE 0,035 pero cobertura 0,19 (límite inferior 0,17 < 0,30). Sin candidato; sin consultas selladas. Límite del extractor con una cabeza: fabrica/evaluacion/t1-f2/README.md."
+      "siguiente_accion": "Decisión del propietario: T1c-01 no pasó el desarrollo fresco y no se consultó S2. Opciones: más desconocidos en el entrenamiento, extractor mayor o adaptado (T2).",
+      "nota": "T1b-01 (0.4.0): ECE 0,08. T1b-02 (0.5.0): ECE 0,035 pero cobertura 0,19 (límite inferior 0,17 < 0,30). Sin candidato; sin consultas selladas. T1c-01 (0.6.0, media de parches): 5/5 semillas internas, cobertura 0,50, pero desarrollo fresco con precisión 0,939 y límite conservador 0,893; sin consulta sellada (siguen 9 de 10). fabrica/evaluacion/t1-f2/README.md."
     }
   ]
 }

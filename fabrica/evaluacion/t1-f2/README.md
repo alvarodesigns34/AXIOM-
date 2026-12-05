@@ -194,3 +194,44 @@ vectores del registro y 0 de 5 semillas.
 - **Código.** La representación se elige en `paquetes.usar_representacion` a partir del plan. `reproducir_f1.Extractor`
   acepta la ficha. Regeneración, exportación y carga leen el espacio activo. CLS por defecto: no cambia nada de lo
   anterior.
+
+### Resultado de T1c-01 (2026-12-05): negativo en desarrollo fresco; no se consulta S2
+
+[`t1c-01/resultado.json`](t1c-01/resultado.json) (`34658a8b…`).
+
+- **Calibración cruzada.** `lineal` pasa las cinco semillas y es la elegida (semilla 17):
+  - precisión de 0,957 a 0,963;
+  - límite inferior conservador de 0,936 a 0,943;
+  - límite inferior de cobertura de 0,46 a 0,48;
+  - ECE de 0,020 a 0,024.
+
+  Las otras 12 configuraciones no pasan ninguna semilla.
+- **Desarrollo fresco.** Son 2503 recortes y 1206 grupos, medidos una sola vez con el JSON exportado. **No pasa el filtro**:
+
+  | Medida | Valor | Requisito |
+  | --- | ---: | ---: |
+  | Precisión (mezcla 35/49/16) | **0,939** | ≥ 0,95 ✗ |
+  | Límite inferior conservador | **0,893** | ≥ 0,90 ✗ |
+  | Cobertura correcta | 0,504 (IC 0,478–0,532) | límite inferior > 0,30 ✓ |
+  | AUROC | 0,941 | ≥ 0,85 ✓ |
+  | ECE | 0,033 | ≤ 0,05 ✓ |
+  | Rechazo fuera del vocabulario | 1,000 (0 de 887 nombrados) | — |
+  | Rechazo de desconocidos | 0,963 (2 de 54 nombrados) | — |
+
+- **Decisión.** Un candidato que no pasa el filtro en desarrollo no va al examen sellado. Esa es la práctica de la
+  corrida 02. **No se gasta la 2.ª consulta de S2**: siguen 9 de 10.
+- **Lectura, sin cambiar la regla.**
+  - Sin ponderar, la cabeza acierta 788 de 815 emisiones (0,967).
+  - La caída a 0,939 la explican sobre todo los 2 desconocidos que nombra: con la mezcla 16 % sobre 54 desconocidos,
+    cada uno pesa unas 13 veces más que un objeto del vocabulario.
+  - El desarrollo fresco tiene pocos desconocidos, así que esta medida es ruidosa. Aun así, la regla se fijó antes y
+    se aplica tal cual.
+  - Ni los criterios ni la mezcla se retocan, y no se repite la corrida.
+- **Avance real frente a T1b-02.** La cobertura útil pasa de un límite inferior de 0,17 a 0,48 con la misma
+  calibración. El cuello de botella vuelve a ser la precisión en los casos raros, no la cobertura.
+- **Siguiente paso.** No hay más vueltas sobre T1 con este extractor. Las opciones (más desconocidos en el
+  entrenamiento, extractor mayor o adaptado en T2) las decide el propietario.
+- **Vectores de S2 en el espacio media.** Se calcularon solo en el entorno del evaluador, en
+  `fabrica/evaluacion/local/s2/vectores-media`.
+  - La primera pasada se hizo por lotes, por error mío, y se repitió una a una, como fija el protocolo.
+  - No se consultó ninguna métrica ni etiqueta de S2. Queda registrado en `accesos-sellados.jsonl`.
