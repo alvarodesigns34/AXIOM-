@@ -2,6 +2,33 @@
 
 Rama de trabajo: `claude/kind-cannon-elaurr`. AXIOM 2.0 se publicó el 2026-12-03 en `main` (avance rápido,
 con la CI completa en verde y prueba de humo contra la web publicada), como pidió el propietario.
+## Resumen de la noche del 2026-12-05 (Claude en solitario, por decisión del propietario)
+
+- **T1 completo, de principio a fin.**
+  - **Datos.** 14 434 fotos descargadas de las fuentes oficiales y verificadas una a una.
+  - **Corrida 01.** Sin candidato: el umbral de la regla congelada quedaba justo en el 95 %.
+  - **Corrida 02.** Aprobada por usted, con un umbral prudente. Produce el candidato `t1-f2-afine@0.3.0`, que pasa
+    la revisión independiente de un subagente.
+  - **Examen sellado único (S2): rechazado.**
+
+    | Medida | Valor | Requisito |
+    | --- | ---: | ---: |
+    | Precisión | 0,798 | ≥ 0,95 |
+    | ECE | 0,283 | ≤ 0,05 |
+    | Cobertura | 0,465 | cumple |
+    | AUROC | 0,922 | cumple |
+
+  - **Causa.** La cabeza nombra objetos de clases que nunca vio. Detalle en `fabrica/evaluacion/t1-f2/README.md`.
+- **Producción.** `main` está en `28ee67c`: laboratorio nuevo y ajuste «Modelos experimentales» (todavía sin
+  modelo). La CI pasó en verde, el despliegue terminó bien y la web publicada sirve la misma compilación. La prueba
+  de humo en Chromium no dio errores.
+- **Siguiente.** Plan T1b (`docs/axiom3/plan-t1b.md`): negativos fuera del vocabulario como datos nuevos y un
+  desarrollo que imite la mezcla de S2.
+- **Herramientas corregidas.**
+  - `decidir.py --tarea t1`: el import y la búsqueda del resultado.
+  - Contratos ampliados de forma aditiva.
+  - Datos «condicionados» aceptados solo con una recepción certificada.
+
 
 ## Resumen consolidado para el propietario (2026-12-04, noche)
 

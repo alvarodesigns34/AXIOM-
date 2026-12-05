@@ -890,14 +890,15 @@
       "defectos_bloqueantes": [],
       "criterios": [
         "docs/axiom3/plan-f1-f2.md §3.1",
-        "fabrica/entrenamiento/laboratorio/plan-f2.json 0.2.0",
+        "fabrica/entrenamiento/laboratorio/plan-f2.json 0.3.0",
         "coordinacion/solicitudes/claude-20261204-recepcion-t1.json"
       ],
       "prioridad": 1,
       "rama": "axiom3/codex",
       "limites": "Los de F2 en presupuesto.json al autorizarse; hosts de regeneración: open-images-dataset.s3.amazonaws.com y bias.csr.unibo.it",
-      "autorizacion": "Autorizado por el director técnico (mandato §5 y §10) y presupuesto F2 activado: docs/axiom3/plan-f1-f2.md §6.6",
-      "siguiente_accion": "Sincronizar integración, copiar fabrica/evaluacion/registro-t1/ a fabrica/entrenamiento/local/registro-t1/, regenerar recortes y vectores (hosts de F2) y ejecutar ejecutar-f2.sh con coordinacion/solicitudes/claude-20261204-recepcion-t1.json."
+      "autorizacion": "Autorizado por el director técnico (mandato §5 y §10) y presupuesto F2 activado: docs/axiom3/plan-f1-f2.md §6.6. 2026-12-05: el propietario ordena que Claude ejecute F2-T1 completo con el código de codex sin cambios: coordinacion/solicitudes/claude-20261205-decision-t1-claude.md",
+      "siguiente_accion": "Diseñar T1b con datos nuevos: negativos de clases fuera del vocabulario. No se reintenta con los mismos datos.",
+      "nota": "Corrida 01 sin candidato; corrida 02 con candidato t1-f2-afine@0.3.0, rechazado en la evaluación sellada S2 (precisión 0,798 < 0,95 y ECE 0,283 > 0,05; cobertura 0,465 y AUROC 0,922 cumplen). 89 de los 142 errores nombran objetos de clases fuera del vocabulario: fabrica/evaluacion/t1-f2/README.md."
     },
     {
       "id": "F2-T1-E",
@@ -907,7 +908,7 @@
       "titulo": "Evaluación sellada única de los candidatos T1 (G1–G10) e integración experimental",
       "estado": "pendiente",
       "depende_de": [
-        "F2-T1"
+        "F2-T1b"
       ],
       "defectos_bloqueantes": [],
       "criterios": [
@@ -918,7 +919,49 @@
       "rama": "axiom3/claude",
       "limites": "Una consulta sellada, registrada en accesos-sellados.jsonl",
       "autorizacion": "Mandato maestro §5",
-      "siguiente_accion": "Esperar F2-T1."
+      "siguiente_accion": "Hecha para t1-f2-afine@0.3.0 (rechazado, consulta 1 de 10). Se repite con el candidato de T1b."
+    },
+    {
+      "id": "F2-T1b-D",
+      "carril": "antigravity",
+      "fase": "F2",
+      "tipo": "entrega",
+      "titulo": "T1b: negativos fuera del vocabulario (Open Images, ≥ 60 clases de la taxonomía, 5000–8000 recortes)",
+      "estado": "pendiente",
+      "depende_de": [
+        "F2-T1"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-t1b.md §2.1",
+        "coordinacion/contratos/fila-f1.schema.json"
+      ],
+      "prioridad": 1,
+      "rama": "axiom3/antigravity",
+      "limites": "Solo train y validation; licencia CC BY 2.0 por imagen con atribución; filtro de privacidad por cajas oficiales; K2/K3 frente a S1, S2 y S3 con 0 fugas (Claude); ≤ 4 h de CPU y ≤ 20 GB; sin GPU; 0 USD; solo los hosts de Open Images ya autorizados",
+      "autorizacion": "Director técnico, por delegación del propietario de 2026-12-05 (coordinacion/solicitudes/claude-20261205-decision-t1-claude.md)",
+      "siguiente_accion": "Leer docs/axiom3/plan-t1b.md y fabricar el manifiesto fila-f1 de negativos con la receta de F1; no publicar imágenes ni recortes."
+    },
+    {
+      "id": "F2-T1b",
+      "carril": "claude",
+      "fase": "F2",
+      "tipo": "entrega",
+      "titulo": "T1b: entrenamiento con negativos fuera del vocabulario y desarrollo reponderado a la mezcla de S2",
+      "estado": "pendiente",
+      "depende_de": [
+        "F2-T1b-D"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "docs/axiom3/plan-t1b.md",
+        "fabrica/evaluacion/criterios.json T1 v2"
+      ],
+      "prioridad": 1,
+      "rama": "axiom3/claude",
+      "limites": "Los de F2 en presupuesto.json; una consulta sellada a S2",
+      "autorizacion": "Director técnico, por delegación del propietario de 2026-12-05",
+      "siguiente_accion": "Esperar F2-T1b-D; después prerregistrar plan-f2 0.4.0 antes de entrenar."
     }
   ]
 }

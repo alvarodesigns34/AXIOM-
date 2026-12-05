@@ -537,3 +537,16 @@ class S2V11(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class CondicionesVerificadas(unittest.TestCase):
+    """Un conjunto con entrenamiento «condicionado» solo vale con una recepción integrada que lo certifique."""
+
+    def test_recepcion_t1_certifica(self):
+        self.assertTrue(decidir._condiciones_verificadas('coordinacion/solicitudes/claude-20261204-recepcion-t1.json'))
+
+    def test_sin_recepcion_o_fuera_de_solicitudes(self):
+        self.assertFalse(decidir._condiciones_verificadas(None))
+        self.assertFalse(decidir._condiciones_verificadas('coordinacion/solicitudes/no-existe.json'))
+        self.assertFalse(decidir._condiciones_verificadas('fabrica/evaluacion/criterios.json'))
+        self.assertFalse(decidir._condiciones_verificadas('coordinacion/solicitudes/claude-20261205-decision-t1-claude.md'))

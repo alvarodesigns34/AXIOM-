@@ -48,6 +48,13 @@ def ejecutar(paquete, destino, plan, *, fixture=False, probar_exportacion=False)
     criterios = leer_json(CRITERIOS)["T1"]
     if plan["criterios_t1_version"] != criterios["version"]:
         raise ValueError("El prerregistro debe corresponder a la versión vigente de T1")
+    # Plan 0.3.0: el umbral de abstención se fija con el límite inferior de Wilson ≥ min_precision. Solo afecta a la
+    # elección del umbral; el filtro interno y la aceptación siguen usando los criterios T1 sin cambios.
+    criterios_umbral = dict(criterios)
+    if plan.get("umbral") == "wilson-precision":
+        criterios_umbral["min_wilson_precision"] = max(criterios["min_wilson_precision"], criterios["min_precision"])
+    elif plan.get("umbral") is not None:
+        raise ValueError("Regla de umbral desconocida en el plan")
     destino.mkdir(parents=True, exist_ok=False)
     procedencia = entorno(("numpy", "onnx", "onnxruntime", "jsonschema"), plan["semillas"])
     with Path("/proc/cpuinfo").open(encoding="utf-8") as cpuinfo:
@@ -106,9 +113,9 @@ def ejecutar(paquete, destino, plan, *, fixture=False, probar_exportacion=False)
                 ficha_modelo = artefacto(modelo_ruta, "otro")
                 if por_metodo[metodo] > 1 or semilla_ajuste is None:
                     cache[clave] = modelo, logits, distancia, ficha_modelo
-            pred = cruzar(logits, distancia, yc, gc, modelo.clases, regla, criterios, plan["pliegues"], semilla, desconocidas)
+            pred = cruzar(logits, distancia, yc, gc, modelo.clases, regla, criterios_umbral, plan["pliegues"], semilla, desconocidas)
             metricas = medir(yc, gc, modelo.clases, pred, remuestreos=plan["remuestreos"], universo=universo)
-            politica = ajustar_politica(logits, distancia, yc, gc, modelo.clases, regla, criterios)
+            politica = ajustar_politica(logits, distancia, yc, gc, modelo.clases, regla, criterios_umbral)
             politica_ruta = salida_hipotesis / f"{semilla}.json"
             escribir_json(politica_ruta, asdict(politica))
             detalle.append({
