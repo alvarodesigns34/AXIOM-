@@ -896,8 +896,8 @@
       "prioridad": 1,
       "rama": "axiom3/codex",
       "limites": "Los de F2 en presupuesto.json al autorizarse; hosts de regeneración: open-images-dataset.s3.amazonaws.com y bias.csr.unibo.it",
-      "autorizacion": "Autorizado por el director técnico (mandato §5 y §10) y presupuesto F2 activado: docs/axiom3/plan-f1-f2.md §6.6",
-      "siguiente_accion": "Sincronizar integración, copiar fabrica/evaluacion/registro-t1/ a fabrica/entrenamiento/local/registro-t1/, regenerar recortes y vectores (hosts de F2) y ejecutar ejecutar-f2.sh con coordinacion/solicitudes/claude-20261204-recepcion-t1.json."
+      "autorizacion": "Autorizado por el director técnico (mandato §5 y §10) y presupuesto F2 activado: docs/axiom3/plan-f1-f2.md §6.6. 2026-12-05: el propietario ordena que Claude ejecute F2-T1 completo con el código de codex sin cambios: coordinacion/solicitudes/claude-20261205-decision-t1-claude.md",
+      "siguiente_accion": "Claude: regenerar recortes y vectores, ejecutar ejecutar-f2.sh, revisión por subagente, una evaluación sellada."
     },
     {
       "id": "F2-T1-E",
