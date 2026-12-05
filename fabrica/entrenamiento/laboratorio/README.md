@@ -145,3 +145,7 @@ El ajuste lineal añade a la pérdida ridge una penalización cuadrática por la
 Las predicciones cruzadas y el desarrollo fresco usan la mezcla agregada 35/49/16. El bootstrap conserva los grupos y aplica pesos a sus conteos. Para el filtro, Wilson ponderado usa el tamaño efectivo de las emisiones, una aproximación que se complementa con el bootstrap agrupado. Se publican los tamaños observados y los efectivos. El AUROC sigue midiendo vocabulario frente a desconocidos explícitos. El rechazo fuera del vocabulario se informa por separado. Ambos roles requieren soporte en los tres estratos al medir.
 
 La entrada de ejecución real de 0.4.0 está cerrada hasta que Claude integre la recepción T1b, autorice el alcance y verifique la puerta específica. El encargo de construir los negativos corresponde a Antigravity.
+
+## T2 · Ensayo residual 384 → 384
+
+`ensayo_t2.py` entrena cinco proyecciones densas con pares multivista generados localmente. Comprueba ONNX con una multiplicación residual, el aislamiento de espacios y el rollback. [Borrador de prerregistro y esquema de migración](plan-t2-escalon1-borrador.md) · [Mediciones](resultados-t2-escalon1-fixtures.md)
