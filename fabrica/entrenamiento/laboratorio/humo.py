@@ -68,7 +68,7 @@ def fixture():
     falla(lambda: comprobar_filas(mutadas, FIJAS, fixture=True))
     matriz = np.asarray(x)
     return Paquete(matriz, tuple(filas), {
-        "formato": "fixture", "version": "1.0.0", "espacio": ESPACIO,
+        "formato": "fixture", "version": "1.0.0", "espacio": ESPACIO, "vocabulario": list(CLASES[:3]),
         "semilla": 20261204, "vectores_sha256": hashlib.sha256(matriz.tobytes()).hexdigest(),
     })
 
