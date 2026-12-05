@@ -137,12 +137,12 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
   if (!force && now - lastEmbed < Math.max(450, embedAvg * 2.2) * (saver.value ? 2 : 1)) return;
   lastEmbed = now;
   const crop = draw(video, target.box, 256, true);
-  const {vectors, ms} = await embed([await bitmap(crop)]);
+  const {vectors, means, ms} = await embed([await bitmap(crop)]);
   if (my !== token) return;
   embedAvg = embedAvg * 0.7 + ms * 0.3;
   timing('embed', ms);
   perf.value = {...perf.value, embedMs: Math.round(embedAvg)};
-  const prior = priorFor(vectors[0]!);
+  const prior = priorFor(vectors[0]!, means?.[0]);
   lastObserved = {vector: vectors[0]!, crop, at: Date.now()};
   if (!learned) {
     // Solo el conocimiento previo: no hay conceptos del usuario con los que comparar.
