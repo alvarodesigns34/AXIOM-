@@ -4,7 +4,9 @@ Rama: `axiom3/codex`. Solo este agente edita este archivo.
 
 ## Estado
 
-T1 F2 se completó y Claude publicó su rechazo en S2. T1b está preparado con fixtures y espera la recepción certificada. P-M1c sigue parcial. T2 escalón 1 está preparado con fixtures. Las entradas anteriores conservan la cronología de cada fase.
+F2-T2 tiene el extractor DINOv2-B reproducido y medido. El entrenamiento de la cabeza espera los cambios de evaluación, el plan 0.8.0 integrado y los 718 fotogramas certificados de CORe50. [Entrega parcial y relevo](../solicitudes/codex-20261205-t2-entrega.md)
+
+T1 F2 se completó y Claude publicó su rechazo en S2. P-M1c sigue parcial. T2 escalón 1 está preparado con fixtures. Las entradas anteriores conservan la cronología de cada fase.
 
 
 ## Mandato maestro · 2026-12-04
@@ -132,3 +134,11 @@ Merge de `2657e26`. Recepción 1.1.0, 19.758 filas. Manifiesto `2c9bcad9…`, au
 Se recuperaron 3.982 recortes del trabajo T1 contra el SHA-256 nuevo (718 CORe50 y 3.264 Open Images). Destino de reconstrucción `fabrica/entrenamiento/local/recortes-t1b/`, con log local `progreso.log` y contabilidad de las corridas completadas o interrumpidas en `descarga.json`. La extracción parcial, cuando termina, guarda su caché verificada en `registro-t1b/cls-verificados*`. [Comandos exactos de reanudación](../../fabrica/entrenamiento/laboratorio/README.md#t1b-040)
 
 **Siguiente acción.** Reanudar la reconstrucción en el mismo destino si quedó interrumpida. Ejecutar `ejecutar-f2.sh` con la recepción T1b y la salida nueva `fabrica/entrenamiento/salida/t1b-f2-0.4.0` solo cuando estén los 19.758 PNG. Si el filtro deja candidato, medir G7 sobre sus artefactos exactos. Publicar siempre el informe agregado, incluso si queda sin candidato.
+
+## F2-T2 · Extractor DINOv2-B · 2026-12-05
+
+- [x] Exportación en lote 1 con ONNX opset 17 y fichas de CLS y media. Los 88.613.425 bytes del ONNX con pesos int8 se reprodujeron byte por byte. Coseno mínimo frente a PyTorch de 0,999461 en CLS y 0,999340 en media.
+- [x] Banco Chromium WASM a un hilo y ensayo T1 sintético. p90 de B de 2.072,52 ms frente a 287,30 ms de S en la misma sesión.
+- [ ] Entrenar y medir una sola vez en desarrollo fresco. Claude tiene el relevo sobre el vectorizador de evaluación, el hito F2-T1d y la caché certificada de CORe50. El plan 0.8.0 requiere un commit propio incorporado a integración antes de ejecutar.
+
+**Listo para integrar.** `1bc2790` y `ddb3eff` contienen la receta, la exportación reproducible, las fichas y la preparación del laboratorio en el carril de Codex. [Informe, hashes y desbloqueo](../solicitudes/codex-20261205-t2-entrega.md)
