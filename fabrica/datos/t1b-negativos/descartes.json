@@ -1,0 +1,511 @@
+{
+  "hito": "F2-T1b-D",
+  "fase_registro": "metadatos_y_privacidad_a5_prerregistro",
+  "descartes_imagenes_metadatos": {
+    "autor_en_s2": 393744,
+    "rol_sin_uso_o_piloto": 124656,
+    "rotacion_no_cero": 269992,
+    "ya_en_registro_t1": 12624
+  },
+  "descartes_cajas_por_motivo": {
+    "interseccion_cabeza": 116,
+    "interseccion_matricula": 1,
+    "interseccion_rostro": 621,
+    "is_depiction": 1380,
+    "is_group_of": 2511,
+    "no_xclick": 3548,
+    "solape_persona": 4923,
+    "tamano_menor_minimo": 11991
+  },
+  "privacidad_primaria_a5": {
+    "evaluados": 21404,
+    "aceptados": 15743,
+    "descartados": 5661,
+    "por_motivo": {
+      "interseccion_cabeza": 116,
+      "interseccion_matricula": 1,
+      "interseccion_rostro": 621,
+      "solape_persona": 4923
+    }
+  },
+  "descartes_cajas_por_clase": {
+    "auriculares": {
+      "interseccion_cabeza": 26,
+      "interseccion_rostro": 150,
+      "is_depiction": 6,
+      "is_group_of": 4,
+      "no_xclick": 141,
+      "solape_persona": 48,
+      "tamano_menor_minimo": 41
+    },
+    "bate": {
+      "interseccion_cabeza": 6,
+      "interseccion_rostro": 24,
+      "is_depiction": 16,
+      "is_group_of": 2,
+      "solape_persona": 343,
+      "tamano_menor_minimo": 416
+    },
+    "batidora": {
+      "is_depiction": 17,
+      "is_group_of": 4,
+      "no_xclick": 43,
+      "solape_persona": 3,
+      "tamano_menor_minimo": 23
+    },
+    "boligrafo": {
+      "interseccion_rostro": 2,
+      "is_group_of": 34,
+      "no_xclick": 2,
+      "solape_persona": 43,
+      "tamano_menor_minimo": 92
+    },
+    "bolsa": {
+      "interseccion_cabeza": 1,
+      "interseccion_rostro": 7,
+      "is_depiction": 3,
+      "is_group_of": 74,
+      "no_xclick": 4,
+      "solape_persona": 61,
+      "tamano_menor_minimo": 38
+    },
+    "bolso": {
+      "interseccion_cabeza": 6,
+      "interseccion_rostro": 17,
+      "is_depiction": 38,
+      "is_group_of": 36,
+      "no_xclick": 41,
+      "solape_persona": 577,
+      "tamano_menor_minimo": 72
+    },
+    "bombilla": {
+      "is_depiction": 32,
+      "is_group_of": 18,
+      "no_xclick": 39,
+      "solape_persona": 1,
+      "tamano_menor_minimo": 509
+    },
+    "brocoli": {
+      "interseccion_rostro": 3,
+      "is_depiction": 2,
+      "is_group_of": 79,
+      "no_xclick": 8,
+      "solape_persona": 1,
+      "tamano_menor_minimo": 37
+    },
+    "cafetera": {
+      "interseccion_cabeza": 1,
+      "is_depiction": 2,
+      "is_group_of": 1,
+      "no_xclick": 23,
+      "solape_persona": 1,
+      "tamano_menor_minimo": 5
+    },
+    "calculadora": {
+      "is_depiction": 8,
+      "is_group_of": 1,
+      "no_xclick": 1,
+      "solape_persona": 1
+    },
+    "cepillo_dientes": {
+      "is_group_of": 23,
+      "tamano_menor_minimo": 28
+    },
+    "cinta_adhesiva": {
+      "interseccion_rostro": 1,
+      "is_group_of": 10,
+      "no_xclick": 1,
+      "solape_persona": 1,
+      "tamano_menor_minimo": 16
+    },
+    "cometa": {
+      "interseccion_rostro": 2,
+      "is_depiction": 2,
+      "is_group_of": 17,
+      "no_xclick": 47,
+      "solape_persona": 5,
+      "tamano_menor_minimo": 606
+    },
+    "cubo_basura": {
+      "interseccion_cabeza": 1,
+      "interseccion_matricula": 1,
+      "interseccion_rostro": 5,
+      "is_depiction": 7,
+      "is_group_of": 5,
+      "no_xclick": 329,
+      "solape_persona": 36,
+      "tamano_menor_minimo": 88
+    },
+    "cuchara": {
+      "interseccion_rostro": 3,
+      "is_depiction": 39,
+      "is_group_of": 9,
+      "no_xclick": 3,
+      "solape_persona": 14,
+      "tamano_menor_minimo": 110
+    },
+    "cuchillo_cocina": {
+      "is_depiction": 2,
+      "is_group_of": 1,
+      "solape_persona": 5,
+      "tamano_menor_minimo": 1
+    },
+    "destornillador": {
+      "is_depiction": 2,
+      "is_group_of": 1,
+      "tamano_menor_minimo": 11
+    },
+    "donut": {
+      "interseccion_rostro": 1,
+      "is_depiction": 5,
+      "is_group_of": 143,
+      "no_xclick": 11,
+      "solape_persona": 5,
+      "tamano_menor_minimo": 35
+    },
+    "esquis": {
+      "interseccion_rostro": 2,
+      "is_depiction": 53,
+      "is_group_of": 168,
+      "no_xclick": 152,
+      "solape_persona": 300,
+      "tamano_menor_minimo": 1326
+    },
+    "frigorifico": {
+      "interseccion_rostro": 2,
+      "is_depiction": 1,
+      "is_group_of": 1,
+      "no_xclick": 33,
+      "solape_persona": 4,
+      "tamano_menor_minimo": 8
+    },
+    "frisbi": {
+      "interseccion_cabeza": 1,
+      "is_group_of": 10,
+      "no_xclick": 1,
+      "solape_persona": 6,
+      "tamano_menor_minimo": 89
+    },
+    "grapadora": {
+      "is_depiction": 5
+    },
+    "guante_beisbol": {
+      "interseccion_cabeza": 5,
+      "interseccion_rostro": 6,
+      "is_depiction": 4,
+      "is_group_of": 1,
+      "solape_persona": 465,
+      "tamano_menor_minimo": 1390
+    },
+    "hervidor": {
+      "interseccion_rostro": 1,
+      "is_depiction": 15,
+      "is_group_of": 4,
+      "no_xclick": 18,
+      "solape_persona": 23,
+      "tamano_menor_minimo": 4
+    },
+    "horno": {
+      "interseccion_cabeza": 1,
+      "interseccion_rostro": 4,
+      "is_depiction": 1,
+      "is_group_of": 8,
+      "no_xclick": 23,
+      "solape_persona": 15,
+      "tamano_menor_minimo": 10
+    },
+    "huevo": {
+      "interseccion_rostro": 1,
+      "is_depiction": 34,
+      "is_group_of": 248,
+      "no_xclick": 12,
+      "solape_persona": 4,
+      "tamano_menor_minimo": 30
+    },
+    "inodoro": {
+      "interseccion_rostro": 1,
+      "is_depiction": 4,
+      "is_group_of": 3,
+      "no_xclick": 73,
+      "solape_persona": 11,
+      "tamano_menor_minimo": 15
+    },
+    "jarra": {
+      "is_depiction": 12,
+      "is_group_of": 51,
+      "no_xclick": 61,
+      "solape_persona": 17,
+      "tamano_menor_minimo": 7
+    },
+    "lavadora": {
+      "is_depiction": 1,
+      "is_group_of": 5,
+      "no_xclick": 23,
+      "solape_persona": 13,
+      "tamano_menor_minimo": 9
+    },
+    "limon": {
+      "is_depiction": 17,
+      "is_group_of": 71,
+      "no_xclick": 38,
+      "solape_persona": 2,
+      "tamano_menor_minimo": 197
+    },
+    "linterna": {
+      "interseccion_cabeza": 1,
+      "interseccion_rostro": 1,
+      "no_xclick": 1,
+      "solape_persona": 2,
+      "tamano_menor_minimo": 8
+    },
+    "llave_inglesa": {
+      "is_depiction": 1,
+      "is_group_of": 5,
+      "no_xclick": 3,
+      "tamano_menor_minimo": 34
+    },
+    "maleta": {
+      "interseccion_rostro": 2,
+      "is_depiction": 8,
+      "is_group_of": 17,
+      "no_xclick": 4,
+      "solape_persona": 68,
+      "tamano_menor_minimo": 31
+    },
+    "mando": {
+      "is_depiction": 1,
+      "is_group_of": 2,
+      "no_xclick": 5
+    },
+    "manzana": {
+      "interseccion_cabeza": 1,
+      "interseccion_rostro": 1,
+      "is_depiction": 100,
+      "is_group_of": 314,
+      "no_xclick": 287,
+      "solape_persona": 10,
+      "tamano_menor_minimo": 616
+    },
+    "martillo": {
+      "is_depiction": 2,
+      "is_group_of": 1,
+      "no_xclick": 5
+    },
+    "microondas": {
+      "interseccion_rostro": 2,
+      "is_group_of": 4,
+      "no_xclick": 64,
+      "solape_persona": 5,
+      "tamano_menor_minimo": 10
+    },
+    "mochila": {
+      "interseccion_cabeza": 2,
+      "interseccion_rostro": 7,
+      "is_depiction": 56,
+      "is_group_of": 6,
+      "no_xclick": 102,
+      "solape_persona": 126,
+      "tamano_menor_minimo": 88
+    },
+    "monopatin": {
+      "interseccion_rostro": 3,
+      "is_depiction": 35,
+      "is_group_of": 1,
+      "no_xclick": 121,
+      "solape_persona": 293,
+      "tamano_menor_minimo": 568
+    },
+    "movil": {
+      "interseccion_cabeza": 4,
+      "interseccion_rostro": 31,
+      "is_depiction": 251,
+      "is_group_of": 9,
+      "no_xclick": 637,
+      "solape_persona": 129,
+      "tamano_menor_minimo": 106
+    },
+    "naranja": {
+      "interseccion_rostro": 3,
+      "is_depiction": 7,
+      "is_group_of": 60,
+      "no_xclick": 155,
+      "solape_persona": 18,
+      "tamano_menor_minimo": 1656
+    },
+    "papel_higienico": {
+      "interseccion_rostro": 1,
+      "is_depiction": 5,
+      "is_group_of": 12,
+      "solape_persona": 5,
+      "tamano_menor_minimo": 32
+    },
+    "paraguas": {
+      "interseccion_cabeza": 43,
+      "interseccion_rostro": 216,
+      "is_depiction": 143,
+      "is_group_of": 236,
+      "no_xclick": 165,
+      "solape_persona": 909,
+      "tamano_menor_minimo": 861
+    },
+    "peluche": {
+      "interseccion_cabeza": 9,
+      "interseccion_rostro": 52,
+      "is_depiction": 77,
+      "is_group_of": 17,
+      "no_xclick": 9,
+      "solape_persona": 82,
+      "tamano_menor_minimo": 22
+    },
+    "perrito_caliente": {
+      "interseccion_rostro": 1,
+      "is_depiction": 31,
+      "is_group_of": 7,
+      "no_xclick": 38,
+      "solape_persona": 4,
+      "tamano_menor_minimo": 4
+    },
+    "pizza": {
+      "interseccion_rostro": 3,
+      "is_depiction": 21,
+      "is_group_of": 10,
+      "no_xclick": 220,
+      "solape_persona": 17,
+      "tamano_menor_minimo": 33
+    },
+    "platano": {
+      "interseccion_rostro": 6,
+      "is_depiction": 10,
+      "is_group_of": 216,
+      "no_xclick": 99,
+      "solape_persona": 8,
+      "tamano_menor_minimo": 131
+    },
+    "raqueta": {
+      "interseccion_cabeza": 3,
+      "interseccion_rostro": 20,
+      "is_depiction": 26,
+      "is_group_of": 3,
+      "no_xclick": 1,
+      "solape_persona": 356,
+      "tamano_menor_minimo": 542
+    },
+    "raton": {
+      "is_depiction": 6,
+      "solape_persona": 8,
+      "tamano_menor_minimo": 32
+    },
+    "regla": {
+      "is_group_of": 2,
+      "no_xclick": 2,
+      "solape_persona": 1,
+      "tamano_menor_minimo": 2
+    },
+    "sandwich": {
+      "interseccion_rostro": 1,
+      "is_depiction": 9,
+      "is_group_of": 30,
+      "no_xclick": 5,
+      "solape_persona": 15,
+      "tamano_menor_minimo": 5
+    },
+    "sarten": {
+      "is_depiction": 1,
+      "is_group_of": 11,
+      "no_xclick": 110,
+      "solape_persona": 58,
+      "tamano_menor_minimo": 31
+    },
+    "secador": {
+      "interseccion_rostro": 2,
+      "no_xclick": 2
+    },
+    "snowboard": {
+      "interseccion_cabeza": 3,
+      "interseccion_rostro": 3,
+      "is_depiction": 3,
+      "is_group_of": 5,
+      "solape_persona": 182,
+      "tamano_menor_minimo": 301
+    },
+    "tabla_cortar": {
+      "solape_persona": 2
+    },
+    "tabla_surf": {
+      "interseccion_cabeza": 1,
+      "interseccion_rostro": 11,
+      "is_depiction": 24,
+      "is_group_of": 12,
+      "no_xclick": 3,
+      "solape_persona": 488,
+      "tamano_menor_minimo": 829
+    },
+    "tableta": {
+      "interseccion_cabeza": 1,
+      "interseccion_rostro": 16,
+      "is_depiction": 36,
+      "is_group_of": 4,
+      "no_xclick": 2,
+      "solape_persona": 82,
+      "tamano_menor_minimo": 14
+    },
+    "taladro": {
+      "is_depiction": 5,
+      "is_group_of": 1,
+      "no_xclick": 10,
+      "solape_persona": 14
+    },
+    "tenedor": {
+      "interseccion_rostro": 1,
+      "is_depiction": 54,
+      "is_group_of": 8,
+      "no_xclick": 83,
+      "solape_persona": 2,
+      "tamano_menor_minimo": 129
+    },
+    "tetera": {
+      "interseccion_rostro": 2,
+      "is_depiction": 27,
+      "is_group_of": 20,
+      "no_xclick": 2,
+      "solape_persona": 12,
+      "tamano_menor_minimo": 9
+    },
+    "tijeras": {
+      "interseccion_rostro": 1,
+      "is_depiction": 47,
+      "no_xclick": 9,
+      "solape_persona": 3,
+      "tamano_menor_minimo": 7
+    },
+    "toalla": {
+      "interseccion_rostro": 1,
+      "is_depiction": 12,
+      "is_group_of": 28,
+      "no_xclick": 7,
+      "tamano_menor_minimo": 4
+    },
+    "tomate": {
+      "is_depiction": 45,
+      "is_group_of": 289,
+      "no_xclick": 219,
+      "solape_persona": 15,
+      "tamano_menor_minimo": 607
+    },
+    "tostadora": {
+      "is_depiction": 9,
+      "is_group_of": 1,
+      "solape_persona": 2
+    },
+    "zanahoria": {
+      "interseccion_rostro": 2,
+      "is_group_of": 148,
+      "no_xclick": 51,
+      "solape_persona": 2,
+      "tamano_menor_minimo": 66
+    }
+  },
+  "descartes_descarga_y_dedup": {
+    "pendiente_autorizacion_hosts_f2": true
+  }
+}
