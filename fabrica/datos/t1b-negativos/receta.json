@@ -25,12 +25,16 @@
     "metricas": {
       "pruebas_ejecutadas": 3,
       "fallos": 0,
-      "clases_fuera_vocabulario": 65,
-      "recortes_objetivo_cola": 5722
+      "clases_activas": 61,
+      "recortes_totales": 5335
     },
     "tolerancia": 0.0
   },
   "produce": [
+    {
+      "tipo": "manifiesto",
+      "ruta": "manifiesto-t1b-negativos.jsonl"
+    },
     {
       "tipo": "informe",
       "ruta": "resumen-volumen.json"
@@ -38,7 +42,11 @@
     {
       "tipo": "informe",
       "ruta": "descartes.json"
+    },
+    {
+      "tipo": "informe",
+      "ruta": "auditoria-sin-huellas.json"
     }
   ],
-  "notas": "Cola determinista generada desde metadatos locales (65 clases, 5 722 recortes objetivo, 5 491 imágenes primarias, ~1,47 GB). La descarga S3 queda bloqueada por presupuesto.json (fases.F2.autorizacion_condicionada.hosts_d2.antigravity=[]) hasta actualización del director técnico."
+  "notas": "F2-T1b-D completado en F2 con hosts autorizados: 61 clases activas (>= 60), 5 335 recortes ([5 000, 8 000], <= 120/clase) de 5 108 imágenes únicas, 0 originales en disco, 1,44 GB HTTP y 940,7 s CPU. K3 sin huellas en verde tanto individual como combinado con registro-t1 (19 769 filas)."
 }

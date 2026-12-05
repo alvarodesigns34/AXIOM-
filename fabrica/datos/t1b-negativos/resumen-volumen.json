@@ -1,1329 +1,396 @@
 {
   "hito": "F2-T1b-D",
-  "protocolo": "docs/axiom3/plan-t1b.md §2.1",
-  "estado": "cola_determinista_lista_pendiente_descarga_s3",
-  "particion_test_tocada": false,
-  "bytes_http_consumidos": 0,
-  "clases_fuera_vocabulario_totales": 65,
-  "clases_con_objetivo_gt_0": 65,
-  "min_clases_requerido": 60,
-  "max_por_clase_requerido": 120,
-  "rango_total_requerido": [
-    5000,
-    8000
-  ],
-  "recortes_objetivo_totales": 5722,
-  "recortes_objetivo_por_rol": {
-    "entrenamiento": 4116,
-    "calibracion": 773,
-    "desarrollo": 833
+  "estado": "completo",
+  "clases_activas": 61,
+  "recortes_totales": 5335,
+  "imagenes_unicas": 5108,
+  "por_rol": {
+    "desarrollo": 772,
+    "calibracion": 714,
+    "entrenamiento": 3849
   },
-  "recortes_en_cola_con_reserva": 6354,
-  "imagenes_unicas_primarias": 5491,
-  "imagenes_unicas_con_reserva": 6073,
-  "estimacion_descarga_s3_gb_primarias": 1.468,
-  "segundos_reloj": 98.87,
-  "segundos_cpu": 98.52,
+  "auditoria_k3_sin_huellas_ok": true,
+  "auditoria_k3_combinada_t1_t1b_sin_huellas_ok": true,
+  "filas_combinadas_t1_t1b": 19769,
+  "manifiesto_sha256": "ebcd76845131b41dbc0625045bee33763a515a0b8805e796b0b69a6efc175288",
+  "atribuciones_sha256": "532e22493fe75896b61c1c68ab663eab7e77eb1f099e288f7dd237683fac38bc",
+  "telemetria": {
+    "completo": true,
+    "bytes_http_tanda": 0,
+    "bytes_http_acumulados": 1543210484,
+    "segundos_reloj_tanda": 0.34,
+    "segundos_reloj_acumulados": 1169.66,
+    "segundos_cpu_tanda": 0.34,
+    "segundos_cpu_acumulados": 940.67,
+    "memoria_rss_max_mb": 107.11,
+    "originales_en_disco": 0
+  },
   "por_clase": {
     "auriculares": {
-      "entrenamiento": {
-        "elegibles_limpios": 170,
-        "disponibles_particion": 165,
-        "objetivo_con_tope_120": 78,
-        "en_cola_con_reserva": 98
-      },
-      "calibracion": {
-        "elegibles_limpios": 20,
-        "disponibles_particion": 19,
-        "objetivo_con_tope_120": 19,
-        "en_cola_con_reserva": 19
-      },
-      "desarrollo": {
-        "elegibles_limpios": 23,
-        "disponibles_particion": 23,
-        "objetivo_con_tope_120": 23,
-        "en_cola_con_reserva": 23
-      }
+      "entrenamiento": 78,
+      "calibracion": 19,
+      "desarrollo": 23,
+      "total": 120
     },
     "bate": {
-      "entrenamiento": {
-        "elegibles_limpios": 123,
-        "disponibles_particion": 64,
-        "objetivo_con_tope_120": 110,
-        "en_cola_con_reserva": 64
-      },
-      "calibracion": {
-        "elegibles_limpios": 6,
-        "disponibles_particion": 4,
-        "objetivo_con_tope_120": 4,
-        "en_cola_con_reserva": 4
-      },
-      "desarrollo": {
-        "elegibles_limpios": 9,
-        "disponibles_particion": 6,
-        "objetivo_con_tope_120": 6,
-        "en_cola_con_reserva": 6
-      }
+      "entrenamiento": 64,
+      "calibracion": 4,
+      "desarrollo": 6,
+      "total": 74
     },
     "batidora": {
-      "entrenamiento": {
-        "elegibles_limpios": 55,
-        "disponibles_particion": 54,
-        "objetivo_con_tope_120": 109,
-        "en_cola_con_reserva": 54
-      },
-      "calibracion": {
-        "elegibles_limpios": 7,
-        "disponibles_particion": 6,
-        "objetivo_con_tope_120": 6,
-        "en_cola_con_reserva": 6
-      },
-      "desarrollo": {
-        "elegibles_limpios": 6,
-        "disponibles_particion": 5,
-        "objetivo_con_tope_120": 5,
-        "en_cola_con_reserva": 5
-      }
-    },
-    "boligrafo": {
-      "entrenamiento": {
-        "elegibles_limpios": 34,
-        "disponibles_particion": 34,
-        "objetivo_con_tope_120": 96,
-        "en_cola_con_reserva": 34
-      },
-      "calibracion": {
-        "elegibles_limpios": 17,
-        "disponibles_particion": 13,
-        "objetivo_con_tope_120": 13,
-        "en_cola_con_reserva": 13
-      },
-      "desarrollo": {
-        "elegibles_limpios": 53,
-        "disponibles_particion": 11,
-        "objetivo_con_tope_120": 11,
-        "en_cola_con_reserva": 11
-      }
+      "entrenamiento": 53,
+      "calibracion": 6,
+      "desarrollo": 5,
+      "total": 64
     },
     "bolsa": {
-      "entrenamiento": {
-        "elegibles_limpios": 125,
-        "disponibles_particion": 125,
-        "objetivo_con_tope_120": 86,
-        "en_cola_con_reserva": 108
-      },
-      "calibracion": {
-        "elegibles_limpios": 18,
-        "disponibles_particion": 17,
-        "objetivo_con_tope_120": 17,
-        "en_cola_con_reserva": 17
-      },
-      "desarrollo": {
-        "elegibles_limpios": 18,
-        "disponibles_particion": 17,
-        "objetivo_con_tope_120": 17,
-        "en_cola_con_reserva": 17
-      }
+      "entrenamiento": 86,
+      "calibracion": 17,
+      "desarrollo": 17,
+      "total": 120
     },
     "bolso": {
-      "entrenamiento": {
-        "elegibles_limpios": 336,
-        "disponibles_particion": 274,
-        "objetivo_con_tope_120": 73,
-        "en_cola_con_reserva": 92
-      },
-      "calibracion": {
-        "elegibles_limpios": 23,
-        "disponibles_particion": 22,
-        "objetivo_con_tope_120": 22,
-        "en_cola_con_reserva": 22
-      },
-      "desarrollo": {
-        "elegibles_limpios": 35,
-        "disponibles_particion": 28,
-        "objetivo_con_tope_120": 25,
-        "en_cola_con_reserva": 28
-      }
+      "entrenamiento": 73,
+      "calibracion": 22,
+      "desarrollo": 25,
+      "total": 120
     },
     "bombilla": {
-      "entrenamiento": {
-        "elegibles_limpios": 76,
-        "disponibles_particion": 76,
-        "objetivo_con_tope_120": 94,
-        "en_cola_con_reserva": 76
-      },
-      "calibracion": {
-        "elegibles_limpios": 13,
-        "disponibles_particion": 13,
-        "objetivo_con_tope_120": 13,
-        "en_cola_con_reserva": 13
-      },
-      "desarrollo": {
-        "elegibles_limpios": 16,
-        "disponibles_particion": 13,
-        "objetivo_con_tope_120": 13,
-        "en_cola_con_reserva": 13
-      }
+      "entrenamiento": 74,
+      "calibracion": 13,
+      "desarrollo": 13,
+      "total": 100
     },
     "brocoli": {
-      "entrenamiento": {
-        "elegibles_limpios": 69,
-        "disponibles_particion": 69,
-        "objetivo_con_tope_120": 100,
-        "en_cola_con_reserva": 69
-      },
-      "calibracion": {
-        "elegibles_limpios": 6,
-        "disponibles_particion": 6,
-        "objetivo_con_tope_120": 6,
-        "en_cola_con_reserva": 6
-      },
-      "desarrollo": {
-        "elegibles_limpios": 14,
-        "disponibles_particion": 14,
-        "objetivo_con_tope_120": 14,
-        "en_cola_con_reserva": 14
-      }
+      "entrenamiento": 69,
+      "calibracion": 6,
+      "desarrollo": 14,
+      "total": 89
     },
     "cafetera": {
-      "entrenamiento": {
-        "elegibles_limpios": 60,
-        "disponibles_particion": 60,
-        "objetivo_con_tope_120": 100,
-        "en_cola_con_reserva": 60
-      },
-      "calibracion": {
-        "elegibles_limpios": 12,
-        "disponibles_particion": 12,
-        "objetivo_con_tope_120": 12,
-        "en_cola_con_reserva": 12
-      },
-      "desarrollo": {
-        "elegibles_limpios": 10,
-        "disponibles_particion": 8,
-        "objetivo_con_tope_120": 8,
-        "en_cola_con_reserva": 8
-      }
+      "entrenamiento": 60,
+      "calibracion": 12,
+      "desarrollo": 8,
+      "total": 80
     },
     "calculadora": {
-      "entrenamiento": {
-        "elegibles_limpios": 39,
-        "disponibles_particion": 38,
-        "objetivo_con_tope_120": 105,
-        "en_cola_con_reserva": 38
-      },
-      "calibracion": {
-        "elegibles_limpios": 6,
-        "disponibles_particion": 5,
-        "objetivo_con_tope_120": 5,
-        "en_cola_con_reserva": 5
-      },
-      "desarrollo": {
-        "elegibles_limpios": 29,
-        "disponibles_particion": 10,
-        "objetivo_con_tope_120": 10,
-        "en_cola_con_reserva": 10
-      }
+      "entrenamiento": 38,
+      "calibracion": 5,
+      "desarrollo": 10,
+      "total": 53
     },
     "cepillo_dientes": {
-      "entrenamiento": {
-        "elegibles_limpios": 18,
-        "disponibles_particion": 18,
-        "objetivo_con_tope_120": 114,
-        "en_cola_con_reserva": 18
-      },
-      "calibracion": {
-        "elegibles_limpios": 2,
-        "disponibles_particion": 2,
-        "objetivo_con_tope_120": 2,
-        "en_cola_con_reserva": 2
-      },
-      "desarrollo": {
-        "elegibles_limpios": 5,
-        "disponibles_particion": 4,
-        "objetivo_con_tope_120": 4,
-        "en_cola_con_reserva": 4
-      }
+      "entrenamiento": 18,
+      "calibracion": 2,
+      "desarrollo": 4,
+      "total": 24
     },
     "cinta_adhesiva": {
-      "entrenamiento": {
-        "elegibles_limpios": 33,
-        "disponibles_particion": 33,
-        "objetivo_con_tope_120": 116,
-        "en_cola_con_reserva": 33
-      },
-      "calibracion": {
-        "elegibles_limpios": 2,
-        "disponibles_particion": 2,
-        "objetivo_con_tope_120": 2,
-        "en_cola_con_reserva": 2
-      },
-      "desarrollo": {
-        "elegibles_limpios": 2,
-        "disponibles_particion": 2,
-        "objetivo_con_tope_120": 2,
-        "en_cola_con_reserva": 2
-      }
+      "entrenamiento": 33,
+      "calibracion": 2,
+      "desarrollo": 2,
+      "total": 37
     },
     "cometa": {
-      "entrenamiento": {
-        "elegibles_limpios": 104,
-        "disponibles_particion": 89,
-        "objetivo_con_tope_120": 104,
-        "en_cola_con_reserva": 89
-      },
-      "calibracion": {
-        "elegibles_limpios": 7,
-        "disponibles_particion": 7,
-        "objetivo_con_tope_120": 7,
-        "en_cola_con_reserva": 7
-      },
-      "desarrollo": {
-        "elegibles_limpios": 10,
-        "disponibles_particion": 9,
-        "objetivo_con_tope_120": 9,
-        "en_cola_con_reserva": 9
-      }
+      "entrenamiento": 86,
+      "calibracion": 6,
+      "desarrollo": 9,
+      "total": 101
     },
     "cubo_basura": {
-      "entrenamiento": {
-        "elegibles_limpios": 185,
-        "disponibles_particion": 181,
-        "objetivo_con_tope_120": 80,
-        "en_cola_con_reserva": 100
-      },
-      "calibracion": {
-        "elegibles_limpios": 20,
-        "disponibles_particion": 19,
-        "objetivo_con_tope_120": 19,
-        "en_cola_con_reserva": 19
-      },
-      "desarrollo": {
-        "elegibles_limpios": 29,
-        "disponibles_particion": 21,
-        "objetivo_con_tope_120": 21,
-        "en_cola_con_reserva": 21
-      }
+      "entrenamiento": 80,
+      "calibracion": 19,
+      "desarrollo": 21,
+      "total": 120
     },
     "cuchara": {
-      "entrenamiento": {
-        "elegibles_limpios": 197,
-        "disponibles_particion": 196,
-        "objetivo_con_tope_120": 75,
-        "en_cola_con_reserva": 94
-      },
-      "calibracion": {
-        "elegibles_limpios": 36,
-        "disponibles_particion": 29,
-        "objetivo_con_tope_120": 25,
-        "en_cola_con_reserva": 29
-      },
-      "desarrollo": {
-        "elegibles_limpios": 21,
-        "disponibles_particion": 20,
-        "objetivo_con_tope_120": 20,
-        "en_cola_con_reserva": 20
-      }
+      "entrenamiento": 75,
+      "calibracion": 25,
+      "desarrollo": 20,
+      "total": 120
     },
     "cuchillo_cocina": {
-      "entrenamiento": {
-        "elegibles_limpios": 75,
-        "disponibles_particion": 52,
-        "objetivo_con_tope_120": 97,
-        "en_cola_con_reserva": 52
-      },
-      "calibracion": {
-        "elegibles_limpios": 14,
-        "disponibles_particion": 12,
-        "objetivo_con_tope_120": 12,
-        "en_cola_con_reserva": 12
-      },
-      "desarrollo": {
-        "elegibles_limpios": 11,
-        "disponibles_particion": 11,
-        "objetivo_con_tope_120": 11,
-        "en_cola_con_reserva": 11
-      }
+      "entrenamiento": 52,
+      "calibracion": 12,
+      "desarrollo": 11,
+      "total": 75
     },
     "destornillador": {
-      "entrenamiento": {
-        "elegibles_limpios": 12,
-        "disponibles_particion": 12,
-        "objetivo_con_tope_120": 115,
-        "en_cola_con_reserva": 12
-      },
-      "calibracion": {
-        "elegibles_limpios": 3,
-        "disponibles_particion": 3,
-        "objetivo_con_tope_120": 3,
-        "en_cola_con_reserva": 3
-      },
-      "desarrollo": {
-        "elegibles_limpios": 2,
-        "disponibles_particion": 2,
-        "objetivo_con_tope_120": 2,
-        "en_cola_con_reserva": 2
-      }
+      "entrenamiento": 11,
+      "calibracion": 3,
+      "desarrollo": 2,
+      "total": 16
     },
     "donut": {
-      "entrenamiento": {
-        "elegibles_limpios": 35,
-        "disponibles_particion": 35,
-        "objetivo_con_tope_120": 94,
-        "en_cola_con_reserva": 35
-      },
-      "calibracion": {
-        "elegibles_limpios": 13,
-        "disponibles_particion": 11,
-        "objetivo_con_tope_120": 11,
-        "en_cola_con_reserva": 11
-      },
-      "desarrollo": {
-        "elegibles_limpios": 18,
-        "disponibles_particion": 15,
-        "objetivo_con_tope_120": 15,
-        "en_cola_con_reserva": 15
-      }
+      "entrenamiento": 35,
+      "calibracion": 11,
+      "desarrollo": 15,
+      "total": 61
     },
     "esquis": {
-      "entrenamiento": {
-        "elegibles_limpios": 93,
-        "disponibles_particion": 82,
-        "objetivo_con_tope_120": 98,
-        "en_cola_con_reserva": 82
-      },
-      "calibracion": {
-        "elegibles_limpios": 14,
-        "disponibles_particion": 11,
-        "objetivo_con_tope_120": 11,
-        "en_cola_con_reserva": 11
-      },
-      "desarrollo": {
-        "elegibles_limpios": 25,
-        "disponibles_particion": 11,
-        "objetivo_con_tope_120": 11,
-        "en_cola_con_reserva": 11
-      }
+      "entrenamiento": 82,
+      "calibracion": 11,
+      "desarrollo": 11,
+      "total": 104
     },
     "frigorifico": {
-      "entrenamiento": {
-        "elegibles_limpios": 110,
-        "disponibles_particion": 110,
-        "objetivo_con_tope_120": 88,
-        "en_cola_con_reserva": 110
-      },
-      "calibracion": {
-        "elegibles_limpios": 16,
-        "disponibles_particion": 15,
-        "objetivo_con_tope_120": 15,
-        "en_cola_con_reserva": 15
-      },
-      "desarrollo": {
-        "elegibles_limpios": 20,
-        "disponibles_particion": 17,
-        "objetivo_con_tope_120": 17,
-        "en_cola_con_reserva": 17
-      }
+      "entrenamiento": 88,
+      "calibracion": 15,
+      "desarrollo": 17,
+      "total": 120
     },
     "frisbi": {
-      "entrenamiento": {
-        "elegibles_limpios": 28,
-        "disponibles_particion": 22,
-        "objetivo_con_tope_120": 118,
-        "en_cola_con_reserva": 22
-      },
-      "calibracion": {
-        "elegibles_limpios": 2,
-        "disponibles_particion": 2,
-        "objetivo_con_tope_120": 2,
-        "en_cola_con_reserva": 2
-      },
-      "desarrollo": {
-        "elegibles_limpios": 0,
-        "disponibles_particion": 0,
-        "objetivo_con_tope_120": 0,
-        "en_cola_con_reserva": 0
-      }
+      "entrenamiento": 22,
+      "calibracion": 2,
+      "desarrollo": 0,
+      "total": 24
     },
     "grapadora": {
-      "entrenamiento": {
-        "elegibles_limpios": 21,
-        "disponibles_particion": 21,
-        "objetivo_con_tope_120": 116,
-        "en_cola_con_reserva": 21
-      },
-      "calibracion": {
-        "elegibles_limpios": 2,
-        "disponibles_particion": 2,
-        "objetivo_con_tope_120": 2,
-        "en_cola_con_reserva": 2
-      },
-      "desarrollo": {
-        "elegibles_limpios": 2,
-        "disponibles_particion": 2,
-        "objetivo_con_tope_120": 2,
-        "en_cola_con_reserva": 2
-      }
+      "entrenamiento": 21,
+      "calibracion": 2,
+      "desarrollo": 2,
+      "total": 25
     },
     "guante_beisbol": {
-      "entrenamiento": {
-        "elegibles_limpios": 107,
-        "disponibles_particion": 61,
-        "objetivo_con_tope_120": 111,
-        "en_cola_con_reserva": 61
-      },
-      "calibracion": {
-        "elegibles_limpios": 5,
-        "disponibles_particion": 5,
-        "objetivo_con_tope_120": 5,
-        "en_cola_con_reserva": 5
-      },
-      "desarrollo": {
-        "elegibles_limpios": 5,
-        "disponibles_particion": 4,
-        "objetivo_con_tope_120": 4,
-        "en_cola_con_reserva": 4
-      }
+      "entrenamiento": 61,
+      "calibracion": 5,
+      "desarrollo": 4,
+      "total": 70
     },
     "hervidor": {
-      "entrenamiento": {
-        "elegibles_limpios": 144,
-        "disponibles_particion": 144,
-        "objetivo_con_tope_120": 73,
-        "en_cola_con_reserva": 92
-      },
-      "calibracion": {
-        "elegibles_limpios": 22,
-        "disponibles_particion": 22,
-        "objetivo_con_tope_120": 22,
-        "en_cola_con_reserva": 22
-      },
-      "desarrollo": {
-        "elegibles_limpios": 28,
-        "disponibles_particion": 27,
-        "objetivo_con_tope_120": 25,
-        "en_cola_con_reserva": 27
-      }
+      "entrenamiento": 73,
+      "calibracion": 22,
+      "desarrollo": 25,
+      "total": 120
     },
     "horno": {
-      "entrenamiento": {
-        "elegibles_limpios": 132,
-        "disponibles_particion": 124,
-        "objetivo_con_tope_120": 89,
-        "en_cola_con_reserva": 112
-      },
-      "calibracion": {
-        "elegibles_limpios": 10,
-        "disponibles_particion": 10,
-        "objetivo_con_tope_120": 10,
-        "en_cola_con_reserva": 10
-      },
-      "desarrollo": {
-        "elegibles_limpios": 22,
-        "disponibles_particion": 21,
-        "objetivo_con_tope_120": 21,
-        "en_cola_con_reserva": 21
-      }
+      "entrenamiento": 89,
+      "calibracion": 10,
+      "desarrollo": 21,
+      "total": 120
     },
     "huevo": {
-      "entrenamiento": {
-        "elegibles_limpios": 140,
-        "disponibles_particion": 140,
-        "objetivo_con_tope_120": 78,
-        "en_cola_con_reserva": 98
-      },
-      "calibracion": {
-        "elegibles_limpios": 26,
-        "disponibles_particion": 22,
-        "objetivo_con_tope_120": 22,
-        "en_cola_con_reserva": 22
-      },
-      "desarrollo": {
-        "elegibles_limpios": 21,
-        "disponibles_particion": 20,
-        "objetivo_con_tope_120": 20,
-        "en_cola_con_reserva": 20
-      }
+      "entrenamiento": 77,
+      "calibracion": 22,
+      "desarrollo": 20,
+      "total": 119
     },
     "inodoro": {
-      "entrenamiento": {
-        "elegibles_limpios": 155,
-        "disponibles_particion": 154,
-        "objetivo_con_tope_120": 85,
-        "en_cola_con_reserva": 107
-      },
-      "calibracion": {
-        "elegibles_limpios": 19,
-        "disponibles_particion": 17,
-        "objetivo_con_tope_120": 17,
-        "en_cola_con_reserva": 17
-      },
-      "desarrollo": {
-        "elegibles_limpios": 19,
-        "disponibles_particion": 18,
-        "objetivo_con_tope_120": 18,
-        "en_cola_con_reserva": 18
-      }
+      "entrenamiento": 85,
+      "calibracion": 17,
+      "desarrollo": 17,
+      "total": 119
     },
     "jarra": {
-      "entrenamiento": {
-        "elegibles_limpios": 99,
-        "disponibles_particion": 93,
-        "objetivo_con_tope_120": 88,
-        "en_cola_con_reserva": 93
-      },
-      "calibracion": {
-        "elegibles_limpios": 11,
-        "disponibles_particion": 9,
-        "objetivo_con_tope_120": 9,
-        "en_cola_con_reserva": 9
-      },
-      "desarrollo": {
-        "elegibles_limpios": 26,
-        "disponibles_particion": 23,
-        "objetivo_con_tope_120": 23,
-        "en_cola_con_reserva": 23
-      }
+      "entrenamiento": 88,
+      "calibracion": 9,
+      "desarrollo": 23,
+      "total": 120
     },
     "lavadora": {
-      "entrenamiento": {
-        "elegibles_limpios": 65,
-        "disponibles_particion": 58,
-        "objetivo_con_tope_120": 100,
-        "en_cola_con_reserva": 58
-      },
-      "calibracion": {
-        "elegibles_limpios": 11,
-        "disponibles_particion": 11,
-        "objetivo_con_tope_120": 11,
-        "en_cola_con_reserva": 11
-      },
-      "desarrollo": {
-        "elegibles_limpios": 9,
-        "disponibles_particion": 9,
-        "objetivo_con_tope_120": 9,
-        "en_cola_con_reserva": 9
-      }
+      "entrenamiento": 58,
+      "calibracion": 11,
+      "desarrollo": 9,
+      "total": 78
     },
     "limon": {
-      "entrenamiento": {
-        "elegibles_limpios": 173,
-        "disponibles_particion": 169,
-        "objetivo_con_tope_120": 73,
-        "en_cola_con_reserva": 92
-      },
-      "calibracion": {
-        "elegibles_limpios": 26,
-        "disponibles_particion": 22,
-        "objetivo_con_tope_120": 22,
-        "en_cola_con_reserva": 22
-      },
-      "desarrollo": {
-        "elegibles_limpios": 32,
-        "disponibles_particion": 31,
-        "objetivo_con_tope_120": 25,
-        "en_cola_con_reserva": 31
-      }
+      "entrenamiento": 73,
+      "calibracion": 21,
+      "desarrollo": 25,
+      "total": 119
     },
     "linterna": {
-      "entrenamiento": {
-        "elegibles_limpios": 17,
-        "disponibles_particion": 17,
-        "objetivo_con_tope_120": 116,
-        "en_cola_con_reserva": 17
-      },
-      "calibracion": {
-        "elegibles_limpios": 1,
-        "disponibles_particion": 1,
-        "objetivo_con_tope_120": 1,
-        "en_cola_con_reserva": 1
-      },
-      "desarrollo": {
-        "elegibles_limpios": 3,
-        "disponibles_particion": 3,
-        "objetivo_con_tope_120": 3,
-        "en_cola_con_reserva": 3
-      }
+      "entrenamiento": 17,
+      "calibracion": 1,
+      "desarrollo": 3,
+      "total": 21
     },
     "llave_inglesa": {
-      "entrenamiento": {
-        "elegibles_limpios": 24,
-        "disponibles_particion": 19,
-        "objetivo_con_tope_120": 115,
-        "en_cola_con_reserva": 19
-      },
-      "calibracion": {
-        "elegibles_limpios": 2,
-        "disponibles_particion": 2,
-        "objetivo_con_tope_120": 2,
-        "en_cola_con_reserva": 2
-      },
-      "desarrollo": {
-        "elegibles_limpios": 3,
-        "disponibles_particion": 3,
-        "objetivo_con_tope_120": 3,
-        "en_cola_con_reserva": 3
-      }
+      "entrenamiento": 19,
+      "calibracion": 2,
+      "desarrollo": 3,
+      "total": 24
     },
     "maleta": {
-      "entrenamiento": {
-        "elegibles_limpios": 100,
-        "disponibles_particion": 100,
-        "objetivo_con_tope_120": 92,
-        "en_cola_con_reserva": 100
-      },
-      "calibracion": {
-        "elegibles_limpios": 9,
-        "disponibles_particion": 8,
-        "objetivo_con_tope_120": 8,
-        "en_cola_con_reserva": 8
-      },
-      "desarrollo": {
-        "elegibles_limpios": 25,
-        "disponibles_particion": 20,
-        "objetivo_con_tope_120": 20,
-        "en_cola_con_reserva": 20
-      }
+      "entrenamiento": 92,
+      "calibracion": 8,
+      "desarrollo": 20,
+      "total": 120
     },
     "mando": {
-      "entrenamiento": {
-        "elegibles_limpios": 48,
-        "disponibles_particion": 48,
-        "objetivo_con_tope_120": 111,
-        "en_cola_con_reserva": 48
-      },
-      "calibracion": {
-        "elegibles_limpios": 3,
-        "disponibles_particion": 3,
-        "objetivo_con_tope_120": 3,
-        "en_cola_con_reserva": 3
-      },
-      "desarrollo": {
-        "elegibles_limpios": 7,
-        "disponibles_particion": 6,
-        "objetivo_con_tope_120": 6,
-        "en_cola_con_reserva": 6
-      }
+      "entrenamiento": 47,
+      "calibracion": 3,
+      "desarrollo": 6,
+      "total": 56
     },
     "manzana": {
-      "entrenamiento": {
-        "elegibles_limpios": 177,
-        "disponibles_particion": 176,
-        "objetivo_con_tope_120": 74,
-        "en_cola_con_reserva": 93
-      },
-      "calibracion": {
-        "elegibles_limpios": 32,
-        "disponibles_particion": 25,
-        "objetivo_con_tope_120": 25,
-        "en_cola_con_reserva": 25
-      },
-      "desarrollo": {
-        "elegibles_limpios": 23,
-        "disponibles_particion": 21,
-        "objetivo_con_tope_120": 21,
-        "en_cola_con_reserva": 21
-      }
+      "entrenamiento": 74,
+      "calibracion": 25,
+      "desarrollo": 21,
+      "total": 120
     },
     "martillo": {
-      "entrenamiento": {
-        "elegibles_limpios": 27,
-        "disponibles_particion": 27,
-        "objetivo_con_tope_120": 114,
-        "en_cola_con_reserva": 27
-      },
-      "calibracion": {
-        "elegibles_limpios": 6,
-        "disponibles_particion": 6,
-        "objetivo_con_tope_120": 6,
-        "en_cola_con_reserva": 6
-      },
-      "desarrollo": {
-        "elegibles_limpios": 0,
-        "disponibles_particion": 0,
-        "objetivo_con_tope_120": 0,
-        "en_cola_con_reserva": 0
-      }
+      "entrenamiento": 27,
+      "calibracion": 6,
+      "desarrollo": 0,
+      "total": 33
     },
     "microondas": {
-      "entrenamiento": {
-        "elegibles_limpios": 100,
-        "disponibles_particion": 95,
-        "objetivo_con_tope_120": 101,
-        "en_cola_con_reserva": 95
-      },
-      "calibracion": {
-        "elegibles_limpios": 8,
-        "disponibles_particion": 8,
-        "objetivo_con_tope_120": 8,
-        "en_cola_con_reserva": 8
-      },
-      "desarrollo": {
-        "elegibles_limpios": 11,
-        "disponibles_particion": 11,
-        "objetivo_con_tope_120": 11,
-        "en_cola_con_reserva": 11
-      }
+      "entrenamiento": 95,
+      "calibracion": 8,
+      "desarrollo": 11,
+      "total": 114
     },
     "mochila": {
-      "entrenamiento": {
-        "elegibles_limpios": 147,
-        "disponibles_particion": 142,
-        "objetivo_con_tope_120": 87,
-        "en_cola_con_reserva": 109
-      },
-      "calibracion": {
-        "elegibles_limpios": 23,
-        "disponibles_particion": 19,
-        "objetivo_con_tope_120": 19,
-        "en_cola_con_reserva": 19
-      },
-      "desarrollo": {
-        "elegibles_limpios": 16,
-        "disponibles_particion": 14,
-        "objetivo_con_tope_120": 14,
-        "en_cola_con_reserva": 14
-      }
+      "entrenamiento": 87,
+      "calibracion": 19,
+      "desarrollo": 14,
+      "total": 120
     },
     "monopatin": {
-      "entrenamiento": {
-        "elegibles_limpios": 131,
-        "disponibles_particion": 119,
-        "objetivo_con_tope_120": 93,
-        "en_cola_con_reserva": 117
-      },
-      "calibracion": {
-        "elegibles_limpios": 26,
-        "disponibles_particion": 15,
-        "objetivo_con_tope_120": 15,
-        "en_cola_con_reserva": 15
-      },
-      "desarrollo": {
-        "elegibles_limpios": 12,
-        "disponibles_particion": 12,
-        "objetivo_con_tope_120": 12,
-        "en_cola_con_reserva": 12
-      }
-    },
-    "movil": {
-      "entrenamiento": {
-        "elegibles_limpios": 241,
-        "disponibles_particion": 219,
-        "objetivo_con_tope_120": 96,
-        "en_cola_con_reserva": 120
-      },
-      "calibracion": {
-        "elegibles_limpios": 19,
-        "disponibles_particion": 13,
-        "objetivo_con_tope_120": 13,
-        "en_cola_con_reserva": 13
-      },
-      "desarrollo": {
-        "elegibles_limpios": 17,
-        "disponibles_particion": 11,
-        "objetivo_con_tope_120": 11,
-        "en_cola_con_reserva": 11
-      }
+      "entrenamiento": 93,
+      "calibracion": 15,
+      "desarrollo": 12,
+      "total": 120
     },
     "naranja": {
-      "entrenamiento": {
-        "elegibles_limpios": 198,
-        "disponibles_particion": 193,
-        "objetivo_con_tope_120": 70,
-        "en_cola_con_reserva": 88
-      },
-      "calibracion": {
-        "elegibles_limpios": 27,
-        "disponibles_particion": 25,
-        "objetivo_con_tope_120": 25,
-        "en_cola_con_reserva": 25
-      },
-      "desarrollo": {
-        "elegibles_limpios": 29,
-        "disponibles_particion": 27,
-        "objetivo_con_tope_120": 25,
-        "en_cola_con_reserva": 27
-      }
+      "entrenamiento": 70,
+      "calibracion": 25,
+      "desarrollo": 25,
+      "total": 120
     },
     "papel_higienico": {
-      "entrenamiento": {
-        "elegibles_limpios": 38,
-        "disponibles_particion": 38,
-        "objetivo_con_tope_120": 106,
-        "en_cola_con_reserva": 38
-      },
-      "calibracion": {
-        "elegibles_limpios": 4,
-        "disponibles_particion": 4,
-        "objetivo_con_tope_120": 4,
-        "en_cola_con_reserva": 4
-      },
-      "desarrollo": {
-        "elegibles_limpios": 11,
-        "disponibles_particion": 10,
-        "objetivo_con_tope_120": 10,
-        "en_cola_con_reserva": 10
-      }
-    },
-    "paraguas": {
-      "entrenamiento": {
-        "elegibles_limpios": 474,
-        "disponibles_particion": 300,
-        "objetivo_con_tope_120": 70,
-        "en_cola_con_reserva": 88
-      },
-      "calibracion": {
-        "elegibles_limpios": 41,
-        "disponibles_particion": 36,
-        "objetivo_con_tope_120": 25,
-        "en_cola_con_reserva": 32
-      },
-      "desarrollo": {
-        "elegibles_limpios": 58,
-        "disponibles_particion": 48,
-        "objetivo_con_tope_120": 25,
-        "en_cola_con_reserva": 32
-      }
-    },
-    "peluche": {
-      "entrenamiento": {
-        "elegibles_limpios": 98,
-        "disponibles_particion": 58,
-        "objetivo_con_tope_120": 104,
-        "en_cola_con_reserva": 58
-      },
-      "calibracion": {
-        "elegibles_limpios": 7,
-        "disponibles_particion": 6,
-        "objetivo_con_tope_120": 6,
-        "en_cola_con_reserva": 6
-      },
-      "desarrollo": {
-        "elegibles_limpios": 11,
-        "disponibles_particion": 10,
-        "objetivo_con_tope_120": 10,
-        "en_cola_con_reserva": 10
-      }
+      "entrenamiento": 38,
+      "calibracion": 4,
+      "desarrollo": 10,
+      "total": 52
     },
     "perrito_caliente": {
-      "entrenamiento": {
-        "elegibles_limpios": 46,
-        "disponibles_particion": 46,
-        "objetivo_con_tope_120": 103,
-        "en_cola_con_reserva": 46
-      },
-      "calibracion": {
-        "elegibles_limpios": 9,
-        "disponibles_particion": 9,
-        "objetivo_con_tope_120": 9,
-        "en_cola_con_reserva": 9
-      },
-      "desarrollo": {
-        "elegibles_limpios": 8,
-        "disponibles_particion": 8,
-        "objetivo_con_tope_120": 8,
-        "en_cola_con_reserva": 8
-      }
+      "entrenamiento": 46,
+      "calibracion": 9,
+      "desarrollo": 8,
+      "total": 63
     },
     "pizza": {
-      "entrenamiento": {
-        "elegibles_limpios": 205,
-        "disponibles_particion": 199,
-        "objetivo_con_tope_120": 79,
-        "en_cola_con_reserva": 99
-      },
-      "calibracion": {
-        "elegibles_limpios": 27,
-        "disponibles_particion": 21,
-        "objetivo_con_tope_120": 21,
-        "en_cola_con_reserva": 21
-      },
-      "desarrollo": {
-        "elegibles_limpios": 21,
-        "disponibles_particion": 20,
-        "objetivo_con_tope_120": 20,
-        "en_cola_con_reserva": 20
-      }
+      "entrenamiento": 79,
+      "calibracion": 21,
+      "desarrollo": 20,
+      "total": 120
     },
     "platano": {
-      "entrenamiento": {
-        "elegibles_limpios": 136,
-        "disponibles_particion": 136,
-        "objetivo_con_tope_120": 80,
-        "en_cola_con_reserva": 100
-      },
-      "calibracion": {
-        "elegibles_limpios": 20,
-        "disponibles_particion": 16,
-        "objetivo_con_tope_120": 16,
-        "en_cola_con_reserva": 16
-      },
-      "desarrollo": {
-        "elegibles_limpios": 31,
-        "disponibles_particion": 24,
-        "objetivo_con_tope_120": 24,
-        "en_cola_con_reserva": 24
-      }
+      "entrenamiento": 80,
+      "calibracion": 16,
+      "desarrollo": 24,
+      "total": 120
     },
     "raqueta": {
-      "entrenamiento": {
-        "elegibles_limpios": 279,
-        "disponibles_particion": 110,
-        "objetivo_con_tope_120": 94,
-        "en_cola_con_reserva": 110
-      },
-      "calibracion": {
-        "elegibles_limpios": 57,
-        "disponibles_particion": 14,
-        "objetivo_con_tope_120": 14,
-        "en_cola_con_reserva": 14
-      },
-      "desarrollo": {
-        "elegibles_limpios": 46,
-        "disponibles_particion": 12,
-        "objetivo_con_tope_120": 12,
-        "en_cola_con_reserva": 12
-      }
+      "entrenamiento": 94,
+      "calibracion": 14,
+      "desarrollo": 12,
+      "total": 120
     },
     "raton": {
-      "entrenamiento": {
-        "elegibles_limpios": 126,
-        "disponibles_particion": 120,
-        "objetivo_con_tope_120": 102,
-        "en_cola_con_reserva": 120
-      },
-      "calibracion": {
-        "elegibles_limpios": 15,
-        "disponibles_particion": 10,
-        "objetivo_con_tope_120": 10,
-        "en_cola_con_reserva": 10
-      },
-      "desarrollo": {
-        "elegibles_limpios": 8,
-        "disponibles_particion": 8,
-        "objetivo_con_tope_120": 8,
-        "en_cola_con_reserva": 8
-      }
+      "entrenamiento": 102,
+      "calibracion": 10,
+      "desarrollo": 8,
+      "total": 120
     },
     "regla": {
-      "entrenamiento": {
-        "elegibles_limpios": 54,
-        "disponibles_particion": 51,
-        "objetivo_con_tope_120": 106,
-        "en_cola_con_reserva": 51
-      },
-      "calibracion": {
-        "elegibles_limpios": 40,
-        "disponibles_particion": 8,
-        "objetivo_con_tope_120": 8,
-        "en_cola_con_reserva": 8
-      },
-      "desarrollo": {
-        "elegibles_limpios": 6,
-        "disponibles_particion": 6,
-        "objetivo_con_tope_120": 6,
-        "en_cola_con_reserva": 6
-      }
+      "entrenamiento": 51,
+      "calibracion": 8,
+      "desarrollo": 5,
+      "total": 64
     },
     "sandwich": {
-      "entrenamiento": {
-        "elegibles_limpios": 164,
-        "disponibles_particion": 160,
-        "objetivo_con_tope_120": 87,
-        "en_cola_con_reserva": 109
-      },
-      "calibracion": {
-        "elegibles_limpios": 19,
-        "disponibles_particion": 14,
-        "objetivo_con_tope_120": 14,
-        "en_cola_con_reserva": 14
-      },
-      "desarrollo": {
-        "elegibles_limpios": 25,
-        "disponibles_particion": 19,
-        "objetivo_con_tope_120": 19,
-        "en_cola_con_reserva": 19
-      }
+      "entrenamiento": 87,
+      "calibracion": 14,
+      "desarrollo": 18,
+      "total": 119
     },
     "sarten": {
-      "entrenamiento": {
-        "elegibles_limpios": 173,
-        "disponibles_particion": 169,
-        "objetivo_con_tope_120": 72,
-        "en_cola_con_reserva": 90
-      },
-      "calibracion": {
-        "elegibles_limpios": 27,
-        "disponibles_particion": 25,
-        "objetivo_con_tope_120": 25,
-        "en_cola_con_reserva": 25
-      },
-      "desarrollo": {
-        "elegibles_limpios": 31,
-        "disponibles_particion": 23,
-        "objetivo_con_tope_120": 23,
-        "en_cola_con_reserva": 23
-      }
+      "entrenamiento": 72,
+      "calibracion": 25,
+      "desarrollo": 23,
+      "total": 120
     },
     "secador": {
-      "entrenamiento": {
-        "elegibles_limpios": 6,
-        "disponibles_particion": 6,
-        "objetivo_con_tope_120": 118,
-        "en_cola_con_reserva": 6
-      },
-      "calibracion": {
-        "elegibles_limpios": 2,
-        "disponibles_particion": 1,
-        "objetivo_con_tope_120": 1,
-        "en_cola_con_reserva": 1
-      },
-      "desarrollo": {
-        "elegibles_limpios": 1,
-        "disponibles_particion": 1,
-        "objetivo_con_tope_120": 1,
-        "en_cola_con_reserva": 1
-      }
+      "entrenamiento": 6,
+      "calibracion": 1,
+      "desarrollo": 1,
+      "total": 8
     },
     "snowboard": {
-      "entrenamiento": {
-        "elegibles_limpios": 77,
-        "disponibles_particion": 61,
-        "objetivo_con_tope_120": 99,
-        "en_cola_con_reserva": 61
-      },
-      "calibracion": {
-        "elegibles_limpios": 16,
-        "disponibles_particion": 14,
-        "objetivo_con_tope_120": 14,
-        "en_cola_con_reserva": 14
-      },
-      "desarrollo": {
-        "elegibles_limpios": 31,
-        "disponibles_particion": 7,
-        "objetivo_con_tope_120": 7,
-        "en_cola_con_reserva": 7
-      }
+      "entrenamiento": 61,
+      "calibracion": 14,
+      "desarrollo": 6,
+      "total": 81
     },
     "tabla_cortar": {
-      "entrenamiento": {
-        "elegibles_limpios": 33,
-        "disponibles_particion": 33,
-        "objetivo_con_tope_120": 100,
-        "en_cola_con_reserva": 33
-      },
-      "calibracion": {
-        "elegibles_limpios": 8,
-        "disponibles_particion": 7,
-        "objetivo_con_tope_120": 7,
-        "en_cola_con_reserva": 7
-      },
-      "desarrollo": {
-        "elegibles_limpios": 13,
-        "disponibles_particion": 13,
-        "objetivo_con_tope_120": 13,
-        "en_cola_con_reserva": 13
-      }
+      "entrenamiento": 33,
+      "calibracion": 7,
+      "desarrollo": 13,
+      "total": 53
     },
     "tabla_surf": {
-      "entrenamiento": {
-        "elegibles_limpios": 188,
-        "disponibles_particion": 142,
-        "objetivo_con_tope_120": 88,
-        "en_cola_con_reserva": 110
-      },
-      "calibracion": {
-        "elegibles_limpios": 16,
-        "disponibles_particion": 14,
-        "objetivo_con_tope_120": 14,
-        "en_cola_con_reserva": 14
-      },
-      "desarrollo": {
-        "elegibles_limpios": 55,
-        "disponibles_particion": 18,
-        "objetivo_con_tope_120": 18,
-        "en_cola_con_reserva": 18
-      }
+      "entrenamiento": 88,
+      "calibracion": 14,
+      "desarrollo": 18,
+      "total": 120
     },
     "tableta": {
-      "entrenamiento": {
-        "elegibles_limpios": 193,
-        "disponibles_particion": 172,
-        "objetivo_con_tope_120": 87,
-        "en_cola_con_reserva": 109
-      },
-      "calibracion": {
-        "elegibles_limpios": 23,
-        "disponibles_particion": 17,
-        "objetivo_con_tope_120": 17,
-        "en_cola_con_reserva": 17
-      },
-      "desarrollo": {
-        "elegibles_limpios": 22,
-        "disponibles_particion": 16,
-        "objetivo_con_tope_120": 16,
-        "en_cola_con_reserva": 16
-      }
+      "entrenamiento": 87,
+      "calibracion": 17,
+      "desarrollo": 16,
+      "total": 120
     },
     "taladro": {
-      "entrenamiento": {
-        "elegibles_limpios": 37,
-        "disponibles_particion": 36,
-        "objetivo_con_tope_120": 112,
-        "en_cola_con_reserva": 36
-      },
-      "calibracion": {
-        "elegibles_limpios": 34,
-        "disponibles_particion": 4,
-        "objetivo_con_tope_120": 4,
-        "en_cola_con_reserva": 4
-      },
-      "desarrollo": {
-        "elegibles_limpios": 4,
-        "disponibles_particion": 4,
-        "objetivo_con_tope_120": 4,
-        "en_cola_con_reserva": 4
-      }
+      "entrenamiento": 36,
+      "calibracion": 4,
+      "desarrollo": 4,
+      "total": 44
     },
     "tenedor": {
-      "entrenamiento": {
-        "elegibles_limpios": 165,
-        "disponibles_particion": 160,
-        "objetivo_con_tope_120": 78,
-        "en_cola_con_reserva": 98
-      },
-      "calibracion": {
-        "elegibles_limpios": 31,
-        "disponibles_particion": 29,
-        "objetivo_con_tope_120": 25,
-        "en_cola_con_reserva": 29
-      },
-      "desarrollo": {
-        "elegibles_limpios": 20,
-        "disponibles_particion": 17,
-        "objetivo_con_tope_120": 17,
-        "en_cola_con_reserva": 17
-      }
+      "entrenamiento": 78,
+      "calibracion": 25,
+      "desarrollo": 17,
+      "total": 120
     },
     "tetera": {
-      "entrenamiento": {
-        "elegibles_limpios": 145,
-        "disponibles_particion": 142,
-        "objetivo_con_tope_120": 90,
-        "en_cola_con_reserva": 113
-      },
-      "calibracion": {
-        "elegibles_limpios": 16,
-        "disponibles_particion": 16,
-        "objetivo_con_tope_120": 16,
-        "en_cola_con_reserva": 16
-      },
-      "desarrollo": {
-        "elegibles_limpios": 16,
-        "disponibles_particion": 14,
-        "objetivo_con_tope_120": 14,
-        "en_cola_con_reserva": 14
-      }
+      "entrenamiento": 90,
+      "calibracion": 16,
+      "desarrollo": 14,
+      "total": 120
     },
     "tijeras": {
-      "entrenamiento": {
-        "elegibles_limpios": 82,
-        "disponibles_particion": 78,
-        "objetivo_con_tope_120": 96,
-        "en_cola_con_reserva": 78
-      },
-      "calibracion": {
-        "elegibles_limpios": 11,
-        "disponibles_particion": 10,
-        "objetivo_con_tope_120": 10,
-        "en_cola_con_reserva": 10
-      },
-      "desarrollo": {
-        "elegibles_limpios": 17,
-        "disponibles_particion": 14,
-        "objetivo_con_tope_120": 14,
-        "en_cola_con_reserva": 14
-      }
+      "entrenamiento": 78,
+      "calibracion": 10,
+      "desarrollo": 14,
+      "total": 102
     },
     "toalla": {
-      "entrenamiento": {
-        "elegibles_limpios": 35,
-        "disponibles_particion": 35,
-        "objetivo_con_tope_120": 108,
-        "en_cola_con_reserva": 35
-      },
-      "calibracion": {
-        "elegibles_limpios": 3,
-        "disponibles_particion": 3,
-        "objetivo_con_tope_120": 3,
-        "en_cola_con_reserva": 3
-      },
-      "desarrollo": {
-        "elegibles_limpios": 10,
-        "disponibles_particion": 9,
-        "objetivo_con_tope_120": 9,
-        "en_cola_con_reserva": 9
-      }
+      "entrenamiento": 35,
+      "calibracion": 3,
+      "desarrollo": 9,
+      "total": 47
     },
     "tomate": {
-      "entrenamiento": {
-        "elegibles_limpios": 263,
-        "disponibles_particion": 252,
-        "objetivo_con_tope_120": 71,
-        "en_cola_con_reserva": 89
-      },
-      "calibracion": {
-        "elegibles_limpios": 29,
-        "disponibles_particion": 25,
-        "objetivo_con_tope_120": 25,
-        "en_cola_con_reserva": 25
-      },
-      "desarrollo": {
-        "elegibles_limpios": 28,
-        "disponibles_particion": 24,
-        "objetivo_con_tope_120": 24,
-        "en_cola_con_reserva": 24
-      }
+      "entrenamiento": 71,
+      "calibracion": 25,
+      "desarrollo": 24,
+      "total": 120
     },
     "tostadora": {
-      "entrenamiento": {
-        "elegibles_limpios": 19,
-        "disponibles_particion": 19,
-        "objetivo_con_tope_120": 117,
-        "en_cola_con_reserva": 19
-      },
-      "calibracion": {
-        "elegibles_limpios": 0,
-        "disponibles_particion": 0,
-        "objetivo_con_tope_120": 0,
-        "en_cola_con_reserva": 0
-      },
-      "desarrollo": {
-        "elegibles_limpios": 3,
-        "disponibles_particion": 3,
-        "objetivo_con_tope_120": 3,
-        "en_cola_con_reserva": 3
-      }
+      "entrenamiento": 19,
+      "calibracion": 0,
+      "desarrollo": 3,
+      "total": 22
     },
     "zanahoria": {
-      "entrenamiento": {
-        "elegibles_limpios": 111,
-        "disponibles_particion": 110,
-        "objetivo_con_tope_120": 95,
-        "en_cola_con_reserva": 110
-      },
-      "calibracion": {
-        "elegibles_limpios": 17,
-        "disponibles_particion": 14,
-        "objetivo_con_tope_120": 14,
-        "en_cola_con_reserva": 14
-      },
-      "desarrollo": {
-        "elegibles_limpios": 11,
-        "disponibles_particion": 11,
-        "objetivo_con_tope_120": 11,
-        "en_cola_con_reserva": 11
-      }
+      "entrenamiento": 95,
+      "calibracion": 14,
+      "desarrollo": 11,
+      "total": 120
     }
   }
 }
