@@ -1,0 +1,101 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "dinov2b-q8-media",
+  "version": "1.0.0",
+  "carril": "codex",
+  "tarea": "extractor",
+  "estado": "experimento",
+  "fecha": "2026-12-05",
+  "arquitectura": "DINOv2 ViT-B/14 sin registros, media de los 256 tokens de parche (índices 1..256). Pesos int8 por canal y cálculo fp32.",
+  "parametros": 86580480,
+  "origen": {
+    "padre": "dinov2b-oficial@1.0.0",
+    "receta": "fabrica/entrenamiento/t2/exportar_base.py",
+    "semillas": [
+      17
+    ]
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "Apache-2.0",
+      "url": "https://github.com/facebookresearch/dinov2/blob/7764ea0f912e53c92e82eb78a2a1631e92725fc8/README.md#license",
+      "verificada": true,
+      "por": "codex",
+      "fecha": "2026-12-05",
+      "uso_comercial": true
+    },
+    "codigo": {
+      "nombre": "Apache-2.0",
+      "url": "https://github.com/facebookresearch/dinov2/blob/7764ea0f912e53c92e82eb78a2a1631e92725fc8/LICENSE",
+      "verificada": true,
+      "por": "codex",
+      "fecha": "2026-12-05",
+      "uso_comercial": true
+    },
+    "datos": []
+  },
+  "artefactos": [
+    {
+      "ruta": "fabrica/entrenamiento/salida/t2-base-pesos/dinov2b-q8.onnx",
+      "formato": "onnx",
+      "bytes": 88613425,
+      "sha256": "7a2e993cd6fa383ff4181d8e13be29faa211c0182ccc01d224c74211766123e3",
+      "precision": "q8"
+    }
+  ],
+  "interfaz": {
+    "espacio": "dinov2b-q8-media-v1",
+    "entrada": {
+      "nombre": "pixel_values",
+      "tipo": "float32",
+      "forma": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "preprocesado": {
+        "tamano": 224,
+        "redimensionado": "directo a 224×224 sin recorte central",
+        "canales": "RGB",
+        "escala": "1/255",
+        "media": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "desviacion": [
+          0.229,
+          0.224,
+          0.225
+        ]
+      }
+    },
+    "salida": {
+      "nombre": "last_hidden_state",
+      "tipo": "float32",
+      "forma": [
+        1,
+        257,
+        768
+      ],
+      "dimension": 768,
+      "token": "media de los 256 tokens de parche (índices 1..256)",
+      "normalizada_l2": false,
+      "extraccion": "media_parches"
+    }
+  },
+  "compatibilidad": {
+    "ort_web": "1.31.1",
+    "opset": 17,
+    "wasm_un_hilo": true,
+    "probado_safari_ios": false,
+    "probado_iphone13": false
+  },
+  "coste": {
+    "latencia_ms_p50": 2041.2,
+    "latencia_ms_p90": 2072.52,
+    "entorno_latencia": "Extractor en Chromium 156.0.8078.79 Linux, ORT Web 1.31.1 WASM un hilo, lote 1."
+  },
+  "notas": "Coseno mínimo frente a PyTorch: 0.999340 sobre tres entradas sintéticas de lote 1. El ONNX completo se comparte entre las fichas CLS y media. Protocolo y resultados en coordinacion/solicitudes/codex-20261205-t2-entrega.md."
+}

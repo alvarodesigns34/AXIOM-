@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "codex-t2-base",
+  "carril": "codex",
+  "descripcion": "Exportación de DINOv2-B/14 a ONNX fp32 y q8 de lote 1 con el cuantizador C2.",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [],
+  "modelos": ["dinov2b-oficial@1.0.0", "dinov2s-q8@1.0.0"],
+  "semillas": [17],
+  "red": ["codeload.github.com", "huggingface.co", "us.aws.cdn.hf.co"],
+  "humo": {
+    "comando": ["python", "humo.py"],
+    "tiempo_max_s": 180,
+    "salida": "../salida/receta-t2-base/exportacion.json",
+    "metricas": {
+      "proyecciones_q8": 48,
+      "coseno_cls_q8_minimo": 0.999696,
+      "coseno_media_q8_minimo": 0.999855
+    },
+    "tolerancia": 0.005
+  },
+  "produce": [
+    {"tipo": "informe", "ruta": "../salida/receta-t2-base/exportacion.json"}
+  ],
+  "notas": "El humo usa pesos inicializados y tres entradas sintéticas. La variante por defecto cuantiza solo pesos. La exportación oficial verifica la revisión y el SHA-256 del checkpoint."
+}

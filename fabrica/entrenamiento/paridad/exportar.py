@@ -32,7 +32,7 @@ class Exportable(torch.nn.Module):
         self.backbone = backbone
         # Fija la cuadrícula 16×16 con la interpolación bicúbica oficial en fp32.
         with torch.no_grad():
-            vacio = torch.empty(1, 257, 384)
+            vacio = torch.empty(1, 257, backbone.embed_dim)
             self.register_buffer("posiciones", backbone.interpolate_pos_encoding(vacio, 224, 224))
 
     def forward(self, pixeles):
@@ -43,13 +43,17 @@ class Exportable(torch.nn.Module):
         return self.backbone.norm(tokens)
 
 
-def cargar(fuente, temporal, pesos):
+def extraer_fuente(fuente, temporal):
     if axiom3.sha256_archivo(fuente) != SHA_FUENTE:
         raise ValueError("El archivo fuente de DINOv2 no coincide con la revisión fijada")
     with tarfile.open(fuente, "r:gz") as archivo:
         archivo.extractall(temporal, filter="data")
     os.environ["XFORMERS_DISABLED"] = "1"
     sys.path.insert(0, str(Path(temporal) / f"dinov2-{FUENTE}"))
+
+
+def cargar(fuente, temporal, pesos):
+    extraer_fuente(fuente, temporal)
     from dinov2.hub.backbones import dinov2_vits14
 
     modelo = dinov2_vits14(pretrained=False).eval()
@@ -172,7 +176,7 @@ def cuantizar_pesos(fp32, q8):
 def cuantizar(fp32, q8, modo="completa"):
     if modo == "solo-pesos":
         return cuantizar_pesos(fp32, q8)
-    cuantizable = fp32.with_name("dinov2s-con-formas.onnx")
+    cuantizable = fp32.with_name(f"{fp32.stem}-con-formas.onnx")
     try:
         # El optimizador de ORT suele fusionar LayerNorm y GELU. Aquí solo inferimos
         # formas para mantener el grafo portable entre runtimes.
