@@ -105,8 +105,8 @@ def comprobar_filas(filas, conocidas=None, *, fixture=False, clases_maestro=()):
                 re.escape(imagen) + r"#[0-9]+", f["id"]
             ):
                 raise ValueError("ImageID e ID de recorte de Open Images incoherentes")
-            if f["clase"] == DESCONOCIDO and f["particion"] == "entrenamiento":
-                raise ValueError("Desconocido en ajuste")
+            # Desde el plan 0.7.0, un desconocido de entrenamiento solo sirve como negativo del lineal
+            # (ejecutar.py lo aparta del vocabulario). Debe venir de una caja humana, como el resto del ajuste.
             if f["particion"] == "entrenamiento":
                 origen = f["origen_etiqueta"]
                 if not (origen in {"humana-xclick", "humana-activemil"}

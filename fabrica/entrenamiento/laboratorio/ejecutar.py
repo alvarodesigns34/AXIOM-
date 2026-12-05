@@ -29,22 +29,33 @@ RECEPCION_T1B = "coordinacion/solicitudes/claude-20261205-recepcion-t1b.json"
 CERTIFICACION_T1B = "coordinacion/solicitudes/claude-20261205-certificacion-t1b.md"
 
 
+RECEPCION_T1D = "coordinacion/solicitudes/claude-20261205-recepcion-t1d.json"
+CERTIFICACION_T1D = "coordinacion/solicitudes/claude-20261205-certificacion-t1d.md"
+# Versión del plan -> (recepción, certificación, versión de la recepción, origen, hito).
+CORRIDAS = {
+    **{v: (RECEPCION_T1B, CERTIFICACION_T1B, "1.1.0", "fabrica/evaluacion/registro-t1b/", "F2-T1b")
+       for v in ("0.4.0", "0.5.0", "0.6.0")},
+    "0.7.0": (RECEPCION_T1D, CERTIFICACION_T1D, "1.2.0", "fabrica/evaluacion/registro-t1d/", "F2-T1d"),
+}
+
+
 def autorizar_t1b(plan, recepcion):
     exigir_fase("F2", "Entrenamiento T1b")
-    if plan["version"] not in ("0.4.0", "0.5.0", "0.6.0") or recepcion != RECEPCION_T1B:
-        raise PermissionError("T1b 0.4.0/0.5.0 requiere la recepción específica del 2026-12-05")
-    for ruta in (PLAN.relative_to(RAIZ).as_posix(), CERTIFICACION_T1B, "coordinacion/hitos.json"):
+    if plan["version"] not in CORRIDAS or recepcion != CORRIDAS[plan["version"]][0]:
+        raise PermissionError("El plan requiere su recepción certificada específica")
+    _, certificacion, version_recepcion, origen, id_hito = CORRIDAS[plan["version"]]
+    for ruta in (PLAN.relative_to(RAIZ).as_posix(), certificacion, "coordinacion/hitos.json"):
         integrado = subprocess.check_output(["git", "show", f"origin/axiom3/integracion:{ruta}"], cwd=RAIZ)
         if integrado != (RAIZ / ruta).read_bytes():
             raise PermissionError(f"T1b requiere que {ruta} coincida con integración")
     if plan != leer_json(PLAN):
         raise PermissionError("La ejecución T1b debe usar el plan íntegro")
     e = recepcion_integrada(recepcion, "F2-T1")
-    if (e.get("version") != "1.1.0" or e.get("certificacion") != CERTIFICACION_T1B
-            or e.get("origen_archivos") != "fabrica/evaluacion/registro-t1b/"):
-        raise PermissionError("La recepción integrada no es la certificación T1b 1.1.0")
-    hito = next(h for h in leer_json(RAIZ / "coordinacion/hitos.json")["hitos"] if h["id"] == "F2-T1b")
-    if (hito["carril"] != "codex" or recepcion not in hito["criterios"] or not hito.get("autorizacion")):
+    if (e.get("version") != version_recepcion or e.get("certificacion") != certificacion
+            or e.get("origen_archivos") != origen):
+        raise PermissionError(f"La recepción integrada no es la certificación {version_recepcion}")
+    hito = next(h for h in leer_json(RAIZ / "coordinacion/hitos.json")["hitos"] if h["id"] == id_hito)
+    if (recepcion not in hito["criterios"] or not hito.get("autorizacion")):
         raise PermissionError("Falta la autorización integrada para la corrida T1b")
     return e
 
@@ -117,10 +128,19 @@ def ejecutar(paquete, destino, plan, *, fixture=False, probar_exportacion=False)
         seleccion = np.isin(y, vocabulario)
         origen_negativo = ("fixture/" if fixture and paquete.identidad.get("formato") == "fixture"
                            else "openimages-v7/")
-        para_negativos = (~seleccion & (y != DESCONOCIDO) & np.char.startswith(grupos, origen_negativo)
+        # Plan 0.7.0: los desconocidos de entrenamiento también empujan a la abstención, con la misma pérdida.
+        admitidos = (np.ones(len(y), dtype=bool) if plan.get("negativos_desconocidos", False)
+                     else y != DESCONOCIDO)
+        para_negativos = (~seleccion & admitidos & np.char.startswith(grupos, origen_negativo)
                           if negativos_regla is not None else np.zeros(len(y), dtype=bool))
         if negativos_regla is not None:
-            negativos = (x[para_negativos], y[para_negativos], grupos[para_negativos])
+            etiquetas_neg = y
+            if plan.get("negativos_desconocidos", False):
+                # Cada clase de origen de un desconocido cuenta como una clase en el equilibrado de la pérdida.
+                orden = sorted(paquete.indices("entrenamiento"), key=lambda i: paquete.filas[i]["id"])
+                origen = np.array([f'{DESCONOCIDO}:{paquete.filas[i].get("clase_origen", "")}' for i in orden])
+                etiquetas_neg = np.where(y == DESCONOCIDO, origen, y)
+            negativos = (x[para_negativos], etiquetas_neg[para_negativos], grupos[para_negativos])
             cuenta_negativos = Counter(negativos[1].tolist())
         fuera = Counter(y[~seleccion & ~para_negativos].tolist())
         x, y, grupos = x[seleccion], y[seleccion], grupos[seleccion]

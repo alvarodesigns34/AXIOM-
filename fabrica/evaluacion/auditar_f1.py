@@ -78,8 +78,9 @@ def fila(f: dict) -> list[str]:
     if pv.get('apta') is not True or pv.get('interseccion_sensible') != 0 or not (0 <= pv.get('solape_persona', 1) < 0.1):
         e.append('privacidad no apta')
     if f.get('clase') == DESCONOCIDO:
-        if f.get('conjunto') != 'openimages-v7' or f.get('particion') not in ('calibracion', 'desarrollo'):
-            e.append('desconocido solo en calibración y desarrollo de Open Images')
+        # Desde T1d (plan 0.7.0) también en entrenamiento, como negativos del lineal; nunca como clase.
+        if f.get('conjunto') != 'openimages-v7' or f.get('particion') not in ('entrenamiento', 'calibracion', 'desarrollo'):
+            e.append('desconocido solo en Open Images')
         if not f.get('clase_origen'):
             e.append('desconocido sin clase_origen')
     elif f.get('clase') not in CLASES:

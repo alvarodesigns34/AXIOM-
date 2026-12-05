@@ -84,10 +84,13 @@ class AuditarF1(unittest.TestCase):
         self.assertNotIn('filas', sin_uso['errores'])          # opcional: se deriva del rol
         self.assertEqual(sin_uso['volumen']['por_clase'], {})  # y el panel derivado tampoco cuenta para A-F1-4
 
-    def test_desconocidos_solo_en_calibracion_y_desarrollo_e_independientes(self):
+    def test_desconocidos_de_open_images_e_independientes(self):
         d = dict(fila_oi('desarrollo', 20), clase='desconocido', clase_origen='/m/0zzz')
         self.assertTrue(auditar([d])['ok'], auditar([d])['errores'])
-        self.assertFalse(auditar([dict(fila_oi('entrenamiento', 21), clase='desconocido', clase_origen='/m/0zzz')])['ok'])
+        # Plan 0.7.0 (T1d): también en entrenamiento, como negativos del lineal.
+        e = dict(fila_oi('entrenamiento', 21), clase='desconocido', clase_origen='/m/0zzz')
+        self.assertTrue(auditar([e])['ok'], auditar([e])['errores'])
+        self.assertFalse(auditar([dict(d, conjunto='core50')])['ok'])
         self.assertFalse(auditar([dict(d, clase_origen='')])['ok'])
         clave, _ = autor_con_rol('desarrollo')
         dos = [dict(fila_oi('desarrollo', i, autor=clave), clase='desconocido', clase_origen=f'/m/{i}') for i in (30, 31)]
