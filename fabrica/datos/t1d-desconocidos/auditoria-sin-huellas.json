@@ -1,0 +1,462 @@
+{
+  "individual_t1d": {
+    "filas": 4800,
+    "filas_conformes_al_contrato": 4800,
+    "por_rol": {
+      "desarrollo": 700,
+      "calibracion": 700,
+      "entrenamiento": 3400
+    },
+    "solapes_entre_roles": {
+      "imagen": 0,
+      "grupo": 0,
+      "sha256": 0
+    },
+    "volumen": {
+      "clases_que_cumplen": 0,
+      "minimo": 50,
+      "cumple_A_F1_4": false,
+      "por_clase": {}
+    },
+    "errores": {
+      "topes": [
+        "calibracion/desconocido: 700 > 150",
+        "calibracion/desconocido: más de 8 de una misma clase de origen",
+        "desarrollo/desconocido: 700 > 60",
+        "desarrollo/desconocido: más de 8 de una misma clase de origen",
+        "entrenamiento/desconocido: 3400 > 300",
+        "entrenamiento/desconocido: más de 8 de una misma clase de origen"
+      ]
+    },
+    "ok": false
+  },
+  "combinada_t1b_y_t1d": {
+    "filas": 24558,
+    "filas_conformes_al_contrato": 24558,
+    "por_rol": {
+      "desarrollo": 3203,
+      "calibracion": 3733,
+      "entrenamiento": 17622
+    },
+    "solapes_entre_roles": {
+      "imagen": 0,
+      "grupo": 0,
+      "sha256": 0
+    },
+    "volumen": {
+      "clases_que_cumplen": 32,
+      "minimo": 50,
+      "cumple_A_F1_4": false,
+      "por_clase": {
+        "adaptador_enchufe": {
+          "entrenamiento": 3,
+          "desarrollo": 0
+        },
+        "auriculares": {
+          "entrenamiento": 78,
+          "desarrollo": 23
+        },
+        "banco": {
+          "entrenamiento": 286,
+          "desarrollo": 55
+        },
+        "bate": {
+          "entrenamiento": 64,
+          "desarrollo": 6
+        },
+        "batidora": {
+          "entrenamiento": 53,
+          "desarrollo": 5
+        },
+        "boligrafo": {
+          "entrenamiento": 234,
+          "desarrollo": 29
+        },
+        "bolsa": {
+          "entrenamiento": 86,
+          "desarrollo": 17
+        },
+        "bolso": {
+          "entrenamiento": 73,
+          "desarrollo": 25
+        },
+        "bombilla": {
+          "entrenamiento": 76,
+          "desarrollo": 13
+        },
+        "botella": {
+          "entrenamiento": 284,
+          "desarrollo": 57
+        },
+        "brocoli": {
+          "entrenamiento": 69,
+          "desarrollo": 14
+        },
+        "cafetera": {
+          "entrenamiento": 60,
+          "desarrollo": 8
+        },
+        "caja": {
+          "entrenamiento": 285,
+          "desarrollo": 52
+        },
+        "calculadora": {
+          "entrenamiento": 38,
+          "desarrollo": 10
+        },
+        "cama": {
+          "entrenamiento": 290,
+          "desarrollo": 55
+        },
+        "cepillo_dientes": {
+          "entrenamiento": 18,
+          "desarrollo": 4
+        },
+        "cinta_adhesiva": {
+          "entrenamiento": 33,
+          "desarrollo": 2
+        },
+        "cojin": {
+          "entrenamiento": 284,
+          "desarrollo": 31
+        },
+        "cometa": {
+          "entrenamiento": 86,
+          "desarrollo": 9
+        },
+        "copa": {
+          "entrenamiento": 268,
+          "desarrollo": 56
+        },
+        "cubo_basura": {
+          "entrenamiento": 80,
+          "desarrollo": 21
+        },
+        "cuchara": {
+          "entrenamiento": 75,
+          "desarrollo": 20
+        },
+        "cuchillo_cocina": {
+          "entrenamiento": 52,
+          "desarrollo": 11
+        },
+        "cuenco": {
+          "entrenamiento": 290,
+          "desarrollo": 41
+        },
+        "destornillador": {
+          "entrenamiento": 11,
+          "desarrollo": 2
+        },
+        "donut": {
+          "entrenamiento": 35,
+          "desarrollo": 15
+        },
+        "esquis": {
+          "entrenamiento": 82,
+          "desarrollo": 11
+        },
+        "estanteria": {
+          "entrenamiento": 270,
+          "desarrollo": 57
+        },
+        "fregadero": {
+          "entrenamiento": 298,
+          "desarrollo": 38
+        },
+        "frigorifico": {
+          "entrenamiento": 88,
+          "desarrollo": 17
+        },
+        "frisbi": {
+          "entrenamiento": 22,
+          "desarrollo": 0
+        },
+        "gafas": {
+          "entrenamiento": 200,
+          "desarrollo": 34
+        },
+        "grapadora": {
+          "entrenamiento": 21,
+          "desarrollo": 2
+        },
+        "guante_beisbol": {
+          "entrenamiento": 61,
+          "desarrollo": 4
+        },
+        "guitarra": {
+          "entrenamiento": 272,
+          "desarrollo": 50
+        },
+        "hervidor": {
+          "entrenamiento": 72,
+          "desarrollo": 25
+        },
+        "horno": {
+          "entrenamiento": 89,
+          "desarrollo": 21
+        },
+        "huevo": {
+          "entrenamiento": 77,
+          "desarrollo": 20
+        },
+        "inodoro": {
+          "entrenamiento": 85,
+          "desarrollo": 17
+        },
+        "jarra": {
+          "entrenamiento": 88,
+          "desarrollo": 23
+        },
+        "jarron": {
+          "entrenamiento": 298,
+          "desarrollo": 52
+        },
+        "lampara": {
+          "entrenamiento": 292,
+          "desarrollo": 56
+        },
+        "lata": {
+          "entrenamiento": 254,
+          "desarrollo": 38
+        },
+        "lavadora": {
+          "entrenamiento": 57,
+          "desarrollo": 9
+        },
+        "libro": {
+          "entrenamiento": 276,
+          "desarrollo": 56
+        },
+        "limon": {
+          "entrenamiento": 73,
+          "desarrollo": 25
+        },
+        "linterna": {
+          "entrenamiento": 17,
+          "desarrollo": 3
+        },
+        "llave_inglesa": {
+          "entrenamiento": 19,
+          "desarrollo": 3
+        },
+        "maleta": {
+          "entrenamiento": 91,
+          "desarrollo": 20
+        },
+        "mando": {
+          "entrenamiento": 50,
+          "desarrollo": 6
+        },
+        "manzana": {
+          "entrenamiento": 74,
+          "desarrollo": 21
+        },
+        "martillo": {
+          "entrenamiento": 27,
+          "desarrollo": 0
+        },
+        "mesa": {
+          "entrenamiento": 241,
+          "desarrollo": 44
+        },
+        "microondas": {
+          "entrenamiento": 95,
+          "desarrollo": 11
+        },
+        "mochila": {
+          "entrenamiento": 87,
+          "desarrollo": 14
+        },
+        "monitor": {
+          "entrenamiento": 254,
+          "desarrollo": 53
+        },
+        "monopatin": {
+          "entrenamiento": 93,
+          "desarrollo": 12
+        },
+        "movil": {
+          "entrenamiento": 291,
+          "desarrollo": 26
+        },
+        "naranja": {
+          "entrenamiento": 70,
+          "desarrollo": 25
+        },
+        "pan": {
+          "entrenamiento": 295,
+          "desarrollo": 38
+        },
+        "papel_higienico": {
+          "entrenamiento": 38,
+          "desarrollo": 10
+        },
+        "paraguas": {
+          "entrenamiento": 181,
+          "desarrollo": 36
+        },
+        "pastel": {
+          "entrenamiento": 269,
+          "desarrollo": 53
+        },
+        "pelota": {
+          "entrenamiento": 274,
+          "desarrollo": 56
+        },
+        "peluche": {
+          "entrenamiento": 232,
+          "desarrollo": 26
+        },
+        "perrito_caliente": {
+          "entrenamiento": 46,
+          "desarrollo": 8
+        },
+        "pizza": {
+          "entrenamiento": 79,
+          "desarrollo": 20
+        },
+        "planta": {
+          "entrenamiento": 281,
+          "desarrollo": 57
+        },
+        "platano": {
+          "entrenamiento": 80,
+          "desarrollo": 24
+        },
+        "plato": {
+          "entrenamiento": 289,
+          "desarrollo": 58
+        },
+        "portatil": {
+          "entrenamiento": 253,
+          "desarrollo": 49
+        },
+        "raqueta": {
+          "entrenamiento": 94,
+          "desarrollo": 12
+        },
+        "raton": {
+          "entrenamiento": 102,
+          "desarrollo": 8
+        },
+        "regla": {
+          "entrenamiento": 51,
+          "desarrollo": 5
+        },
+        "reloj": {
+          "entrenamiento": 297,
+          "desarrollo": 49
+        },
+        "sandwich": {
+          "entrenamiento": 87,
+          "desarrollo": 18
+        },
+        "sarten": {
+          "entrenamiento": 72,
+          "desarrollo": 23
+        },
+        "secador": {
+          "entrenamiento": 6,
+          "desarrollo": 1
+        },
+        "silla": {
+          "entrenamiento": 263,
+          "desarrollo": 56
+        },
+        "snowboard": {
+          "entrenamiento": 61,
+          "desarrollo": 6
+        },
+        "sofa": {
+          "entrenamiento": 274,
+          "desarrollo": 30
+        },
+        "tabla_cortar": {
+          "entrenamiento": 33,
+          "desarrollo": 13
+        },
+        "tabla_surf": {
+          "entrenamiento": 88,
+          "desarrollo": 16
+        },
+        "tableta": {
+          "entrenamiento": 86,
+          "desarrollo": 16
+        },
+        "taladro": {
+          "entrenamiento": 35,
+          "desarrollo": 4
+        },
+        "taza": {
+          "entrenamiento": 297,
+          "desarrollo": 59
+        },
+        "teclado": {
+          "entrenamiento": 290,
+          "desarrollo": 60
+        },
+        "televisor": {
+          "entrenamiento": 247,
+          "desarrollo": 53
+        },
+        "tenedor": {
+          "entrenamiento": 78,
+          "desarrollo": 17
+        },
+        "tetera": {
+          "entrenamiento": 90,
+          "desarrollo": 14
+        },
+        "tijeras": {
+          "entrenamiento": 81,
+          "desarrollo": 14
+        },
+        "toalla": {
+          "entrenamiento": 35,
+          "desarrollo": 9
+        },
+        "tomate": {
+          "entrenamiento": 71,
+          "desarrollo": 24
+        },
+        "tostadora": {
+          "entrenamiento": 19,
+          "desarrollo": 3
+        },
+        "vela": {
+          "entrenamiento": 236,
+          "desarrollo": 33
+        },
+        "ventilador": {
+          "entrenamiento": 241,
+          "desarrollo": 30
+        },
+        "zanahoria": {
+          "entrenamiento": 95,
+          "desarrollo": 11
+        },
+        "zapato": {
+          "entrenamiento": 287,
+          "desarrollo": 56
+        }
+      }
+    },
+    "errores": {
+      "topes": [
+        "calibracion/desconocido: 837 > 150",
+        "calibracion/desconocido: más de 8 de una misma clase de origen",
+        "desarrollo/desconocido: 754 > 60",
+        "desarrollo/desconocido: más de 8 de una misma clase de origen",
+        "entrenamiento/desconocido: 3400 > 300",
+        "entrenamiento/desconocido: más de 8 de una misma clase de origen"
+      ]
+    },
+    "ok": false
+  },
+  "cumple_contrato_filas_individual": true,
+  "cumple_solapes_cero_individual": true,
+  "cumple_contrato_filas_combinada": true,
+  "cumple_solapes_cero_combinada": true,
+  "nota_topes_auditar_f1": "auditar_f1.py (6c08b4a) conserva MAX_POR_DESCONOCIDA=8 y LIMITES[rol]['por_clase']=300/150/60 previos a T1d (donde plan-t1d.md §2.1 exige <=50/<=25/<=25 por clase de origen y 2500-4000 / 600-750 / 600-750 por rol)."
+}

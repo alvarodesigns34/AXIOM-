@@ -1003,7 +1003,8 @@
       "rama": "axiom3/antigravity",
       "limites": "Solo train y validation; licencia CC BY 2.0 por imagen con atribución; filtro de privacidad por cajas oficiales; K2/K3 frente a S1, S2 y S3 con 0 fugas (Claude); ≤ 4 h de CPU y ≤ 20 GB; sin GPU; 0 USD; solo los hosts de Open Images ya autorizados",
       "autorizacion": "Propietario 2026-12-05 (eligió T1d tras T1c-01; docs/axiom3/plan-t1d.md)",
-      "siguiente_accion": "antigravity fabrica el manifiesto según el encargo."
+      "siguiente_accion": "Ninguna del carril: entregada en 0b38a16 y certificada para regenerar (K2 pendiente en F2-T1d).",
+      "auditoria": "coordinacion/solicitudes/claude-20261205-certificacion-t1d.md"
     },
     {
       "id": "F2-T1d",
@@ -1025,7 +1026,7 @@
       "rama": "axiom3/claude",
       "limites": "Los de F2 en presupuesto.json; una consulta sellada a S2 solo si pasa el desarrollo fresco",
       "autorizacion": "Propietario 2026-12-05 (eligió T1d tras T1c-01; docs/axiom3/plan-t1d.md)",
-      "siguiente_accion": "Esperar F2-T1d-D; auditar K2/K3, certificar, regenerar y ejecutar."
+      "siguiente_accion": "Regenerar recortes, K2 vectorial, vectores media y corrida T1d."
     }
   ]
 }

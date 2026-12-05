@@ -95,9 +95,11 @@ class AuditarF1(unittest.TestCase):
         clave, _ = autor_con_rol('desarrollo')
         dos = [dict(fila_oi('desarrollo', i, autor=clave), clase='desconocido', clase_origen=f'/m/{i}') for i in (30, 31)]
         self.assertIn('topes', auditar(dos)['errores'])         # un desconocido por autor y rol
-        nueve = [dict(fila_oi('desarrollo', i, autor=autor_con_rol('desarrollo', desde=i * 50)[0]), clase='desconocido',
-                      clase_origen='/m/igual') for i in range(9)]
-        self.assertTrue(any('clase de origen' in t for t in auditar(nueve)['errores'].get('topes', [])))
+        # T1d: hasta 25 por clase de origen en desarrollo; 26 superan el tope.
+        muchos = [dict(fila_oi('desarrollo', i, autor=autor_con_rol('desarrollo', desde=i * 50)[0]), clase='desconocido',
+                       clase_origen='/m/igual') for i in range(26)]
+        self.assertTrue(any('clase de origen' in t for t in auditar(muchos)['errores'].get('topes', [])))
+        self.assertFalse(any('clase de origen' in t for t in auditar(muchos[:25])['errores'].get('topes', [])))
 
     def test_filas_fuera_de_contrato_no_rompen_la_auditoria(self):
         r = auditar([{'conjunto': 'openimages-v7', 'id': 'x', 'particion': 'desarrollo_i5'}])
