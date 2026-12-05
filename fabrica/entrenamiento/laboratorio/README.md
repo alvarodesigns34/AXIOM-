@@ -109,31 +109,12 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0
 fabrica/entrenamiento/local/venv/bin/python fabrica/entrenamiento/laboratorio/ensayo_t1.py
 ```
 
-El ensayo instancia dos registros `fila-f1` con vocabularios sintéticos de 3 y 5 clases. Los PNG se generan localmente y sus CLS proceden de un extractor simulado. Cada registro recorre las 13 configuraciones, cinco semillas, cinco pliegues y 10.000 remuestreos del plan 0.2.0. Verifica filtrado del ajuste, distinción entre desconocidos y conocidos fuera del vocabulario, selección, cabeza JSON, ONNX y diagnóstico sobre desarrollo sintético. El resultado queda en `salida/ensayo-t1-fixture.json`. El comando de producción de candidatos sigue protegido por la fase publicada y el prerregistro integrado.
+El ensayo genera dos registros `fila-f1` con vocabularios de 3 y 5 clases, PNG sintéticos y un extractor simulado. Recorre 13 configuraciones, cinco semillas, cinco pliegues y 10.000 remuestreos. Comprueba los negativos fuera del vocabulario, la reponderación, la cabeza contractual y la paridad de exportación. Escribe `salida/ensayo-t1-fixture.json`. [Resultados T1b](resultados-t1b-fixtures.md)
 
-### Regeneración del registro F2-T1 1.0.0
+### T1b 0.4.0
 
-Desde la raíz, con la recepción integrada y F2-T1 activa:
+El ajuste lineal añade a la pérdida ridge una penalización cuadrática por las puntuaciones positivas de los negativos fuera del vocabulario. La suma de los excesos cuadrados de todas las salidas acota el exceso cuadrático de la máxima. El ajuste sigue siendo afín y conserva las mismas clases. Solo lineal usa negativos para modificar los pesos. Todas las configuraciones los ven como errores de top-1 en calibración y en la elección del umbral. Wilson ≥ 0,95 sigue aplicándose a los recuentos en cada pliegue de ajuste.
 
-```bash
-base=fabrica/entrenamiento
-recepcion=coordinacion/solicitudes/claude-20261204-recepcion-t1.json
-mkdir -p "$base/local/registro-t1"
-cp -n fabrica/evaluacion/registro-t1/*.json* "$base/local/registro-t1/"
-export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0
-"$base/local/venv/bin/python" -u "$base/laboratorio/reconstruir_recortes.py" \
-  --registro "$base/local/registro-t1" --recepcion "$recepcion" --salida "$base/local/recortes-t1"
-bash "$base/laboratorio/ejecutar-f2.sh" "$base/local/registro-t1" "$recepcion" \
-  "$base/salida/t1-f2-registro-1.0.0" "$base/local/recortes-t1"
-```
+Las predicciones cruzadas y el desarrollo fresco usan la mezcla agregada 35/49/16. El bootstrap conserva los grupos y aplica pesos a sus conteos. Para el filtro, Wilson ponderado usa el tamaño efectivo de las emisiones, una aproximación que se complementa con el bootstrap agrupado. Se publican los tamaños observados y los efectivos. El AUROC sigue midiendo vocabulario frente a desconocidos explícitos. El rechazo fuera del vocabulario se informa por separado. Ambos roles requieren soporte en los tres estratos al medir.
 
-El regenerador vuelve a ejecutar las comprobaciones del registro certificado antes de abrir la red. CORe50 reutiliza los fotogramas locales que coinciden con el SHA-256 aprobado; recupera el resto por rangos. Open Images obtiene cada original en memoria, verifica SHA-256 y dHash y vuelve a comprobar el SHA-256 del PNG. Usa la receta de recorte del evaluador con Pillow 11.2.1, sin guardar originales ni seguir redirecciones. En una reanudación reutiliza únicamente PNG cuyo hash sigue siendo exacto y registra el consumo acumulado en `recortes-t1/descarga.json`.
-
-Si se interrumpe la descarga, el comando siguiente extrae los CLS de los recortes certificados ya disponibles. Guarda una caché local en el registro y deja pendiente el entrenamiento. Al completar la descarga, el script habitual puede reutilizar esos CLS si coinciden la CPU, las versiones, el extractor, el código de preprocesado y las huellas del registro y de la caché. El ensamblado final exige los 14.434 recortes y vuelve a comprobar cada SHA-256.
-
-```bash
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0 \
-  "$base/local/venv/bin/python" "$base/laboratorio/ejecutar.py" \
-  --paquete "$base/local/registro-t1" --recepcion "$recepcion" \
-  --recortes "$base/local/recortes-t1" --preparar-cls-disponibles
-```
+La entrada de ejecución real de 0.4.0 está cerrada hasta que Claude integre la recepción T1b, autorice el alcance y verifique la puerta específica. El encargo de construir los negativos corresponde a Antigravity.
