@@ -35,7 +35,7 @@ class ExtractorFixture:
 def comprobar(destino, plan, n):
     vocabulario = ("lata", "taza", "botella", "libro", "copa")[:n]
     casos = {
-        "entrenamiento": vocabulario * 12 + ("mando",) * 8,
+        "entrenamiento": vocabulario * 12 + ("mando",) * 8 + (DESCONOCIDO,) * 4,
         "calibracion": vocabulario * 60 + (DESCONOCIDO,) * 30 + ("mando",) * 2,
         "desarrollo": vocabulario * 10 + (DESCONOCIDO,) * 10 + ("mando",) * 2,
     }
@@ -51,7 +51,13 @@ def comprobar(destino, plan, n):
     informe = ejecutar.ejecutar(paquete, salida, plan, fixture=True, probar_exportacion=True)
     assert len(informe["experimentos"]) == len(plan["comparaciones"])
     assert all(len(e["semillas"]) == len(plan["semillas"]) for e in informe["experimentos"])
-    assert informe["negativos_ajuste_solo_lineal"] == {"mando": 8}
+    negativos = informe["negativos_ajuste_solo_lineal"]
+    if plan.get("negativos_desconocidos", False):
+        # Plan 0.7.0: los desconocidos de entrenamiento entran, cada uno con su clase de origen.
+        assert negativos.pop("mando") == 8 and len(negativos) == 4
+        assert all(k.startswith(f"{DESCONOCIDO}:") and v == 1 for k, v in negativos.items())
+    else:
+        assert negativos == {"mando": 8}
     assert informe["filas_ajuste_fuera_vocabulario_no_usadas"] == {"mando": 1}
     elegido = informe["elegido"]
     assert elegido is not None and elegido["semilla"] == plan["semilla_exportable"]

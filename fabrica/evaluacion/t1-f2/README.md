@@ -235,3 +235,13 @@ vectores del registro y 0 de 5 semillas.
   `fabrica/evaluacion/local/s2/vectores-media`.
   - La primera pasada se hizo por lotes, por error mío, y se repitió una a una, como fija el protocolo.
   - No se consultó ninguna métrica ni etiqueta de S2. Queda registrado en `accesos-sellados.jsonl`.
+
+## T1d · plan 0.7.0 · prerregistro (antes de fabricar datos)
+
+- **Qué es.** El propietario eligió «más desconocidos». El plan completo está en [`docs/axiom3/plan-t1d.md`](../../../docs/axiom3/plan-t1d.md).
+- **Datos nuevos.** Desconocidos de Open Images en tres familias de clases disjuntas: entrenamiento, calibración y
+  desarrollo.
+- **Método.** Los desconocidos de entrenamiento entran en la pérdida de negativos del lineal, equilibrados por su
+  clase de origen.
+- **Sin cambios.** Todo lo demás es igual que en T1c.
+- **Decisión.** Si el desarrollo fresco no pasa, es negativo y no se consulta S2.
