@@ -76,7 +76,9 @@ def ejecutar(paquete, destino, plan, *, fixture=False, probar_exportacion=False)
         if plan.get("vocabulario") != "registro_certificado":
             raise ValueError("El plan debe obtener el vocabulario del registro")
         seleccion = np.isin(y, vocabulario)
-        para_negativos = (~seleccion & (y != DESCONOCIDO) & np.char.startswith(grupos, "openimages-v7/")
+        origen_negativo = ("fixture/" if fixture and paquete.identidad.get("formato") == "fixture"
+                           else "openimages-v7/")
+        para_negativos = (~seleccion & (y != DESCONOCIDO) & np.char.startswith(grupos, origen_negativo)
                           if negativos_regla is not None else np.zeros(len(y), dtype=bool))
         if negativos_regla is not None:
             negativos = (x[para_negativos], y[para_negativos], grupos[para_negativos])
