@@ -122,7 +122,7 @@ comprueba. Pasar a `main` exige además G10 y la autorización del propietario.
 | Contrato `cabeza.schema.json` y validación (esquema y clases de la taxonomía) | Hecho |
 | Referencia `fabrica/comun/cabeza.py` y generador de paridad | Hecho |
 | Módulo `src/perception/prior.ts` con pruebas (paridad, integridad y reglas de interfaz) | Hecho, sin conectar |
-| Ajuste «Modelos experimentales» y componente de hipótesis | Diseñado. Se implementa cuando exista una cabeza con decisión favorable |
+| Ajuste «Modelos experimentales» y componente de hipótesis | Hecho el 2026-12-05: `src/perception/experimental.ts`, ajuste en `settings.ts` y etiqueta «parece «…»» con estilo de hipótesis. Sin cabeza publicada (`PUBLISHED = null`), el ajuste solo informa de que no hay modelo |
 | Cabeza T1 real | Pendiente de que Codex la entrene en CORe50 (sesiones 1, 2, 4, 5, 6, 8 y 9) y de que el evaluador la mida |
 | Protocolo de evaluación de T1 | S1 no mide T1, que no cambia el extractor. Mientras no exista S2, T1 se mide en desarrollo con CORe50. Su mejora se demuestra en S2 sellado (G4) |
 

@@ -72,6 +72,7 @@ button { cursor: pointer; }
 }
 .reticle.locked .tag { background: var(--accent); color: var(--accent-ink); }
 .reticle .tag small { font-weight: 500; opacity: .72; font-size: 12px; }
+.reticle .tag.hypothesis { font-style: italic; background: var(--surface-raised); outline: 1px dashed var(--hairline-strong); }
 button.tag { pointer-events: auto; border: 0; color: inherit; font-family: inherit; cursor: pointer; min-height: 36px; }
 button.tag::after { content: "›"; font-weight: 500; opacity: .6; margin-left: 2px; }
 button.tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
