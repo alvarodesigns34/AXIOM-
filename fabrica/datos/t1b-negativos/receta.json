@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "antigravity-t1b-negativos",
+  "carril": "antigravity",
+  "descripcion": "Receta F2-T1b-D: selección determinista, filtro de privacidad A5 por cajas oficiales, descarga en memoria y ensamblaje fila-f1/1 de negativos fuera del vocabulario T1 en Open Images V7 train/validation.",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [
+    "openimages-v7"
+  ],
+  "modelos": [],
+  "semillas": [],
+  "red": [
+    "storage.googleapis.com",
+    "open-images-dataset.s3.amazonaws.com"
+  ],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py",
+      "../salida/receta-t1b-negativos-humo"
+    ],
+    "tiempo_max_s": 60,
+    "salida": "../salida/receta-t1b-negativos-humo/metricas.json",
+    "metricas": {
+      "pruebas_ejecutadas": 3,
+      "fallos": 0,
+      "clases_fuera_vocabulario": 65,
+      "recortes_objetivo_cola": 5722
+    },
+    "tolerancia": 0.0
+  },
+  "produce": [
+    {
+      "tipo": "informe",
+      "ruta": "resumen-volumen.json"
+    },
+    {
+      "tipo": "informe",
+      "ruta": "descartes.json"
+    }
+  ],
+  "notas": "Cola determinista generada desde metadatos locales (65 clases, 5 722 recortes objetivo, 5 491 imágenes primarias, ~1,47 GB). La descarga S3 queda bloqueada por presupuesto.json (fases.F2.autorizacion_condicionada.hosts_d2.antigravity=[]) hasta actualización del director técnico."
+}
