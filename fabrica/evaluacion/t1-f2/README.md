@@ -166,3 +166,19 @@ ninguna consulta sellada.
 - **Si hay mejora clara:** se prerregistra un plan completo con esa representación, con cambio de espacio y
   migración, antes de entrenar el candidato.
 - **Si no:** se publica y la conclusión es que el límite está en el extractor pequeño.
+
+### Resultado del diagnóstico (2026-12-05): **mejora clara**
+
+[`diag-parches/resultado.json`](diag-parches/resultado.json). El control reproduce T1b-02: coseno 1,0 con los
+vectores del registro y 0 de 5 semillas.
+
+| Representación | Semillas que pasan | Precisión | Límite inferior de cobertura | ECE |
+| --- | ---: | ---: | ---: | ---: |
+| `cls` (control) | 0 de 5 | 0,942–0,968 | 0,17–0,19 | 0,035 |
+| **`media`** | **5 de 5** | 0,957–0,963 | **0,46–0,48** | 0,020–0,024 |
+| `cls+media` | 5 de 5 | 0,956–0,963 | 0,40–0,42 | 0,025–0,028 |
+
+- **Regla cumplida.** Se pasa al prerregistro completo con la representación `media`, que tiene la mayor cobertura;
+  es una elección sobre la calibración, no sobre lo sellado.
+- **Coste.** Extraer las 19 758 fotos llevó 379 s de reloj con 4 procesos.
+- **En la app,** la media sale de la misma pasada del extractor, así que la memoria del usuario (CLS) no cambia.
