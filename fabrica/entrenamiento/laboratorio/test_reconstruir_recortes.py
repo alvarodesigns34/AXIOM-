@@ -90,6 +90,23 @@ class Reconstruccion(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ya_verificado(destino, fila)
 
+    def test_t1b_reproduce_el_dhash_calculado_despues_de_convertir_a_rgb(self):
+        im = Image.new("CMYK", (16, 16), (12, 35, 40, 65))
+        with BytesIO() as salida:
+            im.save(salida, format="JPEG")
+            datos = salida.getvalue()
+        with Image.open(BytesIO(datos)) as decodificada, BytesIO() as salida:
+            decodificada.convert("RGB").save(salida, format="PNG")
+            png = salida.getvalue()
+        fila = {"id": "fixture#0", "sha256_original": firma(datos), "dhash": "1" * 16,
+                "sha256": firma(png), "fuente": "openimages-v7-train",
+                "particiones_version": "2.0", "caja": [0, 1, 0, 1]}
+        with tempfile.TemporaryDirectory() as temporal:
+            destino = Path(temporal) / "recorte.png"
+            with patch("reconstruir_recortes.huella", side_effect=lambda imagen: "1" * 16 if imagen.mode == "RGB" else "2" * 16):
+                [(ruta, regenerado, _)] = reconstruir_imagen(datos, "fixture", [(fila, destino)])
+            self.assertEqual((ruta, regenerado), (destino, png))
+
 
 if __name__ == "__main__":
     unittest.main()

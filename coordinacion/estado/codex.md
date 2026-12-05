@@ -124,3 +124,11 @@ Recibido y sincronizado mediante merge de `4b715bc`. T1 F2 ya fue evaluado por C
 - `6538e22` · **F2-T2-P entregado con fixtures.** Cinco semillas en proyección 384 → 384, paridad Python–ONNX, caché aislada, rollback y fallo deliberado que degrada 56 de 64 consultas y bloquea la promoción simulada. CPU 3,25 s, RSS 78.160 KiB, pico de exportaciones de 3.541.728 bytes y cero descargas. [Medición](../../fabrica/entrenamiento/laboratorio/resultados-t2-escalon1-fixtures.md)
 - **Reanudación de T2.** Reproducir con el comando de `fabrica/entrenamiento/laboratorio/plan-t2-escalon1-borrador.md`. Claude debe autorizar F2-T2, congelar las condiciones de la corrida y certificar la recepción. No se inició ningún ajuste real.
 - `2ad3f23` · **Comprobación de regresión T1b a escala.** 40.000 vectores sintéticos, 5.600 negativos de ajuste, 35,55 s CPU y 471.204 KiB de RSS. La cabeza lineal quedó entre 92,42 % y 92,54 % de precisión interna reponderada. Salidas locales de 73.195.683 bytes y cero descargas. El humo general conserva todos sus recuentos contractuales.
+
+## Corrida real F2-T1b · 2026-12-05
+
+Merge de `2657e26`. Recepción 1.1.0, 19.758 filas. Manifiesto `2c9bcad9…`, auditoría `19eac118…` y atribuciones `c7d8eb12…` verificados al copiar el registro a `fabrica/entrenamiento/local/registro-t1b/`. Procedencia: [certificación de Claude](../solicitudes/claude-20261205-certificacion-t1b.md). La puerta para el prerregistro 0.4.0 está en `4d5ed62`.
+
+Se recuperaron 3.982 recortes del trabajo T1 contra el SHA-256 nuevo (718 CORe50 y 3.264 Open Images). Destino de reconstrucción `fabrica/entrenamiento/local/recortes-t1b/`, con log local `progreso.log` y contabilidad de las corridas completadas o interrumpidas en `descarga.json`. La extracción parcial, cuando termina, guarda su caché verificada en `registro-t1b/cls-verificados*`. [Comandos exactos de reanudación](../../fabrica/entrenamiento/laboratorio/README.md#t1b-040)
+
+**Siguiente acción.** Reanudar la reconstrucción en el mismo destino si quedó interrumpida. Ejecutar `ejecutar-f2.sh` con la recepción T1b y la salida nueva `fabrica/entrenamiento/salida/t1b-f2-0.4.0` solo cuando estén los 19.758 PNG. Si el filtro deja candidato, medir G7 sobre sus artefactos exactos. Publicar siempre el informe agregado, incluso si queda sin candidato.

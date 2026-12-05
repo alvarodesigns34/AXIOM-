@@ -144,7 +144,31 @@ El ajuste lineal añade a la pérdida ridge una penalización cuadrática por la
 
 Las predicciones cruzadas y el desarrollo fresco usan la mezcla agregada 35/49/16. El bootstrap conserva los grupos y aplica pesos a sus conteos. Para el filtro, Wilson ponderado usa el tamaño efectivo de las emisiones, una aproximación que se complementa con el bootstrap agrupado. Se publican los tamaños observados y los efectivos. El AUROC sigue midiendo vocabulario frente a desconocidos explícitos. El rechazo fuera del vocabulario se informa por separado. Ambos roles requieren soporte en los tres estratos al medir.
 
-La entrada de ejecución real de 0.4.0 está cerrada hasta que Claude integre la recepción T1b, autorice el alcance y verifique la puerta específica. El encargo de construir los negativos corresponde a Antigravity.
+La ejecución real de 0.4.0 exige la recepción T1b 1.1.0 y su certificación, la autorización en la cola y el plan íntegro, todos coincidentes con integración. Este registro reúne 19.758 filas; el de T1 1.0.0 queda fuera de esta corrida. Los recortes previos se reutilizan solo tras verificar su SHA-256 contra el manifiesto nuevo. Para Open Images se comprueban original, dHash y PNG. El dHash se puede reproducir desde la decodificación nativa o desde el RGB empleado por la receta T1b.
+
+```bash
+base=fabrica/entrenamiento
+recepcion=coordinacion/solicitudes/claude-20261205-recepcion-t1b.json
+registro="$base/local/registro-t1b"
+recortes="$base/local/recortes-t1b"
+resultado="$base/salida/t1b-f2-0.4.0"
+mkdir -p "$registro"
+cp -n fabrica/evaluacion/registro-t1b/{manifiesto.jsonl,auditoria.json,atribuciones-t1b.jsonl} "$registro/"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0
+"$base/local/venv/bin/python" -u "$base/laboratorio/reconstruir_recortes.py" \
+  --registro "$registro" --recepcion "$recepcion" --salida "$recortes"
+bash "$base/laboratorio/ejecutar-f2.sh" "$registro" "$recepcion" "$resultado" "$recortes"
+```
+
+Para reanudar, conserva `descarga.json` y los PNG en el mismo directorio. La reconstrucción revalida el SHA-256 de los recortes presentes. Si `registro-t1b/regenerado/` ya se completó, omite el cuarto argumento de `ejecutar-f2.sh` para reutilizar los vectores. La salida de entrenamiento debe ser un directorio nuevo. Si el filtro deja un candidato, mide sus artefactos exactos con Chromium WASM a un hilo:
+
+```bash
+node "$base/latencia/medir.mjs" --chromium "$(command -v chromium)" \
+  --cabeza "$resultado/cabeza.onnx" --politica "$resultado/politica.json" \
+  --cabeza-json "$resultado/cabeza.json" > "$resultado/g7.json"
+```
+
+El flujo se detiene si falta algún recorte certificado. Si el filtro no deja candidato, se conserva `resultado.json` con las 13 configuraciones y las cinco semillas.
 
 ## T2 · Ensayo residual 384 → 384
 
