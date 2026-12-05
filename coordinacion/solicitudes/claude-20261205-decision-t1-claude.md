@@ -27,3 +27,10 @@ en verde. Si T1 suspende, el laboratorio nuevo se publica igualmente en `main` c
 5. Mismos hosts y límites de F2 de `presupuesto.json`. Sin GPU, sin gasto y sin hosts nuevos.
 
 **Nivel de independencia:** reducido. El mismo modelo entrena y evalúa, y así figurará en el informe.
+
+## Ampliación (2026-12-05, ~02:45 UTC)
+
+Tras la corrida 01 negativa, el propietario aprueba la corrida 02 propuesta en `fabrica/evaluacion/t1-f2/README.md`
+(umbral conservador, plan 0.3.0) y la publicación del laboratorio en `main` con CI en verde. Delega en Claude las
+decisiones técnicas de la noche: «apruebo que tú tengas el poder de decidir lo genuinamente mejor para el proyecto».
+Siguen vigentes los límites de gasto y seguridad y la regla de no hacer una corrida 03 sin datos nuevos.
