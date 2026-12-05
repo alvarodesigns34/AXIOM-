@@ -9,11 +9,13 @@ Se conservan la normalización de autor, el hash y la cubeta de `particiones_f1.
 | Cubeta | Rol de T2-X | Campo `particion` de `fila-f1` | Fuente oficial |
 | --- | --- | --- | --- |
 | 0–549 | Entrenamiento | `entrenamiento` | `train` |
-| 550–699 | Calibración | `calibracion` | `train`, `validation` |
-| 700–849 | Búsqueda | `piloto_maestros` | `train`, `validation` |
-| 850–999 | Desarrollo final | `desarrollo` | `train`, `validation` |
+| 550–679 | Calibración | `calibracion` | `train`, `validation` |
+| 680–809 | Búsqueda | `piloto_maestros` | `train`, `validation` |
+| 810–999 | Desarrollo final | `desarrollo` | `train`, `validation` |
 
-El nombre en el archivo identifica el rol T2-X. El campo `particiones_version` identifica la versión del hash. La auditoría usa la extensión de roles y los topes de T2-X. Claude revisa estas reglas con los manifiestos antes de certificar. El desarrollo final excluye los autores e imágenes de los manifiestos históricos públicos enumerados en el código. Se usa el filtro público de exclusión de autores distribuido con F1.
+El nombre en el archivo identifica el rol T2-X. El campo `particiones_version` identifica la versión del hash. La auditoría usa la extensión de roles y los topes de T2-X. Claude revisa estas reglas con los manifiestos antes de certificar. El desarrollo final excluye los ImageID y las huellas exactas de los originales de los manifiestos históricos públicos enumerados en el código. Se usa el filtro público de exclusión de autores distribuido con F1.
+
+El reparto preliminar con cubetas de evaluación de 150 y exclusión de todos los autores históricos en el rol final daba 23 clases elegibles. La extensión final asigna 190 cubetas al desarrollo final y conserva la exclusión histórica por imagen y huella. Los cuatro roles de T2-X permanecen separados por autor. El cambio se decidió sobre recuentos de metadatos, antes de fabricar el lote o ajustar un modelo.
 
 El recuento de disponibilidad aplica el tope por autor y clase (3 en entrenamiento, 1 por rol de evaluación) y una caja por imagen y clase. El vocabulario exige 150, 25, 25 y 25 en los cuatro roles. El lote limita el entrenamiento a 1000 por clase y las evaluaciones a 60 por clase, con prioridad para las nueve clases débiles. Las clases mapeadas que no alcanzan el mínimo aportan negativos conocidos, con hasta 150 por clase en entrenamiento. Los desconocidos se asignan por MID a una de tres familias (ajuste, búsqueda y desarrollo final). El tope es 50 por MID en entrenamiento y 25 en cada rol de evaluación. Un hash exacto de PNG repetido o un dHash de original compartido con otro rol se descarta al ensamblar.
 

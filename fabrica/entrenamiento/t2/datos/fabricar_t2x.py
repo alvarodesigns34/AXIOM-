@@ -36,7 +36,7 @@ def rol_fila_t2x(cubeta, subset):
     return FILA_F1.get(rol_t2x(cubeta, subset), "sin_uso")
 
 
-def auditar(filas, familias, excluidos, autores_vistos, imagenes_vistas):
+def auditar(filas, familias, excluidos, historial):
     """Reutiliza K3 con el reparto y topes explícitos del encargo, más sus comprobaciones propias."""
     limites = {FILA_F1[r]: {"por_clase": LIMITES[r], "por_autor_y_clase": POR_AUTOR[r]} for r in ROLES}
     topes_mid = {FILA_F1[r]: TOPE_MID[r] for r in ROLES}
@@ -50,10 +50,11 @@ def auditar(filas, familias, excluidos, autores_vistos, imagenes_vistas):
     if len(familia_mid) != sum(map(len, familias.values())):
         raise ValueError("Las familias de desconocidos se solapan")
     errores = Counter()
+    imagenes_vistas, dhashes_vistos, originales_vistos = historial
     for f in filas:
         rol = INVERSA[f["particion"]]
-        if rol == "desarrollo_final" and (f["imagen"] in imagenes_vistas
-                                         or f["grupo"].removeprefix("autor:") in autores_vistos):
+        if rol == "desarrollo_final" and (f["imagen"] in imagenes_vistas or f["dhash"] in dhashes_vistos
+                                         or f.get("sha256_original") in originales_vistos):
             errores["final_presente_en_el_historico"] += 1
         if rol == "entrenamiento" and f["conjunto"] == "openimages-v7" and f["fuente"] != "openimages-v7-train":
             errores["entrenamiento_fuera_de_train"] += 1
@@ -130,7 +131,7 @@ def fabricar_imagen(cliente, imagen, candidatos):
 
 
 class Seleccion:
-    def __init__(self, core50=(), fuera=()):
+    def __init__(self, core50=(), fuera=(), historial=None):
         self.fuera = set(fuera)
         self.clases = Counter(("entrenamiento", f["clase"]) for f in core50)
         self.autores = Counter()
@@ -138,6 +139,7 @@ class Seleccion:
         self.vistas = set()
         self.huella_rol = {f["dhash"]: "entrenamiento" for f in core50}
         self.sha = {f["sha256"] for f in core50}
+        self.historial = historial or (set(), set(), set())
 
     def admite(self, rol, clase, mid, grupo, imagen):
         maximo = TOPE_DESCONOCIDOS[rol] if clase == DESCONOCIDO else LIMITES[rol]
@@ -153,6 +155,10 @@ class Seleccion:
         mid, imagen = fila["clase_origen"], fila["imagen"]
         grupo = fila["grupo"].removeprefix("autor:")
         if not self.admite(rol, clase, mid, grupo, imagen):
+            return False
+        vistas, dhashes, originales = self.historial
+        if rol == "desarrollo_final" and (imagen in vistas or fila["dhash"] in dhashes
+                                         or fila["sha256_original"] in originales):
             return False
         if self.huella_rol.get(fila["dhash"], rol) != rol or fila["sha256"] in self.sha:
             return False
@@ -178,17 +184,17 @@ def jsonl(ruta, filas):
 
 def generar_informes(destino, seleccion, disponibilidad, resultados, bytes_red, core50, bytes_core50):
     todas = [*core50, *(f for filas, _ in resultados for f in filas)]
-    autores_vistos, imagenes_vistas = historico()
+    historial = seleccion.historial
     excluidos = part.autores_s2()
     familias = disponibilidad["desconocidos"]
-    auditorias = {"combinada": auditar(todas, familias, excluidos, autores_vistos, imagenes_vistas)}
+    auditorias = {"combinada": auditar(todas, familias, excluidos, historial)}
     archivos = {}
     atribuciones = {a["imagen"]: a for _, a in resultados if a}
     if len(atribuciones) != sum(bool(a) for _, a in resultados):
         raise ValueError("Hay atribuciones duplicadas")
     for rol, particion in FILA_F1.items():
         filas = sorted((f for f in todas if f["particion"] == particion), key=lambda f: f["id"])
-        auditorias[rol] = auditar(filas, familias, excluidos, autores_vistos, imagenes_vistas)
+        auditorias[rol] = auditar(filas, familias, excluidos, historial)
         nombre = f"manifiesto-{rol}"
         for i in range(0, len(filas), 12000):
             ruta = destino / f"{nombre}-{i // 12000 + 1:02d}.jsonl.gz"
@@ -239,7 +245,7 @@ def fabricar(origen, destino, trabajadores):
         if axiom3.sha256_archivo(ruta) != f["sha256"]:
             raise ValueError("El fotograma CORe50 local difiere de su huella")
     identidad = hashlib.sha256((digest + json.dumps(core50, sort_keys=True)).encode()).hexdigest()
-    seleccion = Seleccion(core50, disponibilidad["conocidas_fuera_vocabulario"])
+    seleccion = Seleccion(core50, disponibilidad["conocidas_fuera_vocabulario"], historico())
     with sqlite3.connect(ruta_estado) as estado:
         estado.execute("CREATE TABLE IF NOT EXISTS control (cola TEXT PRIMARY KEY, bytes INTEGER NOT NULL)")
         estado.execute("CREATE TABLE IF NOT EXISTS imagenes (imagen TEXT PRIMARY KEY, datos TEXT NOT NULL)")
