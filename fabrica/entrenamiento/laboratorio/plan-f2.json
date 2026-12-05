@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "objetivo": "T1",
   "criterios_t1_version": 2,
   "semillas": [17, 29, 43, 61, 89],
@@ -16,6 +16,7 @@
     "ancho": 32,
     "factores_clase": {}
   },
+  "umbral": "wilson-precision",
   "politica_base": {
     "puntuacion": "maximo",
     "calibrador": "sigmoide",
@@ -38,5 +39,8 @@
     {"id": "logistica-isotonica", "metodo": "logistica", "calibrador": "isotonica"},
     {"id": "logistica-por-categoria", "metodo": "logistica", "abstencion": "categoria"}
   ],
-  "seleccion": "Solo calibración cruzada por grupo de independencia con estratificación por presencia de desconocidos explícitos. Las cinco semillas pasan las comprobaciones T1 v2 de desarrollo interno. Elegir entre combinaciones representables por el contrato de cabeza por mayor mediana de cobertura correcta, menor mediana de ECE y orden declarado. Congelar la primera semilla y medir una vez en desarrollo fresco con el JSON exacto exportado."
+  "seleccion": "Solo calibración cruzada por grupo de independencia con estratificación por presencia de desconocidos explícitos. Las cinco semillas pasan las comprobaciones T1 v2 de desarrollo interno. Elegir entre combinaciones representables por el contrato de cabeza por mayor mediana de cobertura correcta, menor mediana de ECE y orden declarado. Congelar la primera semilla y medir una vez en desarrollo fresco con el JSON exacto exportado.",
+  "historial": [
+    {"version": "0.3.0", "fecha": "2026-12-05", "cambio": "El umbral de abstención exige límite inferior de Wilson ≥ min_precision en calibración (antes: precisión puntual ≥ min_precision y Wilson ≥ min_wilson_precision). Criterios de aceptación sin cambios. Aprobado por el propietario tras la corrida 01 negativa: fabrica/evaluacion/t1-f2/README.md."}
+  ]
 }
