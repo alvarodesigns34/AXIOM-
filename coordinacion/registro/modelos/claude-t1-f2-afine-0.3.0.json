@@ -4,7 +4,7 @@
   "version": "0.3.0",
   "carril": "claude",
   "tarea": "clasificador",
-  "estado": "candidato",
+  "estado": "rechazado",
   "fecha": "2026-12-05",
   "arquitectura": "Cabeza lineal sobre el CLS de dinov2s-q8 (32 clases), calibración sigmoide top-1 y abstención global",
   "parametros": 12320,
@@ -92,5 +92,8 @@
     "latencia_ms_p90": 298.2899999999907,
     "entorno_latencia": "Chromium Linux 158, ORT Web 1.31.1 WASM un hilo, misma sesión de medir.mjs (2026-12-05, fabrica/evaluacion/t1-f2/corrida-02/latencia.json)"
   },
-  "notas": "Entrenada por Claude por decisión del propietario (coordinacion/solicitudes/claude-20261205-decision-t1-claude.md): independencia reducida. Pesos derivados de DINOv2 (Apache-2.0), anotaciones de Open Images (CC BY 4.0, Google LLC), imágenes CC BY 2.0 verificadas una a una (atribuciones en fabrica/evaluacion/registro-t1/atribuciones-t1-36clases.jsonl) y CORe50 (CC BY 4.0). Si los pesos son obra derivada de las imágenes es una cuestión jurídica abierta: se conservan todas las atribuciones. Latencia de la variante JSON, la que usa la app."
+  "notas": "Entrenada por Claude por decisión del propietario (coordinacion/solicitudes/claude-20261205-decision-t1-claude.md): independencia reducida. Pesos derivados de DINOv2 (Apache-2.0), anotaciones de Open Images (CC BY 4.0, Google LLC), imágenes CC BY 2.0 verificadas una a una (atribuciones en fabrica/evaluacion/registro-t1/atribuciones-t1-36clases.jsonl) y CORe50 (CC BY 4.0). Si los pesos son obra derivada de las imágenes es una cuestión jurídica abierta: se conservan todas las atribuciones. Latencia de la variante JSON, la que usa la app.",
+  "resultados": [
+    "claude-t1-f2-afine-0.3.0-s2-final"
+  ]
 }

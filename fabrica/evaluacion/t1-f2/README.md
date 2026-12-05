@@ -65,3 +65,39 @@ la corrida 02 **no se ha ejecutado**. La propuesta es un solo cambio:
   aceptan «condicionado» solo si la ficha remite a una recepción integrada con
   `openimages_entrenamiento_condicionado_verificado: true`. El cambio es aditivo en el contrato de modelo y se
   registra **antes** de la evaluación sellada.
+
+## Evaluación sellada única de t1-f2-afine@0.3.0 (S2, 2026-12-05, ~03:15 UTC): rechazado
+
+Es la primera consulta sellada de F2 (1 de 10). Está registrada en `fabrica/evaluacion/consultas.jsonl` y en
+`accesos-sellados.jsonl`. Solo se publican agregados.
+
+| Criterio T1 (S2) | Valor | Requisito | ¿Cumple? |
+| --- | ---: | ---: | --- |
+| Cobertura con precisión | 0,465 (IC 0,437–0,493) | límite inferior > 0,30 | sí |
+| Precisión | **0,798** (límite inferior 0,767; 704 mostrados) | ≥ 0,95 y límite inferior ≥ 0,90 | **no** |
+| AUROC conocido/desconocido | 0,922 | ≥ 0,85 | sí |
+| ECE | **0,283** | ≤ 0,05 | **no** |
+
+Decisión: `coordinacion/registro/decisiones/claude-t1-f2-afine-0.3.0-rechazo.json` (**rechazar**). La ficha queda en
+estado `rechazado` y **no se publica en la app**.
+
+### Por qué falla
+
+La explicación sale solo de los recuentos agregados publicados:
+
+- **S2 se parece poco al desarrollo.** Tiene 3503 recortes: 1209 de las 32 clases del vocabulario, **1730 de otras
+  clases conocidas de la taxonomía** y 564 desconocidos. En desarrollo fresco, los objetos de clases fuera del
+  vocabulario eran 117 de 1733 (7 %) y la cabeza no nombró ninguno.
+- **Origen de los errores.** De los 142 errores entre los 704 mostrados, 89 (63 %) nombran un objeto de una clase
+  fuera del vocabulario, 15 son desconocidos y 38 confunden dos clases del vocabulario. Sobre los objetos del
+  vocabulario, la precisión es 562/600 = 0,937.
+- **Causa estructural.** La cabeza se entrenó sin negativos de las otras ~90 clases de la taxonomía. Solo tenía 137
+  desconocidos explícitos y se calibró con ellos. Ante un objeto «parecido pero distinto», como una cosa que no es
+  taza pero se le parece, responde con demasiada confianza: de ahí el ECE de 0,28.
+
+### Consecuencia
+
+No se hace una corrida 03 con los mismos datos. La siguiente versión (T1b) necesita **datos nuevos**: negativos de
+clases fuera del vocabulario, con la misma receta, licencia y filtro de privacidad. Además, el desarrollo debe
+reproducir la mezcla de S2 (vocabulario, fuera de vocabulario y desconocidos), para que el filtro interno detecte
+este fallo antes de gastar una consulta sellada.

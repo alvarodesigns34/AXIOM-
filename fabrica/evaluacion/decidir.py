@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
-sys.path.insert(0, str(AQUI.parent / 'comun'))
+sys.path.insert(0, str(AQUI)); sys.path.insert(0, str(AQUI.parent / 'comun'))
 import axiom3  # noqa: E402
 
 REG = axiom3.COORD / 'registro'
@@ -148,7 +148,10 @@ def evaluar_criterios(candidato: str, referencia: str, g9: bool | None = None, a
     # T1 · criterios propios (plan §3.1): sustituyen a G4 y G6 con métricas de una evaluación S2 sellada
     if tarea == 't1':
         import t1
-        s2 = [r for r in resultados if r['sellado'] and any(p in r['protocolo'] for p in u['T1']['protocolos'])]
+        # La evaluación T1 de una cabeza no es emparejada (evaluar.py no admite --referencia en T1): se busca por modelo.
+        s2 = [r for r in _todos('resultados') if r['modelo'] == candidato and r['sellado']
+              and any(p in r['protocolo'] for p in u['T1']['protocolos'])]
+        resultados = resultados + [r for r in s2 if r not in resultados]
         out = [c for c in out if c['criterio'] not in ('G4', 'G6')]
         out += t1.criterios(s2[-1]['metricas'] if s2 else {}, u['T1'])
 

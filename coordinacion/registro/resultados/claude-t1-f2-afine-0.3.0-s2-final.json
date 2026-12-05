@@ -1,0 +1,65 @@
+{
+  "$schema": "../../contratos/resultado.schema.json",
+  "id": "claude-t1-f2-afine-0.3.0-s2-final",
+  "modelo": "t1-f2-afine@0.3.0",
+  "protocolo": "s2-final v1.2",
+  "conjuntos": [
+    "openimages-v7"
+  ],
+  "carril": "claude",
+  "sellado": true,
+  "origen_vectores": "paquete",
+  "semillas": [],
+  "fecha": "2026-12-05",
+  "commit": "1389fbad7ecc",
+  "entorno": "Python 3.13.18, numpy 2.5.3, onnxruntime 1.29.0, x86_64",
+  "metricas": {
+    "t1_cobertura": {
+      "valor": 0.46484698097601324,
+      "ic95": [
+        0.43657300195548315,
+        0.49296968647611944
+      ],
+      "n": 1209
+    },
+    "t1_precision": {
+      "valor": 0.7982954545454546,
+      "ic95": [
+        0.7670712666670623,
+        0.8262819408431972
+      ],
+      "n": 704
+    },
+    "t1_precision_wilson_li": {
+      "valor": 0.7670712666670623,
+      "n": 704
+    },
+    "t1_precision_grupos": {
+      "valor": 0.7982954545454546,
+      "ic95": [
+        0.7683279576400576,
+        0.8273383779164514
+      ],
+      "n": 704,
+      "grupos": 3299
+    },
+    "t1_auroc": {
+      "valor": 0.9220107468220028,
+      "n": 1773
+    },
+    "t1_ece": {
+      "valor": 0.2827332213443331,
+      "n": 3503
+    },
+    "t1_mostrados_fuera_vocabulario": {
+      "valor": 89,
+      "n": 1730
+    },
+    "t1_mostrados_desconocidos": {
+      "valor": 15,
+      "n": 564
+    }
+  },
+  "detalle": "fabrica/evaluacion/local/t1-f2-afine_0.3.0/s2-final.* (por elemento; fuera de git, reproducible)",
+  "notas": "Generado por fabrica/evaluacion/evaluar.py (T1). Cabeza congelada: umbral y calibración de fábrica, sin reajuste. IC de cobertura por bootstrap de grupos del protocolo."
+}
