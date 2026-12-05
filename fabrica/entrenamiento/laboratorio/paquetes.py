@@ -29,6 +29,8 @@ FICHA = "base-dinov2s-q8.json"
 REPRESENTACIONES = {
     "cls": ("dinov2s-q8-cls-v1", "dinov2s-q8@1.0.0", "base-dinov2s-q8.json"),
     "media": ("dinov2s-q8-media-v1", "dinov2s-q8-media@1.0.0", "base-dinov2s-q8-media.json"),
+    "dinov2b-cls": ("dinov2b-q8-cls-v1", "dinov2b-q8-cls@1.0.0", "codex-dinov2b-q8-cls-1.0.0.json"),
+    "dinov2b-media": ("dinov2b-q8-media-v1", "dinov2b-q8-media@1.0.0", "codex-dinov2b-q8-media-1.0.0.json"),
 }
 
 
@@ -38,6 +40,10 @@ def usar_representacion(nombre):
         raise ValueError(f"Representación desconocida: {nombre}")
     ESPACIO, MODELO, FICHA = REPRESENTACIONES[nombre]
 HEX = re.compile(r"[0-9a-f]{64}")
+
+
+def ficha_extractor():
+    return leer_json(RAIZ / "coordinacion/registro/modelos" / FICHA)
 
 
 @dataclass(frozen=True)
@@ -201,11 +207,11 @@ def cargar(carpeta, *, pliegues, recepcion=None, recortes=None):
         raise ValueError("Los vectores locales superan el presupuesto de datos")
     v = leer_json(v_rutas["vectores.json"])
     Draft202012Validator(leer_json(RAIZ / "coordinacion/contratos/vectores.schema.json")).validate(v)
-    ficha = leer_json(RAIZ / "coordinacion/registro/modelos" / FICHA)
-    if (v["espacio"] != ESPACIO or v["modelo"] != MODELO or v["dimension"] != 384
+    ficha = ficha_extractor()
+    if (v["espacio"] != ESPACIO or v["modelo"] != MODELO or v["dimension"] != ficha["interfaz"]["salida"]["dimension"]
             or v["normalizada_l2"] or v.get("aumento") != "ninguno"
             or sorted(v.get("conjuntos", [])) != sorted({f["conjunto"] for f in filas})):
-        raise ValueError("El contrato requiere CLS crudo de producción en lote 1")
+        raise ValueError("El paquete debe contener vectores crudos del extractor registrado en lote 1")
     regeneracion = leer_json(v_rutas["regeneracion.json"])
     digest_cabecera = axiom3.sha256_archivo(v_rutas["vectores.json"])
     comprobar_regeneracion(regeneracion, digest, digest_cabecera, ficha["artefactos"][0]["sha256"], len(filas))
