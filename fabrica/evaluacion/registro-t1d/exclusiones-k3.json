@@ -1,0 +1,21 @@
+{
+ "fecha": "2026-12-05",
+ "n": 10,
+ "ids": [
+  "00f8f1d389df976e#0",
+  "286cf51878f1c29e#0",
+  "39e3580d6d4c6bcd#0",
+  "764d00d4368a5008#0",
+  "8ff43a08f9c4c628#0",
+  "af9151fd54017999#0",
+  "e935d4238e9969c7#0",
+  "ea32dd65baaf3f5d#0",
+  "f9b71fec2cee5103#0",
+  "faf32b6fa4c908bb#0"
+ ],
+ "capas": {
+  "exacto": 0,
+  "dhash": 10
+ },
+ "nota": "Solo ids del carril (desconocidos T1d). No se revela qué elemento sellado coincidió ni a qué distancia."
+}

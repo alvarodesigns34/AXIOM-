@@ -42,7 +42,10 @@ CLASES = {c['id'] for c in json.loads((RAIZ / 'coordinacion/taxonomia/objetos.js
 CORE50_ROL = {s: r for r, ss in (('entrenamiento', (1, 2, 4, 5, 6)), ('calibracion', (8,)), ('desarrollo', (9,))) for s in ss}
 CORE50_SELLADAS = {3, 7, 10, 11}
 MIN_ENTRENAMIENTO, MIN_DESARROLLO, MIN_CLASES = 200, 30, 50
-DESCONOCIDO, MAX_POR_DESCONOCIDA = 'desconocido', 8
+DESCONOCIDO = 'desconocido'
+# Desde T1d (docs/axiom3/plan-t1d.md §2.1): topes propios de los desconocidos, por clase de origen y en total por rol.
+MAX_POR_DESCONOCIDA = {'entrenamiento': 50, 'calibracion': 25, 'desarrollo': 25}
+MAX_DESCONOCIDOS_ROL = {'entrenamiento': 4000, 'calibracion': 900, 'desarrollo': 900}
 
 
 def wilson_li(k: int, n: int, z: float = 1.959963984540054) -> float:
@@ -142,15 +145,16 @@ def topes_y_solapes(filas: list[dict]) -> dict:
             por[(f['particion'], f['clase'])].append(f)
     for (rol, clase), fs in sorted(por.items()):
         lim = part.LIMITES[rol]
-        if len(fs) > lim['por_clase']:
-            out['topes'].append(f'{rol}/{clase}: {len(fs)} > {lim["por_clase"]}')
+        tope = MAX_DESCONOCIDOS_ROL[rol] if clase == DESCONOCIDO else lim['por_clase']
+        if len(fs) > tope:
+            out['topes'].append(f'{rol}/{clase}: {len(fs)} > {tope}')
         autores = Counter(f['grupo'] for f in fs)
         if autores and max(autores.values()) > lim['por_autor_y_clase']:
             out['topes'].append(f'{rol}/{clase}: {max(autores.values())} por autor > {lim["por_autor_y_clase"]}')
         if clase == DESCONOCIDO:
             origen = Counter(f.get('clase_origen') for f in fs)
-            if max(origen.values()) > MAX_POR_DESCONOCIDA:
-                out['topes'].append(f'{rol}/desconocido: más de {MAX_POR_DESCONOCIDA} de una misma clase de origen')
+            if max(origen.values()) > MAX_POR_DESCONOCIDA[rol]:
+                out['topes'].append(f'{rol}/desconocido: más de {MAX_POR_DESCONOCIDA[rol]} de una misma clase de origen')
         imgs = Counter(f['instancia_fisica'] for f in fs)
         if imgs and max(imgs.values()) > 1:
             out['topes'].append(f'{rol}/{clase}: varias instancias de la misma imagen')

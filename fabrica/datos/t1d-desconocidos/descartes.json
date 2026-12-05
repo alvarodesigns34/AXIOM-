@@ -1,0 +1,44 @@
+{
+  "hito": "F2-T1d-D",
+  "fecha": "2026-12-05",
+  "fase_registro": "completo",
+  "exclusiones_taxonomia": {
+    "mids_boxable_totales": 601,
+    "mids_mapeados": 125,
+    "mids_ancestros_mapeados": 33,
+    "mids_descendientes_mapeados": 7,
+    "mids_sensibles_y_vetados_no_personales": 110,
+    "mids_elegibles": 344
+  },
+  "exclusiones_registro_t1b": {
+    "imagenes_excluidas": 17721,
+    "autores_excluidos": 8990,
+    "mids_desconocidos_t1b_calibracion": 65,
+    "mids_desconocidos_t1b_desarrollo": 31
+  },
+  "descartes_metadatos_imagen": {
+    "autor_compartido_t1b": 581451,
+    "autor_en_s2": 393744,
+    "rol_sin_uso_o_piloto": 124656,
+    "rotacion_no_cero": 269992,
+    "ya_en_registro_t1b": 17721
+  },
+  "descartes_cajas_y_privacidad": {
+    "grupo_o_dibujo": 126408,
+    "interseccion_cabeza": 1556,
+    "interseccion_matricula": 72,
+    "interseccion_rostro": 7606,
+    "solape_persona": 32595,
+    "source_o_confianza": 81781,
+    "tamano_o_geometria": 349031
+  },
+  "descartes_descarga_y_dedup": {
+    "http_y_validacion": {
+      "tope_descarga_alcanzado": 29
+    },
+    "ensamblaje_y_topes": {
+      "duplicado_dhash_otro_rol_o_t1b": 14,
+      "tope_objetivo_rol_alcanzado": 255
+    }
+  }
+}
