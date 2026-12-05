@@ -1,5 +1,5 @@
 {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "objetivo": "T1",
   "criterios_t1_version": 2,
   "semillas": [17, 29, 43, 61, 89],
@@ -18,6 +18,7 @@
   },
   "negativos_lineal": {"peso": 1.0, "margen": 0.0, "iteraciones": 120},
   "mezcla_interna": {"vocabulario": 0.35, "fuera_vocabulario": 0.49, "desconocido": 0.16},
+  "representacion": "media",
   "calibracion_mezcla": true,
   "umbral": "wilson-precision",
   "politica_base": {
@@ -44,6 +45,7 @@
   ],
   "seleccion": "Solo calibración cruzada por grupo de independencia con estratificación por presencia de desconocidos explícitos. Las cinco semillas pasan las comprobaciones T1 v2 de desarrollo interno. Elegir entre combinaciones representables por el contrato de cabeza por mayor mediana de cobertura correcta, menor mediana de ECE y orden declarado. Congelar la primera semilla y medir una vez en desarrollo fresco con el JSON exacto exportado.",
   "historial": [
+    {"version": "0.6.0", "fecha": "2026-12-05", "cambio": "Único cambio: la cabeza lee la media de los tokens de parche del mismo extractor (espacio dinov2s-q8-media-v1, ficha base-dinov2s-q8-media.json) en lugar del CLS. Elegida por el diagnóstico de desarrollo prerregistrado (fabrica/evaluacion/t1-f2/README.md: media 5/5 frente a CLS 0/5). Criterios, semillas, configuraciones, negativos, mezcla, calibración ponderada y regla de elección sin cambios. La memoria del usuario sigue en el CLS."},
     {"version": "0.5.0", "fecha": "2026-12-05", "cambio": "Único cambio, aprobado por el propietario tras la corrida T1b-01 negativa (ECE 0,08): el calibrador y el umbral de abstención se ajustan con los pesos de la mezcla interna 35/49/16 (precisión y Wilson ponderados con tamaño efectivo, como el filtro interno). Antes se ajustaban sin ponderar y se medían ponderados. Criterios, semillas, configuraciones, negativos y regla de elección sin cambios. fabrica/evaluacion/t1-f2/README.md."},
     {"version": "0.4.0", "fecha": "2026-12-05", "cambio": "Solo fixtures en esta entrega. En lineal, añadir al error cuadrático regularizado la suma de excesos positivos cuadrados por categoría sobre margen cero en negativos Open Images fuera del vocabulario, equilibrados por clase e instancia. Esta pérdida acota la penalización del máximo y no añade una salida. Se inicializa con ridge y se usan 120 iteraciones de gradiente acelerado con cota espectral. Los negativos cuentan como errores si se nombran en calibración y umbral, que conserva Wilson ≥ 0,95 sobre recuentos. Filtro interno y desarrollo fresco usan la mezcla agregada publicada 35/49/16, con bootstrap ponderado por grupos y Wilson aproximado con tamaño efectivo en el filtro. AUROC del contrato conserva su contraste y las métricas por clase sus denominadores. Ni criterios ni selección cambian."},
     {"version": "0.3.0", "fecha": "2026-12-05", "cambio": "El umbral de abstención exige límite inferior de Wilson ≥ min_precision en calibración (antes: precisión puntual ≥ min_precision y Wilson ≥ min_wilson_precision). Criterios de aceptación sin cambios. Aprobado por el propietario tras la corrida 01 negativa: fabrica/evaluacion/t1-f2/README.md."}

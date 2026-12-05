@@ -20,7 +20,7 @@ import reproducir_f1
 
 
 class ExtractorFixture:
-    def __init__(self, hilos):
+    def __init__(self, hilos, clave=None):
         assert hilos == 1
 
     def __call__(self, entradas, lote):

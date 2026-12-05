@@ -8,7 +8,7 @@ import onnx
 from jsonschema import Draft202012Validator
 from onnx import TensorProto, helper, numpy_helper
 
-from paquetes import MODELO, ESPACIO
+import paquetes
 from receta import OPSET, RAIZ, axiom3, artefacto, escribir_json, leer_json, sesion_cpu
 import cabeza
 
@@ -64,7 +64,7 @@ def exportar(destino, modelo, politica, entradas, procedencia, *, id_="t1-f2-afi
     documento = cabeza.construir(
         id=id_, version=version, clases=clases, pesos=w.T, sesgo=b, tipo="lineal",
         umbral=politica.global_, a=politica.parametros["a"], b=politica.parametros["b"],
-        espacio=ESPACIO, extractor=MODELO, taxonomia=axiom3.taxonomia()["version"],
+        espacio=paquetes.ESPACIO, extractor=paquetes.MODELO, taxonomia=axiom3.taxonomia()["version"],
         procedencia={"ficha": f"{id_}@{version}", "commit": procedencia["commit"],
                     "receta": "fabrica/entrenamiento/laboratorio/receta.json"},
     )
@@ -76,7 +76,7 @@ def exportar(destino, modelo, politica, entradas, procedencia, *, id_="t1-f2-afi
         helper.make_node("Add", ["productos", "b"], ["similitudes"]),
     ], [tensor("w", w), tensor("b", b), tensor("epsilon", np.array([1e-8]))], salida="similitudes")
     escribir_json(destino / "politica.json", {
-        "clases": clases, "espacio": ESPACIO, "umbral_coseno": politica.global_,
+        "clases": clases, "espacio": paquetes.ESPACIO, "umbral_coseno": politica.global_,
         "confianza_top1_sigmoide": [politica.parametros["a"], politica.parametros["b"]],
         "artefacto_onnx_sha256": axiom3.sha256_archivo(onnx_ruta),
     })
