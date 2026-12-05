@@ -1,0 +1,44 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "dinov2b-oficial",
+  "version": "1.0.0",
+  "carril": "codex",
+  "tarea": "extractor",
+  "estado": "experimento",
+  "fecha": "2026-12-05",
+  "arquitectura": "DINOv2 ViT-B/14 de Meta, sin tokens de registro",
+  "origen": {
+    "url": "https://huggingface.co/facebook/dinov2-base/tree/f9e44c814b77203eaa57a6bdbbd535f21ede1415",
+    "commit": "f9e44c814b77203eaa57a6bdbbd535f21ede1415"
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "Apache-2.0",
+      "url": "https://github.com/facebookresearch/dinov2/blob/7764ea0f912e53c92e82eb78a2a1631e92725fc8/README.md#license",
+      "verificada": true,
+      "por": "codex",
+      "fecha": "2026-12-05",
+      "uso_comercial": true
+    },
+    "codigo": {
+      "nombre": "Apache-2.0",
+      "url": "https://github.com/facebookresearch/dinov2/blob/7764ea0f912e53c92e82eb78a2a1631e92725fc8/LICENSE",
+      "verificada": true,
+      "por": "codex",
+      "fecha": "2026-12-05",
+      "uso_comercial": true
+    },
+    "datos": []
+  },
+  "artefactos": [
+    {
+      "ruta": "fabrica/entrenamiento/local/dinov2-base-f9e44c8.safetensors",
+      "url": "https://huggingface.co/facebook/dinov2-base/resolve/f9e44c814b77203eaa57a6bdbbd535f21ede1415/model.safetensors",
+      "formato": "safetensors",
+      "precision": "fp32",
+      "bytes": 346345912,
+      "sha256": "d73036b56966966d07975d696bde331762f37297e2f095de8cea0040c3aa0841"
+    }
+  ],
+  "notas": "Tamaño y SHA-256 publicados por el repositorio del checkpoint para la revisión indicada. Meta declara Apache-2.0 para el código y los pesos de DINOv2."
+}

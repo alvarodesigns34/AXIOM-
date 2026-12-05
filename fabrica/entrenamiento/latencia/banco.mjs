@@ -59,6 +59,7 @@ function tensor(imagen) {
 }
 
 function coseno(a, b) {
+  if (a.length !== b.length) throw new Error('Los CLS tienen dimensiones distintas');
   let ab = 0;
   let aa = 0;
   let bb = 0;
@@ -84,8 +85,11 @@ async function inferir(sesion, imagen) {
   try {
     resultado = await sesion.extractor.run({pixel_values: entrada});
     const salida = resultado.last_hidden_state;
-    if (salida.dims.join(',') !== '1,257,384') throw new Error('La salida debe ser [1, 257, 384]');
-    const cls = salida.data.slice(0, 384);
+    const [lote, tokens, dimension] = salida.dims;
+    if (salida.dims.length !== 3 || lote !== 1 || tokens !== 257 || ![384, 768].includes(dimension)) {
+      throw new Error('La salida debe tener 257 tokens y 384 o 768 componentes en lote 1');
+    }
+    const cls = salida.data.slice(0, dimension);
     if (!cls.every(Number.isFinite)) throw new Error('CLS no finito');
     const inicio = performance.now();
     const decision = sesion.cabeza
@@ -250,18 +254,19 @@ window.medir = async ({variantes, repeticiones, calentamientos, lotes = [], capt
       const cambios = repeticiones.length && decisiones[0]
         ? decisiones.slice(imagenes.length).filter((d, i) => d.classId !== decisiones[i % imagenes.length].classId).length
         : null;
-      const cosenos = cls.map((vector, i) => coseno(vector, referencia.cls[i]));
+      const cosenos = cls[0].length === referencia.cls[0].length
+        ? cls.map((vector, i) => coseno(vector, referencia.cls[i])) : null;
       return [id, {
         ...percentiles(tiempos), inicializacion, estabilidad: {error_componente_max: diferencia, cambios_decision: cambios},
         cabeza: tiempos_cabeza.length ? {...percentiles(tiempos_cabeza), muestras_ms: tiempos_cabeza} : null,
         incremento_pareado: id === referencia.id ? null : percentiles(tiempos.map((ms, i) => ms - referencia.tiempos[i])),
         p90_relativo: percentil(tiempos, 0.9) / p90,
-        coseno_mediano: percentil(cosenos, 0.5), coseno_minimo: Math.min(...cosenos),
+        coseno_mediano: cosenos && percentil(cosenos, 0.5), coseno_minimo: cosenos && Math.min(...cosenos),
         tiempos_ms: tiempos,
       }];
     }));
     const exportados = variantes.filter(({id}) => id.startsWith('extractor-'));
-    const coseno_fp32_q8_minimo = exportados.length === 2
+    const coseno_fp32_q8_minimo = exportados.length === 2 && exportados[0].cls[0].length === exportados[1].cls[0].length
       ? Math.min(...exportados[0].cls.map((cls, i) => coseno(cls, exportados[1].cls[i])))
       : null;
     const json = variantes.find(v => v.cabeza_json);

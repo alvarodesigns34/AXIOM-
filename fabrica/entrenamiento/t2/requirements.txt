@@ -1,0 +1,2 @@
+-r ../paridad/requirements.txt
+safetensors==0.5.3
