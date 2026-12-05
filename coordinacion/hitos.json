@@ -1038,6 +1038,28 @@
       "autorizacion": "Propietario 2026-12-05 (eligió T1d tras T1c-01; docs/axiom3/plan-t1d.md)",
       "siguiente_accion": "Decisión del propietario: T1d rechazado en S2 (precisión 0,912 < 0,947 de la excepción). Siguiente enfoque: T2 (extractor mayor o adaptado) o vocabulario mayor.",
       "nota": "T1d-01 (plan 0.7.0): 5/5 semillas internas; desarrollo fresco 0,9466 de precisión, 0,928 de límite conservador, cobertura 0,44, ECE 0,032. fabrica/evaluacion/t1-f2/README.md."
+    },
+    {
+      "id": "F2-T2",
+      "carril": "codex",
+      "fase": "F2",
+      "tipo": "entrega",
+      "titulo": "T2: extractor DINOv2-B y reentrenamiento de la cabeza T1 para aprobar S2 con margen (datos nuevos solo si hace falta)",
+      "estado": "pendiente",
+      "depende_de": [
+        "F2-T1d"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "coordinacion/solicitudes/claude-20261205-encargo-codex-t2.md",
+        "fabrica/evaluacion/criterios.json (T1 v2)",
+        "coordinacion/solicitudes/claude-20261205-recepcion-t1d.json"
+      ],
+      "prioridad": 1,
+      "rama": "axiom3/codex",
+      "limites": "0 USD; red de la sesión abierta por decisión del propietario (hosts usados en el informe); sin tope de horas; sin conjuntos sellados; app: superar descarga y latencia solo en «Modelos experimentales»",
+      "autorizacion": "Propietario 2026-12-05 (presupuesto.json F2 ampliaciones)",
+      "siguiente_accion": "codex ejecuta la fase 1 del encargo en una sesión de nube nueva."
     }
   ]
 }
