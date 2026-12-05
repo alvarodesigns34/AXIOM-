@@ -60,6 +60,11 @@ export function validarEsquema(valor, esquema, raiz = esquema, ruta = '$') {
 }
 
 const leer = p => JSON.parse(readFileSync(p, 'utf8'));
+// Un conjunto con entrenamiento «condicionado» solo vale si la ficha remite a una recepción integrada que lo certifica.
+const condicionesVerificadas = (raiz, ruta) => {
+  if (typeof ruta !== 'string' || !ruta.startsWith('coordinacion/solicitudes/') || !existsSync(join(raiz, ruta))) return false;
+  try { return leer(join(raiz, ruta)).openimages_entrenamiento_condicionado_verificado === true; } catch { return false; }
+};
 const esquemas = raiz => Object.fromEntries(readdirSync(join(raiz, 'coordinacion/contratos')).filter(f => f.endsWith('.schema.json'))
   .map(f => [f.replace('.schema.json', ''), leer(join(raiz, 'coordinacion/contratos', f))]));
 
@@ -121,7 +126,8 @@ export function validarRegistro(raiz) {
     for (const d of m.datos.licencias?.datos ?? []) {
       if (!conjuntos.has(d)) { errores.push(`${m.ruta}: el conjunto «${d}» no está registrado`); continue; }
       const c = porId.get(d);
-      if (['candidato', 'produccion'].includes(m.datos.estado) && (!c.licencia.verificada || c.usos.entrenamiento !== 'permitido'))
+      if (['candidato', 'produccion'].includes(m.datos.estado) && (!c.licencia.verificada || !(c.usos.entrenamiento === 'permitido'
+          || (c.usos.entrenamiento === 'condicionado' && condicionesVerificadas(raiz, m.datos.licencias.recepcion)))))
         errores.push(`${m.ruta}: usa «${d}», cuya licencia no está verificada o no permite entrenar`);
     }
     if (m.datos.estado === 'candidato' && !m.datos.licencias?.pesos?.verificada) errores.push(`${m.ruta}: un candidato necesita la licencia de los pesos verificada`);

@@ -1,0 +1,300 @@
+{
+  "sellado": false,
+  "entradas": "Seis dibujos procedurales de objetos, sin personas",
+  "chromium": "158.0.8127.36",
+  "ort_web": "1.31.1",
+  "wasm_hilos": 1,
+  "equipo": {
+    "plataforma": "linux",
+    "version": "6.18.44-fc-v1252",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpus_disponibles": 4
+  },
+  "repeticiones": 12,
+  "calentamientos": 3,
+  "variantes": [
+    {
+      "id": "referencia",
+      "extractor": "/referencia.onnx",
+      "artefacto": {
+        "bytes": 24446700,
+        "sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb"
+      }
+    },
+    {
+      "id": "referencia-con-cabeza",
+      "extractor": "/referencia.onnx",
+      "cabeza": "/cabeza.onnx",
+      "politica": "/politica.json",
+      "artefacto": {
+        "bytes": 49620,
+        "sha256": "532f865018a69eebab152bcef0e09d58c8b290d674477297f29e93c0f8d8ba32"
+      },
+      "politica_firma": {
+        "bytes": 715,
+        "sha256": "87be2fed996071735919ee51c353615177aedbb1b6553523ee0c4eb3974eafe3"
+      }
+    },
+    {
+      "id": "referencia-con-cabeza-json",
+      "extractor": "/referencia.onnx",
+      "cabeza_json": "/cabeza-aplicacion.json",
+      "artefacto": {
+        "bytes": 66916,
+        "sha256": "be367f00f1c49ecb37d347dc596de0238d9b46c43315a8ffdc6e4902fd9ef4bf"
+      },
+      "espacio": "dinov2s-q8-cls-v1"
+    }
+  ],
+  "metricas": {
+    "referencia": {
+      "p50_ms": 285.5999999998603,
+      "p90_ms": 293.30000000032595,
+      "p95_ms": 300.9150000002468,
+      "inicializacion": {
+        "extractor_ms": 627.2000000001863,
+        "extractor_reutilizado": false,
+        "cabeza_ms": null
+      },
+      "estabilidad": {
+        "error_componente_max": 0,
+        "cambios_decision": null
+      },
+      "cabeza": null,
+      "incremento_pareado": null,
+      "p90_relativo": 1,
+      "coseno_mediano": 1,
+      "coseno_minimo": 1,
+      "tiempos_ms": [
+        289,
+        290.8000000002794,
+        292.39999999990687,
+        279.39999999990687,
+        276.39999999990687,
+        276.60000000009313,
+        281.09999999962747,
+        278.60000000009313,
+        293.40000000037253,
+        288.1999999997206,
+        283,
+        310.10000000009313
+      ]
+    },
+    "referencia-con-cabeza": {
+      "p50_ms": 284.79999999981374,
+      "p90_ms": 326.1500000001397,
+      "p95_ms": 334.69000000006054,
+      "inicializacion": {
+        "extractor_ms": null,
+        "extractor_reutilizado": true,
+        "cabeza_ms": 35.59999999962747
+      },
+      "estabilidad": {
+        "error_componente_max": 0,
+        "cambios_decision": 0
+      },
+      "cabeza": {
+        "p50_ms": 0.20000000018626451,
+        "p90_ms": 0.3899999998975546,
+        "p95_ms": 1.7050000000745038,
+        "muestras_ms": [
+          0.20000000018626451,
+          0.19999999972060323,
+          0.20000000018626451,
+          0.2999999998137355,
+          0,
+          3.3000000002793968,
+          0.20000000018626451,
+          0,
+          0.20000000018626451,
+          0.19999999972060323,
+          0.39999999990686774,
+          0.20000000018626451
+        ]
+      },
+      "incremento_pareado": {
+        "p50_ms": -1.8500000000931323,
+        "p90_ms": 34.69000000022352,
+        "p95_ms": 48.14000000015365
+      },
+      "p90_relativo": 1.1120013637905803,
+      "coseno_mediano": 1,
+      "coseno_minimo": 1,
+      "tiempos_ms": [
+        291.60000000009313,
+        280.6999999997206,
+        329.20000000018626,
+        341.39999999990687,
+        274.6999999997206,
+        279,
+        278.3000000002794,
+        276.60000000009313,
+        288.89999999990687,
+        277.39999999990687,
+        298.6999999997206,
+        296
+      ]
+    },
+    "referencia-con-cabeza-json": {
+      "p50_ms": 281,
+      "p90_ms": 298.2899999999907,
+      "p95_ms": 336.029999999958,
+      "inicializacion": {
+        "extractor_ms": null,
+        "extractor_reutilizado": true,
+        "cabeza_ms": 11.900000000372529
+      },
+      "estabilidad": {
+        "error_componente_max": 0,
+        "cambios_decision": 0
+      },
+      "cabeza": {
+        "p50_ms": 0,
+        "p90_ms": 0.10000000009313226,
+        "p95_ms": 0.10000000009313226,
+        "muestras_ms": [
+          0,
+          0,
+          0,
+          0,
+          0.10000000009313226,
+          0,
+          0.10000000009313226,
+          0.09999999962747097,
+          0.09999999962747097,
+          0.10000000009313226,
+          0,
+          0
+        ]
+      },
+      "incremento_pareado": {
+        "p50_ms": -0.30000000004656613,
+        "p90_ms": 15.160000000288711,
+        "p95_ms": 48.23999999994407
+      },
+      "p90_relativo": 1.0170132969644023,
+      "coseno_mediano": 1,
+      "coseno_minimo": 1,
+      "tiempos_ms": [
+        298.5,
+        281.60000000009313,
+        273.09999999962747,
+        293.3000000002794,
+        274.70000000018626,
+        274.60000000009313,
+        296.39999999990687,
+        279.6999999997206,
+        381.89999999990687,
+        275.8000000002794,
+        294.10000000009313,
+        280.39999999990687
+      ]
+    }
+  },
+  "coseno_fp32_q8_minimo": null,
+  "equivalencia_cabezas": {
+    "n": 12,
+    "cambios_clase": 0,
+    "cambios_top1": 0,
+    "error_puntuacion_max": 5.99613465546156e-8,
+    "error_confianza_max": 1.333283078386316e-7
+  },
+  "sensibilidad_lotes": null,
+  "memoria": {
+    "antes": {
+      "js_bytes": {
+        "usedSize": 1864196,
+        "totalSize": 2953216,
+        "embedderHeapUsedSize": 1505960,
+        "backingStorageSize": 72799
+      },
+      "procesos": [
+        {
+          "tipo": "browser",
+          "rss_kib": 183732,
+          "rss_max_kib": 183736
+        },
+        {
+          "tipo": "renderer",
+          "rss_kib": 69208,
+          "rss_max_kib": 69208
+        },
+        {
+          "tipo": "renderer",
+          "rss_kib": 113160,
+          "rss_max_kib": 113704
+        },
+        {
+          "tipo": "GPU",
+          "rss_kib": 83632,
+          "rss_max_kib": 83632
+        },
+        {
+          "tipo": "network.mojom.NetworkService",
+          "rss_kib": 106596,
+          "rss_max_kib": 106596
+        },
+        {
+          "tipo": "storage.mojom.StorageService",
+          "rss_kib": 49336,
+          "rss_max_kib": 49336
+        }
+      ]
+    },
+    "despues": {
+      "js_bytes": {
+        "usedSize": 3679996,
+        "totalSize": 6254592,
+        "embedderHeapUsedSize": 647960,
+        "backingStorageSize": 9614196
+      },
+      "procesos": [
+        {
+          "tipo": "browser",
+          "rss_kib": 182496,
+          "rss_max_kib": 183684
+        },
+        {
+          "tipo": "renderer",
+          "rss_kib": 70748,
+          "rss_max_kib": 70748
+        },
+        {
+          "tipo": "renderer",
+          "rss_kib": 258020,
+          "rss_max_kib": 381116
+        },
+        {
+          "tipo": "GPU",
+          "rss_kib": 83468,
+          "rss_max_kib": 83788
+        },
+        {
+          "tipo": "network.mojom.NetworkService",
+          "rss_kib": 108688,
+          "rss_max_kib": 108688
+        },
+        {
+          "tipo": "storage.mojom.StorageService",
+          "rss_kib": 50948,
+          "rss_max_kib": 50948
+        }
+      ]
+    },
+    "nota": "Muestras de heap CDP y RSS/pico de cada proceso Chromium en Linux. Incluye infraestructura del navegador."
+  },
+  "presupuesto_movil": {
+    "referencia-con-cabeza": {
+      "bytes_adicionales_si_coexisten": 50335,
+      "p90_relativo": 1.1120013637905803,
+      "dentro_del_tope_descarga": true,
+      "dentro_del_tope_p90_en_este_ensayo": true
+    },
+    "referencia-con-cabeza-json": {
+      "bytes_adicionales_si_coexisten": 66916,
+      "p90_relativo": 1.0170132969644023,
+      "dentro_del_tope_descarga": true,
+      "dentro_del_tope_p90_en_este_ensayo": true
+    }
+  }
+}

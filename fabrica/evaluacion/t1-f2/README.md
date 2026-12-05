@@ -37,3 +37,31 @@ la corrida 02 **no se ha ejecutado**. La propuesta es un solo cambio:
 - **Coste.** Unos 15 minutos de CPU: los vectores ya están calculados y verificados.
 - **Riesgo.** Es una segunda vuelta sobre los mismos datos de desarrollo. Si también da negativo, no se propone una
   tercera sin datos nuevos.
+
+### Resultado de la corrida 02 (2026-12-05, 02:55 UTC): hay candidato
+
+- **Elegido:** `lineal`, semilla 17. Pasa las cinco semillas, con precisión interna 0,964–0,966 y cobertura correcta
+  mediana 0,402.
+- **Desarrollo fresco** (1733 recortes y 966 grupos, medido una sola vez con el JSON exportado):
+
+  | Medida | Valor | Requisito |
+  | --- | ---: | ---: |
+  | Precisión | 0,965 | ≥ 0,95 |
+  | Límite inferior conservador de la precisión | 0,949 | ≥ 0,90 |
+  | Cobertura correcta | 0,458 (IC 0,433–0,483) | límite inferior > 0,30 |
+  | AUROC | 0,936 | ≥ 0,85 |
+  | ECE | 0,039 | ≤ 0,05 |
+  | Rechazo de desconocidos | 0,963 | — |
+
+  Pasa el filtro interno.
+- **Defectos que la media oculta.** La cabeza casi nunca nombra silla (0/56), mesa (0/44), plato (1/58), cuenco,
+  jarrón ni libro: se abstiene en ellos. Una abstención no es un error, pero esas clases aportan poco hoy.
+- **Artefactos** en [`corrida-02/`](corrida-02/): `cabeza.json` `be367f00…`, `cabeza.onnx` `532f8650…` (paridad ONNX
+  3·10⁻⁷) y `politica.json` `87be2fed…`. Ficha: `coordinacion/registro/modelos/claude-t1-f2-afine-0.3.0.json`.
+- **Latencia G7** (Chromium 158, WASM con un hilo, misma sesión): extractor solo p90 293 ms; con la cabeza JSON p90
+  298 ms (×1,02). La cabeza ocupa 67 kB.
+- **Herramientas.** G1 y el validador solo admitían conjuntos con entrenamiento «permitido». Open Images es
+  «condicionado», con condiciones certificadas en F1 y en la recepción, que es lo que ya exigía `paquetes.py`. Ahora
+  aceptan «condicionado» solo si la ficha remite a una recepción integrada con
+  `openimages_entrenamiento_condicionado_verificado: true`. El cambio es aditivo en el contrato de modelo y se
+  registra **antes** de la evaluación sellada.
