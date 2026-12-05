@@ -32,7 +32,7 @@
     el propietario y Claude lo resolverán.
   - Si una descarga redirige a otro host, detenla.
 - **Conjuntos sellados: no los toques nunca.** No descargues la partición `test` de Open Images, ni ObjectNet, ni
-  los fotogramas de CORe50 de las sesiones s3, s7, s10 y s8/s9/s11 que use S1. No leas `fabrica/evaluacion/local/`.
+  las sesiones selladas 3, 7, 10 y 11 de CORe50. No leas `fabrica/evaluacion/local/`.
   Solo Claude evalúa en sellado.
 - **Privacidad.**
   - Descarta todo recorte que solape ≥ 0,1 de su área con una caja oficial de `Person` o sus subclases, partes del
