@@ -23,6 +23,7 @@ import json
 import sys
 import tempfile
 import threading
+import types
 from pathlib import Path
 
 from PIL import Image
@@ -32,10 +33,29 @@ RAIZ = CARPETA.parents[2]
 sys.path.insert(0, str(CARPETA))
 sys.path.insert(0, str(RAIZ / "fabrica" / "comun"))
 sys.path.insert(0, str(RAIZ / "fabrica" / "evaluacion"))
+sys.path.insert(0, str(RAIZ / "fabrica" / "entrenamiento" / "laboratorio"))
 import auditar_f1  # noqa: E402
 import axiom3  # noqa: E402
+import huellas  # noqa: E402
 import particiones_f1 as part  # noqa: E402
 import preparar_desconocidos_t1d as t1d  # noqa: E402
+import reproducir_f1  # noqa: E402
+
+
+def _cargar_reconstruir_recortes():
+    """Importa `reconstruir_recortes` incluso en el entorno mínimo sin `onnx` de `requirements.txt`."""
+    if "reconstruir_recortes" in sys.modules:
+        return sys.modules["reconstruir_recortes"]
+    try:
+        import ejecutar  # noqa: F401
+    except ModuleNotFoundError:
+        stub = types.ModuleType("ejecutar")
+        stub.PLAN = RAIZ / "coordinacion" / "plan.json"
+        stub.presupuesto_cpu = lambda *_a, **_k: None
+        sys.modules["ejecutar"] = stub
+    import reconstruir_recortes as rr  # noqa: E402
+
+    return rr
 
 
 def _jpeg_bytes(semilla: int, tam: tuple[int, int] = (160, 120)) -> bytes:
@@ -365,10 +385,80 @@ def _probar_flujo_sintetico_http_local() -> dict:
             assert res["errores_estructurales_no_topes"] == []
             assert res["auditoria_k3_sin_huellas_ok"] is True
             assert cola_res["imagenes_en_cola"] == 6
+
+            rr = _cargar_reconstruir_recortes()
+            filas_sint = [
+                json.loads(ln)
+                for ln in (inf / "manifiesto-t1d-desconocidos.jsonl").read_text(encoding="utf-8").splitlines()
+                if ln.strip()
+            ]
+            assert len(filas_sint) == 6
+            for f_s in filas_sint:
+                sub_s = reproducir_f1.subconjunto(f_s)
+                datos_orig = (srv_root / sub_s / f"{f_s['imagen']}.jpg").read_bytes()
+                dest_s = local / "recortes" / f"{f_s['imagen']}__0.png"
+                reconstruidos = rr.reconstruir_imagen(datos_orig, f_s["imagen"], [(f_s, dest_s)])
+                assert len(reconstruidos) == 1
+                assert hashlib.sha256(reconstruidos[0][1]).hexdigest() == f_s["sha256"]
+                assert dest_s.read_bytes() == reconstruidos[0][1]
+
             return {"recortes_sinteticos": res["recortes_totales"], "por_rol": res["por_rol"]}
     finally:
         t1d.OBJETIVOS_ROL.clear()
         t1d.OBJETIVOS_ROL.update(orig_obj)
+
+
+def _probar_reconstruccion_oficial_sha256() -> dict:
+    """Comprueba coincidencia SHA-256 bit a bit con `reconstruir_recortes.reconstruir_imagen` en modos y bordes."""
+    import numpy as np
+
+    rr = _cargar_reconstruir_recortes()
+    casos = [
+        # Incluye el caso frontera 601x1024 con caja que daba 1024 con floor/ceil frente a 1023 oficial.
+        ("edge_601x1024_rgb", (601, 1024), "RGB", [0.0, 1.0, 0.114258, 0.999023], (0, 117, 601, 1023)),
+        ("modo_l_gris", (333, 251), "L", [0.123456, 0.789012, 0.050001, 0.876543], None),
+        ("modo_cmyk", (257, 199), "CMYK", [0.1, 0.85, 0.15, 0.9], None),
+    ]
+    verificados = 0
+    for idx, (nombre, tam, modo, caja, caja_px_esperada) in enumerate(casos):
+        rng = np.random.default_rng(100 + idx)
+        ch = 1 if modo == "L" else (4 if modo == "CMYK" else 3)
+        arr = rng.integers(10, 245, size=(tam[1], tam[0], ch) if ch > 1 else (tam[1], tam[0]), dtype=np.uint8)
+        im = Image.fromarray(arr, mode=modo)
+        buf = io.BytesIO()
+        im.save(buf, format="JPEG", quality=92)
+        datos_orig = buf.getvalue()
+
+        fila = {
+            "id": f"caso{idx:012x}#0",
+            "imagen": f"caso{idx:012x}",
+            "fuente": "openimages-v7-train",
+            "particiones_version": part.VERSION,
+            "caja": caja,
+            "sha256_original": hashlib.sha256(datos_orig).hexdigest(),
+        }
+        with Image.open(io.BytesIO(datos_orig)) as im_abierta:
+            fila["dhash"] = huellas.a_hex(huellas.dhash(im_abierta.convert("RGB")))
+            png_bytes, err, caja_px_obt = t1d.recortar_y_codificar_png_oficial(im_abierta, fila)
+            assert err is None and png_bytes is not None, f"Fallo inesperado en {nombre}: {err}"
+            if caja_px_esperada is not None:
+                assert caja_px_obt == caja_px_esperada, f"{caja_px_obt} != {caja_px_esperada}"
+        fila["sha256"] = hashlib.sha256(png_bytes).hexdigest()
+
+        reconstruidos = rr.reconstruir_imagen(datos_orig, fila["imagen"], [(fila, Path(f"{nombre}.png"))])
+        assert len(reconstruidos) == 1
+        assert hashlib.sha256(reconstruidos[0][1]).hexdigest() == fila["sha256"]
+        assert reconstruidos[0][1] == png_bytes
+        verificados += 1
+
+    # Comprueba también que < 8 px según caja_px se descarta.
+    im_peq = Image.new("RGB", (100, 100))
+    png_peq, err_peq, c_peq = t1d.recortar_y_codificar_png_oficial(
+        im_peq, {"particiones_version": part.VERSION, "caja": [0.1, 0.17, 0.1, 0.5]}
+    )
+    assert png_peq is None and err_peq == "recorte_menor_8px" and (c_peq[2] - c_peq[0]) == 7
+
+    return {"recortes_reconstruidos_sha256_identico": verificados, "filtro_menor_8px_ok": True}
 
 
 def _probar_entrega_real_si_existe() -> dict | None:
@@ -387,6 +477,8 @@ def _probar_entrega_real_si_existe() -> dict | None:
     assert rv["imagenes_compartidas_con_t1b"] == 0
     assert rv["autores_compartidos_con_t1b"] == 0
     assert rv["errores_estructurales_no_topes"] == []
+    if rv.get("reconstruccion_caja_oficial", {}).get("completo"):
+        assert rv["auditoria_k3_sin_huellas_ok"] is True
 
     mids_e = set(rv["mids_por_rol"]["entrenamiento"])
     mids_c = set(rv["mids_por_rol"]["calibracion"])
@@ -423,15 +515,17 @@ def main() -> int:
     _probar_elegibilidad_y_familias()
     _probar_bloqueo_presupuesto_f2_vacio()
     sint = _probar_flujo_sintetico_http_local()
+    rec = _probar_reconstruccion_oficial_sha256()
     real = _probar_entrega_real_si_existe()
 
     metricas = {
         "metricas": {
-            "pruebas_ejecutadas": 4 if real is not None else 3,
+            "pruebas_ejecutadas": 5 if real is not None else 4,
             "fallos": 0,
             "recortes_totales": real["recortes_totales"] if real is not None else 0,
         },
         "sintetico": sint,
+        "reconstruccion_oficial": rec,
         "entrega_real": real,
     }
     (dir_salida / "metricas.json").write_text(json.dumps(metricas, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

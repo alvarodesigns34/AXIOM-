@@ -59,6 +59,7 @@ import fila_f1  # noqa: E402
 import huellas  # noqa: E402
 import particiones_f1 as part  # noqa: E402
 import privacidad  # noqa: E402
+import reproducir_f1  # noqa: E402
 import sellado  # noqa: E402
 
 ROLES_T1D = ("entrenamiento", "calibracion", "desarrollo")
@@ -333,6 +334,30 @@ def _validar_caja_segura(x0_s: str, x1_s: str, y0_s: str, y1_s: str) -> tuple[bo
     if w < 0.08 or h < 0.08 or (w * h) < 0.01:
         return False, (0.0, 0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 0.0)
     return True, (x0, y0, w, h), (x0, x1, y0, y1)
+
+
+def recortar_y_codificar_png_oficial(
+    im_raw: Image.Image, fila_caja: dict
+) -> tuple[bytes | None, str | None, tuple[int, int, int, int]]:
+    """Recorta con `reproducir_f1.caja_px`, convierte con `im.crop(caja).convert('RGB')` y codifica PNG sin ICC."""
+    px0, py0, px1, py1 = reproducir_f1.caja_px(*im_raw.size, fila_caja)
+    if (px1 - px0) < 8 or (py1 - py0) < 8:
+        return None, "recorte_menor_8px", (px0, py0, px1, py1)
+    with io.BytesIO() as buf:
+        im_raw.crop((px0, py0, px1, py1)).convert("RGB").save(buf, format="PNG", icc_profile=None, optimize=False)
+        return buf.getvalue(), None, (px0, py0, px1, py1)
+
+
+def _escribir_bytes_atomico(datos: bytes, destino: Path) -> str:
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    tmp = destino.with_suffix(".png.part")
+    try:
+        tmp.write_bytes(datos)
+        os.replace(tmp, destino)
+    except Exception:
+        tmp.unlink(missing_ok=True)
+        raise
+    return hashlib.sha256(datos).hexdigest()
 
 
 def construir_cola_y_disponibilidad(
@@ -843,26 +868,6 @@ def descargar_y_ensamblar(
                         procesadas[iid] = reg
                         continue
 
-                    try:
-                        with Image.open(io.BytesIO(cuerpo)) as im_raw:
-                            im_raw.load()
-                            if im_raw.width <= 0 or im_raw.height <= 0:
-                                raise ValueError("dimensiones")
-                            rgb = im_raw.convert("RGB")
-                            dh = huellas.a_hex(huellas.dhash(rgb))
-                    except Exception:
-                        reg = {
-                            "imagen": iid,
-                            "particion": rol,
-                            "grupo": it["grupo"],
-                            "estado": "descartada",
-                            "motivo": "imagen_ilegible",
-                            "bytes_http": brec,
-                        }
-                        f_res.write(json.dumps(reg, ensure_ascii=False) + "\n")
-                        procesadas[iid] = reg
-                        continue
-
                     sha_orig = hashlib.sha256(cuerpo).hexdigest()
                     rc = it["recortes"][0]
                     mid = rc["clase_origen"]
@@ -884,28 +889,43 @@ def descargar_y_ensamblar(
                         procesadas[iid] = reg
                         continue
 
-                    x0, x1, y0, y1 = rc["caja"]
-                    W, H = rgb.size
-                    px0 = max(0, min(W - 1, int(math.floor(x0 * W))))
-                    py0 = max(0, min(H - 1, int(math.floor(y0 * H))))
-                    px1 = max(px0 + 1, min(W, int(math.ceil(x1 * W))))
-                    py1 = max(py0 + 1, min(H, int(math.ceil(y1 * H))))
-                    if (px1 - px0) < 8 or (py1 - py0) < 8:
+                    try:
+                        with Image.open(io.BytesIO(cuerpo)) as im_raw:
+                            im_raw.load()
+                            if im_raw.width <= 0 or im_raw.height <= 0:
+                                raise ValueError("dimensiones")
+                            dh = huellas.a_hex(huellas.dhash(im_raw.convert("RGB")))
+                            png_bytes, err_rec, _ = recortar_y_codificar_png_oficial(
+                                im_raw, {"particiones_version": part.VERSION, "caja": rc["caja"]}
+                            )
+                    except Exception:
                         reg = {
                             "imagen": iid,
                             "particion": rol,
                             "grupo": it["grupo"],
                             "estado": "descartada",
-                            "motivo": "recorte_menor_8px",
+                            "motivo": "imagen_ilegible",
                             "bytes_http": brec,
                         }
                         f_res.write(json.dumps(reg, ensure_ascii=False) + "\n")
                         procesadas[iid] = reg
                         continue
 
-                    rec_pil = rgb.crop((px0, py0, px1, py1))
+                    if err_rec or png_bytes is None:
+                        reg = {
+                            "imagen": iid,
+                            "particion": rol,
+                            "grupo": it["grupo"],
+                            "estado": "descartada",
+                            "motivo": err_rec or "recorte_menor_8px",
+                            "bytes_http": brec,
+                        }
+                        f_res.write(json.dumps(reg, ensure_ascii=False) + "\n")
+                        procesadas[iid] = reg
+                        continue
+
                     ruta_png = dir_recortes / f"{iid}__{rc['n_caja']}.png"
-                    sha_png, _ = fab._guardar_png_sin_icc_atomico(rec_pil, ruta_png)
+                    sha_png = _escribir_bytes_atomico(png_bytes, ruta_png)
                     guardados = [
                         {
                             "n_caja": rc["n_caja"],
@@ -1164,10 +1184,14 @@ def ensamblar_manifiesto(
         "cumple_contrato_filas_combinada": aud_comb["filas_conformes_al_contrato"] == aud_comb["filas"],
         "cumple_solapes_cero_combinada": not any(aud_comb["solapes_entre_roles"].values()),
         "nota_topes_auditar_f1": (
-            "auditar_f1.py (6c08b4a) conserva MAX_POR_DESCONOCIDA=8 y LIMITES[rol]['por_clase']=300/150/60 "
-            "previos a T1d (donde plan-t1d.md §2.1 exige <=50/<=25/<=25 por clase de origen y 2500-4000 / 600-750 / 600-750 por rol)."
-            if not aud["ok"]
-            else "auditar_f1.auditar en verde."
+            "auditar_f1.auditar individual en verde."
+            if aud["ok"] and aud_comb["ok"]
+            else (
+                "auditar_f1.auditar individual en verde; el combinado sin exclusiones supera 25 en 3 clases "
+                "de calibracion al sumar con registro-t1b (resuelto en registro-t1d/exclusiones-topes.json)."
+                if aud["ok"]
+                else f"Topes pendientes en auditar_f1: {aud.get('errores', {}).get('topes', [])}"
+            )
         ),
     }
     ruta_aud.write_text(json.dumps(auditoria_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -1214,10 +1238,239 @@ def ensamblar_manifiesto(
     }
 
 
+def reconstruir_pngs_manifiesto(
+    dir_local: Path,
+    dir_informes: Path,
+    *,
+    ruta_presupuesto: Path = RUTA_PRESUPUESTO_DEFECTO,
+    ruta_manifiesto_t1b: Path = RUTA_MANIFIESTO_T1B,
+    base_url_s3: str = fab.BASE_URL_S3,
+    max_reloj_tanda_s: float = 420.0,
+    max_bytes_trabajo: int = 18 * 1024 * 1024 * 1024,
+) -> dict:
+    """Regenera los PNG y `sha256` del manifiesto existente usando `reproducir_f1.caja_px` y orden oficial."""
+    t0 = time.monotonic()
+    tc0 = time.process_time()
+
+    oi.exigir_condiciones_openimages("train", 1, ruta_presupuesto=ruta_presupuesto)
+    hosts_d2 = oi.hosts_autorizados_presupuesto(
+        ruta_presupuesto=ruta_presupuesto, carril="antigravity", proposito="datos"
+    )
+    oi.validar_host_autorizado(base_url_s3, hosts_d2, esquemas_permitidos=oi.ESQUEMAS_SOLO_HTTPS)
+
+    ruta_man = dir_informes / "manifiesto-t1d-desconocidos.jsonl"
+    ruta_atr = dir_informes / "atribuciones-t1d-desconocidos.jsonl"
+    if not ruta_man.is_file() or not ruta_atr.is_file():
+        raise FileNotFoundError(f"Faltan manifiesto o atribuciones en {dir_informes}")
+
+    filas_orig = [json.loads(ln) for ln in ruta_man.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    atribs_orig = [json.loads(ln) for ln in ruta_atr.read_text(encoding="utf-8").splitlines() if ln.strip()]
+
+    dir_recortes = dir_local / "recortes"
+    dir_recortes.mkdir(parents=True, exist_ok=True)
+    ruta_rec_log = dir_local / "reconstruccion_png_t1d.jsonl"
+    ruta_rec_est = dir_local / "estado_reconstruccion_t1d.json"
+
+    procesadas, estado_prev = fab._cargar_checkpoint(ruta_rec_log, ruta_rec_est)
+    bytes_prev = int(estado_prev.get("bytes_http_acumulados", 0))
+    cpu_prev = float(estado_prev.get("segundos_cpu_acumulados", 0.0))
+    rel_prev = float(estado_prev.get("segundos_reloj_acumulados", 0.0))
+    presupuesto = oi.PresupuestoBytes(max(1, max_bytes_trabajo - bytes_prev))
+
+    pendientes = [f for f in filas_orig if f["imagen"] not in procesadas]
+    url_orig = fab.BASE_URL_S3
+    fab.BASE_URL_S3 = base_url_s3
+    completo = True
+
+    def _descargar(f: dict):
+        subset = reproducir_f1.subconjunto(f)
+        cuerpo, err, brec, intentos = fab._descargar_bytes_s3(
+            f["imagen"],
+            subset,
+            presupuesto=presupuesto,
+            hosts_d2=hosts_d2,
+            max_bytes_imagen=oi.MAX_BYTES_POR_IMAGEN,
+        )
+        return f, cuerpo, err, brec, intentos
+
+    try:
+        with ruta_rec_log.open("a", encoding="utf-8") as f_log, ThreadPoolExecutor(max_workers=8) as pool:
+            for ini in range(0, len(pendientes), 16):
+                if (time.monotonic() - t0) >= max_reloj_tanda_s or presupuesto.restante() <= 1024 * 1024:
+                    completo = False
+                    break
+                bloque = pendientes[ini : ini + 16]
+                for f, cuerpo, err, brec, _ in pool.map(_descargar, bloque):
+                    iid = f["imagen"]
+                    if cuerpo is None:
+                        raise RuntimeError(f"Error HTTP descargando {iid} durante reconstrucción: {err}")
+                    sha_orig = hashlib.sha256(cuerpo).hexdigest()
+                    if f.get("sha256_original") and sha_orig != f["sha256_original"]:
+                        raise RuntimeError(f"{iid}: sha256_original distinto del registro ({sha_orig} != {f['sha256_original']})")
+                    with Image.open(io.BytesIO(cuerpo)) as im_raw:
+                        im_raw.load()
+                        dh_raw = huellas.a_hex(huellas.dhash(im_raw))
+                        dh_rgb = huellas.a_hex(huellas.dhash(im_raw.convert("RGB")))
+                        if f.get("dhash") and dh_raw != f["dhash"] and dh_rgb != f["dhash"]:
+                            raise RuntimeError(f"{iid}: dHash distinto del registro")
+                        png_bytes, err_rec, caja_px = recortar_y_codificar_png_oficial(im_raw, f)
+                    if err_rec or png_bytes is None:
+                        reg = {
+                            "imagen": iid,
+                            "id": f["id"],
+                            "estado": "descartada",
+                            "motivo": err_rec or "recorte_menor_8px",
+                            "caja_px": list(caja_px),
+                            "bytes_http": brec,
+                        }
+                    else:
+                        n_caja = f["id"].split("#", 1)[1] if "#" in f["id"] else "0"
+                        ruta_png = dir_recortes / f"{iid}__{n_caja}.png"
+                        sha_png = _escribir_bytes_atomico(png_bytes, ruta_png)
+                        reg = {
+                            "imagen": iid,
+                            "id": f["id"],
+                            "estado": "ok",
+                            "sha256_anterior": f["sha256"],
+                            "sha256": sha_png,
+                            "cambio_sha256": sha_png != f["sha256"],
+                            "caja_px": list(caja_px),
+                            "bytes_http": brec,
+                        }
+                    f_log.write(json.dumps(reg, ensure_ascii=False) + "\n")
+                    procesadas[iid] = reg
+                f_log.flush()
+    finally:
+        fab.BASE_URL_S3 = url_orig
+
+    bytes_acum = bytes_prev + presupuesto.consumidos
+    cpu_acum = cpu_prev + (time.process_time() - tc0)
+    rel_acum = rel_prev + (time.monotonic() - t0)
+    tel_rec = {
+        "completo": completo,
+        "filas_totales_entrada": len(filas_orig),
+        "imagenes_procesadas": len(procesadas),
+        "ok": sum(1 for r in procesadas.values() if r.get("estado") == "ok"),
+        "descartadas_menor_8px": sum(1 for r in procesadas.values() if r.get("estado") != "ok"),
+        "sha256_actualizados": sum(1 for r in procesadas.values() if r.get("cambio_sha256")),
+        "bytes_http_acumulados": bytes_acum,
+        "gb_http_acumulados": round(bytes_acum / (1024**3), 4),
+        "segundos_cpu_acumulados": round(cpu_acum, 2),
+        "segundos_reloj_acumulados": round(rel_acum, 2),
+        "pico_rss_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, 2),
+        "originales_en_disco": 0,
+    }
+    tmp_est = ruta_rec_est.with_suffix(".json.part")
+    tmp_est.write_text(json.dumps(tel_rec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp_est, ruta_rec_est)
+
+    if not completo:
+        return {"estado": "parcial_reconstruccion", "telemetria_reconstruccion": tel_rec}
+
+    filas_nuevas: list[dict] = []
+    descartadas_menor_8px: list[dict] = []
+    imgs_conservadas: set[str] = set()
+    for f in filas_orig:
+        reg = procesadas[f["imagen"]]
+        if reg.get("estado") != "ok":
+            descartadas_menor_8px.append({"id": f["id"], "imagen": f["imagen"], "motivo": reg.get("motivo"), "caja_px": reg.get("caja_px")})
+            continue
+        f_nuevo = dict(f)
+        f_nuevo["sha256"] = reg["sha256"]
+        filas_nuevas.append(f_nuevo)
+        imgs_conservadas.add(f["imagen"])
+
+    atribs_nuevas = [a for a in atribs_orig if a["imagen"] in imgs_conservadas]
+    ruta_man.write_text("".join(json.dumps(f, ensure_ascii=False) + "\n" for f in filas_nuevas), encoding="utf-8")
+    ruta_atr.write_text("".join(json.dumps(a, ensure_ascii=False) + "\n" for a in atribs_nuevas), encoding="utf-8")
+
+    filas_t1b = []
+    if ruta_manifiesto_t1b.is_file():
+        filas_t1b = [json.loads(ln) for ln in ruta_manifiesto_t1b.read_text(encoding="utf-8").splitlines() if ln.strip()]
+
+    aud = auditar_f1.auditar(filas_nuevas, con_huellas=False)
+    aud_comb = auditar_f1.auditar(filas_t1b + filas_nuevas, con_huellas=False) if filas_t1b else aud
+    errores_no_topes = set(aud.get("errores", {})) - {"topes"}
+    errores_comb_no_topes = set(aud_comb.get("errores", {})) - {"topes"}
+    if not aud["ok"] or errores_no_topes or errores_comb_no_topes:
+        raise RuntimeError(
+            f"Auditoría F1 falló tras reconstrucción oficial: indiv={aud.get('errores')}, comb={aud_comb.get('errores')}"
+        )
+
+    auditoria_doc = {
+        "individual_t1d": aud,
+        "combinada_t1b_y_t1d": aud_comb,
+        "cumple_contrato_filas_individual": aud["filas_conformes_al_contrato"] == aud["filas"],
+        "cumple_solapes_cero_individual": not any(aud["solapes_entre_roles"].values()),
+        "cumple_contrato_filas_combinada": aud_comb["filas_conformes_al_contrato"] == aud_comb["filas"],
+        "cumple_solapes_cero_combinada": not any(aud_comb["solapes_entre_roles"].values()),
+        "nota_topes_auditar_f1": (
+            "auditar_f1.auditar individual en verde; el combinado sin exclusiones supera 25 en 3 clases "
+            "de calibracion al sumar con registro-t1b (resuelto en registro-t1d/exclusiones-topes.json)."
+            if not aud_comb["ok"]
+            else "auditar_f1.auditar individual y combinado en verde."
+        ),
+    }
+    (dir_informes / "auditoria-sin-huellas.json").write_text(
+        json.dumps(auditoria_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+    ruta_desc = dir_informes / "descartes.json"
+    desc_doc = json.loads(ruta_desc.read_text(encoding="utf-8")) if ruta_desc.is_file() else {}
+    desc_doc["reconstruccion_caja_oficial"] = {
+        "regla": "reproducir_f1.caja_px + im.crop(caja).convert('RGB') + PNG(icc_profile=None, optimize=False)",
+        "descartadas_menor_8px_n": len(descartadas_menor_8px),
+        "descartadas_menor_8px": descartadas_menor_8px,
+        "sha256_actualizados": tel_rec["sha256_actualizados"],
+    }
+    ruta_desc.write_text(json.dumps(desc_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    conteo_rol: Counter[str] = Counter()
+    mids_por_rol_final: dict[str, Counter[str]] = {r: Counter() for r in ROLES_T1D}
+    for f in filas_nuevas:
+        conteo_rol[f["particion"]] += 1
+        mids_por_rol_final[f["particion"]][f["clase_origen"]] += 1
+
+    ruta_rv = dir_informes / "resumen-volumen.json"
+    rv = json.loads(ruta_rv.read_text(encoding="utf-8")) if ruta_rv.is_file() else {}
+    rv.update(
+        {
+            "recortes_totales": len(filas_nuevas),
+            "imagenes_unicas": len(imgs_conservadas),
+            "autores_unicos": len({f["grupo"] for f in filas_nuevas}),
+            "por_rol": dict(sorted(conteo_rol.items())),
+            "clases_por_rol": {r: len(mids_por_rol_final[r]) for r in ROLES_T1D},
+            "max_por_clase_por_rol": {
+                r: (max(mids_por_rol_final[r].values()) if mids_por_rol_final[r] else 0) for r in ROLES_T1D
+            },
+            "mids_por_rol": {r: sorted(mids_por_rol_final[r]) for r in ROLES_T1D},
+            "detalle_mids_por_rol": {r: dict(sorted(mids_por_rol_final[r].items())) for r in ROLES_T1D},
+            "auditoria_k3_sin_huellas_ok": aud["ok"],
+            "auditoria_k3_combinada_t1b_t1d_sin_huellas_ok": aud_comb["ok"],
+            "errores_estructurales_no_topes": sorted(errores_no_topes | errores_comb_no_topes),
+            "filas_combinadas_t1b_t1d": aud_comb["filas"],
+            "manifiesto_sha256": axiom3.sha256_archivo(ruta_man),
+            "atribuciones_sha256": axiom3.sha256_archivo(ruta_atr),
+            "reconstruccion_caja_oficial": tel_rec,
+        }
+    )
+    ruta_rv.write_text(json.dumps(rv, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {
+        k: v
+        for k, v in rv.items()
+        if k not in ("mids_por_rol", "detalle_mids_por_rol")
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--solo-cola", action="store_true", help="Construye la cola determinista desde metadatos locales (0 HTTP).")
     ap.add_argument("--descargar", action="store_true", help="Descarga y ensambla el manifiesto final respetando presupuesto.json.")
+    ap.add_argument(
+        "--reconstruir-manifiesto",
+        action="store_true",
+        help="Regenera los PNG y sha256 del manifiesto actual usando reproducir_f1.caja_px y orden oficial.",
+    )
     ap.add_argument("--dir-meta", type=Path, default=DIR_META_DEFECTO)
     ap.add_argument("--dir-local", type=Path, default=DIR_LOCAL_DEFECTO)
     ap.add_argument("--dir-informes", type=Path, default=CARPETA)
@@ -1230,6 +1483,12 @@ def main() -> int:
         return 0
     if args.descargar:
         res = descargar_y_ensamblar(
+            args.dir_local, args.dir_informes, max_reloj_tanda_s=args.max_reloj_tanda_s
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+    if args.reconstruir_manifiesto:
+        res = reconstruir_pngs_manifiesto(
             args.dir_local, args.dir_informes, max_reloj_tanda_s=args.max_reloj_tanda_s
         )
         print(json.dumps(res, ensure_ascii=False, indent=2))
