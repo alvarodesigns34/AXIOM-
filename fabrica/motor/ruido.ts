@@ -28,7 +28,8 @@ function mediana(xs: readonly number[]) {
   return (orden[Math.floor(i)]! + orden[Math.ceil(i)]!) / 2;
 }
 
-export function calibrarToques(toques: readonly Toques[] | null): Resultado<Calibracion> {
+export function calibrarToques(toques: readonly Toques[] | null,
+  opciones: {marcasContinuas?: boolean} = {}): Resultado<Calibracion> {
   if (toques === null) return calibrar(null);
   if (toques.some(t => !t.imagenes.length || t.imagenes.some(p => !p.every(Number.isFinite)))) {
     return {ok: false, motivo: 'referencias_invalidas'};
@@ -43,9 +44,16 @@ export function calibrarToques(toques: readonly Toques[] | null): Resultado<Cali
   });
   const gl = 2 * medidas.reduce((s, m) => s + m.n - 1, 0);
   const dispersion = gl ? Math.sqrt(medidas.reduce((s, m) => s + m.suma, 0) / gl) : 0;
-  return calibrar(medidas.map(({plano, media, n}) => ({
-    imagen: media, plano, sigma: magnitud(n === 1 ? 2.5 : Math.max(SUELO, dispersion / Math.sqrt(n)), 'px'),
-  })));
+  const repetidas = opciones.marcasContinuas && dispersion > 0 && medidas.every(m => m.n >= 2);
+  // Aproximación de t(0,975, gl) / z(0,975) para la varianza estimada de las marcas.
+  const z2 = 1.959963984540054 ** 2;
+  const factorT = repetidas ? 1 + (z2 + 1) / (4 * gl) + (5 * z2 ** 2 + 16 * z2 + 3) / (96 * gl ** 2)
+    + (3 * z2 ** 3 + 19 * z2 ** 2 + 17 * z2 - 15) / (384 * gl ** 3) : 1;
+  return calibrar(medidas.map(({plano, media, n}) => {
+    const sigma = dispersion / Math.sqrt(n);
+    return {imagen: media, plano,
+      sigma: magnitud(repetidas ? factorT * sigma : n === 1 ? 2.5 : Math.max(SUELO, sigma), 'px')};
+  }));
 }
 
 function ruidoTiempo(deltas: number[], fps?: number) {
@@ -90,11 +98,11 @@ export function estimarRuido(observaciones: Observacion[], fps?: number): Result
 export type AnalisisObservado = Analisis & {ruido: Ruido; presentacion: Presentacion};
 
 export function analizarObservaciones(cal: Calibracion | null, observaciones: Observacion[],
-  opciones: {planoVertical?: boolean; fps?: number} = {}): Resultado<AnalisisObservado> {
+  opciones: {planoVertical?: boolean; fps?: number; seleccionAnidada?: boolean} = {}): Resultado<AnalisisObservado> {
   if (!cal) return {ok: false, motivo: 'sin_escala'};
   const inicial = estimarRuido(observaciones, opciones.fps);
   if (!inicial.ok) return inicial;
-  const primero = analizar(cal, observaciones, inicial.valor, opciones);
+  const primero = analizar(cal, observaciones, inicial.valor, {planoVertical: opciones.planoVertical});
   if (!primero.ok) return primero;
   const mejor = primero.valor.ajustes[0]!;
   try {
