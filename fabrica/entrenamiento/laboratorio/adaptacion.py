@@ -20,7 +20,8 @@ class Adaptador:
 
     def aplicar(self, x):
         x = l2(x)
-        return l2(x + (x @ self.a) @ self.b)
+        h = x @ self.a if self.entrenar_a else x
+        return l2(x + h @ self.b)
 
 
 def inicializar(dimension, rango, semilla, *, proyeccion=False):
@@ -119,7 +120,7 @@ def paso(adaptador, x, objetivo, tasa=0.1, anclaje=0.01):
     """Un paso con anclaje a la representación base. No abre paquetes ni modelos."""
     x = l2(x)
     a, b = adaptador.a, adaptador.b
-    h = x @ a
+    h = x @ a if adaptador.entrenar_a else x
     v = x + h @ b
     norma = np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-8)
     z = v / norma
@@ -160,14 +161,21 @@ def identificar(padre, sha_pesos, interfaz):
 
 def exportar_adaptador(ruta, adaptador, padre):
     d = adaptador.a.shape[0]
-    nodos = normalizacion("cls", "x", "entrada") + [
-        helper.make_node("MatMul", ["x", "a"], ["h"]),
-        helper.make_node("MatMul", ["h", "b"], ["delta"]),
+    nodos = normalizacion("cls", "x", "entrada")
+    inicializadores = [tensor("b", adaptador.b), tensor("epsilon", np.array([1e-8]))]
+    origen = "x"
+    if adaptador.entrenar_a:
+        nodos.append(helper.make_node("MatMul", ["x", "a"], ["h"]))
+        inicializadores.append(tensor("a", adaptador.a))
+        origen = "h"
+    nodos.extend([
+        helper.make_node("MatMul", [origen, "b"], ["delta"]),
         helper.make_node("Add", ["x", "delta"], ["residual"]),
-    ] + normalizacion("residual", "vector", "salida")
-    grafo(ruta, "adaptador_residual", d, d, nodos, [
-        tensor("a", adaptador.a), tensor("b", adaptador.b), tensor("epsilon", np.array([1e-8])),
-    ], salida="vector")
+    ])
+    nodos.extend(normalizacion("residual", "vector", "salida"))
+    grafo(ruta, "adaptador_residual", d, d, nodos, inicializadores, salida="vector")
     sha = axiom3.sha256_archivo(ruta)
     interfaz = {"entrada": "CLS crudo", "salida": "L2(L2(CLS) + L2(CLS)AB)", "dimension": d}
+    if not adaptador.entrenar_a:
+        interfaz["salida"] = "L2(L2(CLS) + L2(CLS)B)"
     return {"padre": padre, "espacio": identificar(padre, sha, interfaz), "sha256": sha, "interfaz": interfaz}
