@@ -134,7 +134,7 @@
       "gpu": false,
       "plan": "docs/axiom3/plan-f1-f2.md",
       "nota": "Se propone autorizar por objetivos: T1 y T2 en CPU primero; T3 (detector) en una autorización posterior.",
-      "alcance": "Solo T1 (cabeza de conocimiento previo sobre dinov2s-q8) en CPU. T2, T3 y GPU siguen sin autorizar.",
+      "alcance": "Solo T1 (cabeza de conocimiento previo sobre dinov2s-q8) en CPU. T2, T3 y GPU siguen sin autorizar. Incluye F2-T1b-D (negativos fuera del vocabulario) por antigravity, autorizado por el propietario el 2026-12-05.",
       "autorizacion_propietario": {
         "fecha": "2026-12-04",
         "referencia": "Mandato maestro del propietario (§5 y §10: Claude puede certificar F1 y autorizar F2-T1) y decisión del propietario del 2026-12-04 de aceptar el residuo de privacidad («me da exactamente igual que axiom reconozca humanos también… seguimos»). Registro: docs/axiom3/plan-f1-f2.md §6.6",
@@ -168,10 +168,22 @@
             "huggingface.co",
             "objectnet.dev"
           ],
-          "antigravity": [],
+          "antigravity": [
+            "open-images-dataset.s3.amazonaws.com",
+            "storage.googleapis.com"
+          ],
           "excluidos": "Cualquier otro host. Una redirección a otro host detiene la descarga."
         },
-        "activada": "2026-12-04"
+        "activada": "2026-12-04",
+        "ampliaciones": [
+          {
+            "fecha": "2026-12-05",
+            "autorizado_por": "propietario",
+            "texto_literal": "autorizo a Antigravity esos dos servidores en F2 para T1b",
+            "cambio": "hosts_d2.antigravity en F2: open-images-dataset.s3.amazonaws.com y storage.googleapis.com, solo para F2-T1b-D (negativos fuera del vocabulario, docs/axiom3/plan-t1b.md §2.1). Mismos hosts que antigravity ya usó en F1; sin coste.",
+            "solicitud": "coordinacion/solicitudes/antigravity-20261205-f2-t1b-d-hosts-presupuesto.md"
+          }
+        ]
       }
     },
     "F3": {
