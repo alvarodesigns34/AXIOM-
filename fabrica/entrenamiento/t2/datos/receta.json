@@ -22,7 +22,7 @@
     "tolerancia": 0
   },
   "produce": [
-    {"tipo": "informe", "ruta": "../../local/t2x/seleccion/disponibilidad.json"},
+    {"tipo": "informe", "ruta": "../../local/t2x/seleccion-final/disponibilidad.json"},
     {"tipo": "informe", "ruta": "../../local/t2x/lote/entrega.json"}
   ],
   "notas": "Selección determinista por hash de autor y de imagen. El humo no usa red."

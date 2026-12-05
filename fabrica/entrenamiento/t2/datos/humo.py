@@ -42,8 +42,9 @@ def comprobar():
     assert re.fullmatch(r"[a-f0-9]{64}", fila["sha256"])
     reconstruidas = reconstruir_imagen(datos, imagen, [(fila, Path("sintetico.png"))])
     assert len(reconstruidas) == 1 and reconstruidas[0][2] == fila
-    assert auditar(filas, {}, set(), set(), set())["ok"]
-    assert not auditar(filas, {}, {grupo}, set(), set())["ok"]
+    historial_vacio = (set(), set(), set())
+    assert auditar(filas, {}, set(), historial_vacio)["ok"]
+    assert not auditar(filas, {}, {grupo}, historial_vacio)["ok"]
     seleccion = Seleccion()
     assert seleccion.aceptar(fila) and not seleccion.aceptar(fila)
     caja = {"Source": "xclick", "LabelName": "/m/sintetico", "Confidence": "1", "IsGroupOf": "0",

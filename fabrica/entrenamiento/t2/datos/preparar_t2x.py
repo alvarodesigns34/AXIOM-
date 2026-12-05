@@ -34,7 +34,7 @@ POR_AUTOR = {r: 3 if r == "entrenamiento" else 1 for r in ROLES}
 TOPE_MID = {r: 50 if r == "entrenamiento" else 25 for r in ROLES}
 DEBILES = {"silla", "mesa", "plato", "cuenco", "jarron", "libro", "taza", "televisor", "monitor"}
 META = LOCAL / "t2x" / "meta"
-DESTINO = LOCAL / "t2x" / "seleccion"
+DESTINO = LOCAL / "t2x" / "seleccion-final"
 MAPA = FABRICA / "datos/openimages-v7/taxonomia.json"
 METADATOS = {
     "clases.csv": 12064,
@@ -89,27 +89,28 @@ def filas_json(ruta):
 def rol_t2x(cubeta, fuente):
     if cubeta < 550:
         return "entrenamiento" if fuente == "train" else "sin_uso"
-    if cubeta < 700:
+    if cubeta < 680:
         return "calibracion"
-    if cubeta < 850:
+    if cubeta < 810:
         return "busqueda"
     return "desarrollo_final"
 
 
 def historico():
-    autores, imagenes = set(), set()
+    imagenes, dhashes, originales = set(), set(), set()
     for relativo in ARCHIVOS_VISTOS:
         for fila in filas_json(FABRICA / relativo):
             imagen = fila.get("imagen")
-            grupo = fila.get("grupo", "")
             if imagen:
                 imagenes.add(imagen)
-            if grupo.startswith("autor:"):
-                autores.add(grupo.removeprefix("autor:"))
-    return autores, imagenes
+            if fila.get("dhash"):
+                dhashes.add(fila["dhash"])
+            if fila.get("sha256_original"):
+                originales.add(fila["sha256_original"])
+    return imagenes, dhashes, originales
 
 
-def leer_imagenes(ruta, fuente, excluidos, autores_vistos, imagenes_vistas):
+def leer_imagenes(ruta, fuente, excluidos, imagenes_vistas):
     salida = {}
     with ruta.open(encoding="utf-8", newline="") as flujo:
         for f in csv.DictReader(flujo):
@@ -126,7 +127,7 @@ def leer_imagenes(ruta, fuente, excluidos, autores_vistos, imagenes_vistas):
             rol = rol_t2x(cubeta, fuente)
             if rol == "sin_uso":
                 continue
-            if rol == "desarrollo_final" and (grupo in autores_vistos or imagen in imagenes_vistas):
+            if rol == "desarrollo_final" and imagen in imagenes_vistas:
                 continue
             tam = f["OriginalSize"].strip()
             salida[imagen] = (rol, grupo, cubeta, perfil, autor, pagina, f["Title"].strip(),
@@ -260,7 +261,7 @@ def preparar(meta, destino):
     exigir_autorizacion()
     huellas = verificar_metadatos(meta)
     clases, mapeo, desconocidas, sensible, origen = cargar_taxonomias(meta)
-    autores_vistos, imagenes_vistas = historico()
+    imagenes_vistas, _, _ = historico()
     excluidos = part.autores_s2()
     disponibles = defaultdict(int)
     reservas = {}
@@ -269,7 +270,7 @@ def preparar(meta, destino):
     todas_imagenes = {}
     todos_pools = defaultdict(list)
     for fuente in ("validation", "train"):
-        metadatos = leer_imagenes(meta / f"{fuente}-imagenes.csv", fuente, excluidos, autores_vistos, imagenes_vistas)
+        metadatos = leer_imagenes(meta / f"{fuente}-imagenes.csv", fuente, excluidos, imagenes_vistas)
         print(f"{fuente}: {len(metadatos)} imágenes con metadatos admisibles", flush=True)
         if todas_imagenes.keys() & metadatos.keys():
             raise ValueError("Los metadatos oficiales reutilizan un ImageID en dos fuentes")
