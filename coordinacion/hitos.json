@@ -989,7 +989,7 @@
       "fase": "F2",
       "tipo": "entrega",
       "titulo": "T1d: desconocidos de Open Images en tres familias de clases disjuntas (entrenamiento, calibración, desarrollo)",
-      "estado": "pendiente",
+      "estado": "integrada",
       "depende_de": [
         "F2-T1b-D"
       ],
@@ -1004,7 +1004,15 @@
       "limites": "Solo train y validation; licencia CC BY 2.0 por imagen con atribución; filtro de privacidad por cajas oficiales; K2/K3 frente a S1, S2 y S3 con 0 fugas (Claude); ≤ 4 h de CPU y ≤ 20 GB; sin GPU; 0 USD; solo los hosts de Open Images ya autorizados",
       "autorizacion": "Propietario 2026-12-05 (eligió T1d tras T1c-01; docs/axiom3/plan-t1d.md)",
       "siguiente_accion": "Ninguna del carril: entregada en 0b38a16 y certificada para regenerar (K2 pendiente en F2-T1d).",
-      "auditoria": "coordinacion/solicitudes/claude-20261205-certificacion-t1d.md"
+      "auditoria": "coordinacion/solicitudes/claude-20261205-certificacion-t1d.md",
+      "commits": {
+        "publicado": [
+          "0b38a160ae1812b86f1d5619488269b936e99544"
+        ],
+        "integrado": [
+          "5308458895526243cb5becb5f75271f5be176aad"
+        ]
+      }
     },
     {
       "id": "F2-T1d",
