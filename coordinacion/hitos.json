@@ -1054,7 +1054,7 @@
       "fase": "F2",
       "tipo": "entrega",
       "titulo": "T2: extractor DINOv2-B y reentrenamiento de la cabeza T1 para aprobar S2 con margen (datos nuevos solo si hace falta)",
-      "estado": "pendiente",
+      "estado": "integrada",
       "depende_de": [
         "F2-T1d"
       ],
@@ -1068,7 +1068,16 @@
       "rama": "axiom3/codex",
       "limites": "0 USD; red de la sesión abierta por decisión del propietario (hosts usados en el informe); sin tope de horas; sin conjuntos sellados; app: superar descarga y latencia solo en «Modelos experimentales»",
       "autorizacion": "Propietario 2026-12-05 (presupuesto.json F2 ampliaciones)",
-      "siguiente_accion": "Decisión del propietario: T2-01 (0.8.0) precisión 0,9487; T2-02 (0.9.0, umbral 0,975) sin candidato por cobertura 0,10–0,23. Sin consultas selladas (8 de 10)."
+      "siguiente_accion": "Ninguna: cerrado. Extractor DINOv2-B integrado; T2-01 (precisión 0,9487) y T2-02 (cobertura 0,10–0,23) negativos sin consulta sellada. Sigue F2-T2V.",
+      "auditoria": "fabrica/evaluacion/t1-f2/README.md",
+      "commits": {
+        "publicado": [
+          "0b02b9b43b15dc06ba89d7f826e425cbaec96c23"
+        ],
+        "integrado": [
+          "e785eff285259a8a8a97ac1c916bf1e03ac00823"
+        ]
+      }
     },
     {
       "id": "F2-T2V",
