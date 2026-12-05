@@ -34,3 +34,10 @@ Tras la corrida 01 negativa, el propietario aprueba la corrida 02 propuesta en `
 (umbral conservador, plan 0.3.0) y la publicación del laboratorio en `main` con CI en verde. Delega en Claude las
 decisiones técnicas de la noche: «apruebo que tú tengas el poder de decidir lo genuinamente mejor para el proyecto».
 Siguen vigentes los límites de gasto y seguridad y la regla de no hacer una corrida 03 sin datos nuevos.
+
+## T1b (2026-12-05, mañana)
+
+Codex no pudo regenerar los recortes de T1b: su proxy de Cloud devolvió HTTP 503, y la última reanudación quedó
+publicada en `6b8354c`. El propietario ordena que **Claude ejecute la corrida T1b** («hazlo»). Se usan el código y el
+prerregistro de codex sin cambios (`plan-f2.json` 0.4.0, `0cf0faa`), con las mismas salvaguardas que la corrida 02:
+revisión previa por un subagente y una sola consulta sellada.
