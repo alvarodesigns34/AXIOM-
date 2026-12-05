@@ -1,0 +1,97 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "t1-f2-afine",
+  "version": "0.7.0",
+  "carril": "claude",
+  "tarea": "clasificador",
+  "estado": "candidato",
+  "fecha": "2026-12-05",
+  "arquitectura": "Cabeza lineal sobre la media de parches de dinov2s-q8 (32 clases), negativos fuera del vocabulario y desconocidos en la pérdida, calibración ponderada a la mezcla 35/49/16 y abstención global",
+  "parametros": 12320,
+  "origen": {
+    "padre": "dinov2s-q8@1.0.0",
+    "receta": "fabrica/entrenamiento/laboratorio/plan-f2.json 0.7.0",
+    "commit": "3d83e34f56356a6f6427dfc3bac6dd2795bcd45b",
+    "semillas": [
+      17,
+      29,
+      43,
+      61,
+      89
+    ]
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "CC-BY-4.0",
+      "url": "https://storage.googleapis.com/openimages/web/factsfigures_v7.html#licenses",
+      "verificada": true,
+      "por": "claude",
+      "fecha": "2026-12-05",
+      "uso_comercial": true
+    },
+    "datos": [
+      "openimages-v7",
+      "core50"
+    ],
+    "recepcion": "coordinacion/solicitudes/claude-20261205-recepcion-t1d.json"
+  },
+  "artefactos": [
+    {
+      "ruta": "fabrica/evaluacion/t1-f2/t1d-01/cabeza.json",
+      "formato": "json",
+      "bytes": 66924,
+      "sha256": "365f142d625220ee77225ccc68b8a1108a76a5ff22b03c07f07204e9e2b6fa83"
+    },
+    {
+      "ruta": "fabrica/evaluacion/t1-f2/t1d-01/cabeza.onnx",
+      "formato": "onnx",
+      "bytes": 49620,
+      "sha256": "2f4ae0f51b987167f5aa12d79d0257c2c36fe0f149cdfa5bb99d9ad5f88b12c5",
+      "precision": "fp32"
+    },
+    {
+      "ruta": "fabrica/evaluacion/t1-f2/t1d-01/politica.json",
+      "formato": "json",
+      "bytes": 717,
+      "sha256": "43000c6a09fdae44a220ae16c08c8399c10b3c8dccdd061f3ceb53afb441f85e"
+    }
+  ],
+  "interfaz": {
+    "espacio": "dinov2s-q8-media-v1",
+    "clases": "1.0.0",
+    "entrada": {
+      "nombre": "media",
+      "tipo": "float32",
+      "forma": [
+        1,
+        384
+      ],
+      "preprocesado": {
+        "origen": "Media de los tokens de parche 1..256 de last_hidden_state del extractor de producción (misma pasada que el CLS)",
+        "normalizacion_l2": "en la cabeza"
+      }
+    },
+    "salida": {
+      "nombre": "logits",
+      "tipo": "float32",
+      "forma": [
+        1,
+        32
+      ]
+    }
+  },
+  "compatibilidad": {
+    "opset": 17,
+    "ort_web": "1.31.1",
+    "wasm_un_hilo": true,
+    "probado_safari_ios": false,
+    "probado_iphone13": false
+  },
+  "coste": {
+    "latencia_ms_p50": 281,
+    "latencia_ms_p90": 298.2899999999907,
+    "entorno_latencia": "No remedida: medir.mjs solo admite cabezas sobre el CLS. Se toma la de la corrida 02 (mismo extractor y cabeza del mismo tamaño); la media de parches sale de la misma pasada. Pendiente de medir en el iPhone 13."
+  },
+  "notas": "Entrenada por Claude por decisión del propietario (coordinacion/solicitudes/claude-20261205-decision-t1-claude.md): independencia reducida. Pesos derivados de DINOv2 (Apache-2.0), anotaciones de Open Images (CC BY 4.0, Google LLC), imágenes CC BY 2.0 verificadas una a una (atribuciones en fabrica/evaluacion/registro-t1d/atribuciones-t1d.jsonl) y CORe50 (CC BY 4.0). Si los pesos son obra derivada de las imágenes es una cuestión jurídica abierta: se conservan todas las atribuciones. Latencia de la variante JSON, la que usa la app. Excepción del propietario (2026-12-05): precisión mínima 0,947 solo para este candidato, decidida tras ver el desarrollo fresco (0,9466); la norma general sigue en 0,95.",
+  "resultados": []
+}
