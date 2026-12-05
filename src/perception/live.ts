@@ -10,12 +10,16 @@ import {detect, embed} from './workers.ts';
 import {Tracker, iou, type Track} from './tracking.ts';
 import {spanishLabel} from './labels.ts';
 import {recognize, modelVersion, liveConcepts, conceptName} from '../memory/knowledge.ts';
+import {priorActive, priorFor} from './experimental.ts';
+import type {PriorSuggestion} from './prior.ts';
 
 export interface Recognition {
   conceptId: string | null; name: string | null; bestName: string | null; score: number; margin: number; threshold: number;
   reason: string; stable: boolean; at: number; second: string | null; best: string | null;
   /** Observaciones del mismo foco que apoyan la interpretación mostrada, de las últimas consideradas. */
   votes?: number; observations?: number;
+  /** Hipótesis del conocimiento previo experimental (T1), si el ajuste está activo. */
+  prior?: PriorSuggestion | null;
 }
 /** Lo que se observó para esa interpretación: permite aprender de la respuesta del usuario sin volver a capturar. */
 export interface Observed {vector: Float32Array; crop: HTMLCanvasElement; at: number}
@@ -127,7 +131,8 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
   const key = target.trackId !== null ? 't' + target.trackId : 'r';
   const previous = focus.value;
   focus.value = {...target, recognition: previous && previous.trackId === target.trackId ? previous.recognition : null};
-  if (!liveConcepts.value.length || boost.value) return; // nada aprendido o laboratorio midiendo: no gasta tiempo en vectores
+  const learned = liveConcepts.value.length > 0;
+  if ((!learned && !priorActive()) || boost.value) return; // nada que reconocer o laboratorio midiendo: no gasta tiempo en vectores
   const now = performance.now();
   if (!force && now - lastEmbed < Math.max(450, embedAvg * 2.2) * (saver.value ? 2 : 1)) return;
   lastEmbed = now;
@@ -137,8 +142,15 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
   embedAvg = embedAvg * 0.7 + ms * 0.3;
   timing('embed', ms);
   perf.value = {...perf.value, embedMs: Math.round(embedAvg)};
-  const d = recognize(vectors[0]!);
+  const prior = priorFor(vectors[0]!);
   lastObserved = {vector: vectors[0]!, crop, at: Date.now()};
+  if (!learned) {
+    // Solo el conocimiento previo: no hay conceptos del usuario con los que comparar.
+    focus.value = {...target, recognition: {conceptId: null, name: null, bestName: null, score: 0, margin: 0, threshold: 1,
+      reason: 'prior-only', stable: false, at: Date.now(), second: null, best: null, prior}};
+    return;
+  }
+  const d = recognize(vectors[0]!);
   history = [...history.filter(h => h.key === key), {key, conceptId: d.conceptId, score: d.score}].slice(-5);
   // Fusión temporal por voto: la interpretación mostrada es la mayoritaria en las últimas 5 observaciones del mismo
   // foco. En CORe50 (experiments/core50_temporal.ts) votar 3-5 fotogramas sube el reconocimiento de lo conocido
@@ -148,7 +160,7 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
   const shown = fused.conceptId === d.conceptId ? d : {...d, conceptId: fused.conceptId, reason: fused.conceptId ? 'accepted' as const : d.reason,
     score: fused.score, name: fused.conceptId ? conceptName(fused.conceptId) : null};
   focus.value = {...target, recognition: {conceptId: shown.conceptId, name: shown.name, bestName: d.bestName, score: shown.score, margin: d.margin,
-    threshold: d.threshold, reason: shown.reason, stable, at: Date.now(), second: d.second, best: d.best, votes: fused.count, observations: history.length}};
+    threshold: d.threshold, reason: shown.reason, stable, at: Date.now(), second: d.second, best: d.best, votes: fused.count, observations: history.length, prior}};
 }
 
 /** Mayoría entre observaciones (null también vota: «no lo conozco»). Empate: la más reciente. */

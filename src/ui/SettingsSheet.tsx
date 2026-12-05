@@ -3,6 +3,7 @@ import {useEffect, useState} from 'preact/hooks';
 import {Sheet} from './Sheets.tsx';
 import {toast} from '../app/state.ts';
 import {settings, setSetting, type Settings} from '../app/settings.ts';
+import {priorState} from '../perception/experimental.ts';
 import {cloudConfigured, currentUser, signIn, enroll, signOut, assistantStatus, type AssistantStatus} from '../cloud/client.ts';
 import {syncState, runSync, refreshPending} from './sync.ts';
 import {models, modelStates, load, remove, probe} from '../perception/models.ts';
@@ -55,6 +56,8 @@ export function SettingsSheet() {
         <Toggle k="saveThumbs" label="Guardar miniaturas de lo enseñado" hint="Recortes de 160 px: permiten actualizar el motor de reconocimiento sin volver a enseñar. Se sincronizan con tu cuenta." />
         <Toggle k="shareMemoryContext" label="Contexto de memoria al preguntar" hint="Envía a Mistral los hechos confirmados del objeto enfocado (siempre visibles antes de enviar)." />
         <Toggle k="showPerf" label="Mostrar rendimiento en directo" />
+        <Toggle k="experimentalModels" label="Modelos experimentales" hint="Modelos en pruebas de AXIOM 3.0: sugieren categorías como hipótesis («parece…»), pueden equivocarse y no cambian lo que has enseñado." />
+        {settings.value.experimentalModels && priorState.value.message && <p class="faint">{priorState.value.message}</p>}
       </div>
 
       <div class="section">
