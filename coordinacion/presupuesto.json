@@ -182,6 +182,13 @@
             "texto_literal": "autorizo a Antigravity esos dos servidores en F2 para T1b",
             "cambio": "hosts_d2.antigravity en F2: open-images-dataset.s3.amazonaws.com y storage.googleapis.com, solo para F2-T1b-D (negativos fuera del vocabulario, docs/axiom3/plan-t1b.md §2.1). Mismos hosts que antigravity ya usó en F1; sin coste.",
             "solicitud": "coordinacion/solicitudes/antigravity-20261205-f2-t1b-d-hosts-presupuesto.md"
+          },
+          {
+            "fecha": "2026-12-05",
+            "autorizado_por": "propietario",
+            "texto_literal": "Nube. Le voy a dar acceso total a todo ilimitado, etcétera. Entonces, sí, le doy permiso a todo, mientras no se cargue la app y cumpla las normas. [...] Ya no hay límite de hora y media, hay límite indefinido",
+            "cambio": "T2 autorizado para codex en una sesión de nube nueva (coordinacion/solicitudes/claude-20261205-encargo-codex-t2.md): (1) red de la sesión sin restricción de hosts por decisión del propietario; codex registra en su informe cada host usado; (2) sin tope de horas de CPU por trabajo, con 0 USD, sin servicios de pago ni cuentas nuevas; (3) la app puede superar max_mb_descarga_adicional y max_latencia_relativa_p90 SOLO en el modo «Modelos experimentales» (extractor DINOv2-B ~90 MB, latencia medida y declarada); el modo normal y la memoria del usuario no cambian. Siguen vigentes: conjuntos sellados solo para Claude, criterios T1 sin cambios, privacidad, licencias, sin vigilancia, main solo con Claude y autorización.",
+            "solicitud": "coordinacion/solicitudes/claude-20261205-encargo-codex-t2.md"
           }
         ]
       }
