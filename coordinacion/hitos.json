@@ -989,7 +989,7 @@
       "fase": "F2",
       "tipo": "entrega",
       "titulo": "T1d: desconocidos de Open Images en tres familias de clases disjuntas (entrenamiento, calibración, desarrollo)",
-      "estado": "pendiente",
+      "estado": "integrada",
       "depende_de": [
         "F2-T1b-D"
       ],
@@ -1011,7 +1011,8 @@
           "97ffe7f11eb68e3b34325c42bacaa4e5b0d9a6c1"
         ],
         "integrado": [
-          "5308458895526243cb5becb5f75271f5be176aad"
+          "5308458895526243cb5becb5f75271f5be176aad",
+          "efc5022acd7e078867fa1503ab1099bf4b2e8386"
         ]
       }
     },
