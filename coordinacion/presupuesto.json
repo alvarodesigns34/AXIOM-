@@ -189,6 +189,13 @@
             "texto_literal": "Nube. Le voy a dar acceso total a todo ilimitado, etcétera. Entonces, sí, le doy permiso a todo, mientras no se cargue la app y cumpla las normas. [...] Ya no hay límite de hora y media, hay límite indefinido",
             "cambio": "T2 autorizado para codex en una sesión de nube nueva (coordinacion/solicitudes/claude-20261205-encargo-codex-t2.md): (1) red de la sesión sin restricción de hosts por decisión del propietario; codex registra en su informe cada host usado; (2) sin tope de horas de CPU por trabajo, con 0 USD, sin servicios de pago ni cuentas nuevas; (3) la app puede superar max_mb_descarga_adicional y max_latencia_relativa_p90 SOLO en el modo «Modelos experimentales» (extractor DINOv2-B ~90 MB, latencia medida y declarada); el modo normal y la memoria del usuario no cambian. Siguen vigentes: conjuntos sellados solo para Claude, criterios T1 sin cambios, privacidad, licencias, sin vigilancia, main solo con Claude y autorización.",
             "solicitud": "coordinacion/solicitudes/claude-20261205-encargo-codex-t2.md"
+          },
+          {
+            "fecha": "2026-12-05",
+            "autorizado_por": "propietario",
+            "texto_literal": "Quiero que Codex le entrene de manera intensiva. De todo. Si tiene que hacer también la función de anti-gravity, que la haga Codex.",
+            "cambio": "T2-X: codex fabrica también datos (en fabrica/entrenamiento/t2/datos/, importando sin editar fabrica/datos/), con las mismas garantías de licencia, privacidad y recorte, y certificación K2/K3 por Claude. Límites de la ampliación T2.",
+            "solicitud": "coordinacion/solicitudes/claude-20261205-encargo-codex-t2x.md"
           }
         ]
       }
