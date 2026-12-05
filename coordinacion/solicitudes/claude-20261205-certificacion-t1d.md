@@ -2,8 +2,8 @@
 
 - **Fecha:** 2026-12-05
 - **Entrega auditada:** antigravity `0b38a16` (`fabrica/datos/t1d-desconocidos/`).
-- **Resultado:** **certificada para regenerar**, con 10 exclusiones por topes y 10 por K3. El entrenamiento espera a
-  K2, la comprobación vectorial; ver abajo.
+- **Resultado:** **en suspenso: los recortes no se pueden reproducir** (ver «Defecto bloqueante»). Hasta ahora había
+  10 exclusiones por topes y 10 por K3, y K2 seguía pendiente.
 
 ## Comprobaciones del evaluador
 
@@ -39,3 +39,18 @@ clase de cada rol. Antigravity lo señaló sin tocar código ajeno a su carril. 
 
 Es la misma receta automática que en T1 y T1b, con más subárboles vetados: vehículo, arma y cuchillo. La revisión
 visual por muestreo no se ha repetido (plan-t1d §4).
+
+## Defecto bloqueante (2026-12-05)
+
+- **Qué falló.** La regeneración independiente (`reconstruir_recortes.py`) se detiene en la primera fila de T1d,
+  `0a41dd4e931ebad0#0`: el SHA-256 del PNG no coincide con el registro.
+- **Causa, comprobada con el original oficial:**
+  - el original sí coincide;
+  - la receta de T1d calcula la caja en píxeles con `floor`/`ceil`;
+  - la regla oficial del evaluador es `reproducir_f1.caja_px`, la misma que usó T1b;
+  - en esa fila, la caja oficial `(0, 117, 601, 1023)` no reproduce el PNG y la de T1d `(…, 1024)` sí.
+- **Corrección pedida a antigravity.** Recalcular los PNG con `reproducir_f1.caja_px`, con las mismas imágenes y
+  cajas, y añadir al humo una comprobación de reproducción.
+- **Ya en el registro.** Las exclusiones por topes y por K3 (dHash del original) no dependen del recorte.
+- **Lo que cambia.** El SHA-256 de los PNG cambia, así que se repetirán K3 exacto y K2.
+- **Responsabilidad.** El encargo de Claude decía «la misma receta» sin citar la función de recorte.
