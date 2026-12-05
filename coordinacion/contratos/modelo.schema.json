@@ -120,6 +120,10 @@
             "type": "string"
           },
           "description": "Ids del registro de conjuntos usados para entrenar o calibrar."
+        },
+        "recepcion": {
+          "type": "string",
+          "description": "Recepción integrada que certifica las condiciones de los conjuntos con entrenamiento «condicionado» (openimages_entrenamiento_condicionado_verificado: true). Sin ella solo se admiten conjuntos con entrenamiento «permitido»."
         }
       }
     },

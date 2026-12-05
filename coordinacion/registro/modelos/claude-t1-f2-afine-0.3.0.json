@@ -1,0 +1,96 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "t1-f2-afine",
+  "version": "0.3.0",
+  "carril": "claude",
+  "tarea": "clasificador",
+  "estado": "candidato",
+  "fecha": "2026-12-05",
+  "arquitectura": "Cabeza lineal sobre el CLS de dinov2s-q8 (32 clases), calibración sigmoide top-1 y abstención global",
+  "parametros": 12320,
+  "origen": {
+    "padre": "dinov2s-q8@1.0.0",
+    "receta": "fabrica/entrenamiento/laboratorio/plan-f2.json 0.3.0",
+    "commit": "eef960b5dcaa1492e23d161577914fcaac440f3a",
+    "semillas": [
+      17,
+      29,
+      43,
+      61,
+      89
+    ]
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "CC-BY-4.0",
+      "url": "https://storage.googleapis.com/openimages/web/factsfigures_v7.html#licenses",
+      "verificada": true,
+      "por": "claude",
+      "fecha": "2026-12-05",
+      "uso_comercial": true
+    },
+    "datos": [
+      "openimages-v7",
+      "core50"
+    ],
+    "recepcion": "coordinacion/solicitudes/claude-20261204-recepcion-t1.json"
+  },
+  "artefactos": [
+    {
+      "ruta": "fabrica/evaluacion/t1-f2/corrida-02/cabeza.json",
+      "formato": "json",
+      "bytes": 66916,
+      "sha256": "be367f00f1c49ecb37d347dc596de0238d9b46c43315a8ffdc6e4902fd9ef4bf"
+    },
+    {
+      "ruta": "fabrica/evaluacion/t1-f2/corrida-02/cabeza.onnx",
+      "formato": "onnx",
+      "bytes": 49620,
+      "sha256": "532f865018a69eebab152bcef0e09d58c8b290d674477297f29e93c0f8d8ba32",
+      "precision": "fp32"
+    },
+    {
+      "ruta": "fabrica/evaluacion/t1-f2/corrida-02/politica.json",
+      "formato": "json",
+      "bytes": 715,
+      "sha256": "87be2fed996071735919ee51c353615177aedbb1b6553523ee0c4eb3974eafe3"
+    }
+  ],
+  "interfaz": {
+    "espacio": "dinov2s-q8-cls-v1",
+    "clases": "1.0.0",
+    "entrada": {
+      "nombre": "cls",
+      "tipo": "float32",
+      "forma": [
+        1,
+        384
+      ],
+      "preprocesado": {
+        "origen": "CLS crudo del extractor de producción",
+        "normalizacion_l2": "en la cabeza"
+      }
+    },
+    "salida": {
+      "nombre": "logits",
+      "tipo": "float32",
+      "forma": [
+        1,
+        32
+      ]
+    }
+  },
+  "compatibilidad": {
+    "opset": 17,
+    "ort_web": "1.31.1",
+    "wasm_un_hilo": true,
+    "probado_safari_ios": false,
+    "probado_iphone13": false
+  },
+  "coste": {
+    "latencia_ms_p50": 281,
+    "latencia_ms_p90": 298.2899999999907,
+    "entorno_latencia": "Chromium Linux 158, ORT Web 1.31.1 WASM un hilo, misma sesión de medir.mjs (2026-12-05, fabrica/evaluacion/t1-f2/corrida-02/latencia.json)"
+  },
+  "notas": "Entrenada por Claude por decisión del propietario (coordinacion/solicitudes/claude-20261205-decision-t1-claude.md): independencia reducida. Pesos derivados de DINOv2 (Apache-2.0), anotaciones de Open Images (CC BY 4.0, Google LLC), imágenes CC BY 2.0 verificadas una a una (atribuciones en fabrica/evaluacion/registro-t1/atribuciones-t1-36clases.jsonl) y CORe50 (CC BY 4.0). Si los pesos son obra derivada de las imágenes es una cuestión jurídica abierta: se conservan todas las atribuciones. Latencia de la variante JSON, la que usa la app."
+}

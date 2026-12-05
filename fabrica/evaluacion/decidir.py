@@ -34,6 +34,16 @@ def _ficha(clave: str) -> dict:
     raise KeyError(clave)
 
 
+def _condiciones_verificadas(ruta: str | None) -> bool:
+    """Un conjunto «condicionado» solo vale con una recepción integrada que certifique sus condiciones."""
+    if not isinstance(ruta, str) or not ruta.startswith('coordinacion/solicitudes/'):
+        return False
+    try:
+        return json.loads((axiom3.RAIZ / ruta).read_text(encoding='utf-8')).get('openimages_entrenamiento_condicionado_verificado') is True
+    except (OSError, ValueError):
+        return False
+
+
 def criterio(nombre, cumple, valor=None, umbral=None, nota=''):
     c = {'criterio': nombre, 'cumple': cumple, 'valor': valor, 'umbral': umbral}
     if nota:
@@ -58,7 +68,9 @@ def evaluar_criterios(candidato: str, referencia: str, g9: bool | None = None, a
         problemas.append('licencia de pesos sin verificar')
     for d in f['licencias'].get('datos', []):
         c = conjuntos.get(d)
-        if not c or not c['licencia']['verificada'] or c['usos']['entrenamiento'] != 'permitido':
+        if not c or not c['licencia']['verificada'] or not (
+                c['usos']['entrenamiento'] == 'permitido'
+                or (c['usos']['entrenamiento'] == 'condicionado' and _condiciones_verificadas(f['licencias'].get('recepcion')))):
             problemas.append(f'conjunto «{d}» sin licencia verificada o sin permiso de entrenamiento')
     out.append(criterio('G1', not problemas, '; '.join(problemas) or 'ok'))
 
