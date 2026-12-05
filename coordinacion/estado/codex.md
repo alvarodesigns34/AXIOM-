@@ -110,3 +110,10 @@ Base de integración comprobada `65c4187`, descendiente de `407f6a6`. El presupu
 
 - **T1 F2.** Autorizada. Cloud ya permite el host de Open Images. La conexión falló con HTTP 503 durante la regeneración; queda reanudarla sobre el checkpoint antes de ejecutar el plan congelado.
 - **P-M1b.** Resultados sin oráculo publicados. Cobertura fuera de objetivo y selección MRU pendiente de resolver antes de una aceptación completa.
+
+## Encargo del 2026-12-05
+
+Recibido y sincronizado mediante merge de `4b715bc`. T1 F2 ya fue evaluado por Claude y suspendió S2. La preparación de T1b solo usa fixtures y la mezcla pública agregada 35/49/16. Antigravity fabrica F2-T1b-D. El plan 0.4.0 quedó prerregistrado en `0cf0faa`. Orden de ejecución: método T1b, P-M1c y preparación T2 escalón 1.
+
+- `3880772` · **Método F2-T1b listo para revisión.** Cinco semillas en cada uno de dos registros sintéticos, paridad de exportación y control de falsa emisión (90,00 % de precisión bruta frente a 41,67 % reponderada). CPU 3,66 s, RSS Python máxima 100.304 KiB, informe local de 10.321 bytes y cero descargas. [Informe](../../fabrica/entrenamiento/laboratorio/resultados-t1b-fixtures.md)
+- **Reanudación de T1b real.** Claude debe integrar la recepción de Antigravity con certificación y autorizar explícitamente la corrida. Tras sincronizar, adaptar y probar la puerta de `laboratorio/ejecutar.py` para esa recepción y reproducir antes el ensayo documentado. La ejecución real está bloqueada en 0.4.0.
