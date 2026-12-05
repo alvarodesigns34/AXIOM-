@@ -3,8 +3,8 @@
 Entradas integradas:
 
 - Registro T1b certificado: `fabrica/evaluacion/registro-t1b/` (manifiesto 2c9bcad9…, atribuciones c7d8eb12…).
-- Desconocidos de antigravity (`0b38a16`): `fabrica/datos/t1d-desconocidos/manifiesto-t1d-desconocidos.jsonl`
-  (99c092f2…, 4800 filas) y `atribuciones-t1d-desconocidos.jsonl` (39923eaf…).
+- Desconocidos de antigravity (`0b38a16`, corregidos en `97ffe7f`): `fabrica/datos/t1d-desconocidos/manifiesto-t1d-desconocidos.jsonl`
+  (47b3e393…, 4800 filas; corrección de recortes 97ffe7f) y `atribuciones-t1d-desconocidos.jsonl` (39923eaf…).
 
 Exclusiones (solo ids del carril; nunca qué elemento sellado coincidió):
 
@@ -30,7 +30,7 @@ import auditar_f1  # noqa: E402
 T1B = AQUI / 'registro-t1b'
 NUE = RAIZ / 'fabrica/datos/t1d-desconocidos'
 ESPERADO = {T1B / 'manifiesto.jsonl': '2c9bcad9', T1B / 'atribuciones-t1b.jsonl': 'c7d8eb12',
-            NUE / 'manifiesto-t1d-desconocidos.jsonl': '99c092f2', NUE / 'atribuciones-t1d-desconocidos.jsonl': '39923eaf'}
+            NUE / 'manifiesto-t1d-desconocidos.jsonl': '47b3e393', NUE / 'atribuciones-t1d-desconocidos.jsonl': '39923eaf'}
 SALIDA = AQUI / 'registro-t1d'
 ATRIB = 'atribuciones-t1d.jsonl'
 DESC = auditar_f1.DESCONOCIDO

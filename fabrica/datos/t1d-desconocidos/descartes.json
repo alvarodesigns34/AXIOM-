@@ -40,5 +40,11 @@
       "duplicado_dhash_otro_rol_o_t1b": 14,
       "tope_objetivo_rol_alcanzado": 255
     }
+  },
+  "reconstruccion_caja_oficial": {
+    "regla": "reproducir_f1.caja_px + im.crop(caja).convert('RGB') + PNG(icc_profile=None, optimize=False)",
+    "descartadas_menor_8px_n": 0,
+    "descartadas_menor_8px": [],
+    "sha256_actualizados": 4459
   }
 }

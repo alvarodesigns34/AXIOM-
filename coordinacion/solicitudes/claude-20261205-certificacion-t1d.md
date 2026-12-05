@@ -2,8 +2,8 @@
 
 - **Fecha:** 2026-12-05
 - **Entrega auditada:** antigravity `0b38a16` (`fabrica/datos/t1d-desconocidos/`).
-- **Resultado:** **en suspenso: los recortes no se pueden reproducir** (ver «Defecto bloqueante»). Hasta ahora había
-  10 exclusiones por topes y 10 por K3, y K2 seguía pendiente.
+- **Resultado:** **certificada para regenerar** tras la corrección `97ffe7f`, con 10 exclusiones por topes y 10 por K3.
+  El entrenamiento espera a K2 y a la reproducción completa de los recortes.
 
 ## Comprobaciones del evaluador
 
@@ -30,9 +30,9 @@ clase de cada rol. Antigravity lo señaló sin tocar código ajeno a su carril. 
   - entrenamiento: 3394;
   - calibración: 826, de los que 137 ya estaban;
   - desarrollo: 751, de los que 54 ya estaban.
-- **Recepción:** `claude-20261205-recepcion-t1d.json`, versión 1.2.0.
-  - manifiesto `65e99697…`;
-  - auditoría `87cb6485…`;
+- **Recepción:** `claude-20261205-recepcion-t1d.json`, versión 1.2.0, tras la corrección.
+  - manifiesto `dc0db52d…`;
+  - auditoría `df63eacf…`;
   - atribuciones `55c55a7b…`.
 
 ## Nota de privacidad
@@ -54,3 +54,11 @@ visual por muestreo no se ha repetido (plan-t1d §4).
 - **Ya en el registro.** Las exclusiones por topes y por K3 (dHash del original) no dependen del recorte.
 - **Lo que cambia.** El SHA-256 de los PNG cambia, así que se repetirán K3 exacto y K2.
 - **Responsabilidad.** El encargo de Claude decía «la misma receta» sin citar la función de recorte.
+
+### Resolución (2026-12-05)
+
+- **Qué corrigió antigravity (`97ffe7f`).** Los PNG se recalculan con `reproducir_f1.caja_px` y el orden oficial.
+  Cambian 4459 de los 4800 SHA-256 de recorte y ningún otro campo: mismos ids, cajas, imágenes, dHash y
+  atribuciones, comprobado por Claude.
+- **Prueba nueva.** El humo regenera ahora recortes con `reconstruir_imagen`.
+- **K3 repetido** con huellas sobre el registro nuevo: 0 coincidencias nuevas, en verde con 24 538 filas.
