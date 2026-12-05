@@ -1,0 +1,19 @@
+{
+ "fecha": "2026-12-05",
+ "capa": "dhash",
+ "n": 11,
+ "ids": [
+  "02bf72443e328458#0",
+  "07bdf29162677236#0",
+  "1ac028239cd124f4#0",
+  "30f9f0694e31c3e5#0",
+  "3763bd5c6c511a9e#0",
+  "6bedcc765ac2b7d6#0",
+  "af52a1330cb1e4f6#0",
+  "ba8d8b6406b49474#0",
+  "d039788725dbca16#0",
+  "e552d3d4eebb897e#1",
+  "f1889c2b0ef09168#0"
+ ],
+ "nota": "Solo ids del carril (negativos T1b). No se revela qué elemento sellado coincidió ni a qué distancia."
+}
