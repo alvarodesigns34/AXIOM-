@@ -24,15 +24,16 @@ Base de trabajo `6cededb`, sincronizada al cierre con `86c4803`. La orden de pri
 
 ## F2-T1 · Ejecución autorizada
 
-Sincronizado con `f6c1220`. La recepción 1.0.0 y sus tres SHA-256 se verificaron sobre el registro copiado a `fabrica/entrenamiento/local/registro-t1/`. El registro contiene 14.434 filas, 32 clases certificadas y 10.379/2.322/1.733 filas en entrenamiento, calibración y desarrollo. Los controles del cargador sobre K3, atribuciones, licencias, agrupación y soporte de desconocidos pasaron.
+Sincronizado con `8b48e27`. La recepción 1.0.0 y sus tres SHA-256 se verificaron sobre el registro copiado a `fabrica/entrenamiento/local/registro-t1/`. El registro contiene 14.434 filas, 32 clases certificadas y 10.379/2.322/1.733 filas en entrenamiento, calibración y desarrollo. Los controles del cargador sobre K3, atribuciones, licencias, agrupación y soporte de desconocidos pasaron.
 
 - `9530d81` · Regenerador limitado al registro certificado y los hosts de F2-T1. `f14b21c` prueba la reconstrucción exacta y el rechazo de alteraciones en el original, el dHash y el PNG.
 - **CORe50 completo.** 718/718 SHA-256 válidos en `local/recortes-t1/`: 239 fotogramas locales y 479 recuperados del archivo oficial por rangos. Consumo registrado: 37.265.797 bytes de red y 9,46 s de CPU para el intento de regeneración, incluida la verificación del registro. La copia y el registro de descarga quedan fuera de Git.
-- **Open Images pendiente de red.** El proxy de Cloud devuelve 403 al abrir el túnel HTTPS a `open-images-dataset.s3.amazonaws.com`. El intento quedó antes del primer original. Los vectores, el entrenamiento y la decisión T1 aún están pendientes.
+- **Open Images reanudado.** El host autorizado respondió HTTP 200 y se verificaron 1.106 de los 13.716 recortes. La conexión empezó a devolver HTTP 503 del proxy, también en las comprobaciones a GitHub. La descarga se detuvo tras agotar los reintentos y conserva 12.610 recortes pendientes. Consumo acumulado de regeneración: 333.249.782 bytes de red y 98,70 s de CPU.
+- **Checkpoint local de CLS.** 1.824 filas verificadas (718 CORe50 y 1.106 Open Images) en `local/registro-t1/cls-verificados/`. Lote 1, un hilo, 144,75 s de CPU y 205.276 KiB de RSS máxima. SHA-256 de la matriz parcial `7760c7518046966fc7d61d4572fae985ebacbfe1a6c57c6aa39feb534f223042`. `f85d996` acota los reintentos y `5258060` vincula la caché al entorno y a la recepción. El plan de ajuste sigue congelado y pendiente.
 
-- **CI.** Pasa el validador de carril y el humo T1. La suite del evaluador falla al esperar F2 desautorizada tras su activación. Se reprodujo localmente y se remitió a Claude. [Relevo](../solicitudes/codex-20261204-f2-t1-acceso-y-ci.md)
+- **CI.** Claude corrigió la prueba heredada en `53daead`. Pasan el validador de carril, 17 pruebas de coordinación, 68 del evaluador, el humo T1 y las tres pruebas locales de reconstrucción. [Última CI remota verificada](https://github.com/alvarodesigns34/AXIOM-/actions/runs/47439505080)
 
-**Siguiente acción.** Con el host de Open Images habilitado en el entorno, reanudar el regenerador sobre `local/recortes-t1/` y ejecutar el script T1 con la recepción integrada. Aplicar los criterios congelados y publicar el informe incluso si no hay combinación elegible. G7 se aplica a la cabeza exacta si se exporta. [Comandos](../../fabrica/entrenamiento/laboratorio/README.md#regeneración-del-registro-f2-t1-100)
+**Siguiente acción.** Reanudar el regenerador sobre `local/recortes-t1/` cuando el proxy vuelva a conectar con el origen oficial. Ejecutar el script T1 con la recepción integrada y el registro completo. El ensamblado aprovecha los CLS locales si su identidad sigue coincidiendo. Publicar las métricas aunque no haya combinación elegible. G7 se aplica a la cabeza exacta si se exporta. [Comandos](../../fabrica/entrenamiento/laboratorio/README.md#regeneración-del-registro-f2-t1-100)
 
 ## P-M1b · Ruido estimado y presentación
 
@@ -107,5 +108,5 @@ Base de integración comprobada `65c4187`, descendiente de `407f6a6`. El presupu
 
 ## Pendientes
 
-- **T1 F2.** Autorizada. Queda habilitar el host de Open Images en Cloud para completar la regeneración del registro y ejecutar el plan congelado.
+- **T1 F2.** Autorizada. Cloud ya permite el host de Open Images. La conexión falló con HTTP 503 durante la regeneración; queda reanudarla sobre el checkpoint antes de ejecutar el plan congelado.
 - **P-M1b.** Resultados sin oráculo publicados. Cobertura fuera de objetivo y selección MRU pendiente de resolver antes de una aceptación completa.
