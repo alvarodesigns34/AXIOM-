@@ -28,7 +28,7 @@ class Reconstruccion(unittest.TestCase):
             pausa.assert_called_once()
 
     def test_checkpoint_exactamente_reutilizable_y_vinculado_al_entorno(self):
-        filas = [{"id": f"s1/o1/{i}.png", "conjunto": "core50", "sha256": firma(bytes([i]))} for i in (1, 2, 3)]
+        filas = [{"id": f"s1/o1/{i}.png", "conjunto": "core50", "sha256": firma(bytes([i]))} for i in (1, 2, 3, 4)]
         registro = {"manifiesto.jsonl": "a" * 64}
 
         def extraer(entradas, lote):
@@ -47,15 +47,20 @@ class Reconstruccion(unittest.TestCase):
                 meta = leer_json(carpeta / PARCIAL / "checkpoint.json")
                 self.assertEqual(cargar_parcial(carpeta, filas, {**meta["identidad"], "lote": 8}), ({}, None))
                 guardar(ruta_recorte(recortes, filas[2]), b"\x03", filas[2])
+                self.assertEqual(preparar_disponibles(carpeta, recortes, filas, registro, 100_000), 3)
+                self.assertEqual(extractor.call_count, 3)
+                self.assertEqual(len(cargar_parcial(carpeta, filas, meta["identidad"])[0]), 3)
+                self.assertTrue((carpeta / PARCIAL / "checkpoint.json").is_file())
+                guardar(ruta_recorte(recortes, filas[3]), b"\x04", filas[3])
                 ruta_recorte(recortes, filas[0]).write_bytes(b"alterado")
                 with self.assertRaises(ValueError):
                     regenerar(carpeta, recortes, filas, registro, 100_000)
                 guardar(ruta_recorte(recortes, filas[0]), b"\x01", filas[0])
                 regenerar(carpeta, recortes, filas, registro, 100_000)
-            self.assertEqual(extractor.call_count, 3)
+            self.assertEqual(extractor.call_count, 4)
             x = np.load(carpeta / "regenerado/vectores.npy", allow_pickle=False)
-            np.testing.assert_array_equal(x, np.repeat(np.arange(1, 4)[:, None], 384, axis=1))
-            self.assertEqual(leer_json(carpeta / "regenerado/regeneracion.json")["cls_reutilizados"], 2)
+            np.testing.assert_array_equal(x, np.repeat(np.arange(1, 5)[:, None], 384, axis=1))
+            self.assertEqual(leer_json(carpeta / "regenerado/regeneracion.json")["cls_reutilizados"], 3)
 
     def test_hash_original_dhash_y_png_son_obligatorios(self):
         im = Image.new("RGB", (20, 16), (13, 42, 18))
