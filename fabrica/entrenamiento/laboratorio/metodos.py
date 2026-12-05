@@ -118,7 +118,27 @@ def _gradiente(x, y, peso, nclases, rng, ancho, epocas, regularizacion):
     return {"w": w, "b": b, **({"w1": w1, "b1": b1} if ancho else {})}
 
 
-def ajustar(metodo, x, etiquetas, grupos, semilla, config):
+def _lineal_negativos(hess, rhs, coef, negativos, config):
+    vectores, etiquetas, grupos = negativos
+    z = np.column_stack((l2(vectores), np.ones(len(vectores)))).astype(np.float64)
+    peso = pesos_equilibrados(etiquetas, grupos, {}).astype(np.float64)
+    peso *= config["peso"] / peso.sum()
+    # La norma de ambas matrices de Gram acota la curvatura para cualquier conjunto activo.
+    cota = (np.linalg.eigvalsh(hess)[-1] +
+            np.linalg.eigvalsh((z.T * peso) @ z)[-1])
+    v = coef
+    momento = 1.0
+    for _ in range(config["iteraciones"]):
+        exceso = np.maximum(z @ v - config["margen"], 0)
+        gradiente = hess @ v - rhs + z.T @ (peso[:, None] * exceso)
+        siguiente = v - gradiente / cota
+        t = (1 + np.sqrt(1 + 4 * momento ** 2)) / 2
+        v = siguiente + ((momento - 1) / t) * (siguiente - coef)
+        coef, momento = siguiente, t
+    return coef
+
+
+def ajustar(metodo, x, etiquetas, grupos, semilla, config, *, negativos=None, regla_negativos=None):
     if metodo not in METODOS:
         raise ValueError(f"Método no registrado: {metodo}")
     x = l2(x)
@@ -142,7 +162,13 @@ def ajustar(metodo, x, etiquetas, grupos, semilla, config):
         z = np.column_stack((x, np.ones(len(x), dtype=np.float32)))
         regularizacion = np.eye(z.shape[1]) * config["regularizacion"] * len(z)
         regularizacion[-1, -1] = 0
-        coef = np.linalg.solve((z.T * peso) @ z + regularizacion, (z.T * peso) @ np.eye(len(clases))[y])
+        hess = (z.T * peso) @ z + regularizacion
+        rhs = (z.T * peso) @ np.eye(len(clases))[y]
+        coef = np.linalg.solve(hess, rhs)
+        if regla_negativos is not None:
+            if negativos is None or not len(negativos[0]):
+                raise ValueError("El ajuste lineal T1b requiere negativos")
+            coef = _lineal_negativos(hess / len(z), rhs / len(z), coef, negativos, regla_negativos)
         p = {"w": coef[:-1].astype(np.float32), "b": coef[-1].astype(np.float32)}
     else:
         p = _gradiente(x, y, peso, len(clases), rng, config["ancho"] if metodo == "mlp" else 0,

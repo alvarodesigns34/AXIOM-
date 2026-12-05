@@ -5,7 +5,20 @@ from calibracion import estadistica, intervalo
 from paquetes import DESCONOCIDO
 
 
-def medir(etiquetas, grupos, clases, predicciones, *, remuestreos, universo=None):
+def pesos_mezcla(dominio, desconocidas, mezcla):
+    estratos = {"vocabulario": dominio, "fuera_vocabulario": ~dominio & ~desconocidas,
+                "desconocido": desconocidas}
+    if mezcla.keys() != estratos.keys() or not np.isclose(sum(mezcla.values()), 1):
+        raise ValueError("Mezcla interna inválida")
+    peso = np.zeros(len(dominio), dtype=float)
+    for nombre, filas in estratos.items():
+        if not filas.any() or not 0 < mezcla[nombre] < 1:
+            raise ValueError(f"Mezcla interna sin soporte para {nombre}")
+        peso[filas] = len(peso) * mezcla[nombre] / filas.sum()
+    return peso
+
+
+def medir(etiquetas, grupos, clases, predicciones, *, remuestreos, universo=None, mezcla=None):
     mejores, puntos, confianza, emitidas = predicciones
     dominio = np.isin(etiquetas, clases)
     desconocidas = etiquetas == DESCONOCIDO
@@ -19,9 +32,18 @@ def medir(etiquetas, grupos, clases, predicciones, *, remuestreos, universo=None
     cobertura = float(correctas[dominio].mean()) if dominio.any() else None
     rechazo = float((~emitidas[desconocidas]).mean()) if desconocidas.any() else None
     precision = n_correctas / n_emitidas if n_emitidas else None
-    ic_cobertura = intervalo(correctas[dominio], np.ones(dominio.sum()), grupos[dominio], remuestreos)
-    ic_precision = intervalo(correctas, emitidas, grupos, remuestreos)
+    peso = np.ones(n) if mezcla is None else pesos_mezcla(dominio, desconocidas, mezcla)
+    tasa_emision = n_emitidas / n
     wilson = estadistica.wilson(n_correctas, n_emitidas)
+    n_efectivo = float(n_emitidas)
+    if mezcla is not None and n_emitidas:
+        total_emitido = float(peso[emitidas].sum())
+        precision = float(peso[correctas].sum()) / total_emitido
+        tasa_emision = total_emitido / peso.sum()
+        n_efectivo = total_emitido ** 2 / float(peso[emitidas] @ peso[emitidas])
+        wilson = estadistica.wilson(precision * n_efectivo, n_efectivo)
+    ic_cobertura = intervalo(correctas[dominio], np.ones(dominio.sum()), grupos[dominio], remuestreos)
+    ic_precision = intervalo(correctas * peso, emitidas * peso, grupos, remuestreos)
     clases_actuales = np.unique(etiquetas)
     por_clase = {
         str(clase): {"n": int(filas.sum()), "grupos": len(np.unique(grupos[filas])),
@@ -41,7 +63,10 @@ def medir(etiquetas, grupos, clases, predicciones, *, remuestreos, universo=None
         "fraccion_ejemplos_conocidos_en_vocabulario": int(dominio.sum()) / len(etiquetas[~desconocidas])
         if (~desconocidas).any() else None, "n_emitidas": n_emitidas, "n_correctas_emitidas": n_correctas,
         "n_emitidas_fuera_vocabulario": int((emitidas & ~dominio & ~desconocidas).sum()),
-        "tasa_emision": n_emitidas / n, "abstencion": 1 - n_emitidas / n,
+        "tasa_emision": tasa_emision, "abstencion": 1 - tasa_emision,
+        "rechazo_fuera_vocabulario": float((~emitidas[~dominio & ~desconocidas]).mean())
+        if (~dominio & ~desconocidas).any() else None,
+        "n_efectivo_emitidas": n_efectivo, "mezcla_objetivo": mezcla,
         "cobertura_correcta": cobertura, "ic95_cobertura_correcta": ic_cobertura,
         "precision": precision, "ic95_precision_agrupada": ic_precision,
         "precision_li_conservador": min(wilson[0], ic_precision[0]), "ic95_wilson_precision": list(wilson),
@@ -55,7 +80,8 @@ def medir(etiquetas, grupos, clases, predicciones, *, remuestreos, universo=None
         "cobertura_vocabulario_taxonomia_activa": len(set(clases) & universo) / len(universo)
         if universo else None,
         "auroc": estadistica.auroc(puntos[dominio], puntos[desconocidas]) if dominio.any() and desconocidas.any() else None,
-        "ece_top1": estadistica.ece(confianza, acierto, 10),
+        "ece_top1": estadistica.ece(confianza, acierto, 10) if mezcla is None
+        else ece_ponderado(confianza, acierto, peso),
         "ece_ponderado_por_grupo": ece_grupal(confianza, acierto, grupos),
         "vocabulario": clases.tolist(), "por_clase": por_clase, "peor_clase": peor,
     }
@@ -63,7 +89,10 @@ def medir(etiquetas, grupos, clases, predicciones, *, remuestreos, universo=None
 
 def ece_grupal(confianza, acierto, grupos):
     _, ids, cuenta = np.unique(grupos, return_inverse=True, return_counts=True)
-    peso = 1 / cuenta[ids]
+    return ece_ponderado(confianza, acierto, 1 / cuenta[ids])
+
+
+def ece_ponderado(confianza, acierto, peso):
     bins = np.clip(np.ceil(confianza * 10).astype(int) - 1, 0, 9)
     diferencia = np.bincount(bins, weights=(acierto - confianza) * peso, minlength=10)
     return float(np.abs(diferencia).sum() / peso.sum())

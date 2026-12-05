@@ -12,6 +12,8 @@ from PIL import Image
 import ejecutar
 import humo_registro
 import paquetes
+from metodos import ajustar
+from metricas import medir
 from paquetes import DESCONOCIDO
 from receta import RAIZ, SALIDA, escribir_json, leer_json
 import reproducir_f1
@@ -33,7 +35,7 @@ class ExtractorFixture:
 def comprobar(destino, plan, n):
     vocabulario = ("lata", "taza", "botella", "libro", "copa")[:n]
     casos = {
-        "entrenamiento": vocabulario * 12,
+        "entrenamiento": vocabulario * 12 + ("mando",) * 8,
         "calibracion": vocabulario * 60 + (DESCONOCIDO,) * 30 + ("mando",) * 2,
         "desarrollo": vocabulario * 10 + (DESCONOCIDO,) * 10 + ("mando",) * 2,
     }
@@ -49,6 +51,7 @@ def comprobar(destino, plan, n):
     informe = ejecutar.ejecutar(paquete, salida, plan, fixture=True, probar_exportacion=True)
     assert len(informe["experimentos"]) == len(plan["comparaciones"])
     assert all(len(e["semillas"]) == len(plan["semillas"]) for e in informe["experimentos"])
+    assert informe["negativos_ajuste_solo_lineal"] == {"mando": 8}
     assert informe["filas_ajuste_fuera_vocabulario_no_usadas"] == {"mando": 1}
     elegido = informe["elegido"]
     assert elegido is not None and elegido["semilla"] == plan["semilla_exportable"]
@@ -57,8 +60,38 @@ def comprobar(destino, plan, n):
     assert cabeza["clases"] == sorted(vocabulario) and cabeza["id"] == "t1-fixture"
     desarrollo = elegido["desarrollo_fresco"]
     assert desarrollo["n_conocidas_fuera_vocabulario"] == 2 and desarrollo["n_desconocidas"] == 10
-    return {"n_clases": n, "configuraciones": len(informe["experimentos"]), "semillas": len(plan["semillas"]),
+    assert desarrollo["mezcla_objetivo"] == plan["mezcla_interna"]
+    return {"n_clases": n, "elegido": elegido["id"], "cpu_s": informe["cpu_s"],
+            "rss_max_kib": informe["rss_max_kib"], "entorno": informe["entorno"], "configuraciones": len(informe["experimentos"]), "semillas": len(plan["semillas"]),
             "cabeza": elegido["exportacion"], "desarrollo_fixture": desarrollo}
+
+
+def comprobar_presion_y_mezcla(plan):
+    x = np.array([[1, 0], [0, 1]], dtype=np.float32)
+    etiquetas = np.array(["lata", "taza"])
+    grupos = np.array(["a", "b"])
+    # Un negativo confusable tiene componentes de la primera clase.
+    v = np.array([[.9, -.3]], dtype=np.float32)
+    base = ajustar("lineal", x, etiquetas, grupos, 17, plan["ajuste"])
+    lineal = ajustar("lineal", x, etiquetas, grupos, 17, plan["ajuste"],
+                     negativos=(v, np.array(["mando"]), np.array(["c"])),
+                     regla_negativos=plan["negativos_lineal"])
+    original, revisado = (float(m.puntuar(v)[0].max()) for m in (base, lineal))
+    assert revisado < original and np.array_equal(lineal.clases, base.clases)
+
+    # La misma cabeza acierta todos los conocidos y nombra el único negativo.
+    y = np.array(["lata"] * 9 + ["mando", DESCONOCIDO])
+    emitidas = y != DESCONOCIDO
+    pred = (np.full(len(y), "lata"), np.ones(len(y)), np.ones(len(y)), emitidas)
+    argumentos = y, np.arange(len(y)), etiquetas, pred
+    bruta = medir(*argumentos, remuestreos=1000)
+    mezcla = medir(*argumentos, remuestreos=1000, mezcla=plan["mezcla_interna"])
+    assert np.isclose(bruta["precision"], .9)
+    assert np.isclose(mezcla["precision"], .35 / (.35 + .49))
+    assert np.isclose(mezcla["ece_top1"], .65)
+    assert mezcla["n_emitidas"] == bruta["n_emitidas"] and mezcla["rechazo_fuera_vocabulario"] == 0
+    return {"maximo_negativo_ridge": original, "maximo_negativo_t1b": revisado,
+            "emision_erronea": mezcla, "precision_observada": bruta["precision"]}
 
 
 def principal():
@@ -72,9 +105,10 @@ def principal():
             carpeta = Path(temporal) / f"n{n}"
             carpeta.mkdir()
             resultados.append(comprobar(carpeta, plan, n))
+    controles = comprobar_presion_y_mezcla(plan)
     hijos = resource.getrusage(resource.RUSAGE_CHILDREN)
     informe = {"fixture": True, "cpu_s": process_time() - inicio + hijos.ru_utime + hijos.ru_stime,
-               "resultados": resultados}
+               "resultados": resultados, "controles": controles}
     escribir_json(SALIDA / "ensayo-t1-fixture.json", informe)
     print(f"Vocabularios sintéticos 3 y 5, plan completo y exportación. CPU {informe['cpu_s']:.2f} s")
 
