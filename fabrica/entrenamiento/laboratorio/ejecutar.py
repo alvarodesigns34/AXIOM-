@@ -17,6 +17,7 @@ from calibracion import ajustar_politica, cruzar
 from exportacion import afine, exportar, predecir_json
 from metodos import ajustar
 from metricas import elegible, medir, pesos_mezcla
+import paquetes
 from paquetes import DESCONOCIDO, RAIZ, cargar, distribucion, exigir_fase, recepcion_integrada, registro, validar_uso
 from receta import LOCAL, SALIDA, artefacto, axiom3, entorno, escribir_json, exigir_ruta, leer_json
 
@@ -30,7 +31,7 @@ CERTIFICACION_T1B = "coordinacion/solicitudes/claude-20261205-certificacion-t1b.
 
 def autorizar_t1b(plan, recepcion):
     exigir_fase("F2", "Entrenamiento T1b")
-    if plan["version"] not in ("0.4.0", "0.5.0") or recepcion != RECEPCION_T1B:
+    if plan["version"] not in ("0.4.0", "0.5.0", "0.6.0") or recepcion != RECEPCION_T1B:
         raise PermissionError("T1b 0.4.0/0.5.0 requiere la recepción específica del 2026-12-05")
     for ruta in (PLAN.relative_to(RAIZ).as_posix(), CERTIFICACION_T1B, "coordinacion/hitos.json"):
         integrado = subprocess.check_output(["git", "show", f"origin/axiom3/integracion:{ruta}"], cwd=RAIZ)
@@ -266,6 +267,8 @@ def principal():
     if registrado != PLAN.read_bytes():
         raise PermissionError("El plan local debe coincidir con el prerregistro integrado")
     plan = json.loads(registrado)
+    # Plan 0.6.0: representación de la cabeza (CLS o media de parches del mismo extractor).
+    paquetes.usar_representacion(plan.get("representacion", "cls"))
     evidencia_t1b = autorizar_t1b(plan, args.recepcion) if plan.get("negativos_lineal") is not None else None
     if len(plan["semillas"]) != 5 or plan["semilla_exportable"] != plan["semillas"][0]:
         raise ValueError("El plan real requiere cinco semillas y exportación prefijada")

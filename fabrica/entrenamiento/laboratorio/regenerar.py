@@ -10,7 +10,8 @@ import resource
 
 import numpy as np
 
-from paquetes import ESPACIO, MODELO, cargar_matriz
+import paquetes
+from paquetes import cargar_matriz
 from receta import RAIZ, axiom3, entorno, escribir_json, exigir_ruta, leer_json
 
 SUBCARPETA = "regenerado"
@@ -60,7 +61,7 @@ def escribir_vectores(carpeta, filas, recortes, extractor, limite_bytes, reutili
         return {"ruta": nombre, "sha256": axiom3.sha256_archivo(carpeta / nombre)}
 
     escribir_json(carpeta / "vectores.json", {
-        "espacio": ESPACIO, "modelo": MODELO, "dimension": 384, "filas": len(filas),
+        "espacio": paquetes.ESPACIO, "modelo": paquetes.MODELO, "dimension": 384, "filas": len(filas),
         "normalizada_l2": False, "aumento": "ninguno",
         "conjuntos": sorted({f["conjunto"] for f in filas}),
         "npy": firma("vectores.npy"), "ids": firma("vectores.jsonl"),
@@ -109,7 +110,7 @@ def verificar_parcial(parcial, carpeta, filas, meta):
     if axiom3.sha256_archivo(cabecera) != meta["cabecera_sha256"]:
         raise ValueError("Cabecera del checkpoint alterada")
     v = leer_json(cabecera)
-    if v["espacio"] != ESPACIO or v["modelo"] != MODELO or v["dimension"] != 384:
+    if v["espacio"] != paquetes.ESPACIO or v["modelo"] != paquetes.MODELO or v["dimension"] != 384:
         raise ValueError("Espacio vectorial incompatible en el checkpoint")
     rutas = {n: exigir_ruta(parcial / n, carpeta) for n in ("vectores.npy", "vectores.jsonl")}
     x, _ = cargar_matriz(v, rutas, ids)
@@ -127,7 +128,7 @@ def preparar_disponibles(carpeta, recortes, filas, registro_sha256, limite_bytes
     if final.exists():
         final = carpeta / f"{PARCIAL}-{len(disponibles):05d}"
     inicio, reloj = process_time(), monotonic()
-    ficha = leer_json(RAIZ / "coordinacion/registro/modelos/base-dinov2s-q8.json")
+    ficha = leer_json(RAIZ / "coordinacion/registro/modelos" / paquetes.FICHA)
     identidad = identidad_cls(registro_sha256, ficha["artefactos"][0]["sha256"])
     reutilizables, anterior = cargar_parcial(carpeta, filas, identidad)
     if final.exists() or (reutilizables and len(disponibles) <= len(reutilizables)):
@@ -135,7 +136,7 @@ def preparar_disponibles(carpeta, recortes, filas, registro_sha256, limite_bytes
     with TemporaryDirectory(prefix="checkpoint-cls-", dir=carpeta) as temporal:
         destino = Path(temporal) / PARCIAL
         destino.mkdir()
-        bytes_recortes = escribir_vectores(destino, disponibles, recortes, Extractor(hilos=1),
+        bytes_recortes = escribir_vectores(destino, disponibles, recortes, Extractor(hilos=1, clave=paquetes.MODELO),
                                            limite_bytes, reutilizables)
         meta = {"identidad": identidad, "ids": [f["id"] for f in disponibles], "bytes_recortes": bytes_recortes,
                 "cabecera_sha256": axiom3.sha256_archivo(destino / "vectores.json"),
@@ -156,13 +157,13 @@ def regenerar(carpeta, recortes, filas, registro_sha256, limite_bytes):
     if final.exists():
         raise FileExistsError("Usa el paquete regenerado existente o prepara otro directorio de registro limpio")
     inicio, reloj = process_time(), monotonic()
-    ficha = leer_json(RAIZ / "coordinacion/registro/modelos/base-dinov2s-q8.json")
+    ficha = leer_json(RAIZ / "coordinacion/registro/modelos" / paquetes.FICHA)
     identidad = identidad_cls(registro_sha256, ficha["artefactos"][0]["sha256"])
     reutilizables, meta = cargar_parcial(carpeta, filas, identidad)
     with TemporaryDirectory(prefix="regeneracion-", dir=carpeta) as temporal:
         destino = Path(temporal) / SUBCARPETA
         destino.mkdir()
-        bytes_recortes = escribir_vectores(destino, filas, recortes, Extractor(hilos=1),
+        bytes_recortes = escribir_vectores(destino, filas, recortes, Extractor(hilos=1, clave=paquetes.MODELO),
                                            limite_bytes, reutilizables)
         escribir_json(destino / "regeneracion.json", {
             "registro_sha256": registro_sha256,

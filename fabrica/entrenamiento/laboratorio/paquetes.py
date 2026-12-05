@@ -23,6 +23,20 @@ DESCONOCIDO = "desconocido"
 PARTES = ("entrenamiento", "calibracion", "desarrollo")
 ESPACIO = "dinov2s-q8-cls-v1"
 MODELO = "dinov2s-q8@1.0.0"
+FICHA = "base-dinov2s-q8.json"
+# Plan 0.6.0: la cabeza T1 puede leer la media de parches del mismo extractor (espacio propio). La memoria del
+# usuario sigue en el CLS. Se elige una sola vez por proceso, antes de cargar o regenerar vectores.
+REPRESENTACIONES = {
+    "cls": ("dinov2s-q8-cls-v1", "dinov2s-q8@1.0.0", "base-dinov2s-q8.json"),
+    "media": ("dinov2s-q8-media-v1", "dinov2s-q8-media@1.0.0", "base-dinov2s-q8-media.json"),
+}
+
+
+def usar_representacion(nombre):
+    global ESPACIO, MODELO, FICHA
+    if nombre not in REPRESENTACIONES:
+        raise ValueError(f"Representación desconocida: {nombre}")
+    ESPACIO, MODELO, FICHA = REPRESENTACIONES[nombre]
 HEX = re.compile(r"[0-9a-f]{64}")
 
 
@@ -187,7 +201,7 @@ def cargar(carpeta, *, pliegues, recepcion=None, recortes=None):
         raise ValueError("Los vectores locales superan el presupuesto de datos")
     v = leer_json(v_rutas["vectores.json"])
     Draft202012Validator(leer_json(RAIZ / "coordinacion/contratos/vectores.schema.json")).validate(v)
-    ficha = leer_json(RAIZ / "coordinacion/registro/modelos/base-dinov2s-q8.json")
+    ficha = leer_json(RAIZ / "coordinacion/registro/modelos" / FICHA)
     if (v["espacio"] != ESPACIO or v["modelo"] != MODELO or v["dimension"] != 384
             or v["normalizada_l2"] or v.get("aumento") != "ninguno"
             or sorted(v.get("conjuntos", [])) != sorted({f["conjunto"] for f in filas})):

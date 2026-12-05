@@ -47,9 +47,9 @@ def leer_jsonl(ruta: Path) -> list[dict]:
 
 
 class Extractor:
-    def __init__(self, hilos: int = 1):
+    def __init__(self, hilos: int = 1, clave: str = EXTRACTOR):
         import onnxruntime as ort
-        self.f = vectorizar.ficha(EXTRACTOR)
+        self.f = vectorizar.ficha(clave)
         art = ARTEFACTO if ARTEFACTO.exists() else next(AQUI.parents[1].glob('public/models/*.onnx'))
         vectorizar.comprobar_artefacto(self.f, art)
         op = ort.SessionOptions(); op.intra_op_num_threads = hilos; op.inter_op_num_threads = 1

@@ -182,3 +182,15 @@ vectores del registro y 0 de 5 semillas.
   es una elección sobre la calibración, no sobre lo sellado.
 - **Coste.** Extraer las 19 758 fotos llevó 379 s de reloj con 4 procesos.
 - **En la app,** la media sale de la misma pasada del extractor, así que la memoria del usuario (CLS) no cambia.
+
+## Corrida T1c · plan 0.6.0 · prerregistro (antes de entrenar)
+
+- **Único cambio:** la cabeza lee la **media de parches** (espacio `dinov2s-q8-media-v1`, ficha
+  `coordinacion/registro/modelos/base-dinov2s-q8-media.json`) en lugar del CLS.
+- **Igual que T1b-02:** criterios, semillas, las 13 configuraciones, negativos, mezcla, calibración ponderada,
+  regla de elección y desarrollo fresco.
+- **Después:** revisión por un subagente y **una** consulta sellada en S2 (la 2.ª de 10 en F2), con S2 vectorizado en
+  el mismo espacio.
+- **Código.** La representación se elige en `paquetes.usar_representacion` a partir del plan. `reproducir_f1.Extractor`
+  acepta la ficha. Regeneración, exportación y carga leen el espacio activo. CLS por defecto: no cambia nada de lo
+  anterior.
