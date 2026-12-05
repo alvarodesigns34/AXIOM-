@@ -153,3 +153,16 @@ ninguna consulta sellada.
   compatibles en esta mezcla.
 - **Siguiente paso.** No se hacen más vueltas sobre T1. Lo siguiente es cambiar de enfoque (`plan-t1b.md` §4): un
   extractor mejor o adaptado (T2) o un vocabulario mayor. Decide el propietario.
+
+## Diagnóstico «CLS + media de parches» (solo desarrollo; reglas fijadas antes de ejecutarlo)
+
+- **Qué se compara.** La configuración «lineal» del plan 0.5.0 sobre tres representaciones del mismo extractor:
+  `cls` (control), `media` (media de los parches) y `cls+media` (concatenación de ambas, cada una normalizada L2).
+- **Datos.** El registro T1b con el filtro interno de 5 semillas. Sin desarrollo fresco y sin consulta sellada.
+  Programa: `fabrica/evaluacion/diag_t1_parches.py`.
+- **Regla de lectura.** Hay **mejora clara** si `cls+media` o `media` pasa el filtro interno en **≥ 3 de 5 semillas**
+  (precisión ≥ 0,95, límite inferior conservador ≥ 0,90, límite inferior de cobertura > 0,30, AUROC ≥ 0,85 y
+  ECE ≤ 0,05) y el control `cls` reproduce T1b-02 (0 de 5).
+- **Si hay mejora clara:** se prerregistra un plan completo con esa representación, con cambio de espacio y
+  migración, antes de entrenar el candidato.
+- **Si no:** se publica y la conclusión es que el límite está en el extractor pequeño.
