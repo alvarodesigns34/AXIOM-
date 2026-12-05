@@ -9,7 +9,12 @@ con la CI completa en verde y prueba de humo contra la web publicada), como pidi
 - **T1c (media de parches).** La cobertura sube a 0,50, pero en desarrollo fresco la precisión es 0,939, por debajo
   del 0,95 exigido.
 - **Examen sellado.** No se hace. Van 1 de las 10 consultas de F2.
-- **Siguiente.** Decide el propietario. Detalle en `fabrica/evaluacion/t1-f2/README.md`.
+- **T1d (más desconocidos, datos nuevos de antigravity).**
+  - En desarrollo fresco, la precisión es 0,9466 frente al 0,95 exigido, con cobertura 0,44.
+  - Es negativo por 0,0034.
+  - No se hace el examen.
+- **Siguiente.** Decide el propietario: T2 (extractor mayor o adaptado) o un vocabulario mayor. Detalle en
+  `fabrica/evaluacion/t1-f2/README.md`.
 
 ## Resumen de la noche del 2026-12-05 (Claude en solitario, por decisión del propietario)
 

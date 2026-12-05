@@ -1036,7 +1036,8 @@
       "rama": "axiom3/claude",
       "limites": "Los de F2 en presupuesto.json; una consulta sellada a S2 solo si pasa el desarrollo fresco",
       "autorizacion": "Propietario 2026-12-05 (eligió T1d tras T1c-01; docs/axiom3/plan-t1d.md)",
-      "siguiente_accion": "Corrida T1d (vectores media y entrenamiento); desarrollo fresco; una consulta sellada solo si pasa."
+      "siguiente_accion": "Decisión del propietario: T1d-01 negativo en desarrollo fresco (precisión 0,9466 < 0,95); sin consulta sellada. Siguiente enfoque: extractor mayor o adaptado (T2) o vocabulario mayor.",
+      "nota": "T1d-01 (plan 0.7.0): 5/5 semillas internas; desarrollo fresco 0,9466 de precisión, 0,928 de límite conservador, cobertura 0,44, ECE 0,032. fabrica/evaluacion/t1-f2/README.md."
     }
   ]
 }

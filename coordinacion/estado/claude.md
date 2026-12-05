@@ -6,6 +6,15 @@ Ramas: `axiom3/claude` (trabajo) y `axiom3/integracion` (integración). Solo est
 
 F1 en curso (activada el 2026-12-04). F0 cerrada.
 
+### Punto de control (2026-12-05, tarde): T1d negativo por poco; S2 sin consultar
+
+- **Datos.** F2-T1d-D integrada y certificada:
+  - antigravity corrigió los recortes en `97ffe7f`;
+  - K3 excluyó 10, K2 dio 0/0/0 y la reproducción fue 4780/4780.
+- **T1d-01.** En desarrollo fresco, la precisión es 0,9466 (< 0,95), el límite conservador 0,928, la cobertura 0,44
+  y el ECE 0,032. Es negativo según la regla fijada, y no se consulta S2: siguen 9 de 10.
+- **Pendiente.** Decisión del propietario sobre T2 o un vocabulario mayor.
+
 ### Punto de control (2026-12-05, 10:50 UTC): T1c negativo en desarrollo fresco; S2 sin consultar
 
 - **Lo hecho.** Diagnóstico de parches (mejora clara, 5/5 en media), plan 0.6.0 y corrida T1c-01.
