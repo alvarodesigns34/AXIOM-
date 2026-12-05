@@ -100,13 +100,17 @@ def construir_cola_y_disponibilidad(
     vocab_t1 = set(recepcion["vocabulario"])
 
     imgs_t1: set[str] = set()
+    clases_en_t1: set[str] = set()
     if ruta_manifiesto_t1.is_file():
         with ruta_manifiesto_t1.open("r", encoding="utf-8") as f:
             for ln in f:
                 if ln.strip():
                     reg = json.loads(ln)
-                    if reg.get("conjunto") == oi.CONJUNTO and reg.get("imagen"):
-                        imgs_t1.add(reg["imagen"].strip().lower())
+                    if reg.get("conjunto") == oi.CONJUNTO:
+                        if reg.get("imagen"):
+                            imgs_t1.add(reg["imagen"].strip().lower())
+                        if reg.get("clase") and reg.get("clase") != "desconocido":
+                            clases_en_t1.add(reg["clase"])
 
     tax_oi = json.loads(ruta_tax_oi.read_text(encoding="utf-8"))
     jerarquia = json.loads((dir_meta / "bbox_labels_600_hierarchy.json").read_text(encoding="utf-8"))
@@ -114,9 +118,10 @@ def construir_cola_y_disponibilidad(
     tax_comun = json.loads((RAIZ / "coordinacion" / "taxonomia" / "objetos.json").read_text(encoding="utf-8"))
     clases_tax_activas = {c["id"] for c in tax_comun["clases"]}
 
+    clases_excluidas_t1 = vocab_t1 | clases_en_t1
     mid_a_clase_oov: dict[str, str] = {}
     for clase_tax, lista in tax_oi["clases_detalle"].items():
-        if clase_tax in vocab_t1 or clase_tax not in clases_tax_activas:
+        if clase_tax in clases_excluidas_t1 or clase_tax not in clases_tax_activas:
             continue
         for elem in lista:
             mid_a_clase_oov[elem["mid"]] = clase_tax
@@ -686,14 +691,35 @@ def descargar_y_ensamblar(
         return {"estado": "parcial_reanudar", "telemetria": tel}
 
     # Ensamblaje final determinista: dedup dHash (Hamming <= 6) contra registro-t1 e inter-roles, y tope <= 120/clase
-    dhash_t1: list[tuple[int, str]] = []
+    import numpy as np
+
+    desc_dl = Counter(
+        (r.get("motivo") or "descartada")
+        for r in procesadas.values()
+        if r.get("estado") != "ok"
+    )
+
+    dhash_por_rol: dict[str, list[int]] = defaultdict(list)
+    sha_orig_rol: dict[str, set[str]] = {}
+    filas_t1: list[dict] = []
+    clases_en_t1: set[str] = set()
     if ruta_manifiesto_t1.is_file():
         with ruta_manifiesto_t1.open("r", encoding="utf-8") as f:
             for ln in f:
                 if ln.strip():
                     reg = json.loads(ln)
+                    filas_t1.append(reg)
+                    if reg.get("conjunto") == oi.CONJUNTO and reg.get("clase") and reg.get("clase") != "desconocido":
+                        clases_en_t1.add(reg["clase"])
                     if reg.get("dhash"):
-                        dhash_t1.append((int(reg["dhash"], 16), reg["particion"]))
+                        dhash_por_rol[reg["particion"]].append(int(reg["dhash"], 16))
+                    if reg.get("sha256_original"):
+                        sha_orig_rol.setdefault(reg["sha256_original"], set()).add(reg["particion"])
+
+    arr_dhash_rol: dict[str, np.ndarray] = {
+        r: np.array(vals, dtype=np.uint64) for r, vals in dhash_por_rol.items()
+    }
+    buf_dhash_rol: dict[str, list[int]] = defaultdict(list)
 
     meta_por_img = {it["imagen"]: it for it in cola}
     candidatas_ok = sorted(
@@ -702,7 +728,6 @@ def descargar_y_ensamblar(
     )
 
     excl_s2 = part.autores_s2()
-    dhash_vistos: list[tuple[int, str]] = list(dhash_t1)
     sha_rol: dict[str, set[str]] = {}
     conteo_clase_total: Counter[str] = Counter()
     conteo_rc: Counter[tuple[str, str]] = Counter()
@@ -715,14 +740,36 @@ def descargar_y_ensamblar(
         iid = reg["imagen"]
         rol = reg["particion"]
         dh_int = int(reg["dhash"], 16)
-        # Evitar casi-duplicados entre roles distintos o frente a registro-t1
-        if any(r_v != rol and deduplicar.distancia_hamming(dh_int, d_v) <= 6 for d_v, r_v in dhash_vistos):
+        dh_u64 = np.uint64(dh_int)
+        if reg["sha256_original"] in sha_orig_rol and rol not in sha_orig_rol[reg["sha256_original"]]:
+            descartes_ens["sha256_original_en_otro_rol"] += 1
+            continue
+        es_dup_dhash = False
+        for r_v in set(arr_dhash_rol) | set(buf_dhash_rol):
+            if r_v == rol:
+                continue
+            arr = arr_dhash_rol.get(r_v)
+            if arr is not None and len(arr) > 0:
+                if np.any(huellas._popcount(arr ^ dh_u64) <= huellas.HAMMING_MAX):
+                    es_dup_dhash = True
+                    break
+            for d_v in buf_dhash_rol.get(r_v, ()):
+                if deduplicar.distancia_hamming(dh_int, d_v) <= huellas.HAMMING_MAX:
+                    es_dup_dhash = True
+                    break
+            if es_dup_dhash:
+                break
+        if es_dup_dhash:
             descartes_ens["casi_duplicado_dhash_inter_rol"] += 1
             continue
         meta = meta_por_img[iid]
         añadida = False
         for rc in reg["recortes_guardados"]:
             cl = rc["clase"]
+            if cl in clases_en_t1:
+                descartes_ens["clase_ya_presente_en_registro_t1"] += 1
+                desc_dl_clase[cl]["clase_ya_presente_en_registro_t1"] += 1
+                continue
             lim = part.LIMITES[rol]
             if conteo_clase_total[cl] >= MAX_POR_CLASE_TOTAL:
                 descartes_ens["tope_120_por_clase"] += 1
@@ -762,12 +809,16 @@ def descargar_y_ensamblar(
             sha_rol.setdefault(rc["sha256_png"], set()).add(rol)
             añadida = True
         if añadida:
-            dhash_vistos.append((dh_int, rol))
+            buf_dhash_rol[rol].append(dh_int)
+            sha_orig_rol.setdefault(reg["sha256_original"], set()).add(rol)
             imgs_usadas.add(iid)
 
     aud = auditar_f1.auditar(filas_finales, con_huellas=False)
     if not aud["ok"]:
         raise RuntimeError(f"Auditoría F1 sin huellas falló: {aud['errores']}")
+    aud_comb = auditar_f1.auditar(filas_t1 + filas_finales, con_huellas=False) if filas_t1 else aud
+    if not aud_comb["ok"]:
+        raise RuntimeError(f"Auditoría F1 combinada T1+T1b sin huellas falló: {aud_comb['errores']}")
 
     ruta_man = dir_informes / "manifiesto-t1b-negativos.jsonl"
     ruta_atr = dir_informes / "atribuciones-t1b-negativos.jsonl"
@@ -807,6 +858,8 @@ def descargar_y_ensamblar(
         "imagenes_unicas": len(imgs_usadas),
         "por_rol": aud["por_rol"],
         "auditoria_k3_sin_huellas_ok": aud["ok"],
+        "auditoria_k3_combinada_t1_t1b_sin_huellas_ok": aud_comb["ok"],
+        "filas_combinadas_t1_t1b": aud_comb["filas"],
         "manifiesto_sha256": axiom3.sha256_archivo(ruta_man),
         "atribuciones_sha256": axiom3.sha256_archivo(ruta_atr),
         "telemetria": tel,
