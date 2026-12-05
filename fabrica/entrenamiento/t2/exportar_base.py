@@ -12,7 +12,7 @@ import torch
 from safetensors.torch import load_file
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "paridad"))
-from exportar import ENTRADA, FUENTE, SALIDA_ONNX, Exportable, cuantizar, extraer_fuente
+from exportar import CAPAS_Q8, ENTRADA, FUENTE, SALIDA_ONNX, Exportable, cuantizar, extraer_fuente
 from receta import (
     LOCAL, OPSET, RAIZ, REGISTRO, SALIDA, SEMILLAS, artefacto, entorno, escribir_json,
     exigir_ruta, leer_json, sesion_cpu, verificar_archivo,
@@ -83,13 +83,14 @@ def paridad(ruta, entradas, referencias):
             raise ValueError(f"{ruta.name}: salida incompatible con {FORMA}")
         filas.append({
             "error_absoluto_maximo": float(np.max(np.abs(resultado - referencia))),
+            "error_l2_relativo": float(np.linalg.norm(resultado - referencia) / np.linalg.norm(referencia)),
             "coseno_cls": coseno(resultado[0, 0], referencia[0, 0]),
             "coseno_media": coseno(resultado[0, 1:].mean(0), referencia[0, 1:].mean(0)),
         })
     return filas
 
 
-def exportar(destino, humo):
+def exportar(destino, humo, modo_q8="solo-pesos"):
     destino = exigir_ruta(destino, SALIDA)
     ficha = leer_json(FICHA)
     checkpoint = ficha["artefactos"][0]
@@ -126,7 +127,7 @@ def exportar(destino, humo):
         parametros = sum(p.numel() for p in backbone.parameters())
         del modelo, backbone
 
-    capas_q8 = cuantizar(fp32, q8)
+    capas_q8 = cuantizar(fp32, q8, modo_q8)
     fp32_paridad = paridad(fp32, entradas, referencias)
     q8_paridad = paridad(q8, entradas, referencias)
     metricas = {
@@ -141,14 +142,14 @@ def exportar(destino, humo):
         "codigo_meta_commit": FUENTE,
         "parametros_pytorch": parametros,
         "opset": OPSET,
-        "modo_q8": "completa",
+        "modo_q8": modo_q8,
         "metricas": metricas,
         "paridad": {"fp32": fp32_paridad, "q8": q8_paridad},
         "artefactos": [artefacto(fp32, "onnx", "fp32"), artefacto(q8, "onnx", "q8")],
         "entorno": entorno(("torch", "numpy", "onnx", "onnxruntime", "safetensors"), SEMILLAS[:1]),
     })
-    if max(fila["error_absoluto_maximo"] for fila in fp32_paridad) > 2e-4:
-        raise ValueError("El ONNX fp32 difiere del tensor PyTorch en más de 2e-4")
+    if max(fila["error_l2_relativo"] for fila in fp32_paridad) > 2e-5:
+        raise ValueError("El error L2 relativo del tensor ONNX fp32 frente a PyTorch supera 2e-5")
     if min(metricas["coseno_cls_q8_minimo"], metricas["coseno_media_q8_minimo"]) < 0.95:
         raise ValueError("La paridad q8 de CLS o media queda por debajo de un coseno de 0,95")
     print(json.dumps({"metricas": metricas}))
@@ -158,5 +159,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("salida", type=Path)
     p.add_argument("--humo", action="store_true", help="Usa pesos inicializados y entradas sintéticas")
+    p.add_argument("--q8", choices=CAPAS_Q8, default="solo-pesos")
     args = p.parse_args()
-    exportar(args.salida, args.humo)
+    exportar(args.salida, args.humo, args.q8)

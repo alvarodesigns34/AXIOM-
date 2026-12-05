@@ -15,13 +15,13 @@
     "salida": "../salida/receta-t2-base/exportacion.json",
     "metricas": {
       "proyecciones_q8": 48,
-      "coseno_cls_q8_minimo": 0.999203,
-      "coseno_media_q8_minimo": 0.999863
+      "coseno_cls_q8_minimo": 0.999696,
+      "coseno_media_q8_minimo": 0.999855
     },
     "tolerancia": 0.005
   },
   "produce": [
     {"tipo": "informe", "ruta": "../salida/receta-t2-base/exportacion.json"}
   ],
-  "notas": "El humo usa pesos inicializados y tres entradas sintéticas. La exportación oficial verifica la revisión y el SHA-256 del checkpoint."
+  "notas": "El humo usa pesos inicializados y tres entradas sintéticas. La variante por defecto cuantiza solo pesos. La exportación oficial verifica la revisión y el SHA-256 del checkpoint."
 }
