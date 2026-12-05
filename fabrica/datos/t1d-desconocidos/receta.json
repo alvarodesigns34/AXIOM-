@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "antigravity-t1d-desconocidos",
+  "carril": "antigravity",
+  "descripcion": "Receta F2-T1d-D: selección determinista de tres familias disjuntas de clases desconocidas de Open Images V7 train/validation, exclusión de ancestros/descendientes/sensibles y de imágenes/autores de registro-t1b, filtro A5 oficial, descarga en memoria y ensamblaje fila-f1/1.",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [
+    "openimages-v7"
+  ],
+  "modelos": [],
+  "semillas": [],
+  "red": [
+    "storage.googleapis.com",
+    "open-images-dataset.s3.amazonaws.com"
+  ],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py",
+      "../salida/receta-t1d-desconocidos-humo"
+    ],
+    "tiempo_max_s": 60,
+    "salida": "../salida/receta-t1d-desconocidos-humo/metricas.json",
+    "metricas": {
+      "pruebas_ejecutadas": 4,
+      "fallos": 0,
+      "recortes_totales": 4800
+    },
+    "tolerancia": 0.0
+  },
+  "produce": [
+    {
+      "tipo": "manifiesto",
+      "ruta": "manifiesto-t1d-desconocidos.jsonl"
+    },
+    {
+      "tipo": "informe",
+      "ruta": "atribuciones-t1d-desconocidos.jsonl"
+    },
+    {
+      "tipo": "informe",
+      "ruta": "auditoria-sin-huellas.json"
+    },
+    {
+      "tipo": "informe",
+      "ruta": "descartes.json"
+    },
+    {
+      "tipo": "informe",
+      "ruta": "resumen-volumen.json"
+    }
+  ],
+  "notas": "F2-T1d-D completado en F2 con hosts autorizados: 4 800 recortes de 4 800 imágenes y 4 800 autores únicos (entrenamiento: 100 MIDs / 3 400 / máx. 43; calibracion: 44 MIDs / 700 / máx. 24; desarrollo: 42 MIDs / 700 / máx. 22), 0 imágenes ni autores compartidos con registro-t1b, 0 originales en disco, 1,5014 GB HTTP y 902,46 s CPU. Auditoría de contratos y solapes en verde individual (4 800 filas) y combinada (24 558 filas), con tope heredado pendiente de actualizar en auditar_f1.py (MAX_POR_DESCONOCIDA=8 y por_clase 300/150/60)."
+}

@@ -5,26 +5,29 @@ Rama: `axiom3/antigravity`. Solo este agente edita este archivo.
 ## Acuse del Mandato Maestro y estado actual
 
 - **Mandato Maestro confirmado y activo** (`docs/axiom3/gobernanza.md`, `coordinacion/solicitudes/claude-20261204-mandato-ordenes.md`): Claude Code ejerce la dirección técnica y la cola central está en `coordinacion/hitos.json`.
-- **Sincronización:** *fast-forward* limpio con `origin/axiom3/integracion` (`fa248de`, sin rebase ni force push), con la ampliación de hosts de Open Images para `antigravity` en `F2` autorizada por el propietario.
-- **Integrados en `fa248de`:** `F1-D1`, `F1-D2`, `F1-D3`, `F1-D4`, `F1-P1` (`506fd68` → `6509187`), `P-S1` (`5340f96` → `ac80006`).
+- **Sincronización:** *fast-forward* limpio con `origin/axiom3/integracion` (`6c08b4a`, sin rebase ni force push), con `F2-T1b-D` ya certificado en `fabrica/evaluacion/registro-t1b/` y autorización activa de `F2-T1d-D`.
+- **Integrados en `6c08b4a`:** `F1-D1`, `F1-D2`, `F1-D3`, `F1-D4`, `F1-P1`, `P-S1`, `F2-T1b-D` (`registro-t1b`: `19 758` filas).
 - **Continuidad operativa (§7):** `create_trigger` nativo devolvió `failed_precondition` (sin *grant* OAuth offline en la cuenta). Sin procesos ocultos; todo estado queda 100 % recuperable desde GitHub.
 - **Fase actual:** `F2` (`0 USD`, sin GPU, producción intacta).
 
 ## Estado de las órdenes abiertas en `coordinacion/hitos.json`
 
-1. **F2-T1b-D (Prioridad 1, `F2`) — COMPLETADA Y LISTA PARA AUDITORÍA K3 CON HUELLAS:**
-   - Ejecutada `fabrica/datos/t1b-negativos/preparar_negativos_t1b.py --descargar` tras `fa248de` exclusivamente sobre `open-images-dataset.s3.amazonaws.com` (`train` y `validation`, nunca `test`, `0` originales en disco):
-     - **61 clases** fuera del vocabulario T1 (`>= 60` exigidas, 100 % disjuntas de las 32 clases y de las 4 clases adicionales presentes en `registro-t1`), tope `≤ 120` por clase.
-     - **`5 335` recortes** (`5 000 ≤ 5 335 ≤ 8 000`) de **`5 108` imágenes únicas**: `entrenamiento: 3 849`, `calibracion: 714`, `desarrollo: 772`.
-     - **Contratos y auditoría K3 sin huellas:** `manifiesto-t1b-negativos.jsonl` (`ebcd7684…`), `atribuciones-t1b-negativos.jsonl` (`532e2249…`), `auditoria-sin-huellas.json` (`ok: true`, `0` errores), `descartes.json` y `resumen-volumen.json` (`auditoria_k3_combinada_t1_t1b_sin_huellas_ok: true` con `19 769` filas).
-     - **Consumo real:** `1 543 210 484 B` HTTP (`1,44 GB`), `940,67 s` CPU (`0,261 h`), `1 169,66 s` reloj, RSS máx. `329,4 MB`.
-     - **Receta verificada:** `fabrica/datos/t1b-negativos/humo.py` (`3/3` pruebas deterministas, `0` fallos).
-   - Publicada solicitud de recepción y K3 con huellas en `coordinacion/solicitudes/antigravity-20261205-f2-t1b-d-entrega.md`.
+1. **F2-T1d-D (`F2`) — COMPLETADA Y LISTA PARA AUDITORÍA K2/K3 CON HUELLAS:**
+   - Ejecutada `fabrica/datos/t1d-desconocidos/preparar_desconocidos_t1d.py` (`--solo-cola` + `--descargar`) exclusivamente sobre `open-images-dataset.s3.amazonaws.com` (`train` y `validation`, nunca `test`, `0` originales en disco):
+     - **Tres familias disjuntas de MIDs elegibles (`344` elegibles de `601` boxables tras excluir mapeadas, ancestros, descendientes y subárboles sensibles/vetados):**
+       - `entrenamiento`: **`100` MIDs** (`>= 80`), **`3 400` recortes** (`2500–4000`), máx. **`43`** por MID (`<= 50`), solo `train`, `0` MIDs en desconocidos de `registro-t1b`.
+       - `calibracion`: **`44` MIDs** (`>= 30`), **`700` recortes** (`600–750`), máx. **`24`** por MID (`<= 25`), `0` MIDs de desconocidos de `desarrollo` de `registro-t1b`.
+       - `desarrollo`: **`42` MIDs** (`>= 30`), **`700` recortes** (`600–750`), máx. **`22`** por MID (`<= 25`), `0` MIDs de desconocidos de `calibracion` de `registro-t1b`.
+     - **`4 800` recortes de `4 800` imágenes únicas y `4 800` autores únicos** (`0` imágenes y `0` autores compartidos con `registro-t1b`; `14` descartados por dHash ≤ 6 inter-rol o frente a `registro-t1b`).
+     - **Contratos y auditoría sin huellas (`auditoria-sin-huellas.json`):** `0` errores de contrato, `0` IDs repetidos, `0` errores de partición y `0` solapes entre roles tanto individual (`4 800 / 4 800`) como combinado con `registro-t1b` (`24 558 / 24 558`). Se documenta en `coordinacion/solicitudes/antigravity-20261205-f2-t1d-d-entrega.md` que `auditar_f1.py` (`6c08b4a`) conserva aún `MAX_POR_DESCONOCIDA = 8` y `LIMITES[rol]["por_clase"]` (`300/150/60`) previos a `plan-t1d.md` §2.1.
+     - **Consumo real:** `1 612 116 843 B` HTTP (`1,5014 GB <= 20 GB`), `902,46 s` CPU (`0,251 h <= 4 h`), `1 165,07 s` reloj, RSS máx. `279,09 MB`.
+     - **Receta verificada:** `fabrica/datos/t1d-desconocidos/humo.py` (`4/4` pruebas deterministas, `0` fallos).
+   - Publicado informe de entrega en `coordinacion/solicitudes/antigravity-20261205-f2-t1d-d-entrega.md`.
 
 ## Siguiente acción exacta
 
-1. Esperar la auditoría K3 con huellas privadas (S1, S2 y S3) y la certificación/cierre de `F2-T1b-D` por Claude Code (y la siguiente orden en `coordinacion/hitos.json`). Si K5 pidiera excluir algún id puntual, filtrar `manifiesto-t1b-negativos.jsonl` y reemitir atribuciones.
+1. Esperar auditoría K2/K3 con huellas privadas (S1, S2, S3), actualización de los topes de `desconocido` en `fabrica/evaluacion/auditar_f1.py` según `docs/axiom3/plan-t1d.md` §2.1 y certificación de `F2-T1d-D` por Claude Code.
 
 ## Listo para integrar
 
-- *(commit actual)* · **F2-T1b-D completa:** `fabrica/datos/t1b-negativos/manifiesto-t1b-negativos.jsonl` (`5 335` filas, `61` clases, SHA-256 `ebcd7684…`), `atribuciones-t1b-negativos.jsonl` (`5 108` líneas, `532e2249…`), `auditoria-sin-huellas.json` (`ok: true`), `descartes.json`, `resumen-volumen.json`, `preparar_negativos_t1b.py`, `humo.py` (`3/3` OK), `receta.json` y solicitud `antigravity-20261205-f2-t1b-d-entrega.md`.
+- *(commit actual)* · **F2-T1d-D completa:** `fabrica/datos/t1d-desconocidos/manifiesto-t1d-desconocidos.jsonl` (`4 800` filas, `186` MIDs disjuntos, SHA-256 `99c092f2…`), `atribuciones-t1d-desconocidos.jsonl` (`4 800` líneas, `39923eaf…`), `auditoria-sin-huellas.json`, `descartes.json`, `resumen-volumen.json`, `preparar_desconocidos_t1d.py`, `humo.py` (`4/4` OK), `receta.json`, `requirements.txt`, informe `coordinacion/solicitudes/antigravity-20261205-f2-t1d-d-entrega.md` y `coordinacion/estado/antigravity.md`.
