@@ -6,6 +6,16 @@ Ramas: `axiom3/claude` (trabajo) y `axiom3/integracion` (integración). Solo est
 
 F1 en curso (activada el 2026-12-04). F0 cerrada.
 
+### Punto de control (2026-12-05, 03:40 UTC): T1 rechazado en S2; laboratorio publicado en main
+
+- **Corrida 02** (plan 0.3.0, aprobada por el propietario): candidato `t1-f2-afine@0.3.0`, revisado por un subagente
+  sin objeciones bloqueantes.
+- **S2 sellado (consulta 1 de 10 en F2): rechazado.** Precisión 0,798, ECE 0,283; cobertura 0,465 y AUROC 0,922
+  cumplen. Informe en `fabrica/evaluacion/t1-f2/README.md`.
+- **`main` en `28ee67c`:** la CI y el despliegue en verde, y la prueba de humo en la web publicada pasa.
+- **Siguiente acción exacta:** T1b según `docs/axiom3/plan-t1b.md`. Hace falta que el carril de datos fabrique los
+  negativos fuera del vocabulario, con la misma receta, licencia y privacidad que F1.
+
 ### Punto de control (2026-12-05, 02:30 UTC): F2-T1 ejecutado por Claude, corrida 01 negativa
 
 - **Decisión del propietario** (01:35 UTC): Claude ejecuta F2-T1 completo
