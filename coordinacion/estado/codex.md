@@ -4,7 +4,7 @@ Rama: `axiom3/codex`. Solo este agente edita este archivo.
 
 ## Estado
 
-F2-T2 tiene el extractor DINOv2-B reproducido y medido. El entrenamiento de la cabeza espera los cambios de evaluación, el plan 0.8.0 integrado y los 718 fotogramas certificados de CORe50. [Entrega parcial y relevo](../solicitudes/codex-20261205-t2-entrega.md)
+F2-T2V está bloqueado por F2-T2 en el tablero de integración `9d34e41`. Claude ya documentó las corridas 0.8.0 y 0.9.0. Queda registrar el cierre de F2-T2 en la cola antes de empezar el recuento de disponibilidad y preparar el lote T2-V. [Parada y relevo](../solicitudes/codex-20261205-t2v-datos.md) · [Informe de sesión](../solicitudes/codex-20261205-t2v-entrega.md)
 
 T1 F2 se completó y Claude publicó su rechazo en S2. P-M1c sigue parcial. T2 escalón 1 está preparado con fixtures. Las entradas anteriores conservan la cronología de cada fase.
 
