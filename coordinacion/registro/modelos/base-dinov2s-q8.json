@@ -75,13 +75,13 @@
     "probado_iphone13": false
   },
   "coste": {
-    "latencia_ms_p50": 374,
-    "latencia_ms_p90": 500,
-    "entorno_latencia": "Chromium Linux, WASM un hilo, CPU compartida (docs/extractores.md: 361–387 / 488–512 ms)"
+    "latencia_ms_p50": 285.5999999998603,
+    "latencia_ms_p90": 293.30000000032595,
+    "entorno_latencia": "Chromium Linux 158, ORT Web 1.31.1 WASM un hilo, misma sesión de medir.mjs (2026-12-05, fabrica/evaluacion/t1-f2/corrida-02/latencia.json)"
   },
   "resultados": [
     "base-dinov2s-q8-s1-core50-k5",
     "base-dinov2s-q8-s1-core50-bucle"
   ],
-  "notas": "Extractor de AXIOM 2.0. La app normaliza el CLS y lo centra con background-dinov2s-cls.bin. El espacio dinov2s-q8-cls-v1 es la clave de Example.vectors en la memoria de los usuarios: no puede cambiar de significado."
+  "notas": "Extractor de AXIOM 2.0. La app normaliza el CLS y lo centra con background-dinov2s-cls.bin. El espacio dinov2s-q8-cls-v1 es la clave de Example.vectors en la memoria de los usuarios: no puede cambiar de significado. Medición anterior de coste: p50 374 ms y p90 500 ms (docs/extractores.md). Actualizada el 2026-12-05 en la misma sesión que la cabeza T1, para comparar G7."
 }

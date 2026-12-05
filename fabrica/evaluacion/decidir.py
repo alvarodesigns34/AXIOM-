@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
-sys.path.insert(0, str(AQUI.parent / 'comun'))
+sys.path.insert(0, str(AQUI)); sys.path.insert(0, str(AQUI.parent / 'comun'))
 import axiom3  # noqa: E402
 
 REG = axiom3.COORD / 'registro'
@@ -32,6 +32,16 @@ def _ficha(clave: str) -> dict:
         if f['id'] == i and f['version'] == v:
             return f
     raise KeyError(clave)
+
+
+def _condiciones_verificadas(ruta: str | None) -> bool:
+    """Un conjunto «condicionado» solo vale con una recepción integrada que certifique sus condiciones."""
+    if not isinstance(ruta, str) or not ruta.startswith('coordinacion/solicitudes/'):
+        return False
+    try:
+        return json.loads((axiom3.RAIZ / ruta).read_text(encoding='utf-8')).get('openimages_entrenamiento_condicionado_verificado') is True
+    except (OSError, ValueError):
+        return False
 
 
 def criterio(nombre, cumple, valor=None, umbral=None, nota=''):
@@ -58,7 +68,9 @@ def evaluar_criterios(candidato: str, referencia: str, g9: bool | None = None, a
         problemas.append('licencia de pesos sin verificar')
     for d in f['licencias'].get('datos', []):
         c = conjuntos.get(d)
-        if not c or not c['licencia']['verificada'] or c['usos']['entrenamiento'] != 'permitido':
+        if not c or not c['licencia']['verificada'] or not (
+                c['usos']['entrenamiento'] == 'permitido'
+                or (c['usos']['entrenamiento'] == 'condicionado' and _condiciones_verificadas(f['licencias'].get('recepcion')))):
             problemas.append(f'conjunto «{d}» sin licencia verificada o sin permiso de entrenamiento')
     out.append(criterio('G1', not problemas, '; '.join(problemas) or 'ok'))
 
@@ -136,7 +148,10 @@ def evaluar_criterios(candidato: str, referencia: str, g9: bool | None = None, a
     # T1 · criterios propios (plan §3.1): sustituyen a G4 y G6 con métricas de una evaluación S2 sellada
     if tarea == 't1':
         import t1
-        s2 = [r for r in resultados if r['sellado'] and any(p in r['protocolo'] for p in u['T1']['protocolos'])]
+        # La evaluación T1 de una cabeza no es emparejada (evaluar.py no admite --referencia en T1): se busca por modelo.
+        s2 = [r for r in _todos('resultados') if r['modelo'] == candidato and r['sellado']
+              and any(p in r['protocolo'] for p in u['T1']['protocolos'])]
+        resultados = resultados + [r for r in s2 if r not in resultados]
         out = [c for c in out if c['criterio'] not in ('G4', 'G6')]
         out += t1.criterios(s2[-1]['metricas'] if s2 else {}, u['T1'])
 

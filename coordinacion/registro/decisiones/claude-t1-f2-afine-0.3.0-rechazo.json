@@ -1,0 +1,95 @@
+{
+  "$schema": "../../contratos/decision.schema.json",
+  "id": "claude-t1-f2-afine-0.3.0-rechazo",
+  "modelo": "t1-f2-afine@0.3.0",
+  "decision": "rechazar",
+  "resultados": [
+    "claude-t1-f2-afine-0.3.0-s2-final"
+  ],
+  "criterios": [
+    {
+      "criterio": "G1",
+      "cumple": true,
+      "valor": "ok",
+      "umbral": null
+    },
+    {
+      "criterio": "G2",
+      "cumple": null,
+      "valor": "solo vectores ya calculados",
+      "umbral": null,
+      "nota": "Falta evaluar desde el artefacto con su SHA-256."
+    },
+    {
+      "criterio": "G3",
+      "cumple": null,
+      "valor": null,
+      "umbral": null,
+      "nota": "No hay resultados S1 emparejados con la referencia."
+    },
+    {
+      "criterio": "G5",
+      "cumple": null,
+      "valor": null,
+      "umbral": null,
+      "nota": "Sin medidas por clase."
+    },
+    {
+      "criterio": "G7",
+      "cumple": true,
+      "valor": "0.0 MB; p90 ×1.02",
+      "umbral": "≤ 40 MB; ≤ ×1.25"
+    },
+    {
+      "criterio": "G8",
+      "cumple": null,
+      "valor": "2 conjuntos con personas filtradas",
+      "umbral": null,
+      "nota": "Falta el informe de descartes de privacidad de los manifiestos usados."
+    },
+    {
+      "criterio": "G9",
+      "cumple": null,
+      "valor": null,
+      "umbral": null,
+      "nota": "Se comprueba al integrar en axiom3/claude (e2e y migración de la memoria)."
+    },
+    {
+      "criterio": "T1-cobertura",
+      "cumple": true,
+      "valor": "0.4648 (IC95 0.4366–0.4930)",
+      "umbral": "límite inferior > 0.3"
+    },
+    {
+      "criterio": "T1-precision",
+      "cumple": false,
+      "valor": "0.7983 (LI 0.7671, n=704)",
+      "umbral": "≥ 0.95 y LI ≥ 0.9 (mínimo de Wilson y bootstrap por grupos)"
+    },
+    {
+      "criterio": "T1-auroc",
+      "cumple": true,
+      "valor": "0.9220",
+      "umbral": "≥ 0.85"
+    },
+    {
+      "criterio": "T1-ece",
+      "cumple": false,
+      "valor": "0.2827",
+      "umbral": "≤ 0.05 (10 intervalos)"
+    },
+    {
+      "criterio": "G10",
+      "cumple": null,
+      "valor": null,
+      "umbral": null,
+      "nota": "Necesaria solo para pasar a producción."
+    }
+  ],
+  "fecha": "2026-12-05",
+  "autorizacion_propietario": {
+    "necesaria": true,
+    "concedida": null
+  },
+  "notas": "Referencia: dinov2s-q8@1.0.0. Generado por fabrica/evaluacion/decidir.py con criterios.json v1."
+}

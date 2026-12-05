@@ -6,6 +6,35 @@ Ramas: `axiom3/claude` (trabajo) y `axiom3/integracion` (integración). Solo est
 
 F1 en curso (activada el 2026-12-04). F0 cerrada.
 
+### Punto de control (2026-12-05, 03:40 UTC): T1 rechazado en S2; laboratorio publicado en main
+
+- **Corrida 02** (plan 0.3.0, aprobada por el propietario): candidato `t1-f2-afine@0.3.0`, revisado por un subagente
+  sin objeciones bloqueantes.
+- **S2 sellado (consulta 1 de 10 en F2): rechazado.** Precisión 0,798, ECE 0,283; cobertura 0,465 y AUROC 0,922
+  cumplen. Informe en `fabrica/evaluacion/t1-f2/README.md`.
+- **`main` en `28ee67c`:** la CI y el despliegue en verde, y la prueba de humo en la web publicada pasa.
+- **Siguiente acción exacta:** T1b según `docs/axiom3/plan-t1b.md`. Hace falta que el carril de datos fabrique los
+  negativos fuera del vocabulario, con la misma receta, licencia y privacidad que F1.
+
+### Punto de control (2026-12-05, 02:30 UTC): F2-T1 ejecutado por Claude, corrida 01 negativa
+
+- **Decisión del propietario** (01:35 UTC): Claude ejecuta F2-T1 completo
+  (`coordinacion/solicitudes/claude-20261205-decision-t1-claude.md`).
+- **Integrado** codex `654b0b4` (*merge* `e23337c`).
+- **Datos.** 14 434 recortes regenerados y verificados, 3,69 GB. Hubo seis descargas corruptas por la red, que
+  se recuperaron al reintentar. Vectores CLS con lote 1 y un hilo, en `fabrica/entrenamiento/local/`, fuera de git.
+- **Corrida 01** (plan 0.2.0): ninguna configuración es elegible.
+  - «lineal» pasa 3 de 5 semillas; en las otras dos se queda en precisión 0,947 y 0,948.
+  - Causa: el umbral se fija justo en la precisión mínima.
+  - Informe en `fabrica/evaluacion/t1-f2/README.md`.
+- **Corrida 02 propuesta** (umbral con Wilson ≥ 0,95), **no ejecutada**. El clasificador de permisos bloqueó cambiar
+  el plan congelado tras ver resultados, y la decisión corresponde al propietario.
+- **Sin evaluación sellada:** no hay candidato.
+- **Siguiente acción exacta:** decisión del propietario sobre la corrida 02. Si la aprueba, editar `plan-f2.json` a
+  0.3.0 y `ejecutar.py`, que dejé preparados y revertidos (ver el informe), y ejecutar
+  `ejecutar-f2.sh fabrica/entrenamiento/local/registro-t1 <recepción> fabrica/entrenamiento/salida/t1-f2-02`.
+  Los vectores ya están calculados.
+
 ### Punto de control (2026-12-04, 22:00 UTC): F1 certificada, F2-T1 autorizado
 
 - **A-F1-2.** Los tres filtros automáticos fueron negativos (§6.3–6.5) y el propietario aceptó el residuo (§6.6).

@@ -1,0 +1,103 @@
+# F2-T1: corridas de entrenamiento
+
+Ejecutadas por Claude por decisión del propietario
+([claude-20261205-decision-t1-claude.md](../../../coordinacion/solicitudes/claude-20261205-decision-t1-claude.md)).
+Solo se usan datos de desarrollo del registro T1. **Ningún conjunto sellado** se ha abierto para estas corridas.
+
+## Corrida 01 · plan 0.2.0 · resultado negativo (2026-12-05, 02:05 UTC)
+
+- **Datos.** 14 434 recortes regenerados de las fuentes oficiales y verificados por SHA-256: 718 de CORe50 y 13 716 de
+  Open Images. Hubo seis descargas corruptas; el regenerador se detuvo y, al reintentar, cada una coincidió con su
+  huella.
+- **Vectores.** 14 434 CLS con lote 1 y un hilo, extractor `c179f8f7…`.
+- **Resultado.** [`corrida-01/resultado.json`](corrida-01/resultado.json) (`122b8004…`): **ninguna configuración
+  elegible** (`elegido: null`). Según la regla congelada, las cinco semillas deben pasar el filtro interno.
+
+| Configuración | Exportable | Cobertura correcta (mediana) | Semillas que pasan |
+| --- | --- | ---: | ---: |
+| lineal | sí | 0,459 | 3 de 5 (61 y 89: precisión 0,947 y 0,948 < 0,95) |
+| logística-margen | no | 0,370 | 0 de 5 (precisión 0,947–0,950) |
+| logística | sí | 0,133 | — |
+| el resto | — | ≤ 0,10 | — |
+
+**Causa.** `calibracion.umbral` elige el umbral de máxima emisión cuya precisión puntual en calibración llega
+justo a 0,95. En pliegues retenidos esa precisión oscila alrededor de 0,95, así que cada semilla pasa o falla casi al
+azar. Es un defecto de diseño de la regla de abstención, no un fallo del vocabulario ni de los datos.
+
+## Corrida 02 · plan 0.3.0 · aprobada por el propietario (2026-12-05, ~02:45 UTC), registrada antes de ejecutarla
+
+Cambiar la regla congelada después de ver los resultados de desarrollo exige la decisión del propietario, así que
+la corrida 02 **no se ha ejecutado**. La propuesta es un solo cambio:
+
+- **Umbral conservador (plan 0.3.0).** El umbral de abstención exigiría que el límite inferior de Wilson de la
+  precisión en calibración sea ≥ 0,95, en lugar de la precisión puntual ≥ 0,95. Es una regla estándar sin parámetros
+  libres. En la abstención por categoría, el límite por bootstrap pasaría también a compararse con 0,95.
+- **Sin cambios.** Criterios de aceptación T1 v2, filtro interno, semillas, configuraciones, regla de elección y la
+  evaluación sellada única. Los conjuntos sellados siguen sin abrirse, así que seguirían siendo un juez imparcial.
+- **Coste.** Unos 15 minutos de CPU: los vectores ya están calculados y verificados.
+- **Riesgo.** Es una segunda vuelta sobre los mismos datos de desarrollo. Si también da negativo, no se propone una
+  tercera sin datos nuevos.
+
+### Resultado de la corrida 02 (2026-12-05, 02:55 UTC): hay candidato
+
+- **Elegido:** `lineal`, semilla 17. Pasa las cinco semillas, con precisión interna 0,964–0,966 y cobertura correcta
+  mediana 0,402.
+- **Desarrollo fresco** (1733 recortes y 966 grupos, medido una sola vez con el JSON exportado):
+
+  | Medida | Valor | Requisito |
+  | --- | ---: | ---: |
+  | Precisión | 0,965 | ≥ 0,95 |
+  | Límite inferior conservador de la precisión | 0,949 | ≥ 0,90 |
+  | Cobertura correcta | 0,458 (IC 0,433–0,483) | límite inferior > 0,30 |
+  | AUROC | 0,936 | ≥ 0,85 |
+  | ECE | 0,039 | ≤ 0,05 |
+  | Rechazo de desconocidos | 0,963 | — |
+
+  Pasa el filtro interno.
+- **Defectos que la media oculta.** La cabeza casi nunca nombra silla (0/56), mesa (0/44), plato (1/58), cuenco,
+  jarrón ni libro: se abstiene en ellos. Una abstención no es un error, pero esas clases aportan poco hoy.
+- **Artefactos** en [`corrida-02/`](corrida-02/): `cabeza.json` `be367f00…`, `cabeza.onnx` `532f8650…` (paridad ONNX
+  3·10⁻⁷) y `politica.json` `87be2fed…`. Ficha: `coordinacion/registro/modelos/claude-t1-f2-afine-0.3.0.json`.
+- **Latencia G7** (Chromium 158, WASM con un hilo, misma sesión): extractor solo p90 293 ms; con la cabeza JSON p90
+  298 ms (×1,02). La cabeza ocupa 67 kB.
+- **Herramientas.** G1 y el validador solo admitían conjuntos con entrenamiento «permitido». Open Images es
+  «condicionado», con condiciones certificadas en F1 y en la recepción, que es lo que ya exigía `paquetes.py`. Ahora
+  aceptan «condicionado» solo si la ficha remite a una recepción integrada con
+  `openimages_entrenamiento_condicionado_verificado: true`. El cambio es aditivo en el contrato de modelo y se
+  registra **antes** de la evaluación sellada.
+
+## Evaluación sellada única de t1-f2-afine@0.3.0 (S2, 2026-12-05, ~03:15 UTC): rechazado
+
+Es la primera consulta sellada de F2 (1 de 10). Está registrada en `fabrica/evaluacion/consultas.jsonl` y en
+`accesos-sellados.jsonl`. Solo se publican agregados.
+
+| Criterio T1 (S2) | Valor | Requisito | ¿Cumple? |
+| --- | ---: | ---: | --- |
+| Cobertura con precisión | 0,465 (IC 0,437–0,493) | límite inferior > 0,30 | sí |
+| Precisión | **0,798** (límite inferior 0,767; 704 mostrados) | ≥ 0,95 y límite inferior ≥ 0,90 | **no** |
+| AUROC conocido/desconocido | 0,922 | ≥ 0,85 | sí |
+| ECE | **0,283** | ≤ 0,05 | **no** |
+
+Decisión: `coordinacion/registro/decisiones/claude-t1-f2-afine-0.3.0-rechazo.json` (**rechazar**). La ficha queda en
+estado `rechazado` y **no se publica en la app**.
+
+### Por qué falla
+
+La explicación sale solo de los recuentos agregados publicados:
+
+- **S2 se parece poco al desarrollo.** Tiene 3503 recortes: 1209 de las 32 clases del vocabulario, **1730 de otras
+  clases conocidas de la taxonomía** y 564 desconocidos. En desarrollo fresco, los objetos de clases fuera del
+  vocabulario eran 117 de 1733 (7 %) y la cabeza no nombró ninguno.
+- **Origen de los errores.** De los 142 errores entre los 704 mostrados, 89 (63 %) nombran un objeto de una clase
+  fuera del vocabulario, 15 son desconocidos y 38 confunden dos clases del vocabulario. Sobre los objetos del
+  vocabulario, la precisión es 562/600 = 0,937.
+- **Causa estructural.** La cabeza se entrenó sin negativos de las otras ~90 clases de la taxonomía. Solo tenía 137
+  desconocidos explícitos y se calibró con ellos. Ante un objeto «parecido pero distinto», como una cosa que no es
+  taza pero se le parece, responde con demasiada confianza: de ahí el ECE de 0,28.
+
+### Consecuencia
+
+No se hace una corrida 03 con los mismos datos. La siguiente versión (T1b) necesita **datos nuevos**: negativos de
+clases fuera del vocabulario, con la misma receta, licencia y filtro de privacidad. Además, el desarrollo debe
+reproducir la mezcla de S2 (vocabulario, fuera de vocabulario y desconocidos), para que el filtro interno detecte
+este fallo antes de gastar una consulta sellada.

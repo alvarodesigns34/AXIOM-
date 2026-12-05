@@ -113,6 +113,10 @@
         "n": {
           "type": "integer"
         },
+        "grupos": {
+          "type": "integer",
+          "description": "Número de grupos independientes (imágenes o instancias) detrás de n, cuando el IC se calcula por grupos."
+        },
         "delta_referencia": {
           "type": "number"
         }
