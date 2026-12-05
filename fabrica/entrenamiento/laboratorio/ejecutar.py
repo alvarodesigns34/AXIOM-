@@ -37,6 +37,7 @@ CORRIDAS = {
        for v in ("0.4.0", "0.5.0", "0.6.0")},
     "0.7.0": (RECEPCION_T1D, CERTIFICACION_T1D, "1.2.0", "fabrica/evaluacion/registro-t1d/", "F2-T1d"),
     "0.8.0": (RECEPCION_T1D, CERTIFICACION_T1D, "1.2.0", "fabrica/evaluacion/registro-t1d/", "F2-T2"),
+    "0.9.0": (RECEPCION_T1D, CERTIFICACION_T1D, "1.2.0", "fabrica/evaluacion/registro-t1d/", "F2-T2"),
 }
 
 
@@ -108,6 +109,10 @@ def ejecutar(paquete, destino, plan, *, fixture=False, probar_exportacion=False)
     criterios_umbral = dict(criterios)
     if plan.get("umbral") == "wilson-precision":
         criterios_umbral["min_wilson_precision"] = max(criterios["min_wilson_precision"], criterios["min_precision"])
+    # Plan 0.9.0: el umbral de abstención exige en calibración un límite de Wilson más alto (margen frente a desconocidos
+    # de clases nuevas). Los criterios de aceptación y el filtro interno no cambian.
+    if plan.get("umbral_objetivo") is not None:
+        criterios_umbral["min_wilson_precision"] = max(criterios_umbral["min_wilson_precision"], plan["umbral_objetivo"])
     elif plan.get("umbral") is not None:
         raise ValueError("Regla de umbral desconocida en el plan")
     destino.mkdir(parents=True, exist_ok=False)
