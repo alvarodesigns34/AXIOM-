@@ -1022,7 +1022,7 @@
       "fase": "F2",
       "tipo": "entrega",
       "titulo": "T1d: corrida con desconocidos en la pérdida (plan 0.7.0), desarrollo fresco y una consulta sellada",
-      "estado": "pendiente",
+      "estado": "integrada",
       "depende_de": [
         "F2-T1d-D"
       ],
@@ -1036,7 +1036,16 @@
       "rama": "axiom3/claude",
       "limites": "Los de F2 en presupuesto.json; una consulta sellada a S2 solo si pasa el desarrollo fresco",
       "autorizacion": "Propietario 2026-12-05 (eligió T1d tras T1c-01; docs/axiom3/plan-t1d.md)",
-      "siguiente_accion": "Decisión del propietario: T1d rechazado en S2 (precisión 0,912 < 0,947 de la excepción). Siguiente enfoque: T2 (extractor mayor o adaptado) o vocabulario mayor.",
+      "siguiente_accion": "Ninguna: cerrado. T1d-01 rechazado en S2 (claude-t1-f2-afine-0.7.0-rechazo); sigue F2-T2.",
+      "auditoria": "coordinacion/registro/decisiones/claude-t1-f2-afine-0.7.0-rechazo.json",
+      "commits": {
+        "publicado": [
+          "5cd63d0d6266e01507beaf7beb62bfeb7d98f166"
+        ],
+        "integrado": [
+          "1a6e25203b5492cd0016cf2861a3a5ae0e8ae271"
+        ]
+      },
       "nota": "T1d-01 (plan 0.7.0): 5/5 semillas internas; desarrollo fresco 0,9466 de precisión, 0,928 de límite conservador, cobertura 0,44, ECE 0,032. fabrica/evaluacion/t1-f2/README.md."
     },
     {
@@ -1059,7 +1068,7 @@
       "rama": "axiom3/codex",
       "limites": "0 USD; red de la sesión abierta por decisión del propietario (hosts usados en el informe); sin tope de horas; sin conjuntos sellados; app: superar descarga y latencia solo en «Modelos experimentales»",
       "autorizacion": "Propietario 2026-12-05 (presupuesto.json F2 ampliaciones)",
-      "siguiente_accion": "codex ejecuta la fase 1 del encargo en una sesión de nube nueva."
+      "siguiente_accion": "Fase 1: codex exportó DINOv2-B (0b02b9b, integrada en e785eff). Claude ejecuta la corrida 0.8.0 con los recortes certificados que ya tiene, para no transportar CORe50 a la nube."
     }
   ]
 }

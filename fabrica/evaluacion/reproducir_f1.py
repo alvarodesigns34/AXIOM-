@@ -50,7 +50,12 @@ class Extractor:
     def __init__(self, hilos: int = 1, clave: str = EXTRACTOR):
         import onnxruntime as ort
         self.f = vectorizar.ficha(clave)
-        art = ARTEFACTO if ARTEFACTO.exists() else next(AQUI.parents[1].glob('public/models/*.onnx'))
+        # El artefacto sale de la ficha (T2: DINOv2-B fuera de public/); el de producción, si la ficha es la de S.
+        raiz = AQUI.parents[1]
+        declarados = [raiz / a['ruta'] for a in self.f.get('artefactos', []) if a.get('ruta')]
+        art = next((r for r in declarados if r.exists()), None)
+        if art is None:
+            art = ARTEFACTO if ARTEFACTO.exists() else next(raiz.glob('public/models/*.onnx'))
         vectorizar.comprobar_artefacto(self.f, art)
         op = ort.SessionOptions(); op.intra_op_num_threads = hilos; op.inter_op_num_threads = 1
         self.s = ort.InferenceSession(str(art), op, providers=['CPUExecutionProvider'])

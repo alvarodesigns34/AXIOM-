@@ -1,5 +1,5 @@
 {
-  "version": "0.7.0",
+  "version": "0.8.0",
   "objetivo": "T1",
   "criterios_t1_version": 2,
   "semillas": [17, 29, 43, 61, 89],
@@ -19,7 +19,7 @@
   "negativos_lineal": {"peso": 1.0, "margen": 0.0, "iteraciones": 120},
   "negativos_desconocidos": true,
   "mezcla_interna": {"vocabulario": 0.35, "fuera_vocabulario": 0.49, "desconocido": 0.16},
-  "representacion": "media",
+  "representacion": "dinov2b-media",
   "calibracion_mezcla": true,
   "umbral": "wilson-precision",
   "politica_base": {
@@ -46,6 +46,7 @@
   ],
   "seleccion": "Solo calibración cruzada por grupo de independencia con estratificación por presencia de desconocidos explícitos. Las cinco semillas pasan las comprobaciones T1 v2 de desarrollo interno. Elegir entre combinaciones representables por el contrato de cabeza por mayor mediana de cobertura correcta, menor mediana de ECE y orden declarado. Congelar la primera semilla y medir una vez en desarrollo fresco con el JSON exacto exportado.",
   "historial": [
+    {"version": "0.8.0", "fecha": "2026-12-05", "cambio": "T2 (encargo claude-20261205-encargo-codex-t2.md). Único cambio: el extractor pasa a DINOv2-B con pesos int8 (codex, ficha codex-dinov2b-q8-media-1.0.0.json, sha 7a2e993c…), representación media de parches (espacio dinov2b-q8-media-v1, 768 componentes). Datos (registro T1d certificado), criterios, semillas, configuraciones, negativos y desconocidos, mezcla 35/49/16, calibración ponderada, umbral y regla de elección sin cambios. Desarrollo fresco medido una vez; objetivo interno del encargo: precisión ≥ 0,975 con límite inferior ≥ 0,95. CLS+media no se incluye (necesitaría un espacio nuevo de 1536)."},
     {"version": "0.7.0", "fecha": "2026-12-05", "cambio": "Aprobado por el propietario tras T1c-01 (desarrollo fresco: precisión 0,939 por 2 desconocidos nombrados). Único cambio de método: los desconocidos de la partición de entrenamiento entran en la pérdida de negativos del lineal, equilibrados por su clase de origen junto a las clases fuera del vocabulario (peso total sin cambios). Datos nuevos certificados según docs/axiom3/plan-t1d.md. Representación media, criterios, semillas, configuraciones, mezcla 35/49/16, calibración ponderada, umbral y regla de elección sin cambios."},
     {"version": "0.6.0", "fecha": "2026-12-05", "cambio": "Único cambio: la cabeza lee la media de los tokens de parche del mismo extractor (espacio dinov2s-q8-media-v1, ficha base-dinov2s-q8-media.json) en lugar del CLS. Elegida por el diagnóstico de desarrollo prerregistrado (fabrica/evaluacion/t1-f2/README.md: media 5/5 frente a CLS 0/5). Criterios, semillas, configuraciones, negativos, mezcla, calibración ponderada y regla de elección sin cambios. La memoria del usuario sigue en el CLS."},
     {"version": "0.5.0", "fecha": "2026-12-05", "cambio": "Único cambio, aprobado por el propietario tras la corrida T1b-01 negativa (ECE 0,08): el calibrador y el umbral de abstención se ajustan con los pesos de la mezcla interna 35/49/16 (precisión y Wilson ponderados con tamaño efectivo, como el filtro interno). Antes se ajustaban sin ponderar y se medían ponderados. Criterios, semillas, configuraciones, negativos y regla de elección sin cambios. fabrica/evaluacion/t1-f2/README.md."},
