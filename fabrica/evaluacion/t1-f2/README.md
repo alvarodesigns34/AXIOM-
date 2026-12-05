@@ -315,3 +315,30 @@ vectores del registro y 0 de 5 semillas.
   - S2 procede de `test` de Open Images, otra distribución de fotos.
   - Con el extractor pequeño, el techo real en S2 queda claramente por debajo de 0,95.
 - **Siguiente.** Decide el propietario: T2 (extractor mayor o adaptado) o un vocabulario mayor.
+
+## T2-01 · plan 0.8.0 (DINOv2-B int8, media de parches): negativo en desarrollo fresco; S2 sin consultar
+
+[`t2-01/resultado.json`](t2-01/resultado.json) (`e569fd83…`).
+
+- **Extractor.** Codex lo exportó en `0b02b9b`. Claude lo reprodujo byte a byte (`7a2e993c…`).
+- **Vectores.** Se calcularon en 4 procesos con `precalcular_paralelo.py`: igual extractor, lote 1 y un hilo cada
+  uno. Una muestra coincide bit a bit con el cálculo secuencial.
+- **Calibración cruzada.** `lineal` pasa 5/5, con precisión de 0,958 a 0,966 y cobertura mediana 0,45.
+- **Desarrollo fresco,** una sola medida:
+
+  | Medida | Valor | Requisito / objetivo |
+  | --- | ---: | ---: |
+  | Precisión | **0,9487** | ≥ 0,95 ✗ (objetivo 0,975) |
+  | Límite inferior conservador | 0,932 | ≥ 0,90 ✓ |
+  | Cobertura correcta, IC | 0,503–0,554 | límite inferior > 0,30 ✓ (objetivo 0,40 ✓) |
+  | AUROC | 0,955 | ✓ |
+  | ECE | 0,025 | ✓ |
+  | Rechazo de desconocidos y fuera del vocabulario | 0,964 / 1,000 | — |
+
+- **Lectura.**
+  - El extractor B sube mucho la cobertura: de 0,44 a 0,53.
+  - La precisión casi no cambia: de 0,947 a 0,949.
+  - El umbral se ajusta en calibración, con desconocidos de unas clases, y no se traslada a desconocidos de clases
+    nuevas: en calibración estima 0,96 y en desarrollo da 0,949.
+  - El límite ya no es el extractor, sino el margen del umbral. Sobra cobertura para cambiarla por precisión.
+- **Decisión.** Negativo y sin consulta sellada: siguen 8 de 10. Cualquier cambio del plan lo decide el propietario.
