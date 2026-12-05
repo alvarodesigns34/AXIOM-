@@ -132,3 +132,24 @@ sin ponderar y medía ponderando.
 **Sin cambios:** criterios, semillas, configuraciones, negativos, regla de elección y la consulta sellada única.
 
 **Si no hay candidato,** se publica como negativo y la decisión vuelve al propietario.
+
+### Resultado de T1b-02 (2026-12-05): negativo
+
+[`t1b-02/resultado.json`](t1b-02/resultado.json) (`0dabc067…`): **ninguna configuración elegible.** No se gasta
+ninguna consulta sellada.
+
+| Configuración | Precisión | ECE | Cobertura (límite inferior del IC) | Semillas que pasan |
+| --- | ---: | ---: | ---: | ---: |
+| lineal | 0,942–0,968 | **0,034–0,035** ✓ | 0,19 (**0,17 < 0,30**) | 0 de 5 |
+| logística-margen | 0,961–0,978 | 0,04 ✓ | 0,10 (0,09) | 0 de 5 |
+| logística (y sus calibradores) | 0,91–0,96 | 0,02–0,05 | 0,02 | 0 de 5 |
+
+**Lectura.**
+
+- **Arreglar la calibración resuelve el ECE.** Baja de 0,08 a 0,035.
+- **Pero hace aflorar el límite real.** Para acertar el 95 % con la mezcla de S2, la cabeza solo puede responder
+  en ~19 % de los objetos, y se exige que el límite inferior pase de 0,30.
+- Con este extractor (DINOv2-S q8, el CLS) y una cabeza sobre él, precisión ≥ 0,95 y cobertura ≥ 0,30 no son
+  compatibles en esta mezcla.
+- **Siguiente paso.** No se hacen más vueltas sobre T1. Lo siguiente es cambiar de enfoque (`plan-t1b.md` §4): un
+  extractor mejor o adaptado (T2) o un vocabulario mayor. Decide el propietario.
