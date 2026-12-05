@@ -116,7 +116,9 @@ def reconstruir_imagen(datos, imagen, tareas):
     f0 = tareas[0][0]
     comprobar(datos, f0["sha256_original"], imagen)
     with Image.open(BytesIO(datos)) as im:
-        if huella(im) != f0["dhash"]:
+        # El registro T1b incluye huellas calculadas tras decodificar a RGB.
+        # En ambos caminos el SHA-256 del original y de cada PNG debe coincidir.
+        if huella(im) != f0["dhash"] and huella(im.convert("RGB")) != f0["dhash"]:
             raise ValueError(f"{imagen}: dHash del original distinto del registro")
         recortes = []
         for f, destino in tareas:
