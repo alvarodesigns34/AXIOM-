@@ -13,6 +13,7 @@ import {syncState} from './sync.ts';
 import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconRuler, IconCube, IconPulse, Lens} from './icons.tsx';
 import {Sheets} from './Sheets.tsx';
 import {lab, tap as labTap} from '../lab/lab.ts';
+import {priorText} from '../perception/experimental.ts';
 
 /** Geometría de "object-fit: cover": convierte entre coordenadas normalizadas del fotograma y píxeles de pantalla. */
 export function coverMap(W: number, H: number, vw: number, vh: number) {
@@ -211,6 +212,10 @@ function Tag({rec, label}: {rec: live.Recognition | null; label: string | null})
   const interactive = (main: string, hint: string | null, action: string) => <button class="tag" aria-label={[main, hint].filter(Boolean).join(' ') + ', ' + action}
     onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); open('focus'); }}>{main}{hint && <> <small>{hint}</small></>}</button>;
   if (rec?.conceptId) return interactive(rec.stable ? rec.name! : '¿' + rec.name + '?', confidenceWord(rec), 'confirmar o corregir');
+  // Hipótesis del modelo experimental (T1): estilo de hipótesis, nunca de reconocimiento, y no guarda nada.
+  const hint = priorText(rec?.prior, null);
+  if (hint) return <span class="tag hypothesis">{hint}<small>experimental</small></span>;
+  if (rec?.reason === 'prior-only') return label ? <span class="tag">{label}<small>detector</small></span> : null;
   if (rec?.reason === 'negative-match') return interactive('No es ' + rec.bestName, null, 'responder');
   if (rec && rec.bestName && rec.score > rec.threshold - 0.08) return interactive('No lo conozco', '¿' + rec.bestName + '?', 'responder');
   if (rec) return interactive('No lo conozco', null, 'enseñarle qué es');
@@ -220,6 +225,7 @@ function Tag({rec, label}: {rec: live.Recognition | null; label: string | null})
 
 function captionFor(active: boolean, rec: live.Recognition | null, label: string | null) {
   if (!active) return '';
+  if (!rec?.conceptId && priorText(rec?.prior, null)) return 'Hipótesis del modelo experimental: puede equivocarse y no se guarda. Enséñaselo con + si quieres que lo recuerde.';
   if (!learnedCount.value) return 'Encuadra un objeto y pulsa + para enseñárselo a AXIOM.';
   if (rec?.conceptId && rec.stable) return 'Reconocido en el dispositivo. Toca la etiqueta para confirmar o corregir.';
   if (rec && !rec.conceptId) return label ? 'Aún no conoce este objeto: enséñaselo con + o pregunta.' : 'No lo reconoce: enséñaselo con + o pregunta a Mistral.';
