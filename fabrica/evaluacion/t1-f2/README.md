@@ -342,3 +342,22 @@ vectores del registro y 0 de 5 semillas.
     nuevas: en calibración estima 0,96 y en desarrollo da 0,949.
   - El límite ya no es el extractor, sino el margen del umbral. Sobra cobertura para cambiarla por precisión.
 - **Decisión.** Negativo y sin consulta sellada: siguen 8 de 10. Cualquier cambio del plan lo decide el propietario.
+
+## T2-02 · plan 0.9.0 (umbral con Wilson ≥ 0,975): sin candidato
+
+[`t2-02/resultado.json`](t2-02/resultado.json) (`1f05bf70…`). **Ninguna configuración pasa el filtro interno.**
+
+- **`lineal`:**
+  - precisión de 0,972 a 0,989, con límite conservador de 0,942 a 0,976;
+  - **límite inferior de cobertura de 0,10 a 0,23**, por debajo del 0,30 exigido;
+  - ECE 0,025 y AUROC 0,964.
+- **`logística-margen`:** se abstiene casi siempre.
+- **Lectura.**
+  - La frontera es muy empinada:
+    - con Wilson ≥ 0,95 en calibración, la precisión es ~0,95 con una cobertura de ~0,45;
+    - con ≥ 0,975, la precisión es ~0,98 con una cobertura de ~0,15.
+  - La predicción de Claude, una cobertura de 0,40–0,45, fue errónea.
+  - No se buscan umbrales intermedios mirando estos resultados.
+  - Con este vocabulario y estos datos, ninguna cabeza lineal sobre DINOv2-B separa bastante los desconocidos de
+    clases nuevas.
+- **Decisión.** Sin consulta sellada: siguen 8 de 10. El siguiente enfoque lo decide el propietario.
