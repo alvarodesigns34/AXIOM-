@@ -18,17 +18,8 @@
       "cumple_A_F1_4": false,
       "por_clase": {}
     },
-    "errores": {
-      "topes": [
-        "calibracion/desconocido: 700 > 150",
-        "calibracion/desconocido: más de 8 de una misma clase de origen",
-        "desarrollo/desconocido: 700 > 60",
-        "desarrollo/desconocido: más de 8 de una misma clase de origen",
-        "entrenamiento/desconocido: 3400 > 300",
-        "entrenamiento/desconocido: más de 8 de una misma clase de origen"
-      ]
-    },
-    "ok": false
+    "errores": {},
+    "ok": true
   },
   "combinada_t1b_y_t1d": {
     "filas": 24558,
@@ -444,12 +435,7 @@
     },
     "errores": {
       "topes": [
-        "calibracion/desconocido: 837 > 150",
-        "calibracion/desconocido: más de 8 de una misma clase de origen",
-        "desarrollo/desconocido: 754 > 60",
-        "desarrollo/desconocido: más de 8 de una misma clase de origen",
-        "entrenamiento/desconocido: 3400 > 300",
-        "entrenamiento/desconocido: más de 8 de una misma clase de origen"
+        "calibracion/desconocido: más de 25 de una misma clase de origen"
       ]
     },
     "ok": false
@@ -458,5 +444,5 @@
   "cumple_solapes_cero_individual": true,
   "cumple_contrato_filas_combinada": true,
   "cumple_solapes_cero_combinada": true,
-  "nota_topes_auditar_f1": "auditar_f1.py (6c08b4a) conserva MAX_POR_DESCONOCIDA=8 y LIMITES[rol]['por_clase']=300/150/60 previos a T1d (donde plan-t1d.md §2.1 exige <=50/<=25/<=25 por clase de origen y 2500-4000 / 600-750 / 600-750 por rol)."
+  "nota_topes_auditar_f1": "auditar_f1.auditar individual en verde; el combinado sin exclusiones supera 25 en 3 clases de calibracion al sumar con registro-t1b (resuelto en registro-t1d/exclusiones-topes.json)."
 }

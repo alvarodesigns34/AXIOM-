@@ -409,11 +409,11 @@
   },
   "imagenes_compartidas_con_t1b": 0,
   "autores_compartidos_con_t1b": 0,
-  "auditoria_k3_sin_huellas_ok": false,
+  "auditoria_k3_sin_huellas_ok": true,
   "auditoria_k3_combinada_t1b_t1d_sin_huellas_ok": false,
   "errores_estructurales_no_topes": [],
   "filas_combinadas_t1b_t1d": 24558,
-  "manifiesto_sha256": "99c092f2040ae96b717c79c1357e5a9dcb7ce09d4115c490413490a8bb546eed",
+  "manifiesto_sha256": "47b3e393dae27331331edf62ac4cec02d3301437d67f66d8d3167170f825b095",
   "atribuciones_sha256": "39923eafb03a1895ac5a3f50d6e60270605a96984d0925f16f85de4d59c701de",
   "telemetria": {
     "completo": true,
@@ -430,6 +430,20 @@
     "segundos_cpu_acumulados": 902.46,
     "segundos_reloj_acumulados": 1165.07,
     "pico_rss_mb": 279.09,
+    "originales_en_disco": 0
+  },
+  "reconstruccion_caja_oficial": {
+    "completo": true,
+    "filas_totales_entrada": 4800,
+    "imagenes_procesadas": 4800,
+    "ok": 4800,
+    "descartadas_menor_8px": 0,
+    "sha256_actualizados": 4459,
+    "bytes_http_acumulados": 1522528742,
+    "gb_http_acumulados": 1.418,
+    "segundos_cpu_acumulados": 878.87,
+    "segundos_reloj_acumulados": 845.22,
+    "pico_rss_mb": 276.38,
     "originales_en_disco": 0
   }
 }

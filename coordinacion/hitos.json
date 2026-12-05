@@ -993,9 +993,7 @@
       "depende_de": [
         "F2-T1b-D"
       ],
-      "defectos_bloqueantes": [
-        "Recortes no reproducibles: la caja en píxeles usa floor/ceil en lugar de reproducir_f1.caja_px (certificacion-t1d.md)"
-      ],
+      "defectos_bloqueantes": [],
       "criterios": [
         "docs/axiom3/plan-t1d.md §2.1",
         "coordinacion/solicitudes/claude-20261205-encargo-antigravity-t1d.md",
@@ -1005,11 +1003,12 @@
       "rama": "axiom3/antigravity",
       "limites": "Solo train y validation; licencia CC BY 2.0 por imagen con atribución; filtro de privacidad por cajas oficiales; K2/K3 frente a S1, S2 y S3 con 0 fugas (Claude); ≤ 4 h de CPU y ≤ 20 GB; sin GPU; 0 USD; solo los hosts de Open Images ya autorizados",
       "autorizacion": "Propietario 2026-12-05 (eligió T1d tras T1c-01; docs/axiom3/plan-t1d.md)",
-      "siguiente_accion": "antigravity recalcula los PNG con reproducir_f1.caja_px (mismas imágenes y cajas) y añade la comprobación de reproducción al humo.",
+      "siguiente_accion": "Ninguna del carril: corregida en 97ffe7f y certificada para regenerar (K2 en F2-T1d).",
       "auditoria": "coordinacion/solicitudes/claude-20261205-certificacion-t1d.md",
       "commits": {
         "publicado": [
-          "0b38a160ae1812b86f1d5619488269b936e99544"
+          "0b38a160ae1812b86f1d5619488269b936e99544",
+          "97ffe7f11eb68e3b34325c42bacaa4e5b0d9a6c1"
         ],
         "integrado": [
           "5308458895526243cb5becb5f75271f5be176aad"
