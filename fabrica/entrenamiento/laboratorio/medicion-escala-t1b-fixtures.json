@@ -1,0 +1,79 @@
+{
+  "cpu_s_con_generacion": 35.546496864,
+  "pared_s_con_generacion": 35.63847051100004,
+  "rss_max_kib": 471204,
+  "bytes_entrada": 61440000,
+  "bytes_salida": 73195683,
+  "cpu_s_por_configuracion": {
+    "prototipos": 1.6674444750000004,
+    "multiprototipos": 1.4490141119999995,
+    "1-nn": 1.8286185460000004,
+    "k-nn": 2.8351415309999988,
+    "lineal": 1.747238883999998,
+    "logistica": 6.259189514999999,
+    "mlp": 7.521386931000002,
+    "logistica-distancia": 0.46176645499999935,
+    "logistica-margen": 0.4644088800000006,
+    "logistica-incertidumbre": 0.5059926140000037,
+    "logistica-temperatura": 1.2847980349999943,
+    "logistica-isotonica": 0.5854876210000022,
+    "logistica-por-categoria": 8.313916716000001
+  },
+  "entorno": {
+    "commit": "24a963866b7ed18897b16126fd9ae1bddffa926f",
+    "cambios_locales": false,
+    "plataforma": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "arquitectura": "x86_64",
+    "python": "3.12.14",
+    "paquetes": {
+      "numpy": "2.2.6",
+      "onnx": "1.20.1",
+      "onnxruntime": "1.24.4",
+      "jsonschema": "4.26.0"
+    },
+    "semillas": [
+      17,
+      29,
+      43,
+      61,
+      89
+    ],
+    "dispositivo": "cpu",
+    "cpu": "AMD EPYC 9V74 80-Core Processor"
+  },
+  "forma": [
+    40000,
+    384
+  ],
+  "plan_sha256": "fee1b0c6c8999c3fa5e0ebcd85b179ecf15d8e9033fe2e3c981e378b2794abd6",
+  "vectores_sinteticos_sha256": "e64802f814aa114b66261fc209872d3820fec1f21895171f0031f69460281645",
+  "bytes_modelos_por_metodo": {
+    "1-nn": 34458212,
+    "k-nn": 34727226,
+    "lineal": 100832,
+    "logistica": 504220,
+    "mlp": 527580,
+    "multiprototipos": 1034060,
+    "prototipos": 100848
+  },
+  "particiones": {
+    "entrenamiento": {
+      "filas": 28000,
+      "grupos": 7000
+    },
+    "calibracion": {
+      "filas": 6000,
+      "grupos": 1500
+    },
+    "desarrollo": {
+      "filas": 6000,
+      "grupos": 1500
+    }
+  },
+  "comparaciones": 13,
+  "semillas": 5,
+  "pliegues": 5,
+  "remuestreos": 10000,
+  "entrenamiento_real": false,
+  "seleccion_fixture": false
+}

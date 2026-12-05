@@ -43,6 +43,10 @@ def separar(paquete, nombre, campo_grupo="grupo"):
 
 
 def ejecutar(paquete, destino, plan, *, fixture=False, probar_exportacion=False):
+    negativos_regla = plan.get("negativos_lineal")
+    mezcla = plan.get("mezcla_interna")
+    if negativos_regla is not None and not fixture:
+        raise PermissionError("T1b real requiere una recepción certificada específica y autorización integrada")
     inicio, reloj = process_time(), monotonic()
     hijos_antes = resource.getrusage(resource.RUSAGE_CHILDREN)
     criterios = leer_json(CRITERIOS)["T1"]
@@ -65,12 +69,21 @@ def ejecutar(paquete, destino, plan, *, fixture=False, probar_exportacion=False)
     universo = None if fixture else {c["id"] for c in axiom3.clases_activas()}
     x, y, grupos = separar(paquete, "entrenamiento", campo_grupo="instancia_fisica")
     fuera = Counter()
+    negativos = None
+    cuenta_negativos = Counter()
     vocabulario = paquete.identidad.get("vocabulario")
     if not fixture or vocabulario is not None:
         if plan.get("vocabulario") != "registro_certificado":
             raise ValueError("El plan debe obtener el vocabulario del registro")
         seleccion = np.isin(y, vocabulario)
-        fuera = Counter(y[~seleccion].tolist())
+        origen_negativo = ("fixture/" if fixture and paquete.identidad.get("formato") == "fixture"
+                           else "openimages-v7/")
+        para_negativos = (~seleccion & (y != DESCONOCIDO) & np.char.startswith(grupos, origen_negativo)
+                          if negativos_regla is not None else np.zeros(len(y), dtype=bool))
+        if negativos_regla is not None:
+            negativos = (x[para_negativos], y[para_negativos], grupos[para_negativos])
+            cuenta_negativos = Counter(negativos[1].tolist())
+        fuera = Counter(y[~seleccion & ~para_negativos].tolist())
         x, y, grupos = x[seleccion], y[seleccion], grupos[seleccion]
     xc, yc, gc = separar(paquete, "calibracion")
     desconocidas = yc == DESCONOCIDO if plan.get("estratificacion_desconocidos", False) else None
@@ -106,7 +119,8 @@ def ejecutar(paquete, destino, plan, *, fixture=False, probar_exportacion=False)
             if reutilizado:
                 modelo, logits, distancia, ficha_modelo = cache[clave]
             else:
-                modelo = ajustar(metodo, x, y, grupos, semilla, plan["ajuste"])
+                modelo = ajustar(metodo, x, y, grupos, semilla, plan["ajuste"],
+                                negativos=negativos, regla_negativos=negativos_regla)
                 logits, distancia = modelo.puntuar(xc)
                 modelo_ruta = carpeta_modelos / f"{metodo}-{semilla_ajuste if semilla_ajuste is not None else 'determinista'}.npz"
                 guardar_modelo(modelo_ruta, modelo)
@@ -114,7 +128,7 @@ def ejecutar(paquete, destino, plan, *, fixture=False, probar_exportacion=False)
                 if por_metodo[metodo] > 1 or semilla_ajuste is None:
                     cache[clave] = modelo, logits, distancia, ficha_modelo
             pred = cruzar(logits, distancia, yc, gc, modelo.clases, regla, criterios_umbral, plan["pliegues"], semilla, desconocidas)
-            metricas = medir(yc, gc, modelo.clases, pred, remuestreos=plan["remuestreos"], universo=universo)
+            metricas = medir(yc, gc, modelo.clases, pred, remuestreos=plan["remuestreos"], universo=universo, mezcla=mezcla)
             politica = ajustar_politica(logits, distancia, yc, gc, modelo.clases, regla, criterios_umbral)
             politica_ruta = salida_hipotesis / f"{semilla}.json"
             escribir_json(politica_ruta, asdict(politica))
@@ -154,7 +168,7 @@ def ejecutar(paquete, destino, plan, *, fixture=False, probar_exportacion=False)
         xd, yd, gd = separar(paquete, "desarrollo")
         pred = predecir_json(leer_json(destino / "cabeza.json"), xd)
         desarrollo = medir(yd, gd, modelo.clases, pred,
-                           remuestreos=plan["remuestreos"], universo=universo)
+                           remuestreos=plan["remuestreos"], universo=universo, mezcla=mezcla)
         elegido = {"id": hipotesis["id"], "semilla": plan["semilla_exportable"], "exportacion": exportados,
                    "desarrollo_fresco": desarrollo, "pasa_filtro_interno_desarrollo": elegible(desarrollo, criterios)}
     hijos_despues = resource.getrusage(resource.RUSAGE_CHILDREN)
@@ -163,6 +177,7 @@ def ejecutar(paquete, destino, plan, *, fixture=False, probar_exportacion=False)
         "sellado": False, "fixture": fixture, "paquete": paquete.identidad, "plan": plan,
         "criterios_sha256": axiom3.sha256_archivo(CRITERIOS), "entorno": procedencia,
         "particiones": distribucion(paquete.filas), "experimentos": resultados, "elegido": elegido,
+        "negativos_ajuste_solo_lineal": dict(sorted(cuenta_negativos.items())),
         "filas_ajuste_fuera_vocabulario_no_usadas": dict(sorted(fuera.items())),
         "cpu_s": process_time() - inicio + cpu_hijos, "cpu_hijos_s": cpu_hijos, "pared_s": monotonic() - reloj,
         "rss_max_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
@@ -204,6 +219,8 @@ def principal():
     if registrado != PLAN.read_bytes():
         raise PermissionError("El plan local debe coincidir con el prerregistro integrado")
     plan = json.loads(registrado)
+    if plan.get("negativos_lineal") is not None:
+        raise PermissionError("T1b real requiere una recepción certificada específica y autorización integrada")
     if len(plan["semillas"]) != 5 or plan["semilla_exportable"] != plan["semillas"][0]:
         raise ValueError("El plan real requiere cinco semillas y exportación prefijada")
     if args.preparar_cls_disponibles:

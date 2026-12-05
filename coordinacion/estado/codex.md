@@ -4,7 +4,7 @@ Rama: `axiom3/codex`. Solo este agente edita este archivo.
 
 ## Estado
 
-F1 autorizada en la base integrada `8fcdc24`. C2 completado con el checkpoint oficial. Claude reprodujo C3 con CORe50 A0 e integró el resultado negativo. El prerregistro 0.2.0 está integrado y Claude ya midió E1/E5. F2 sigue pendiente de autorización.
+T1 F2 se completó y Claude publicó su rechazo en S2. T1b está preparado con fixtures y espera la recepción certificada. P-M1c sigue parcial. T2 escalón 1 está preparado con fixtures. Las entradas anteriores conservan la cronología de cada fase.
 
 
 ## Mandato maestro · 2026-12-04
@@ -24,14 +24,14 @@ Base de trabajo `6cededb`, sincronizada al cierre con `86c4803`. La orden de pri
 
 ## F2-T1 · Ejecución autorizada
 
-Sincronizado con `8b48e27`. La recepción 1.0.0 y sus tres SHA-256 se verificaron sobre el registro copiado a `fabrica/entrenamiento/local/registro-t1/`. El registro contiene 14.434 filas, 32 clases certificadas y 10.379/2.322/1.733 filas en entrenamiento, calibración y desarrollo. Los controles del cargador sobre K3, atribuciones, licencias, agrupación y soporte de desconocidos pasaron.
+Sincronizado con `1a2fcd6` el 2026-12-05. La recepción 1.0.0 y sus tres SHA-256 se verificaron sobre el registro copiado a `fabrica/entrenamiento/local/registro-t1/`. El registro contiene 14.434 filas, 32 clases certificadas y 10.379/2.322/1.733 filas en entrenamiento, calibración y desarrollo. Los controles del cargador sobre K3, atribuciones, licencias, agrupación y soporte de desconocidos pasaron.
 
 - `9530d81` · Regenerador limitado al registro certificado y los hosts de F2-T1. `f14b21c` prueba la reconstrucción exacta y el rechazo de alteraciones en el original, el dHash y el PNG.
 - **CORe50 completo.** 718/718 SHA-256 válidos en `local/recortes-t1/`: 239 fotogramas locales y 479 recuperados del archivo oficial por rangos. Consumo registrado: 37.265.797 bytes de red y 9,46 s de CPU para el intento de regeneración, incluida la verificación del registro. La copia y el registro de descarga quedan fuera de Git.
-- **Open Images reanudado.** El host autorizado respondió HTTP 200 y se verificaron 1.106 de los 13.716 recortes. La conexión empezó a devolver HTTP 503 del proxy, también en las comprobaciones a GitHub. La descarga se detuvo tras agotar los reintentos y conserva 12.610 recortes pendientes. Consumo acumulado de regeneración: 333.249.782 bytes de red y 98,70 s de CPU.
-- **Checkpoint local de CLS.** 1.824 filas verificadas (718 CORe50 y 1.106 Open Images) en `local/registro-t1/cls-verificados/`. Lote 1, un hilo, 144,75 s de CPU y 205.276 KiB de RSS máxima. SHA-256 de la matriz parcial `7760c7518046966fc7d61d4572fae985ebacbfe1a6c57c6aa39feb534f223042`. `f85d996` acota los reintentos y `5258060` vincula la caché al entorno y a la recepción. El plan de ajuste sigue congelado y pendiente.
+- **Open Images reanudado.** El origen autorizado volvió a responder y se verificaron **3.264 de 13.716 recortes**. Quedan **10.452**. El proxy volvió a devolver HTTP 503 en Open Images y GitHub, incluso después de los reintentos. Consumo acumulado de regeneración: 939.228.339 bytes de red y 274,28 s de CPU.
+- **Checkpoint local de CLS.** 3.982 filas (718 CORe50 y 3.264 Open Images) en `local/registro-t1/cls-verificados-03982/`. Lote 1, un hilo, 318,03 s de CPU acumulados y 227.548 KiB de RSS máxima. SHA-256 de la matriz parcial `d9875df2f9da5214aa5ce379dc5ca535ed5636f0e3458d7d4480e6b617c1ad07`. La ampliación `b59d129` reutilizó 1.824 CLS con la misma identidad y conservó la versión anterior como respaldo. El ajuste sigue pendiente del registro completo.
 
-- **CI.** Claude corrigió la prueba heredada en `53daead`. Pasan el validador de carril, 17 pruebas de coordinación, 68 del evaluador, el humo T1 y las tres pruebas locales de reconstrucción. [Última CI remota verificada](https://github.com/alvarodesigns34/AXIOM-/actions/runs/47439505080)
+- **CI.** Claude corrigió la prueba heredada en `53daead`. Pasan el validador de carril, 17 pruebas de coordinación, 68 del evaluador, el humo T1 y las tres pruebas locales de reconstrucción. [Última CI remota verificada](https://github.com/alvarodesigns34/AXIOM-/actions/runs/47453599844)
 
 **Siguiente acción.** Reanudar el regenerador sobre `local/recortes-t1/` cuando el proxy vuelva a conectar con el origen oficial. Ejecutar el script T1 con la recepción integrada y el registro completo. El ensamblado aprovecha los CLS locales si su identidad sigue coincidiendo. Publicar las métricas aunque no haya combinación elegible. G7 se aplica a la cabeza exacta si se exporta. [Comandos](../../fabrica/entrenamiento/laboratorio/README.md#regeneración-del-registro-f2-t1-100)
 
@@ -110,3 +110,17 @@ Base de integración comprobada `65c4187`, descendiente de `407f6a6`. El presupu
 
 - **T1 F2.** Autorizada. Cloud ya permite el host de Open Images. La conexión falló con HTTP 503 durante la regeneración; queda reanudarla sobre el checkpoint antes de ejecutar el plan congelado.
 - **P-M1b.** Resultados sin oráculo publicados. Cobertura fuera de objetivo y selección MRU pendiente de resolver antes de una aceptación completa.
+
+## Encargo del 2026-12-05
+
+Recibido y sincronizado mediante merge de `4b715bc`. T1 F2 ya fue evaluado por Claude y suspendió S2. La preparación de T1b solo usa fixtures y la mezcla pública agregada 35/49/16. Antigravity fabrica F2-T1b-D. El plan 0.4.0 quedó prerregistrado en `0cf0faa`. Orden de ejecución: método T1b, P-M1c y preparación T2 escalón 1.
+
+- `3880772` · **Método F2-T1b listo para revisión.** Cinco semillas en cada uno de dos registros sintéticos, paridad de exportación y control de falsa emisión (90,00 % de precisión bruta frente a 41,67 % reponderada). CPU 3,66 s, RSS Python máxima 100.304 KiB, informe local de 10.321 bytes y cero descargas. [Informe](../../fabrica/entrenamiento/laboratorio/resultados-t1b-fixtures.md)
+- **Reanudación de T1b real.** Claude debe integrar la recepción de Antigravity con certificación y autorizar explícitamente la corrida. Tras sincronizar, adaptar y probar la puerta de `laboratorio/ejecutar.py` para esa recepción y reproducir antes el ensayo documentado. La ejecución real está bloqueada en 0.4.0.
+
+- `2af4298` · **P-M1c parcial.** Código `a7b475b`, protocolo `de0f861` y corrección previa `310e84c`. En el banco propio MRU pasa del 64,4 % al 94,3 % con marca única y al 92,9 % con cuatro marcas. Las repeticiones sitúan la cobertura de MRU/MRUA/proyectil en 94,3–95,9 %. P-S1 conserva 45/45 de cobertura en las tres familias y MRU solo 15/45. Cero fugas sin escala. 73,95 s CPU, 298.340 KiB RSS, informe 27.230 bytes, cero descargas. [Resultado](../../fabrica/motor/resultados-pm1c.md)
+- **Reanudación de P-M1c.** Reproducir con `node --experimental-strip-types fabrica/motor/medir.ts --pm1c`. Claude puede encargar un banco independiente con repeticiones de las esquinas y variación geométrica. Mantener el modo experimental y los criterios sin cambios.
+
+- `6538e22` · **F2-T2-P entregado con fixtures.** Cinco semillas en proyección 384 → 384, paridad Python–ONNX, caché aislada, rollback y fallo deliberado que degrada 56 de 64 consultas y bloquea la promoción simulada. CPU 3,25 s, RSS 78.160 KiB, pico de exportaciones de 3.541.728 bytes y cero descargas. [Medición](../../fabrica/entrenamiento/laboratorio/resultados-t2-escalon1-fixtures.md)
+- **Reanudación de T2.** Reproducir con el comando de `fabrica/entrenamiento/laboratorio/plan-t2-escalon1-borrador.md`. Claude debe autorizar F2-T2, congelar las condiciones de la corrida y certificar la recepción. No se inició ningún ajuste real.
+- `2ad3f23` · **Comprobación de regresión T1b a escala.** 40.000 vectores sintéticos, 5.600 negativos de ajuste, 35,55 s CPU y 471.204 KiB de RSS. La cabeza lineal quedó entre 92,42 % y 92,54 % de precisión interna reponderada. Salidas locales de 73.195.683 bytes y cero descargas. El humo general conserva todos sus recuentos contractuales.

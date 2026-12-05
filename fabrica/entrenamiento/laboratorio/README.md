@@ -109,7 +109,7 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0
 fabrica/entrenamiento/local/venv/bin/python fabrica/entrenamiento/laboratorio/ensayo_t1.py
 ```
 
-El ensayo instancia dos registros `fila-f1` con vocabularios sintéticos de 3 y 5 clases. Los PNG se generan localmente y sus CLS proceden de un extractor simulado. Cada registro recorre las 13 configuraciones, cinco semillas, cinco pliegues y 10.000 remuestreos del plan 0.2.0. Verifica filtrado del ajuste, distinción entre desconocidos y conocidos fuera del vocabulario, selección, cabeza JSON, ONNX y diagnóstico sobre desarrollo sintético. El resultado queda en `salida/ensayo-t1-fixture.json`. El comando de producción de candidatos sigue protegido por la fase publicada y el prerregistro integrado.
+El ensayo genera dos registros `fila-f1` con vocabularios de 3 y 5 clases, PNG sintéticos y un extractor simulado. Recorre 13 configuraciones, cinco semillas, cinco pliegues y 10.000 remuestreos. Comprueba los negativos fuera del vocabulario, la reponderación, la cabeza contractual y la paridad de exportación. Escribe `salida/ensayo-t1-fixture.json`. [Resultados T1b](resultados-t1b-fixtures.md)
 
 ### Regeneración del registro F2-T1 1.0.0
 
@@ -137,3 +137,15 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0 \
   --paquete "$base/local/registro-t1" --recepcion "$recepcion" \
   --recortes "$base/local/recortes-t1" --preparar-cls-disponibles
 ```
+
+### T1b 0.4.0
+
+El ajuste lineal añade a la pérdida ridge una penalización cuadrática por las puntuaciones positivas de los negativos fuera del vocabulario. La suma de los excesos cuadrados de todas las salidas acota el exceso cuadrático de la máxima. El ajuste sigue siendo afín y conserva las mismas clases. Solo lineal usa negativos para modificar los pesos. Todas las configuraciones los ven como errores de top-1 en calibración y en la elección del umbral. Wilson ≥ 0,95 sigue aplicándose a los recuentos en cada pliegue de ajuste.
+
+Las predicciones cruzadas y el desarrollo fresco usan la mezcla agregada 35/49/16. El bootstrap conserva los grupos y aplica pesos a sus conteos. Para el filtro, Wilson ponderado usa el tamaño efectivo de las emisiones, una aproximación que se complementa con el bootstrap agrupado. Se publican los tamaños observados y los efectivos. El AUROC sigue midiendo vocabulario frente a desconocidos explícitos. El rechazo fuera del vocabulario se informa por separado. Ambos roles requieren soporte en los tres estratos al medir.
+
+La entrada de ejecución real de 0.4.0 está cerrada hasta que Claude integre la recepción T1b, autorice el alcance y verifique la puerta específica. El encargo de construir los negativos corresponde a Antigravity.
+
+## T2 · Ensayo residual 384 → 384
+
+`ensayo_t2.py` entrena cinco proyecciones densas con pares multivista generados localmente. Comprueba ONNX con una multiplicación residual, el aislamiento de espacios y el rollback. [Borrador de prerregistro y esquema de migración](plan-t2-escalon1-borrador.md) · [Mediciones](resultados-t2-escalon1-fixtures.md)

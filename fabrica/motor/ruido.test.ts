@@ -73,3 +73,16 @@ test('la regla publicada comprueba ambos extremos y omite la cifra si falta esca
   assert.deepEqual(presentarVelocidad(intervalo(4, 3, 5), false),
     {mostrar: false, motivo: 'sin_escala', mensaje: 'falta escala'});
 });
+
+test('P-M1c identifica dispersión subpíxel con repeticiones continuas y conserva la marca única', () => {
+  const repetidas = marcas.map(m => {
+    const [xy] = m.imagenes;
+    return {...m, imagenes: [-.2, 0, .2].map(d => coordenadas(xy![0] + d, xy![1] - d, 'px'))};
+  });
+  const experimental = valor(calibrarToques(repetidas, {marcasContinuas: true}));
+  assert.ok(experimental.marcas.every(m => m.sigma > .2 / Math.sqrt(3) && m.sigma < .13));
+  assert.ok(valor(calibrarToques(repetidas)).marcas.every(m => m.sigma === .5));
+  assert.ok(valor(calibrarToques(marcas, {marcasContinuas: true})).marcas.every(m => m.sigma === 2.5));
+  const coincidentes = marcas.map(m => ({...m, imagenes: [m.imagenes[0]!, m.imagenes[0]!]}));
+  assert.ok(valor(calibrarToques(coincidentes, {marcasContinuas: true})).marcas.every(m => m.sigma === .5));
+});
