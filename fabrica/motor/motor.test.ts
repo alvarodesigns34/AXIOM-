@@ -99,6 +99,11 @@ test('AIC se abstiene en el caso ambiguo y el motor valida el orden temporal', (
   const ambiguo = valor(analizar(fija, modelar(amplitud), ruido));
   assert.deepEqual(ambiguo.seleccion, {ok: false, motivo: 'aic_ambiguo'});
   assert.ok(ambiguo.deltaAic! < 2);
+  const experimental = {seleccionAnidada: true};
+  const parsimonioso = valor(analizar(fija, modelar(amplitud), ruido, experimental));
+  assert.equal(valor(parsimonioso.seleccion), 'mru');
+  const claro = valor(analizar(fija, modelar(amplitud * 2), ruido, experimental));
+  assert.equal(valor(claro.seleccion), 'mrua');
   assert.equal(analizar(fija, modelar(.2).reverse(), ruido).ok, false);
 });
 
