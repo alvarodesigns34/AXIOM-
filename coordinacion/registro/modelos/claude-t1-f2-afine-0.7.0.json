@@ -4,7 +4,7 @@
   "version": "0.7.0",
   "carril": "claude",
   "tarea": "clasificador",
-  "estado": "candidato",
+  "estado": "rechazado",
   "fecha": "2026-12-05",
   "arquitectura": "Cabeza lineal sobre la media de parches de dinov2s-q8 (32 clases), negativos fuera del vocabulario y desconocidos en la pérdida, calibración ponderada a la mezcla 35/49/16 y abstención global",
   "parametros": 12320,
@@ -93,5 +93,7 @@
     "entorno_latencia": "No remedida: medir.mjs solo admite cabezas sobre el CLS. Se toma la de la corrida 02 (mismo extractor y cabeza del mismo tamaño); la media de parches sale de la misma pasada. Pendiente de medir en el iPhone 13."
   },
   "notas": "Entrenada por Claude por decisión del propietario (coordinacion/solicitudes/claude-20261205-decision-t1-claude.md): independencia reducida. Pesos derivados de DINOv2 (Apache-2.0), anotaciones de Open Images (CC BY 4.0, Google LLC), imágenes CC BY 2.0 verificadas una a una (atribuciones en fabrica/evaluacion/registro-t1d/atribuciones-t1d.jsonl) y CORe50 (CC BY 4.0). Si los pesos son obra derivada de las imágenes es una cuestión jurídica abierta: se conservan todas las atribuciones. Latencia de la variante JSON, la que usa la app. Excepción del propietario (2026-12-05): precisión mínima 0,947 solo para este candidato, decidida tras ver el desarrollo fresco (0,9466); la norma general sigue en 0,95.",
-  "resultados": []
+  "resultados": [
+    "claude-t1-f2-afine-0.7.0-s2-final"
+  ]
 }
