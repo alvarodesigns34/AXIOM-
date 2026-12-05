@@ -245,3 +245,44 @@ vectores del registro y 0 de 5 semillas.
   clase de origen.
 - **Sin cambios.** Todo lo demás es igual que en T1c.
 - **Decisión.** Si el desarrollo fresco no pasa, es negativo y no se consulta S2.
+
+### Resultado de T1d-01 (2026-12-05): negativo por muy poco en desarrollo fresco; no se consulta S2
+
+[`t1d-01/resultado.json`](t1d-01/resultado.json) (`2626c413…`).
+
+- **Datos.** 3394 desconocidos de 100 clases en la pérdida, con 165 clases negativas en total. El desarrollo tiene
+  751 desconocidos de clases que la cabeza nunca vio, frente a 54 antes.
+- **Calibración cruzada.** `lineal` pasa las 5 semillas y es la elegida (semilla 17):
+  - precisión de 0,958 a 0,967;
+  - límite inferior conservador de 0,943 a 0,953;
+  - límite inferior de cobertura de 0,38 a 0,40.
+
+  `logística-margen` no pasa: su cobertura es 0,04–0,08.
+- **Desarrollo fresco.** Son 3200 recortes y 1903 grupos, medidos una sola vez con el JSON exportado:
+
+  | Medida | Valor | Requisito |
+  | --- | ---: | ---: |
+  | Precisión (mezcla 35/49/16) | **0,9466** | ≥ 0,95 ✗ |
+  | Límite inferior conservador | 0,928 | ≥ 0,90 ✓ |
+  | Cobertura correcta | 0,441 (IC 0,416–0,468) | límite inferior > 0,30 ✓ |
+  | AUROC | 0,947 | ≥ 0,85 ✓ |
+  | ECE | 0,032 | ≤ 0,05 ✓ |
+  | Rechazo de desconocidos | 0,971 (22 de 751 nombrados) | — |
+  | Rechazo fuera del vocabulario | 0,998 (2 de 887 nombrados) | — |
+
+- **Decisión, según la regla fijada.** No pasa: le faltan 0,0034 de precisión. **No se consulta S2**: siguen 9 de
+  10 consultas. No hay otra vuelta.
+- **Lectura.**
+  - De las 726 emisiones, los errores se reparten así:
+    - 13 confusiones dentro del vocabulario;
+    - 2 objetos fuera del vocabulario;
+    - **22 desconocidos nombrados.**
+  - Ahora la medida es estable, con un tamaño efectivo de 722 frente a 606.
+  - El cuello de botella es generalizar a desconocidos de clases nuevas. La calibración los estima en ~0,96, pero
+    en clases nunca vistas la precisión baja a 0,947.
+- **Conclusión de la serie T1.**
+  - Con DINOv2-S cuantizado y una cabeza lineal, el techo de precisión ronda 0,95 en la mezcla de S2, con ~44 % de
+    cobertura.
+  - Pasar de forma fiable exige un extractor mejor o adaptado (T2), o un vocabulario mayor que reduzca la parte
+    «desconocida».
+  - Decide el propietario.
