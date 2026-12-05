@@ -12,7 +12,8 @@ con la CI completa en verde y prueba de humo contra la web publicada), como pidi
 - **T1d (más desconocidos, datos nuevos de antigravity).**
   - En desarrollo fresco, la precisión es 0,9466 frente al 0,95 exigido, con cobertura 0,44.
   - Es negativo por 0,0034.
-  - No se hace el examen.
+  - Con la excepción del propietario (0,947), fue al examen: **rechazado en S2**, con precisión 0,912 y ECE 0,030.
+    Van 2 de 10 consultas.
 - **Siguiente.** Decide el propietario: T2 (extractor mayor o adaptado) o un vocabulario mayor. Detalle en
   `fabrica/evaluacion/t1-f2/README.md`.
 

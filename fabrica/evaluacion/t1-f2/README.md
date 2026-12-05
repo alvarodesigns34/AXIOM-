@@ -286,3 +286,32 @@ vectores del registro y 0 de 5 semillas.
   - Pasar de forma fiable exige un extractor mejor o adaptado (T2), o un vocabulario mayor que reduzca la parte
     «desconocida».
   - Decide el propietario.
+
+### T1d-01 en S2 con la excepción del propietario (2026-12-05): **rechazado**
+
+- **La excepción.** El propietario decidió una excepción solo para este candidato: precisión mínima 0,947 en lugar
+  de 0,95.
+  - Se tomó **después** de ver el desarrollo fresco.
+  - Se registró **antes** de la consulta sellada, en `criterios.json` (`T1.excepciones`).
+  - La norma general sigue en 0,95.
+- **Revisión.** Un subagente revisó el candidato sin hallazgos bloqueantes. Consulta sellada 2 de 10 en F2:
+
+  | Medida | S2 | Requisito |
+  | --- | ---: | ---: |
+  | Precisión | **0,912** (LI 0,886, 567 emitidas) | ≥ 0,947 ✗ |
+  | Cobertura correcta | 0,428 (IC 0,399–0,455) | límite inferior > 0,30 ✓ |
+  | AUROC | 0,958 | ≥ 0,85 ✓ |
+  | ECE | 0,030 | ≤ 0,05 ✓ |
+
+- **Decisión.** `decidir.py --tarea t1`: **rechazar**
+  (`coordinacion/registro/decisiones/claude-t1-f2-afine-0.7.0-rechazo.json`). No se vuelve a bajar el criterio.
+- **Lectura, solo con agregados.**
+  - **Mejora frente a la corrida 02 en S2:**
+    - precisión de 0,798 a 0,912;
+    - ECE de 0,283 a 0,030.
+
+    Callar ante lo ajeno funciona.
+  - **Hueco entre práctica y examen:** 0,947 en desarrollo frente a 0,912 en S2.
+  - S2 procede de `test` de Open Images, otra distribución de fotos.
+  - Con el extractor pequeño, el techo real en S2 queda claramente por debajo de 0,95.
+- **Siguiente.** Decide el propietario: T2 (extractor mayor o adaptado) o un vocabulario mayor.
