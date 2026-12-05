@@ -1,0 +1,43 @@
+{
+  "clases": [
+    "banco",
+    "botella",
+    "caja",
+    "cama",
+    "cojin",
+    "copa",
+    "cuenco",
+    "estanteria",
+    "fregadero",
+    "gafas",
+    "guitarra",
+    "jarron",
+    "lampara",
+    "lata",
+    "libro",
+    "mesa",
+    "monitor",
+    "pan",
+    "pastel",
+    "pelota",
+    "planta",
+    "plato",
+    "portatil",
+    "reloj",
+    "silla",
+    "sofa",
+    "taza",
+    "teclado",
+    "televisor",
+    "vela",
+    "ventilador",
+    "zapato"
+  ],
+  "espacio": "dinov2s-q8-media-v1",
+  "umbral_coseno": 0.5851809680461884,
+  "confianza_top1_sigmoide": [
+    -5.527139206670653,
+    13.17855815597392
+  ],
+  "artefacto_onnx_sha256": "2f4ae0f51b987167f5aa12d79d0257c2c36fe0f149cdfa5bb99d9ad5f88b12c5"
+}

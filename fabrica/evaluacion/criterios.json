@@ -43,6 +43,14 @@
         "cambio": "Límite inferior de precisión solo por Wilson."
       }
     ],
-    "motivo_v2": "2026-12-03, antes de evaluar ningún candidato en s2-final: Wilson trata cada recorte como independiente. S2 v1.1 tiene 393 recortes en imágenes con varios, y en CORe50 los fotogramas de una instancia no son independientes. El límite inferior de precisión pasa a ser el mínimo de Wilson y del bootstrap por grupos. Endurece el criterio; no lo relaja."
+    "motivo_v2": "2026-12-03, antes de evaluar ningún candidato en s2-final: Wilson trata cada recorte como independiente. S2 v1.1 tiene 393 recortes en imágenes con varios, y en CORe50 los fotogramas de una instancia no son independientes. El límite inferior de precisión pasa a ser el mínimo de Wilson y del bootstrap por grupos. Endurece el criterio; no lo relaja.",
+    "excepciones": {
+      "t1-f2-afine@0.7.0": {
+        "min_precision": 0.947,
+        "fecha": "2026-12-05",
+        "autorizacion": "Propietario, en el chat del 2026-12-05: «Confirmo, acepto el criterio de 94,7. Vamos a hacer una excepción en las normas. La norma sigue siendo la misma.»",
+        "declaracion": "Decidida tras ver el desarrollo fresco de T1d-01 (precisión 0,9466). Fijada antes de la consulta sellada a S2. Solo para este candidato; si suspende, no se vuelve a bajar."
+      }
+    }
   }
 }

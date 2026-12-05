@@ -153,7 +153,10 @@ def evaluar_criterios(candidato: str, referencia: str, g9: bool | None = None, a
               and any(p in r['protocolo'] for p in u['T1']['protocolos'])]
         resultados = resultados + [r for r in s2 if r not in resultados]
         out = [c for c in out if c['criterio'] not in ('G4', 'G6')]
-        out += t1.criterios(s2[-1]['metricas'] if s2 else {}, u['T1'])
+        # Excepción del propietario para un candidato concreto (criterios.json T1.excepciones), declarada y fechada.
+        umbrales_t1 = dict(u['T1'], **{k: v for k, v in u['T1'].get('excepciones', {}).get(candidato, {}).items()
+                                      if k.startswith(('min_', 'max_'))})
+        out += t1.criterios(s2[-1]['metricas'] if s2 else {}, umbrales_t1)
 
     # G10 · autorización del propietario (solo para producción)
     out.append(criterio('G10', True if autorizacion else None, autorizacion, nota='' if autorizacion else 'Necesaria solo para pasar a producción.'))
