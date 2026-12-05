@@ -4,7 +4,7 @@ Rama: `axiom3/codex`. Solo este agente edita este archivo.
 
 ## Estado
 
-F1 autorizada en la base integrada `8fcdc24`. C2 completado con el checkpoint oficial. Claude reprodujo C3 con CORe50 A0 e integró el resultado negativo. El prerregistro 0.2.0 está integrado y Claude ya midió E1/E5. F2 sigue pendiente de autorización.
+T1 F2 se completó y Claude publicó su rechazo en S2. T1b está preparado con fixtures y espera la recepción certificada. P-M1c sigue parcial. T2 escalón 1 está preparado con fixtures. Las entradas anteriores conservan la cronología de cada fase.
 
 
 ## Mandato maestro · 2026-12-04
@@ -120,3 +120,6 @@ Recibido y sincronizado mediante merge de `4b715bc`. T1 F2 ya fue evaluado por C
 
 - `2af4298` · **P-M1c parcial.** Código `a7b475b`, protocolo `de0f861` y corrección previa `310e84c`. En el banco propio MRU pasa del 64,4 % al 94,3 % con marca única y al 92,9 % con cuatro marcas. Las repeticiones sitúan la cobertura de MRU/MRUA/proyectil en 94,3–95,9 %. P-S1 conserva 45/45 de cobertura en las tres familias y MRU solo 15/45. Cero fugas sin escala. 73,95 s CPU, 298.340 KiB RSS, informe 27.230 bytes, cero descargas. [Resultado](../../fabrica/motor/resultados-pm1c.md)
 - **Reanudación de P-M1c.** Reproducir con `node --experimental-strip-types fabrica/motor/medir.ts --pm1c`. Claude puede encargar un banco independiente con repeticiones de las esquinas y variación geométrica. Mantener el modo experimental y los criterios sin cambios.
+
+- `6538e22` · **F2-T2-P entregado con fixtures.** Cinco semillas en proyección 384 → 384, paridad Python–ONNX, caché aislada, rollback y fallo deliberado que degrada 56 de 64 consultas y bloquea la promoción simulada. CPU 3,25 s, RSS 78.160 KiB, pico de exportaciones de 3.541.728 bytes y cero descargas. [Medición](../../fabrica/entrenamiento/laboratorio/resultados-t2-escalon1-fixtures.md)
+- **Reanudación de T2.** Reproducir con el comando de `fabrica/entrenamiento/laboratorio/plan-t2-escalon1-borrador.md`. Claude debe autorizar F2-T2, congelar las condiciones de la corrida y certificar la recepción. No se inició ningún ajuste real.
