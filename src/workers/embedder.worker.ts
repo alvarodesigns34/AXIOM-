@@ -53,11 +53,22 @@ self.onmessage = async ({data}: MessageEvent<Message>) => {
       const [batch, tokens, dims] = hidden.dims as [number, number, number];
       const values = hidden.data as Float32Array;
       const vectors: Float32Array[] = [];
-      // Vector = token CLS (384). En CORe50 rinde igual o mejor que CLS+media y ocupa la mitad.
-      for (let b = 0; b < batch; b++) vectors.push(values.slice(b * tokens * dims, b * tokens * dims + dims));
+      const means: Float32Array[] = [];
+      // Vector = token CLS (384): la memoria del usuario (espacio dinov2s-q8-cls-v1). En CORe50 rinde igual o mejor
+      // que CLS+media y ocupa la mitad. La media de los parches (espacio dinov2s-q8-media-v1) sale de la misma pasada
+      // y solo la usa el conocimiento previo T1 (fabrica/evaluacion/t1-f2/README.md).
+      for (let b = 0; b < batch; b++) {
+        const start = b * tokens * dims;
+        vectors.push(values.slice(start, start + dims));
+        const mean = new Float32Array(dims);
+        for (let t = 1; t < tokens; t++) for (let k = 0; k < dims; k++) mean[k]! += values[start + t * dims + k]!;
+        for (let k = 0; k < dims; k++) mean[k]! /= tokens - 1;
+        means.push(mean);
+      }
       input.dispose();
       hidden.dispose?.();
-      self.postMessage({type: 'result', id: data.id, vectors, ms: performance.now() - started}, vectors.map(v => v.buffer));
+      self.postMessage({type: 'result', id: data.id, vectors, means, ms: performance.now() - started},
+        [...vectors, ...means].map(v => v.buffer));
     } else if (data.type === 'dispose') {
       await session?.release();
       session = undefined;
