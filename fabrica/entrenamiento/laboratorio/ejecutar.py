@@ -48,6 +48,20 @@ def autorizar_t1b(plan, recepcion):
     return e
 
 
+def pesos_presentes(dominio, desconocidas, mezcla):
+    """Pesos de la mezcla (plan 0.5.0). Con los tres estratos presentes coincide con `pesos_mezcla`; si en un
+    subconjunto falta alguno (fixtures o pliegues pequeños), la mezcla se renormaliza entre los presentes."""
+    estratos = {"vocabulario": dominio, "fuera_vocabulario": ~dominio & ~desconocidas, "desconocido": desconocidas}
+    if all(f.any() for f in estratos.values()):
+        return pesos_mezcla(dominio, desconocidas, mezcla)
+    total = sum(mezcla[k] for k, f in estratos.items() if f.any())
+    peso = np.zeros(len(dominio), dtype=float)
+    for k, f in estratos.items():
+        if f.any():
+            peso[f] = len(peso) * mezcla[k] / total / f.sum()
+    return peso
+
+
 def guardar_modelo(ruta, modelo):
     parametros = dict(modelo.parametros)
     if "grupos" in parametros:
@@ -157,8 +171,8 @@ def ejecutar(paquete, destino, plan, *, fixture=False, probar_exportacion=False)
                 if mezcla is None:
                     raise ValueError("calibracion_mezcla exige mezcla_interna")
                 dom_c, desc_c = np.isin(yc, modelo.clases), yc == DESCONOCIDO
-                peso_c = pesos_mezcla(dom_c, desc_c, mezcla)
-                pesos_ajuste = lambda filas: pesos_mezcla(dom_c[filas], desc_c[filas], mezcla)  # noqa: E731
+                peso_c = pesos_presentes(dom_c, desc_c, mezcla)
+                pesos_ajuste = lambda filas: pesos_presentes(dom_c[filas], desc_c[filas], mezcla)  # noqa: E731
             pred = cruzar(logits, distancia, yc, gc, modelo.clases, regla, criterios_umbral, plan["pliegues"], semilla,
                           desconocidas, pesos_ajuste)
             metricas = medir(yc, gc, modelo.clases, pred, remuestreos=plan["remuestreos"], universo=universo, mezcla=mezcla)
