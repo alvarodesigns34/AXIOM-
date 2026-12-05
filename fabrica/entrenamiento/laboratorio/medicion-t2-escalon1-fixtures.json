@@ -1,0 +1,415 @@
+{
+  "fixture": true,
+  "autorizacion_real": false,
+  "entorno": {
+    "commit": "e1ed257fc160c5e0a7a7c4466b2ef9f0fb1d92e7",
+    "cambios_locales": false,
+    "plataforma": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "arquitectura": "x86_64",
+    "python": "3.12.14",
+    "paquetes": {
+      "numpy": "2.2.6",
+      "onnx": "1.20.1",
+      "onnxruntime": "1.24.4"
+    },
+    "semillas": [
+      17,
+      29,
+      43,
+      61,
+      89
+    ],
+    "dispositivo": "cpu"
+  },
+  "configuracion": {
+    "epocas": 24,
+    "tasa": 0.1,
+    "margen": 0.2,
+    "anclaje": 0.01
+  },
+  "instancias_ajuste": 128,
+  "vistas_ajuste": 384,
+  "instancias_retenidas": 64,
+  "cpu_s": 3.247122862,
+  "rss_max_kib": 78160,
+  "pico_bytes_artefactos_temporales": 3541728,
+  "control_adverso": {
+    "consultas": 64,
+    "exactitud_categoria_base": 1.0,
+    "exactitud_categoria_residual": 0.125,
+    "recuperacion_instancia_base": 1.0,
+    "recuperacion_instancia_residual": 0.015625,
+    "degradadas_categoria": 56,
+    "recuperadas_categoria": 0,
+    "diferencias_categoria": [
+      0.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "promocion_exclusivamente_simulada": false,
+    "espacio_activo_final": "fixture-cls-384-v1"
+  },
+  "red_datos_bytes": 0,
+  "resultados": [
+    {
+      "semilla": 17,
+      "ajuste_cpu_s": 0.653493502,
+      "perdida_por_epoca": [
+        0.24365997314453125,
+        0.24586379528045654,
+        0.24256852269172668,
+        0.23925593495368958,
+        0.24168232083320618,
+        0.23934614658355713,
+        0.23595815896987915,
+        0.24008318781852722,
+        0.24048243463039398,
+        0.23432311415672302,
+        0.23827993869781494,
+        0.23982827365398407,
+        0.2362670600414276,
+        0.2391635626554489,
+        0.23595799505710602,
+        0.23866039514541626,
+        0.23892398178577423,
+        0.23254215717315674,
+        0.22964157164096832,
+        0.23547127842903137,
+        0.23539301753044128,
+        0.22911638021469116,
+        0.23079678416252136,
+        0.23261801898479462
+      ],
+      "onnx_bytes": 590288,
+      "ficha": {
+        "padre": "fixture-cls-384-v1",
+        "espacio": "adaptador-cls-v1-d989f8e76f611031e57dd08405ae0484",
+        "sha256": "0a8ef59a16c86ebd24dce70a15757bf35bcd892af17138ec845eb8479237ccb9",
+        "interfaz": {
+          "entrada": "CLS crudo",
+          "salida": "L2(L2(CLS) + L2(CLS)B)",
+          "dimension": 384
+        }
+      },
+      "medicion": {
+        "init_ms": 3.3512210000026244,
+        "p50_ms": 0.013585499971213721,
+        "p90_ms": 0.014340999996420578,
+        "p95_ms": 0.017112000023189466,
+        "max_abs_python_onnx": 7.450580596923828e-08,
+        "n_tiempos": 256,
+        "hilos_ort": 1
+      },
+      "memoria_fixture": {
+        "consultas": 64,
+        "exactitud_categoria_base": 1.0,
+        "exactitud_categoria_residual": 1.0,
+        "recuperacion_instancia_base": 1.0,
+        "recuperacion_instancia_residual": 1.0,
+        "degradadas_categoria": 0,
+        "recuperadas_categoria": 0,
+        "diferencias_categoria": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "promocion_exclusivamente_simulada": true,
+        "espacio_activo_final": "fixture-cls-384-v1"
+      }
+    },
+    {
+      "semilla": 29,
+      "ajuste_cpu_s": 0.6592928940000002,
+      "perdida_por_epoca": [
+        0.24624770879745483,
+        0.24025800824165344,
+        0.24780555069446564,
+        0.24062411487102509,
+        0.2438608855009079,
+        0.2381199151277542,
+        0.2404266893863678,
+        0.2374272644519806,
+        0.23747967183589935,
+        0.23429985344409943,
+        0.24398505687713623,
+        0.23219704627990723,
+        0.23371383547782898,
+        0.2362007349729538,
+        0.24193204939365387,
+        0.23594889044761658,
+        0.23310689628124237,
+        0.23187080025672913,
+        0.23245733976364136,
+        0.23308725655078888,
+        0.23692284524440765,
+        0.23056764900684357,
+        0.23174071311950684,
+        0.2242995947599411
+      ],
+      "onnx_bytes": 590288,
+      "ficha": {
+        "padre": "fixture-cls-384-v1",
+        "espacio": "adaptador-cls-v1-55f6da89e5a52bea141d31535d02feda",
+        "sha256": "2264f75fd5b4f813aa0bc5c437c16007bf1199ab2ce1f48ec09e8b0b7a0d147a",
+        "interfaz": {
+          "entrada": "CLS crudo",
+          "salida": "L2(L2(CLS) + L2(CLS)B)",
+          "dimension": 384
+        }
+      },
+      "medicion": {
+        "init_ms": 0.9215540000013789,
+        "p50_ms": 0.013360000025386398,
+        "p90_ms": 0.02476650001881353,
+        "p95_ms": 0.02706999993051795,
+        "max_abs_python_onnx": 7.450580596923828e-08,
+        "n_tiempos": 256,
+        "hilos_ort": 1
+      },
+      "memoria_fixture": {
+        "consultas": 64,
+        "exactitud_categoria_base": 1.0,
+        "exactitud_categoria_residual": 1.0,
+        "recuperacion_instancia_base": 1.0,
+        "recuperacion_instancia_residual": 1.0,
+        "degradadas_categoria": 0,
+        "recuperadas_categoria": 0,
+        "diferencias_categoria": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "promocion_exclusivamente_simulada": true,
+        "espacio_activo_final": "fixture-cls-384-v1"
+      }
+    },
+    {
+      "semilla": 43,
+      "ajuste_cpu_s": 0.6279986369999997,
+      "perdida_por_epoca": [
+        0.24156957864761353,
+        0.24700500071048737,
+        0.23304623365402222,
+        0.23748481273651123,
+        0.24506860971450806,
+        0.2374524176120758,
+        0.2336997538805008,
+        0.23973430693149567,
+        0.24067524075508118,
+        0.23566138744354248,
+        0.24035075306892395,
+        0.24399034678936005,
+        0.23584489524364471,
+        0.2331133484840393,
+        0.232524573802948,
+        0.233179971575737,
+        0.23553605377674103,
+        0.23435497283935547,
+        0.2283596396446228,
+        0.2319043129682541,
+        0.23841437697410583,
+        0.2318778783082962,
+        0.23488861322402954,
+        0.23511122167110443
+      ],
+      "onnx_bytes": 590288,
+      "ficha": {
+        "padre": "fixture-cls-384-v1",
+        "espacio": "adaptador-cls-v1-a9f56223fe32c30e4889ee128f382f51",
+        "sha256": "d92f29477e7d41a9e0420232915d5115668a84c4a70c11433f55bd91bacd2224",
+        "interfaz": {
+          "entrada": "CLS crudo",
+          "salida": "L2(L2(CLS) + L2(CLS)B)",
+          "dimension": 384
+        }
+      },
+      "medicion": {
+        "init_ms": 1.0071409999454772,
+        "p50_ms": 0.013394999996307888,
+        "p90_ms": 0.017721000006076792,
+        "p95_ms": 0.02849475001198698,
+        "max_abs_python_onnx": 7.450580596923828e-08,
+        "n_tiempos": 256,
+        "hilos_ort": 1
+      },
+      "memoria_fixture": {
+        "consultas": 64,
+        "exactitud_categoria_base": 1.0,
+        "exactitud_categoria_residual": 1.0,
+        "recuperacion_instancia_base": 1.0,
+        "recuperacion_instancia_residual": 1.0,
+        "degradadas_categoria": 0,
+        "recuperadas_categoria": 0,
+        "diferencias_categoria": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "promocion_exclusivamente_simulada": true,
+        "espacio_activo_final": "fixture-cls-384-v1"
+      }
+    },
+    {
+      "semilla": 61,
+      "ajuste_cpu_s": 0.6039981349999999,
+      "perdida_por_epoca": [
+        0.24513523280620575,
+        0.2399863302707672,
+        0.24232766032218933,
+        0.23644642531871796,
+        0.2391015738248825,
+        0.24214589595794678,
+        0.2415665239095688,
+        0.24178336560726166,
+        0.2417568415403366,
+        0.23742234706878662,
+        0.24170778691768646,
+        0.2447187900543213,
+        0.23118668794631958,
+        0.23678390681743622,
+        0.2355438619852066,
+        0.237413689494133,
+        0.2337760180234909,
+        0.233323335647583,
+        0.24107646942138672,
+        0.23634624481201172,
+        0.23694126307964325,
+        0.2310778796672821,
+        0.2319571077823639,
+        0.232655331492424
+      ],
+      "onnx_bytes": 590288,
+      "ficha": {
+        "padre": "fixture-cls-384-v1",
+        "espacio": "adaptador-cls-v1-13fa9acb390c0390f856559e73fc8357",
+        "sha256": "9a136ef64a944afd1e91a3be70d0b4bdc875304dc68f3d054972008b63d8bac6",
+        "interfaz": {
+          "entrada": "CLS crudo",
+          "salida": "L2(L2(CLS) + L2(CLS)B)",
+          "dimension": 384
+        }
+      },
+      "medicion": {
+        "init_ms": 0.9683029999223436,
+        "p50_ms": 0.013309499991009943,
+        "p90_ms": 0.013675500042609201,
+        "p95_ms": 0.014433499956112428,
+        "max_abs_python_onnx": 5.960464477539063e-08,
+        "n_tiempos": 256,
+        "hilos_ort": 1
+      },
+      "memoria_fixture": {
+        "consultas": 64,
+        "exactitud_categoria_base": 1.0,
+        "exactitud_categoria_residual": 1.0,
+        "recuperacion_instancia_base": 1.0,
+        "recuperacion_instancia_residual": 1.0,
+        "degradadas_categoria": 0,
+        "recuperadas_categoria": 0,
+        "diferencias_categoria": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "promocion_exclusivamente_simulada": true,
+        "espacio_activo_final": "fixture-cls-384-v1"
+      }
+    },
+    {
+      "semilla": 89,
+      "ajuste_cpu_s": 0.6117522050000002,
+      "perdida_por_epoca": [
+        0.23655332624912262,
+        0.24645529687404633,
+        0.24135205149650574,
+        0.23620420694351196,
+        0.2396361529827118,
+        0.23795470595359802,
+        0.2367222160100937,
+        0.23452061414718628,
+        0.2350417524576187,
+        0.23887088894844055,
+        0.23270109295845032,
+        0.23919405043125153,
+        0.23934689164161682,
+        0.2370252162218094,
+        0.23613592982292175,
+        0.23258572816848755,
+        0.23849374055862427,
+        0.23173260688781738,
+        0.23359450697898865,
+        0.23900018632411957,
+        0.23204652965068817,
+        0.23617121577262878,
+        0.22902794182300568,
+        0.22817544639110565
+      ],
+      "onnx_bytes": 590288,
+      "ficha": {
+        "padre": "fixture-cls-384-v1",
+        "espacio": "adaptador-cls-v1-2882b779b56e62aa8f1f1711c48e5cf1",
+        "sha256": "2fad51d032052da6c4099d5b029cb482ff0946fb0107c02a11f1f39d877b7f68",
+        "interfaz": {
+          "entrada": "CLS crudo",
+          "salida": "L2(L2(CLS) + L2(CLS)B)",
+          "dimension": 384
+        }
+      },
+      "medicion": {
+        "init_ms": 1.0746310000513404,
+        "p50_ms": 0.013295000030666415,
+        "p90_ms": 0.014431000010972639,
+        "p95_ms": 0.018117000053052834,
+        "max_abs_python_onnx": 7.450580596923828e-08,
+        "n_tiempos": 256,
+        "hilos_ort": 1
+      },
+      "memoria_fixture": {
+        "consultas": 64,
+        "exactitud_categoria_base": 1.0,
+        "exactitud_categoria_residual": 1.0,
+        "recuperacion_instancia_base": 1.0,
+        "recuperacion_instancia_residual": 1.0,
+        "degradadas_categoria": 0,
+        "recuperadas_categoria": 0,
+        "diferencias_categoria": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "promocion_exclusivamente_simulada": true,
+        "espacio_activo_final": "fixture-cls-384-v1"
+      }
+    }
+  ]
+}

@@ -9,27 +9,30 @@ from time import process_time, monotonic
 import numpy as np
 
 from ejecutar import PLAN, ejecutar, presupuesto_cpu
-from paquetes import Paquete, exigir_fase
+from paquetes import DESCONOCIDO, Paquete
 from receta import SALIDA, axiom3, exigir_ruta, leer_json, escribir_json
 
 
 def fixture():
     rng = np.random.default_rng(20261204)
-    centros = rng.normal(0, 0.60, size=(72, 384)).astype(np.float32)
+    vocabulario = [f"objeto-{c:02d}" for c in range(32)]
+    n_conocidas = 40
+    centros = rng.normal(0, 0.60, size=(48, 384)).astype(np.float32)
     bloques, filas = [], []
     for parte, n in (("entrenamiento", 28000), ("calibracion", 6000), ("desarrollo", 6000)):
         grupo = np.arange(n) // 4
         categoria = ((grupo + rng.integers(0, len(centros))) %
-                     (64 if parte == "entrenamiento" else 72))
+                     (n_conocidas if parte == "entrenamiento" else len(centros)))
         desviacion = rng.normal(0, 0.55, size=(n // 4, 384)).astype(np.float32)
         bloque = rng.normal(0, 1, size=(n, 384)).astype(np.float32)
         bloque += centros[categoria] + desviacion[grupo]
         bloques.append(bloque)
         filas.extend({"id": f"{parte}-{i:05d}", "grupo": f"{parte}-{g}", "conjunto": "fixture",
-                      "particion": parte, "clase": f"objeto-{c:02d}" if c < 64 else "desconocido"}
+                      "particion": parte, "clase": f"objeto-{c:02d}" if c < n_conocidas else DESCONOCIDO}
                      for i, (g, c) in enumerate(zip(grupo, categoria)))
     matriz = np.concatenate(bloques)
-    return Paquete(matriz, tuple(filas), {"version": "fixture-escala-v1", "semilla": 20261204,
+    return Paquete(matriz, tuple(filas), {"formato": "fixture", "version": "fixture-escala-v2", "semilla": 20261204,
+                                         "vocabulario": vocabulario,
                                          "espacio": "gaussiano-sintetico-384", "bytes": matriz.nbytes})
 
 
@@ -39,8 +42,7 @@ def principal():
     args = p.parse_args()
     if any(os.environ.get(k) != "1" for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS")):
         p.error("Fija OPENBLAS_NUM_THREADS=1 y OMP_NUM_THREADS=1 antes de ejecutar")
-    fase = exigir_fase("F1", "Benchmark sintético de escala")
-    presupuesto_cpu(fase["max_cpu_horas_por_trabajo"])
+    presupuesto_cpu(.25)
     inicio, reloj = process_time(), monotonic()
     paquete = fixture()
     informe = ejecutar(paquete, args.salida, leer_json(PLAN), fixture=True)

@@ -131,7 +131,8 @@ def intervalo(numerador, denominador, grupos, repeticiones=10000, semilla=12345)
         n = min(64, repeticiones - inicio)
         bloque = rng.multinomial(k, p, size=n) if cache is None else cache[inicio:inicio + n]
         pesos = bloque.astype(np.float64)
-        resultados.extend((pesos @ a) / np.maximum(pesos @ b, 1))
+        total = pesos @ b
+        resultados.extend(np.divide(pesos @ a, total, out=np.zeros_like(total), where=total > 0))
     return np.quantile(resultados, [0.025, 0.975]).tolist()
 
 

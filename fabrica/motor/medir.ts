@@ -4,7 +4,7 @@ import {cpus} from 'node:os';
 import {gaussiana, type Matriz} from './algebra.ts';
 import {calibrar, coordenadas, magnitud, proyectar, type Marca, type Resultado} from './geometria.ts';
 import {analizar, type Analisis, type Modelo, type Observacion, type Ruido} from './movimiento.ts';
-import {analizarObservaciones, calibrarToques, presentarVelocidad, SEMIANCHO_RELATIVO_MAX} from './ruido.ts';
+import {analizarObservaciones, calibrarToques, presentarVelocidad, SEMIANCHO_RELATIVO_MAX, type Toques} from './ruido.ts';
 
 const MODELOS = ['mru', 'mrua', 'proyectil', 'pendulo'] as const;
 const G = 9.80665;
@@ -32,16 +32,18 @@ function marcas(esquinas: readonly [number, number][], ancho: number, alto: numb
 }
 
 function inferir(pk: Caso['camara']['plano_conocido'], observaciones: Observacion[],
-  oracle?: {pixel: number; tiempo: number; esquinas: number}): Resultado<Analisis & {ruido?: Ruido}> {
+  oracle?: {pixel: number; tiempo: number; esquinas: number}, pm1c = false,
+  repeticiones?: readonly Toques[]): Resultado<Analisis & {ruido?: Ruido}> {
   if (!pk) return analizarObservaciones(null, observaciones, {planoVertical: true});
   if (oracle) {
     const cal = calibrar(marcas(pk.esquinas_px, pk.ancho_m, pk.alto_m, oracle.esquinas));
     return cal.ok ? analizar(cal.valor, observaciones, ruido(oracle.pixel, oracle.tiempo), {planoVertical: true}) : cal;
   }
-  const toques = marcas(pk.esquinas_px, pk.ancho_m, pk.alto_m, 0).map(({plano, imagen}) =>
+  const toques = repeticiones ?? marcas(pk.esquinas_px, pk.ancho_m, pk.alto_m, 0).map(({plano, imagen}) =>
     ({plano, imagenes: [imagen]}));
-  const cal = calibrarToques(toques);
-  return cal.ok ? analizarObservaciones(cal.valor, observaciones, {planoVertical: true}) : cal;
+  const cal = calibrarToques(toques, {marcasContinuas: pm1c && repeticiones !== undefined});
+  return cal.ok ? analizarObservaciones(cal.valor, observaciones,
+    {planoVertical: true, seleccionAnidada: pm1c}) : cal;
 }
 
 function guardar(e: Estadistica, valor: number, sigma: number, intervalo: readonly number[], real: number) {
@@ -60,8 +62,9 @@ function resumen(e: Estadistica) {
 
 const nueva = (): Estadistica => ({n: 0, dentro: 0, error: [], z: []});
 
-function seleccionar(r: Analisis, modelo: string, c: {correcto: number; incorrecto: number; abstiene: number;
-    ambiguo: number; mal_ajuste: number}) {
+const nuevaSeleccion = () => ({correcto: 0, incorrecto: 0, abstiene: 0, ambiguo: 0, mal_ajuste: 0});
+
+function seleccionar(r: Analisis, modelo: string, c: ReturnType<typeof nuevaSeleccion>) {
   const s = r.seleccion;
   if (s.ok) {
     if (s.valor === modelo) c.correcto++;
@@ -73,12 +76,12 @@ function seleccionar(r: Analisis, modelo: string, c: {correcto: number; incorrec
   }
 }
 
-function sinteticos(n: number, sinOraculo: boolean) {
-  const azar = gaussiana(20261204);
+function sinteticos(n: number, sinOraculo: boolean, pm1c: boolean, repetidas = false) {
+  const azar = gaussiana(20261204), azarMarcas = gaussiana(20261205);
   const duracion = 1.8, ancho = 2.4, alto = 1.8, err = ruido(.75, .0002), errEsq = .15;
   const tiempos = Array.from({length: 31}, (_, i) => duracion * i / 30 - duracion / 2);
   return Object.fromEntries(MODELOS.map(modelo => {
-    const seleccion = {correcto: 0, incorrecto: 0, abstiene: 0, ambiguo: 0, mal_ajuste: 0}, fallos = {n: 0};
+    const seleccion = nuevaSeleccion(), fallos = {n: 0};
     const estad = Object.fromEntries(({
       mru: ['x', 'y', 'vx', 'vy'], mrua: ['x', 'y', 'vx', 'vy', 'ax', 'ay'],
       proyectil: ['x', 'y', 'vx', 'vy'], pendulo: ['x', 'y', 'A', 'B', 'omega', 'gamma'],
@@ -111,8 +114,13 @@ function sinteticos(n: number, sinOraculo: boolean) {
         const jitter = i > 0 && i < tiempos.length - 1 ? err.tiempo * azar() : 0;
         return {t: magnitud(t + jitter, 's'), imagen: coordenadas(u + err.pixel * azar(), v + err.pixel * azar(), 'px')};
       });
+      const toques = repetidas ? marcas(esquinas, ancho, alto, 0).map(({plano, imagen}) => {
+        const [u, v] = proyectar(camara, plano);
+        return {plano, imagenes: [imagen, ...Array.from({length: 3}, () =>
+          coordenadas(u + errEsq * azarMarcas(), v + errEsq * azarMarcas(), 'px'))]};
+      }) : undefined;
       const r = inferir({ancho_m: ancho, alto_m: alto, esquinas_px: esquinas}, observaciones,
-        sinOraculo ? undefined : {pixel: err.pixel, tiempo: err.tiempo, esquinas: errEsq});
+        sinOraculo ? undefined : {pixel: err.pixel, tiempo: err.tiempo, esquinas: errEsq}, pm1c, toques);
       if (!r.ok) { fallos.n++; continue; }
       seleccionar(r.valor, modelo, seleccion);
       const real = velocidadVerdadera(trayectoria), v = r.valor.velocidadMedia;
@@ -143,31 +151,35 @@ function velocidadVerdadera(v: Caso['verdad']['trayectoria_m']): number {
   return Math.hypot(...(['x_m', 'y_m'] as const).map(k => v.reduce((s, p) => s + p[k] * (p.t_s - central), 0) / den));
 }
 
-function ps1(sinOraculo: boolean) {
+function ps1(sinOraculo: boolean, pm1c: boolean) {
   const directorio = new URL('../simulaciones/casos/', import.meta.url);
   const casos = readdirSync(directorio).sort().map(f =>
     JSON.parse(readFileSync(new URL(f, directorio), 'utf8')) as Caso);
   const salida = new Map<Caso['modelo'], {n: number; sin_escala: number; fuga_metrica: number; invalidas: number;
-    seleccion: {correcto: number; incorrecto: number; abstiene: number; ambiguo: number; mal_ajuste: number};
+    seleccion: ReturnType<typeof nuevaSeleccion>; seleccion_casi_ideal: ReturnType<typeof nuevaSeleccion>;
+    n_casi_ideal: number;
     velocidad: Estadistica; relativo: number[]; wls: Estadistica; visible: Estadistica; errorVisible: number[];
     pixel: number[]; tiempo: number[]}>();
   for (const c of casos) {
     const m = salida.get(c.modelo) ?? {n: 0, sin_escala: 0, fuga_metrica: 0, invalidas: 0,
-      seleccion: {correcto: 0, incorrecto: 0, abstiene: 0, ambiguo: 0, mal_ajuste: 0},
+      seleccion: nuevaSeleccion(), seleccion_casi_ideal: nuevaSeleccion(), n_casi_ideal: 0,
       velocidad: nueva(), relativo: [], wls: nueva(), visible: nueva(), errorVisible: [], pixel: [], tiempo: []};
     salida.set(c.modelo, m);
     m.n++;
     const pk = c.camara.plano_conocido;
     const obs = c.observaciones.map(o => ({t: magnitud(o.t_s, 's'), imagen: coordenadas(o.x_px, o.y_px, 'px')}));
     const r = inferir(pk, obs, sinOraculo || !pk ? undefined :
-      {pixel: c.ruido.sigma_px, tiempo: c.ruido.sigma_tiempo_s, esquinas: c.ruido.sigma_esquinas_px});
+      {pixel: c.ruido.sigma_px, tiempo: c.ruido.sigma_tiempo_s, esquinas: c.ruido.sigma_esquinas_px}, pm1c);
     if (!pk) {
       m.sin_escala++;
       m.fuga_metrica += +r.ok;
       continue;
     }
+    const casiIdeal = pm1c && c.ruido.sigma_px <= .7;
+    if (casiIdeal) m.n_casi_ideal++;
     if (!r.ok) { m.invalidas++; continue; }
     seleccionar(r.valor, c.modelo, m.seleccion);
+    if (casiIdeal) seleccionar(r.valor, c.modelo, m.seleccion_casi_ideal);
     const v = r.valor.velocidadMedia, real = velocidadVerdadera(c.verdad.trayectoria_m);
     if (r.valor.ruido) {
       m.pixel.push(r.valor.ruido.pixel);
@@ -185,6 +197,7 @@ function ps1(sinOraculo: boolean) {
   }
   return Object.fromEntries(Array.from(salida, ([modelo, m]) => [modelo, {
     n: m.n, sin_escala: m.sin_escala, fuga_metrica: m.fuga_metrica, invalidas: m.invalidas, seleccion: m.seleccion,
+    ...(pm1c ? {casi_ideal: {n: m.n_casi_ideal, seleccion: m.seleccion_casi_ideal}} : {}),
     velocidad_mru_ponderada: resumen(m.wls),
     ruido_estimado: {pixel_mediana: pct(m.pixel, .5), tiempo_mediana_ms: pct(m.tiempo.map(v => 1000 * v), .5)},
     presentacion: {...resumen(m.visible), tasa_mostrada_con_escala: m.visible.n / (m.n - m.sin_escala),
@@ -196,12 +209,14 @@ function ps1(sinOraculo: boolean) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cpu = process.cpuUsage(), reloj = performance.now();
-  const sinOraculo = process.argv.includes('--sin-oraculo');
-  const repeticiones = Number(process.argv.slice(2).find(a => a !== '--sin-oraculo') ?? 1000);
+  const pm1c = process.argv.includes('--pm1c');
+  const sinOraculo = pm1c || process.argv.includes('--sin-oraculo');
+  const repeticiones = Number(process.argv.slice(2).find(a => !['--sin-oraculo', '--pm1c'].includes(a)) ?? 1000);
   if (!Number.isSafeInteger(repeticiones) || repeticiones < 1) throw new RangeError('Repeticiones inválidas');
-  const bancos = {propios: sinteticos(repeticiones, sinOraculo), ps1: ps1(sinOraculo)};
+  const bancos = {propios: sinteticos(repeticiones, sinOraculo, pm1c), ps1: ps1(sinOraculo, pm1c),
+    ...(pm1c ? {propios_marcas_repetidas: sinteticos(repeticiones, true, true, true)} : {})};
   const coste = process.cpuUsage(cpu);
-  console.log(JSON.stringify({version: 2, sin_oraculo: sinOraculo, semiancho_relativo_max: SEMIANCHO_RELATIVO_MAX, semilla: 20261204, node: process.version, cpu: cpus()[0]?.model,
+  console.log(JSON.stringify({version: pm1c ? 3 : 2, sin_oraculo: sinOraculo, semiancho_relativo_max: SEMIANCHO_RELATIVO_MAX, semilla: 20261204, node: process.version, cpu: cpus()[0]?.model,
     cpu_s: (coste.user + coste.system) / 1e6, reloj_s: (performance.now() - reloj) / 1000,
     rss_max_kib: process.resourceUsage().maxRSS, ...bancos}, null, 2));
 }

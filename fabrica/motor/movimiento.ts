@@ -232,8 +232,20 @@ export function escalarRuidoPixel(cal: Calibracion, observaciones: Observacion[]
   return magnitud(b, 'px');
 }
 
+const submodelos: Partial<Record<Modelo, readonly Modelo[]>> = {
+  mru: ['reposo'], mrua: ['reposo', 'mru', 'proyectil'],
+};
+
+function contrastarAnidados(ajustes: Ajuste[]) {
+  return ajustes.filter(complejo => !ajustes.some(simple => (
+    submodelos[complejo.modelo]?.includes(simple.modelo) && simple.p >= .01
+    && simple.chi2 - complejo.chi2 <= (simple.gradosLibertad - complejo.gradosLibertad === 4
+      ? 9.487729037 : 5.991464547)
+  )));
+}
+
 export function analizar(cal: Calibracion | null, observaciones: Observacion[], ruido: Ruido,
-  opciones: {planoVertical?: boolean} = {}): Resultado<Analisis> {
+  opciones: {planoVertical?: boolean; seleccionAnidada?: boolean} = {}): Resultado<Analisis> {
   if (!cal) return {ok: false, motivo: 'sin_escala'};
   if (observaciones.length < 8 || !(ruido.pixel > 0) || !(ruido.tiempo >= 0)
     || ![ruido.pixel, ruido.tiempo].every(Number.isFinite)
@@ -251,10 +263,10 @@ export function analizar(cal: Calibracion | null, observaciones: Observacion[], 
       try { return [detallar(modelo, t, observaciones, z, peso, referencia)]; }
       catch (e) { if (modelo !== 'pendulo' || !(e instanceof RangeError)) throw e; return []; }
     }).sort((a, b) => a.aic - b.aic);
-    const [mejor, segundo] = ajustes;
-    const deltaAic = segundo!.aic - mejor!.aic;
+    const [mejor, segundo] = opciones.seleccionAnidada ? contrastarAnidados(ajustes) : ajustes;
+    const deltaAic = segundo ? segundo.aic - mejor!.aic : null;
     const seleccion: Resultado<Modelo> = mejor!.p < .01 ? {ok: false, motivo: 'mal_ajuste'}
-      : deltaAic < 2 ? {ok: false, motivo: 'aic_ambiguo'} : {ok: true, valor: mejor!.modelo};
+      : deltaAic !== null && deltaAic < 2 ? {ok: false, motivo: 'aic_ambiguo'} : {ok: true, valor: mejor!.modelo};
     return {ok: true, valor: {ajustes, seleccion, deltaAic, velocidadMedia: velocidadMedia(t, j, factor)}};
   } catch (e) {
     if (!(e instanceof RangeError)) throw e;

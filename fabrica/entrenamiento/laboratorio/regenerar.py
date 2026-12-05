@@ -89,10 +89,18 @@ def identidad_cls(registro_sha256, extractor_sha256):
 
 
 def cargar_parcial(carpeta, filas, identidad):
-    parcial = carpeta / PARCIAL
-    meta = leer_json(exigir_ruta(parcial / "checkpoint.json", carpeta))
-    if meta["identidad"] != identidad:
-        return {}, None
+    # La caché anterior sigue disponible si se interrumpe la escritura de una ampliación.
+    versiones = sorted(carpeta.glob(f"{PARCIAL}-[0-9][0-9][0-9][0-9][0-9]"), reverse=True)
+    for parcial in [*versiones, carpeta / PARCIAL]:
+        if not parcial.is_dir():
+            continue
+        meta = leer_json(exigir_ruta(parcial / "checkpoint.json", carpeta))
+        if meta["identidad"] == identidad:
+            return verificar_parcial(parcial, carpeta, filas, meta)
+    return {}, None
+
+
+def verificar_parcial(parcial, carpeta, filas, meta):
     ids = meta["ids"]
     conjunto_ids = set(ids)
     if not ids or [f["id"] for f in filas if f["id"] in conjunto_ids] != ids:
@@ -112,23 +120,30 @@ def preparar_disponibles(carpeta, recortes, filas, registro_sha256, limite_bytes
     """Genera un punto de reanudación. El ajuste sigue exigiendo todas las filas."""
     from reproducir_f1 import Extractor
 
-    final = carpeta / PARCIAL
-    if final.exists():
-        raise FileExistsError("Ya existe un checkpoint de CLS certificados")
     disponibles = [f for f in filas if ruta_recorte(recortes, f).is_file()]
     if not disponibles or len(disponibles) == len(filas):
         raise ValueError("El checkpoint requiere un subconjunto propio no vacío del registro")
+    final = carpeta / PARCIAL
+    if final.exists():
+        final = carpeta / f"{PARCIAL}-{len(disponibles):05d}"
     inicio, reloj = process_time(), monotonic()
     ficha = leer_json(RAIZ / "coordinacion/registro/modelos/base-dinov2s-q8.json")
     identidad = identidad_cls(registro_sha256, ficha["artefactos"][0]["sha256"])
+    reutilizables, anterior = cargar_parcial(carpeta, filas, identidad)
+    if final.exists() or (reutilizables and len(disponibles) <= len(reutilizables)):
+        raise FileExistsError("Ya existe un checkpoint de CLS de ese tamaño o mayor")
     with TemporaryDirectory(prefix="checkpoint-cls-", dir=carpeta) as temporal:
         destino = Path(temporal) / PARCIAL
         destino.mkdir()
-        bytes_recortes = escribir_vectores(destino, disponibles, recortes, Extractor(hilos=1), limite_bytes)
+        bytes_recortes = escribir_vectores(destino, disponibles, recortes, Extractor(hilos=1),
+                                           limite_bytes, reutilizables)
         meta = {"identidad": identidad, "ids": [f["id"] for f in disponibles], "bytes_recortes": bytes_recortes,
                 "cabecera_sha256": axiom3.sha256_archivo(destino / "vectores.json"),
-                "cpu_s": process_time() - inicio, "pared_s": monotonic() - reloj,
-                "rss_max_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
+                "cls_reutilizados": sum(f["id"] in reutilizables for f in disponibles),
+                "cpu_s": (anterior["cpu_s"] if anterior else 0) + process_time() - inicio,
+                "pared_s": (anterior["pared_s"] if anterior else 0) + monotonic() - reloj,
+                "rss_max_kib": max(anterior["rss_max_kib"] if anterior else 0,
+                                   resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)}
         escribir_json(destino / "checkpoint.json", meta)
         destino.rename(final)
     return len(disponibles)
@@ -142,10 +157,8 @@ def regenerar(carpeta, recortes, filas, registro_sha256, limite_bytes):
         raise FileExistsError("Usa el paquete regenerado existente o prepara otro directorio de registro limpio")
     inicio, reloj = process_time(), monotonic()
     ficha = leer_json(RAIZ / "coordinacion/registro/modelos/base-dinov2s-q8.json")
-    reutilizables, meta = {}, None
-    if (carpeta / PARCIAL).is_dir():
-        identidad = identidad_cls(registro_sha256, ficha["artefactos"][0]["sha256"])
-        reutilizables, meta = cargar_parcial(carpeta, filas, identidad)
+    identidad = identidad_cls(registro_sha256, ficha["artefactos"][0]["sha256"])
+    reutilizables, meta = cargar_parcial(carpeta, filas, identidad)
     with TemporaryDirectory(prefix="regeneracion-", dir=carpeta) as temporal:
         destino = Path(temporal) / SUBCARPETA
         destino.mkdir()
