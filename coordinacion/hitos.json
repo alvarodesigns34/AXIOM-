@@ -897,7 +897,8 @@
       "rama": "axiom3/codex",
       "limites": "Los de F2 en presupuesto.json al autorizarse; hosts de regeneración: open-images-dataset.s3.amazonaws.com y bias.csr.unibo.it",
       "autorizacion": "Autorizado por el director técnico (mandato §5 y §10) y presupuesto F2 activado: docs/axiom3/plan-f1-f2.md §6.6. 2026-12-05: el propietario ordena que Claude ejecute F2-T1 completo con el código de codex sin cambios: coordinacion/solicitudes/claude-20261205-decision-t1-claude.md",
-      "siguiente_accion": "Claude: corrida 02 con plan 0.3.0 (aprobada por el propietario); si hay candidato, revisión por subagente y una evaluación sellada."
+      "siguiente_accion": "Diseñar T1b con datos nuevos: negativos de clases fuera del vocabulario. No se reintenta con los mismos datos.",
+      "nota": "Corrida 01 sin candidato; corrida 02 con candidato t1-f2-afine@0.3.0, rechazado en la evaluación sellada S2 (precisión 0,798 < 0,95 y ECE 0,283 > 0,05; cobertura 0,465 y AUROC 0,922 cumplen). 89 de los 142 errores nombran objetos de clases fuera del vocabulario: fabrica/evaluacion/t1-f2/README.md."
     },
     {
       "id": "F2-T1-E",
