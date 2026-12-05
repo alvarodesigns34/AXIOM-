@@ -21,7 +21,7 @@ from regenerar import ruta_recorte
 from reproducir_f1 import S3, caja_px, subconjunto
 import huellas
 from huellas_k5 import URL_CORE50, leer_entrada
-from red_segura import ArchivoRemoto, Cliente, limites_fase
+from red_segura import ArchivoRemoto, Cliente, RedNoAutorizada, limites_fase
 
 
 def firma(datos):
@@ -62,6 +62,14 @@ def reintentar(cargar):
             if "403" in str(e) or intento == 4:
                 raise
             time.sleep(2**intento)
+        except RedNoAutorizada as e:
+            # Cliente conserva el código HTTP en este mensaje. Redirecciones, límites y permisos
+            # tienen otros mensajes y siguen deteniendo la descarga de inmediato.
+            estado = str(e).split(maxsplit=2)[:2]
+            if (len(estado) != 2 or estado[0] != "HTTP"
+                    or estado[1] not in {"500", "502", "503", "504"} or intento == 4):
+                raise
+            time.sleep(5 * 2**intento)
 
 
 def core50(base, filas, cliente):
