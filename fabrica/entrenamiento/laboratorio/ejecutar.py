@@ -24,6 +24,28 @@ CARPETA = Path(__file__).resolve().parent
 PLAN = CARPETA / "plan-f2.json"
 CRITERIOS = RAIZ / "fabrica/evaluacion/criterios.json"
 DETERMINISTAS = {"prototipos", "1-nn", "k-nn", "lineal"}
+RECEPCION_T1B = "coordinacion/solicitudes/claude-20261205-recepcion-t1b.json"
+CERTIFICACION_T1B = "coordinacion/solicitudes/claude-20261205-certificacion-t1b.md"
+
+
+def autorizar_t1b(plan, recepcion):
+    exigir_fase("F2", "Entrenamiento T1b")
+    if plan["version"] != "0.4.0" or recepcion != RECEPCION_T1B:
+        raise PermissionError("T1b 0.4.0 requiere la recepción específica del 2026-12-05")
+    for ruta in (PLAN.relative_to(RAIZ).as_posix(), CERTIFICACION_T1B, "coordinacion/hitos.json"):
+        integrado = subprocess.check_output(["git", "show", f"origin/axiom3/integracion:{ruta}"], cwd=RAIZ)
+        if integrado != (RAIZ / ruta).read_bytes():
+            raise PermissionError(f"T1b requiere que {ruta} coincida con integración")
+    if plan != leer_json(PLAN):
+        raise PermissionError("La ejecución T1b debe usar el plan 0.4.0 íntegro")
+    e = recepcion_integrada(recepcion, "F2-T1")
+    if (e.get("version") != "1.1.0" or e.get("certificacion") != CERTIFICACION_T1B
+            or e.get("origen_archivos") != "fabrica/evaluacion/registro-t1b/"):
+        raise PermissionError("La recepción integrada no es la certificación T1b 1.1.0")
+    hito = next(h for h in leer_json(RAIZ / "coordinacion/hitos.json")["hitos"] if h["id"] == "F2-T1b")
+    if (hito["carril"] != "codex" or recepcion not in hito["criterios"] or not hito.get("autorizacion")):
+        raise PermissionError("Falta la autorización integrada para la corrida T1b")
+    return e
 
 
 def guardar_modelo(ruta, modelo):
@@ -46,7 +68,9 @@ def ejecutar(paquete, destino, plan, *, fixture=False, probar_exportacion=False)
     negativos_regla = plan.get("negativos_lineal")
     mezcla = plan.get("mezcla_interna")
     if negativos_regla is not None and not fixture:
-        raise PermissionError("T1b real requiere una recepción certificada específica y autorización integrada")
+        evidencia = autorizar_t1b(plan, paquete.identidad.get("recepcion"))
+        if paquete.identidad.get("registro_sha256") != evidencia["digests"]:
+            raise PermissionError("El paquete vectorial no corresponde al registro certificado de T1b")
     inicio, reloj = process_time(), monotonic()
     hijos_antes = resource.getrusage(resource.RUSAGE_CHILDREN)
     criterios = leer_json(CRITERIOS)["T1"]
@@ -219,15 +243,14 @@ def principal():
     if registrado != PLAN.read_bytes():
         raise PermissionError("El plan local debe coincidir con el prerregistro integrado")
     plan = json.loads(registrado)
-    if plan.get("negativos_lineal") is not None:
-        raise PermissionError("T1b real requiere una recepción certificada específica y autorización integrada")
+    evidencia_t1b = autorizar_t1b(plan, args.recepcion) if plan.get("negativos_lineal") is not None else None
     if len(plan["semillas"]) != 5 or plan["semilla_exportable"] != plan["semillas"][0]:
         raise ValueError("El plan real requiere cinco semillas y exportación prefijada")
     if args.preparar_cls_disponibles:
         from regenerar import preparar_disponibles
         carpeta = exigir_ruta(args.paquete, LOCAL)
         recortes = exigir_ruta(args.recortes, LOCAL)
-        e = recepcion_integrada(args.recepcion, "F2-T1")
+        e = evidencia_t1b or recepcion_integrada(args.recepcion, "F2-T1")
         filas, digest = registro(carpeta, e, plan["pliegues"])
         validar_uso(e)
         n = preparar_disponibles(carpeta, recortes, filas, digest, int(fase["max_datos_gb"] * 10**9))
