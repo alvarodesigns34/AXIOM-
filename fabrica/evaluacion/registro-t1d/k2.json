@@ -1,0 +1,21 @@
+{
+ "filas_comprobadas": 4780,
+ "umbral_coseno": 0.97,
+ "por_sellado": {
+  "S1": {
+   "vectores_sellados": 1600,
+   "filas_afectadas": 0
+  },
+  "S2": {
+   "vectores_sellados": 3538,
+   "filas_afectadas": 0
+  },
+  "S3": {
+   "vectores_sellados": 450,
+   "filas_afectadas": 0
+  }
+ },
+ "excluir": [],
+ "por_rol": {},
+ "nota": "Solo ids del paquete; no se revela qué elemento sellado coincidió ni el coseno."
+}
