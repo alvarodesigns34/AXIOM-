@@ -16,7 +16,7 @@ import numpy as np
 from calibracion import ajustar_politica, cruzar
 from exportacion import afine, exportar, predecir_json
 from metodos import ajustar
-from metricas import elegible, medir
+from metricas import elegible, medir, pesos_mezcla
 from paquetes import DESCONOCIDO, RAIZ, cargar, distribucion, exigir_fase, recepcion_integrada, registro, validar_uso
 from receta import LOCAL, SALIDA, artefacto, axiom3, entorno, escribir_json, exigir_ruta, leer_json
 
@@ -30,14 +30,14 @@ CERTIFICACION_T1B = "coordinacion/solicitudes/claude-20261205-certificacion-t1b.
 
 def autorizar_t1b(plan, recepcion):
     exigir_fase("F2", "Entrenamiento T1b")
-    if plan["version"] != "0.4.0" or recepcion != RECEPCION_T1B:
-        raise PermissionError("T1b 0.4.0 requiere la recepción específica del 2026-12-05")
+    if plan["version"] not in ("0.4.0", "0.5.0") or recepcion != RECEPCION_T1B:
+        raise PermissionError("T1b 0.4.0/0.5.0 requiere la recepción específica del 2026-12-05")
     for ruta in (PLAN.relative_to(RAIZ).as_posix(), CERTIFICACION_T1B, "coordinacion/hitos.json"):
         integrado = subprocess.check_output(["git", "show", f"origin/axiom3/integracion:{ruta}"], cwd=RAIZ)
         if integrado != (RAIZ / ruta).read_bytes():
             raise PermissionError(f"T1b requiere que {ruta} coincida con integración")
     if plan != leer_json(PLAN):
-        raise PermissionError("La ejecución T1b debe usar el plan 0.4.0 íntegro")
+        raise PermissionError("La ejecución T1b debe usar el plan íntegro")
     e = recepcion_integrada(recepcion, "F2-T1")
     if (e.get("version") != "1.1.0" or e.get("certificacion") != CERTIFICACION_T1B
             or e.get("origen_archivos") != "fabrica/evaluacion/registro-t1b/"):
@@ -151,9 +151,18 @@ def ejecutar(paquete, destino, plan, *, fixture=False, probar_exportacion=False)
                 ficha_modelo = artefacto(modelo_ruta, "otro")
                 if por_metodo[metodo] > 1 or semilla_ajuste is None:
                     cache[clave] = modelo, logits, distancia, ficha_modelo
-            pred = cruzar(logits, distancia, yc, gc, modelo.clases, regla, criterios_umbral, plan["pliegues"], semilla, desconocidas)
+            peso_c, pesos_ajuste = None, None
+            if plan.get("calibracion_mezcla"):
+                # Plan 0.5.0: calibrador y umbral se ajustan con la misma mezcla con la que se miden.
+                if mezcla is None:
+                    raise ValueError("calibracion_mezcla exige mezcla_interna")
+                dom_c, desc_c = np.isin(yc, modelo.clases), yc == DESCONOCIDO
+                peso_c = pesos_mezcla(dom_c, desc_c, mezcla)
+                pesos_ajuste = lambda filas: pesos_mezcla(dom_c[filas], desc_c[filas], mezcla)  # noqa: E731
+            pred = cruzar(logits, distancia, yc, gc, modelo.clases, regla, criterios_umbral, plan["pliegues"], semilla,
+                          desconocidas, pesos_ajuste)
             metricas = medir(yc, gc, modelo.clases, pred, remuestreos=plan["remuestreos"], universo=universo, mezcla=mezcla)
-            politica = ajustar_politica(logits, distancia, yc, gc, modelo.clases, regla, criterios_umbral)
+            politica = ajustar_politica(logits, distancia, yc, gc, modelo.clases, regla, criterios_umbral, peso_c)
             politica_ruta = salida_hipotesis / f"{semilla}.json"
             escribir_json(politica_ruta, asdict(politica))
             detalle.append({

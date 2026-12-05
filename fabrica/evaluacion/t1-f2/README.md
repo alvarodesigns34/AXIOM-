@@ -122,3 +122,13 @@ este fallo antes de gastar una consulta sellada.
 - **Lo que falla ahora es la calibración.** El ECE se queda en 0,08 en las cinco semillas: la confianza no se ajusta
   a la mezcla reponderada.
 - **Siguiente paso.** Según `plan-t1b.md` §4, no se hace otra vuelta de ajuste sin una decisión del propietario.
+
+## Corrida T1b-02 · plan 0.5.0 · prerregistro (aprobada por el propietario, antes de ejecutarla)
+
+**Único cambio.** El calibrador y el umbral de abstención se ajustan con los pesos de la mezcla 35/49/16: precisión y
+Wilson ponderados, con tamaño efectivo, igual que el filtro interno. Corrige la incoherencia de T1b-01, que ajustaba
+sin ponderar y medía ponderando.
+
+**Sin cambios:** criterios, semillas, configuraciones, negativos, regla de elección y la consulta sellada única.
+
+**Si no hay candidato,** se publica como negativo y la decisión vuelve al propietario.
