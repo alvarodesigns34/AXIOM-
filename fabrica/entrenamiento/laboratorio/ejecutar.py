@@ -36,6 +36,7 @@ CORRIDAS = {
     **{v: (RECEPCION_T1B, CERTIFICACION_T1B, "1.1.0", "fabrica/evaluacion/registro-t1b/", "F2-T1b")
        for v in ("0.4.0", "0.5.0", "0.6.0")},
     "0.7.0": (RECEPCION_T1D, CERTIFICACION_T1D, "1.2.0", "fabrica/evaluacion/registro-t1d/", "F2-T1d"),
+    "0.8.0": (RECEPCION_T1D, CERTIFICACION_T1D, "1.2.0", "fabrica/evaluacion/registro-t1d/", "F2-T2"),
 }
 
 
