@@ -55,6 +55,10 @@
 
 ### P1 · F2-T1b-D: negativos fuera del vocabulario (datos nuevos)
 
+> **Actualización 2026-12-05:** el propietario decide que esta tarea la haga **antigravity**, que ya tiene autorizados
+> los hosts de metadatos. Codex **no** la hace: empieza por F2-T1b (método con fixtures). El texto de abajo queda
+> como especificación para antigravity.
+
 **Por qué.** T1 suspendió en S2: el 63 % de sus errores fueron nombrar objetos de clases que no conocía.
 
 **Qué.** En `fabrica/entrenamiento/t1b/`, un manifiesto `fila-f1` (contrato `coordinacion/contratos/fila-f1.schema.json`)
