@@ -1084,21 +1084,21 @@
       "carril": "codex",
       "fase": "F2",
       "tipo": "entrega",
-      "titulo": "T2-V: vocabulario mayor (clases de la taxonomía 1.0.0 con datos suficientes) para la cabeza T1 sobre DINOv2-B",
+      "titulo": "T2-X: entrenamiento intensivo de la cabeza T1 (vocabulario mayor, muchos más datos y desconocidos, búsqueda libre y desarrollo final único); codex hace también los datos",
       "estado": "pendiente",
       "depende_de": [
         "F2-T2"
       ],
       "defectos_bloqueantes": [],
       "criterios": [
-        "coordinacion/solicitudes/claude-20261205-encargo-codex-t2v.md",
+        "coordinacion/solicitudes/claude-20261205-encargo-codex-t2x.md",
         "fabrica/evaluacion/criterios.json (T1 v2)"
       ],
       "prioridad": 1,
       "rama": "axiom3/codex",
       "limites": "Los de la ampliación T2 (presupuesto.json F2): red abierta con hosts declarados, sin tope de horas, 0 USD; sin conjuntos sellados; PARADA para certificación de datos por Claude",
       "autorizacion": "Propietario 2026-12-05 («Sí, opción 1 para codex en la nube»)",
-      "siguiente_accion": "codex: disponibilidad por clase, vocabulario nuevo, recortes y PARADA para certificación."
+      "siguiente_accion": "codex ejecuta el encargo T2-X (sustituye a T2-V): datos y PARADA única para certificación."
     }
   ]
 }
