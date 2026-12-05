@@ -17,3 +17,14 @@ La cobertura perfecta refleja la separación artificial entre los vectores del f
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 fabrica/entrenamiento/local/venv/bin/python \
   fabrica/entrenamiento/laboratorio/ensayo_t1.py
 ```
+
+## Comprobación sintética a escala
+
+El banco de 40.000 × 384 incluyó 5.600 negativos de ajuste en ocho clases artificiales fuera del vocabulario, 32 clases del vocabulario y ambos tipos de negativos en calibración cruzada. Consumió 35,55 s de CPU y 471.204 KiB de RSS. La matriz ocupó 61.440.000 bytes y las salidas locales 73.195.683 bytes. Se guardan los costes y hashes, sin vectores ni pesos. [Medición](medicion-escala-t1b-fixtures.json)
+
+La cabeza lineal rechazó todos los ejemplos de las ocho clases artificiales fuera del vocabulario, pero solo el 82,06–82,36 % de los desconocidos explícitos. Tuvo una precisión reponderada de 92,42–92,54 % y falló el filtro interno en las cinco semillas. El benchmark solo comprueba el filtro cruzado y el coste. Ninguna configuración exportable superó el filtro interno en las cinco semillas. El ensayo contractual anterior sí completa exportación y desarrollo con un fixture diseñado para ese fin.
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 fabrica/entrenamiento/local/venv/bin/python \
+  fabrica/entrenamiento/laboratorio/benchmark.py --salida fabrica/entrenamiento/salida/benchmark-t1b-040
+```
