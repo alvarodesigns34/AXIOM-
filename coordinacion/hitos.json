@@ -1036,7 +1036,7 @@
       "rama": "axiom3/claude",
       "limites": "Los de F2 en presupuesto.json; una consulta sellada a S2 solo si pasa el desarrollo fresco",
       "autorizacion": "Propietario 2026-12-05 (eligió T1d tras T1c-01; docs/axiom3/plan-t1d.md)",
-      "siguiente_accion": "Regenerar recortes, K2 vectorial, vectores media y corrida T1d."
+      "siguiente_accion": "Corrida T1d (vectores media y entrenamiento); desarrollo fresco; una consulta sellada solo si pasa."
     }
   ]
 }

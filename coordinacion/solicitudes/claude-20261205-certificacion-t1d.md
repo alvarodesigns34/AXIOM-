@@ -2,8 +2,8 @@
 
 - **Fecha:** 2026-12-05
 - **Entrega auditada:** antigravity `0b38a16` (`fabrica/datos/t1d-desconocidos/`).
-- **Resultado:** **certificada para regenerar** tras la corrección `97ffe7f`, con 10 exclusiones por topes y 10 por K3.
-  El entrenamiento espera a K2 y a la reproducción completa de los recortes.
+- **Resultado:** **certificada** tras la corrección `97ffe7f`, con 10 exclusiones por topes y 10 por K3. K2 sin
+  coincidencias y los recortes se reproducen.
 
 ## Comprobaciones del evaluador
 
@@ -13,7 +13,8 @@
 | Familias de clases (plan §2.1) | 100 / 44 / 42 clases de origen, disjuntas entre sí. 0 coincidencias de entrenamiento con los desconocidos ya certificados. 0 coincidencias de calibración con el desarrollo previo, ni al revés. 0 imágenes y 0 autores compartidos con `registro-t1b`. |
 | Topes por clase de origen al juntar con T1b | 3 clases superaban 25 en calibración. Se quitan los 10 sobrantes de T1d, los últimos por id (`registro-t1d/exclusiones-topes.json`). |
 | K3 con huellas privadas (S1, S2 y S3), sobre el registro combinado | 0 exactas y **10 por dHash**, todas de T1d. Se excluyen (`registro-t1d/exclusiones-k3.json`). Después, K3 en verde con 24 538 filas. |
-| K2 vectorial (coseno ≥ 0,97) | **Pendiente.** Se hará con los recortes regenerados, antes de entrenar. Si excluye filas, el registro y la recepción pasan a 1.2.1. |
+| K2 vectorial (coseno ≥ 0,97) frente a S1 (1600), S2 (3538) y S3 (450) | **0, 0 y 0** filas afectadas, sobre las 4780 nuevas (`registro-t1d/k2.json`). |
+| Reproducción independiente de los recortes | 4780/4780 recortes nuevos idénticos por SHA-256. 1 original llegó corrupto en la descarga y se repitió. |
 
 ## Corrección del auditor
 
