@@ -1068,7 +1068,7 @@
       "rama": "axiom3/codex",
       "limites": "0 USD; red de la sesión abierta por decisión del propietario (hosts usados en el informe); sin tope de horas; sin conjuntos sellados; app: superar descarga y latencia solo en «Modelos experimentales»",
       "autorizacion": "Propietario 2026-12-05 (presupuesto.json F2 ampliaciones)",
-      "siguiente_accion": "Fase 1: codex exportó DINOv2-B (0b02b9b, integrada en e785eff). Claude ejecuta la corrida 0.8.0 con los recortes certificados que ya tiene, para no transportar CORe50 a la nube."
+      "siguiente_accion": "Decisión del propietario: T2-01 (0.8.0) negativo en desarrollo fresco (precisión 0,9487, cobertura 0,53); sin consulta sellada. Propuesta: umbral más exigente (0.9.0)."
     }
   ]
 }
