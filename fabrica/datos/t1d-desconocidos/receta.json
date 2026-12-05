@@ -23,7 +23,7 @@
     "tiempo_max_s": 60,
     "salida": "../salida/receta-t1d-desconocidos-humo/metricas.json",
     "metricas": {
-      "pruebas_ejecutadas": 4,
+      "pruebas_ejecutadas": 5,
       "fallos": 0,
       "recortes_totales": 4800
     },
@@ -51,5 +51,5 @@
       "ruta": "resumen-volumen.json"
     }
   ],
-  "notas": "F2-T1d-D completado en F2 con hosts autorizados: 4 800 recortes de 4 800 imágenes y 4 800 autores únicos (entrenamiento: 100 MIDs / 3 400 / máx. 43; calibracion: 44 MIDs / 700 / máx. 24; desarrollo: 42 MIDs / 700 / máx. 22), 0 imágenes ni autores compartidos con registro-t1b, 0 originales en disco, 1,5014 GB HTTP y 902,46 s CPU. Auditoría de contratos y solapes en verde individual (4 800 filas) y combinada (24 558 filas), con tope heredado pendiente de actualizar en auditar_f1.py (MAX_POR_DESCONOCIDA=8 y por_clase 300/150/60)."
+  "notas": "F2-T1d-D corregido con reproducir_f1.caja_px e im.crop(caja).convert('RGB') (PNG sin ICC, optimize=False): 4 800 recortes de 4 800 imágenes y 4 800 autores únicos (entrenamiento: 100 MIDs / 3 400 / máx. 43; calibracion: 44 MIDs / 700 / máx. 24; desarrollo: 42 MIDs / 700 / máx. 22), 0 descartes < 8 px, 4 459 sha256 actualizados y verificados con reconstruir_recortes.reconstruir_imagen. auditar_f1.auditar individual en verde (ok: true, 4 800/4 800); 0 imágenes ni autores compartidos con registro-t1b, 0 originales en disco."
 }
