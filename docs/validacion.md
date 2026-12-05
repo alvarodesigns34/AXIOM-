@@ -63,6 +63,17 @@ sin imágenes ni contenido de la memoria: adjúntalo.
 Las cifras de rendimiento en iPhone que aparezcan en la documentación saldrán de estos diagnósticos. Hasta
 tenerlos, ninguna optimización se presenta como mejora en el teléfono.
 
+### Novedades de AXIOM 3.0 (laboratorio y modelos experimentales)
+
+| # | Prueba | Pasa si |
+| --- | --- | --- |
+| 21 | Laboratorio: folio A4 plano en la mesa, teléfono fijo. Marca las 4 esquinas dos veces (ampliando la imagen) y el centro | Si los toques no coinciden, pide repetir. Si coinciden, anota el valor «toque ±X px» que muestra. |
+| 22 | Empujar un objeto por encima del folio y medir | Da la velocidad con su intervalo y la etiqueta «experimental», o dice «poco precisa» o «falta escala». Nunca da metros sin el folio. |
+| 23 | Repetir 22 con un cronómetro y una regla (referencia externa) | Anotar ambas cifras: es la primera comparación con una referencia real. |
+| 24 | Ajustes › activar «Modelos experimentales» (solo cuando haya un modelo aprobado) | Indica cuántas categorías tiene; sin modelo aprobado, dice que todavía no hay ninguno. |
+| 25 | Con el ajuste activo, apuntar a objetos de casa (taza, silla, botella, libro…) sin haberlos enseñado | Aparece «parece «…»» en cursiva con «experimental». Lo enseñado por ti tiene siempre prioridad. |
+| 26 | Exportar el diagnóstico tras 21–25 | Adjuntarlo junto con las cifras anotadas. |
+
 La medición física (13) no está validada contra una referencia externa: hasta compararla con un
 cronometraje independiente, sus cifras son orientativas.
 
