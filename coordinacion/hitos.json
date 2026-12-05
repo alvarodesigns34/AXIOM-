@@ -980,7 +980,8 @@
       "rama": "axiom3/codex",
       "limites": "Los de F2 en presupuesto.json; una consulta sellada a S2",
       "autorizacion": "Propietario 2026-12-05 (encargo a codex de T1b: coordinacion/solicitudes/claude-20261205-encargo-codex.md)",
-      "siguiente_accion": "Codex: corrida T1b real con plan 0.4.0 sobre la recepción claude-20261205-recepcion-t1b.json; entregar candidato o resultado negativo."
+      "siguiente_accion": "Decisión del propietario: recalibración bajo la mezcla (prerregistrada) o cambio de enfoque (plan-t1b §4).",
+      "nota": "Corrida T1b-01 (plan 0.4.0, ejecutada por Claude por el 503 de codex) sin candidato: lineal con precisión 0,948–0,959 en la mezcla S2, pero ECE 0,08 > 0,05 en las 5 semillas. fabrica/evaluacion/t1-f2/README.md."
     }
   ]
 }

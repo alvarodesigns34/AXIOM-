@@ -101,3 +101,24 @@ No se hace una corrida 03 con los mismos datos. La siguiente versión (T1b) nece
 clases fuera del vocabulario, con la misma receta, licencia y filtro de privacidad. Además, el desarrollo debe
 reproducir la mezcla de S2 (vocabulario, fuera de vocabulario y desconocidos), para que el filtro interno detecte
 este fallo antes de gastar una consulta sellada.
+
+## Corrida T1b-01 · plan 0.4.0 de codex · resultado negativo (2026-12-05, 09:49 UTC)
+
+- **Quién y con qué.** La ejecutó Claude por decisión del propietario: el proxy de codex devolvía HTTP 503. Usó el
+  código y el prerregistro de codex sin cambios, con el registro certificado T1b (19 758 filas).
+- **Resultado.** [`t1b-01/resultado.json`](t1b-01/resultado.json) (`232b87ae…`): **ninguna configuración elegible.**
+  No se gasta ninguna consulta sellada.
+
+| Configuración | Precisión (mezcla S2) | ECE | Cobertura | Semillas que pasan |
+| --- | ---: | ---: | ---: | ---: |
+| lineal | 0,948–0,959 | **0,080** (> 0,05) | 0,338 | 0 de 5 |
+| logística-margen | 0,916–0,947 | 0,17 | 0,150 | 0 de 5 |
+| el resto | — | ≥ 0,11 | ≤ 0,02 | 0 de 5 |
+
+**Lectura.**
+
+- **Los negativos funcionan.** Con la mezcla de S2, la precisión de «lineal» sube a 0,95–0,96. En la corrida 02,
+  medida en S2, era 0,80. Tres semillas superan 0,95.
+- **Lo que falla ahora es la calibración.** El ECE se queda en 0,08 en las cinco semillas: la confianza no se ajusta
+  a la mezcla reponderada.
+- **Siguiente paso.** Según `plan-t1b.md` §4, no se hace otra vuelta de ajuste sin una decisión del propietario.
