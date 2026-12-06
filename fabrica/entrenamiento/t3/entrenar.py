@@ -347,7 +347,131 @@ def calcular_perdida(
             "unk": float(l_unk.item()),
         }
 
+    if tipo == "focal_hinge_oe":
+        # Enfoque láser en confusiones ID-ID y outliers con puntuación alta (cero gradiente en outliers ya rechazados).
+        l_ce = F.cross_entropy(s_id, y_id, label_smoothing=label_smoothing)
+        pos = s_id.gather(1, y_id[:, None]).squeeze(1)
+        mascara_neg = torch.ones_like(s_id, dtype=torch.bool)
+        mascara_neg.scatter_(1, y_id[:, None], False)
+        s_neg_id = s_id.masked_fill(~mascara_neg, -1e9)
+        top_neg_id = s_neg_id.max(dim=1).values
+        # Margen positivo fuerte en la clase correcta y margen negativo cuadrático en la 2.ª clase.
+        l_id_margen = F.softplus(2.5 - pos).mean() + 0.5 * F.relu(top_neg_id - 0.0).pow(2).mean()
+
+        def hinge_duro(s_out: torch.Tensor) -> torch.Tensor:
+            top1 = s_out.max(dim=1).values
+            exceso_top1 = F.relu(top1 - margen_ood)
+            exceso_todo = F.relu(s_out - margen_ood)
+            termino = (
+                exceso_top1.pow(2).mean()
+                + 0.35 * exceso_top1.pow(3).mean()
+                + 0.40 * exceso_todo.pow(2).sum(dim=1).mean()
+            )
+            if peso_kl > 0:
+                termino = termino + peso_kl * (-F.log_softmax(s_out, dim=1).mean())
+            return termino
+
+        l_oov = hinge_duro(s_oov)
+        l_unk = hinge_duro(s_unk)
+        total = l_ce + 0.75 * l_id_margen + peso_oov * l_oov + peso_unk * l_unk
+        if s_mix is not None and peso_mix > 0:
+            l_mix = F.relu(s_mix.max(dim=1).values - (margen_ood + 0.5)).pow(2).mean()
+            total = total + peso_mix * l_mix
+        return total, {
+            "ce": float(l_ce.item()),
+            "pos": float(pos.mean().item()),
+            "oov": float(l_oov.item()),
+            "unk": float(l_unk.item()),
+        }
+
     raise ValueError(f"Tipo de pérdida desconocido: {tipo}")
+
+
+def ajustar_sesgos_calibracion(
+    lc: np.ndarray,
+    meta_cal: dict,
+    vocabulario: np.ndarray,
+    peso_cal: np.ndarray,
+    *,
+    reg_l2: float = 0.25,
+    peso_fp: float = 12.0,
+    pasos: int = 250,
+    lr: float = 0.05,
+) -> np.ndarray:
+    """Ajusta un desplazamiento regularizado de sesgos por clase `delta_b` solo sobre `calibracion`.
+
+    Al sumarse a `b` en `cabeza.json` (`b_final = b + delta_b`), conserva el contrato `axiom3-cabeza-1`
+    exacto con un único umbral global, reduciendo falsos positivos en clases con cola alta ante desconocidos.
+    """
+    lc_t = torch.from_numpy(lc.astype(np.float32))
+    c = len(vocabulario)
+    w_t = torch.from_numpy((peso_cal / peso_cal.mean()).astype(np.float32))
+    es_id = torch.from_numpy(meta_cal["estrato"] == 0)
+    y_voc = torch.from_numpy(meta_cal["y_voc"])
+
+    # Umbral de referencia (percentil 55 de las puntuaciones ID en calibración)
+    tau = float(np.quantile(lc[meta_cal["estrato"] == 0].max(axis=1), 0.45))
+
+    delta_b = torch.zeros(c, requires_grad=True)
+    opt = torch.optim.Adam([delta_b], lr=lr)
+    for _ in range(pasos):
+        s = lc_t + delta_b[None, :]
+        # En ID: queremos mantener alta la clase verdadera y suprimir clases incorrectas > tau.
+        s_id = s[es_id]
+        y_id = y_voc[es_id]
+        w_id = w_t[es_id]
+        pos = s_id.gather(1, y_id[:, None]).squeeze(1)
+        mascara_neg = torch.ones_like(s_id, dtype=torch.bool)
+        mascara_neg.scatter_(1, y_id[:, None], False)
+        neg_id = s_id.masked_fill(~mascara_neg, -1e9).max(dim=1).values
+        l_id = (w_id * F.softplus(tau + 0.4 - pos)).mean() + peso_fp * 0.5 * (
+            w_id * F.softplus((neg_id - (tau - 0.3)) * 2.0)
+        ).mean()
+
+        # En OOV + desconocidos: suprimir fuertemente cualquier clase que supere tau - 0.3.
+        s_ood = s[~es_id]
+        w_ood = w_t[~es_id]
+        max_ood = s_ood.max(dim=1).values
+        l_ood = peso_fp * (w_ood * F.softplus((max_ood - (tau - 0.3)) * 2.0)).mean()
+
+        # Regularización L2 + media cero para no desplazar la escala global.
+        l_reg = reg_l2 * (delta_b.pow(2).mean() + 2.0 * delta_b.mean().pow(2))
+        perdida = l_id + l_ood + l_reg
+        opt.zero_grad()
+        perdida.backward()
+        opt.step()
+
+    out = delta_b.detach().numpy().astype(np.float32)
+    return out - out.mean()
+
+
+def ajustar_sesgos_calibracion_oof(
+    lc: np.ndarray,
+    meta_cal: dict,
+    vocabulario: np.ndarray,
+    peso_cal: np.ndarray,
+    *,
+    n_pliegues: int = 5,
+    reg_l2: float = 0.35,
+    peso_fp: float = 12.0,
+    semilla: int = 17,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Ajusta `delta_b` por 5 pliegues agrupados en `calibracion` para obtener `lc_oof` sin sesgo optimista."""
+    from calibracion import pliegues
+
+    lc_oof = np.empty_like(lc, dtype=np.float32)
+    deltas = []
+    desconocidas = meta_cal["estrato"] == 2
+    for tr_m, va_m in pliegues(meta_cal["grupo"], n_pliegues, semilla, desconocidas=desconocidas):
+        meta_tr = {k: (v[tr_m] if isinstance(v, np.ndarray) and len(v) == len(lc) else v) for k, v in meta_cal.items()}
+        db = ajustar_sesgos_calibracion(
+            lc[tr_m], meta_tr, vocabulario, peso_cal[tr_m], reg_l2=reg_l2, peso_fp=peso_fp
+        )
+        lc_oof[va_m] = lc[va_m] + db[None, :]
+        deltas.append(db)
+    delta_medio = np.mean(deltas, axis=0).astype(np.float32)
+    delta_medio -= delta_medio.mean()
+    return delta_medio, lc_oof
 
 
 def mejor_fila(filas: list[dict]) -> dict:
@@ -375,7 +499,7 @@ def principal():
     p.add_argument("--bloques-entrenables", type=int, default=3, choices=[1, 2, 3, 4])
     p.add_argument("--extraccion", default="media_parches", choices=["media_parches", "cls"])
     p.add_argument("--vistas", default="original,espejo")
-    p.add_argument("--perdida", default="ovr_bce_ce", choices=["ovr_bce_ce", "ce_oe_energia", "cosface_oe"])
+    p.add_argument("--perdida", default="ovr_bce_ce", choices=["ovr_bce_ce", "ce_oe_energia", "cosface_oe", "focal_hinge_oe"])
     p.add_argument("--cabeza-coseno", action="store_true")
     p.add_argument("--pasos", type=int, default=260)
     p.add_argument("--pasos-pulido", type=int, default=40, help="Pasos finales sin patch dropout y LR bajo")
@@ -399,6 +523,7 @@ def principal():
     p.add_argument("--ema", type=float, default=0.985)
     p.add_argument("--sin-lp-init", action="store_true")
     p.add_argument("--sin-refit-final", action="store_true")
+    p.add_argument("--solo-ema", action="store_true", help="Evaluar únicamente los pesos EMA cuando --ema > 0")
     p.add_argument("--semilla", type=int, default=17)
     p.add_argument("--hilos", type=int, default=2)
     p.add_argument("--max-segundos", type=int, default=460, help="Pausa y guarda estado tras N segundos (0 = sin límite)")
@@ -652,7 +777,10 @@ def principal():
             historial.append(info)
             print(f"[{a.id}] {json.dumps(info)}", flush=True)
 
-        if a.max_segundos > 0 and (time.monotonic() - t_inicio) >= a.max_segundos and paso < total_pasos:
+        guardar_ahora = (paso % 40 == 0) or (
+            a.max_segundos > 0 and (time.monotonic() - t_inicio) >= a.max_segundos and paso < total_pasos
+        )
+        if guardar_ahora:
             dt_acum = segundos_previos + (time.monotonic() - t_inicio)
             tmp_est = ruta_estado.with_suffix(".pt.tmp")
             torch.save(
@@ -669,6 +797,7 @@ def principal():
                 tmp_est,
             )
             tmp_est.replace(ruta_estado)
+        if a.max_segundos > 0 and (time.monotonic() - t_inicio) >= a.max_segundos and paso < total_pasos:
             print(
                 json.dumps({"completo": False, "id": a.id, "paso": paso, "total_pasos": total_pasos, "min": round(dt_acum / 60.0, 2)}),
                 flush=True,
@@ -702,12 +831,15 @@ def principal():
             return
 
     # Evaluación en calibración y búsqueda (modelo final y EMA si aplica)
-    umbrales = [0.92, 0.94, 0.95, 0.955, 0.96, 0.965, 0.97, 0.975]
+    umbrales = [0.95, 0.96, 0.97, 0.975, 0.978, 0.98, 0.982, 0.985]
     evaluaciones = []
 
-    variantes_peso = [("final", copy.deepcopy(modelo.state_dict()))]
-    if ema_estado is not None:
-        variantes_peso.append(("ema", ema_estado))
+    if a.solo_ema and ema_estado is not None:
+        variantes_peso = [("ema", ema_estado)]
+    else:
+        variantes_peso = [("final", copy.deepcopy(modelo.state_dict()))]
+        if ema_estado is not None:
+            variantes_peso.append(("ema", ema_estado))
 
     mejor_variante = None
     mejor_res = None
@@ -743,8 +875,71 @@ def principal():
             flush=True,
         )
 
+        # Calibración OOF regularizada de sesgos por clase solo en `calibracion` (100% compatible con cabeza.schema.json)
+        x_cal_l2 = l2(x_cal)
+        x_busq_l2 = l2(x_busq)
+        lc_cal = x_cal_l2 @ w_dir_np.T + b_dir_np
+        peso_cal = pesos_presentes(
+            np.isin(meta_cal["clase"], vocabulario),
+            meta_cal["estrato"] == 2,
+            MEZCLA_T2X,
+        )
+        delta_b, lc_oof = ajustar_sesgos_calibracion_oof(
+            lc_cal, meta_cal, vocabulario, peso_cal, semilla=a.semilla
+        )
+        b_adj_np = (b_dir_np + delta_b).astype(np.float32)
+        le_adj = x_busq_l2 @ w_dir_np.T + b_adj_np
+        w_norm = l2(w_dir_np)
+        dc = (x_cal_l2 @ w_norm.T).max(axis=1)
+        de = (x_busq_l2 @ w_norm.T).max(axis=1)
+        regla_cal = {"puntuacion": "maximo", "calibrador": "sigmoide", "abstencion": "global", "minimo_aceptadas": 10}
+        res_adj = []
+        for u in umbrales:
+            crit = dict(criterios_t1, min_wilson_precision=u)
+            politica = ajustar_politica(
+                lc_oof, dc, meta_cal["clase"], meta_cal["grupo"], vocabulario, regla_cal, crit, peso_cal
+            )
+            pred = politica.aplicar(le_adj, de, vocabulario)
+            m = medir(
+                meta_busq["clase"], meta_busq["grupo"], vocabulario, pred, remuestreos=2000, mezcla=MEZCLA_T2X
+            )
+            res_adj.append(
+                {
+                    "cabeza": f"{nombre_var}_sesgos_oof",
+                    "calibrador": "sigmoide",
+                    "umbral_wilson_cal": u,
+                    "umbral_puntuacion": politica.global_,
+                    "parametros_calibrador": politica.parametros,
+                    "pasa_objetivo": bool(elegible(m, OBJETIVO_T3)),
+                    "pasa_criterios_t1": bool(elegible(m, criterios_t1)),
+                    "precision": m["precision"],
+                    "precision_li_conservador": m["precision_li_conservador"],
+                    "cobertura_correcta": m["cobertura_correcta"],
+                    "ic95_cobertura_correcta": m["ic95_cobertura_correcta"],
+                    "auroc": m["auroc"],
+                    "ece_top1": m["ece_top1"],
+                    "rechazo_desconocidos": m["rechazo_desconocidos"],
+                    "rechazo_fuera_vocabulario": m["rechazo_fuera_vocabulario"],
+                    "n_emitidas": m["n_emitidas"],
+                    "n_correctas_emitidas": m["n_correctas_emitidas"],
+                    "n_emitidas_fuera_vocabulario": m["n_emitidas_fuera_vocabulario"],
+                }
+            )
+        evaluaciones.extend(res_adj)
+        top_adj = mejor_fila(res_adj)
+        print(
+            f"[{a.id}] {nombre_var}_sesgos_oof mejor: obj={top_adj['pasa_objetivo']} "
+            f"prec={top_adj['precision']:.4f} (LI={top_adj['precision_li_conservador']:.4f}) "
+            f"cob={top_adj['cobertura_correcta']:.4f} (LI={top_adj['ic95_cobertura_correcta'][0]:.4f}) "
+            f"auroc={top_adj['auroc']:.4f} ece={top_adj['ece_top1']:.4f}",
+            flush=True,
+        )
+
         # Reajuste de cabeza lineal sobre todas las características ajustadas (entrenamiento original)
-        candidatos_locales = [(top_dir, nombre_var, estado_var, w_dir_np, b_dir_np)]
+        candidatos_locales = [
+            (top_dir, nombre_var, estado_var, w_dir_np, b_dir_np),
+            (top_adj, nombre_var, estado_var, w_dir_np, b_adj_np),
+        ]
         if not a.sin_refit_final:
             x_tr_fin = extraer_vectores_cola(modelo, caches_tr[0], lote=64)
             # Refit 1: cabeza OvR-BCE+CE equilibrada
