@@ -549,8 +549,10 @@ def principal():
     p.add_argument("--lote-id", type=int, default=32)
     p.add_argument("--lote-oov", type=int, default=16)
     p.add_argument("--lote-unk", type=int, default=16)
-    p.add_argument("--lote-mix", type=int, default=0, help="Ejemplos sintéticos Mixup-OOD por lote")
+    p.add_argument("--lote-mix", type=int, default=0, help="Ejemplos sintéticos Mixup/CutMix-OOD por lote")
+    p.add_argument("--cutmix-parches", action="store_true", help="Usa reemplazo espacial de parches (CutMix) en lugar de solo mezcla lineal en --lote-mix")
     p.add_argument("--lr-backbone", type=float, default=1.2e-4)
+    p.add_argument("--llrd", type=float, default=0.75, help="Factor de decaimiento de LR por bloque desde la última capa")
     p.add_argument("--lr-cabeza", type=float, default=2.0e-3)
     p.add_argument("--weight-decay", type=float, default=0.05)
     p.add_argument("--peso-l2sp", type=float, default=1e-3)
@@ -658,7 +660,7 @@ def principal():
     grupos_opt = []
     n_ent = len(modelo.bloques_entrenables)
     for i, bloque in enumerate(modelo.bloques_entrenables):
-        escala_capa = 0.75 ** (n_ent - 1 - i)
+        escala_capa = a.llrd ** (n_ent - 1 - i)
         grupos_opt.append(
             {
                 "params": list(bloque.parameters()),
@@ -747,25 +749,36 @@ def principal():
         n1 = a.lote_id
         n2 = n1 + a.lote_oov
 
-        # Mixup sintético en espacio de tokens: mitad ID+OOD y mitad entre dos clases ID distintas.
+        # Mixup / CutMix sintético en espacio de tokens: mitad ID+OOD y mitad entre dos clases ID distintas.
         if a.lote_mix > 0:
             m1 = a.lote_mix // 2
             m2 = a.lote_mix - m1
             partes_mix = []
             if m1 > 0:
-                lam1 = torch.from_numpy(rng.uniform(0.35, 0.65, size=(m1, 1, 1)).astype(np.float32))
                 i_a = rng.integers(0, n1, size=m1)
                 i_b = rng.integers(n1, len(todos_idx), size=m1)
-                partes_mix.append(lam1 * x_lote[i_a] + (1.0 - lam1) * x_lote[i_b])
+                if a.cutmix_parches:
+                    # Reemplazo de 40-60% de los parches espaciales (preserva norma natural de tokens ViT)
+                    masc = torch.from_numpy((rng.random((m1, 257, 1)) < rng.uniform(0.40, 0.60, size=(m1, 1, 1))).astype(np.float32))
+                    masc[:, 0, :] = 0.5
+                    partes_mix.append(masc * x_lote[i_a] + (1.0 - masc) * x_lote[i_b])
+                else:
+                    lam1 = torch.from_numpy(rng.uniform(0.35, 0.65, size=(m1, 1, 1)).astype(np.float32))
+                    partes_mix.append(lam1 * x_lote[i_a] + (1.0 - lam1) * x_lote[i_b])
             if m2 > 0:
-                lam2 = torch.from_numpy(rng.uniform(0.40, 0.60, size=(m2, 1, 1)).astype(np.float32))
                 y_lote_id = meta_tr["y_voc"][b_id]
                 i_c = rng.integers(0, n1, size=m2)
                 i_d = rng.integers(0, n1, size=m2)
                 for k_m in range(m2):
                     if y_lote_id[i_c[k_m]] == y_lote_id[i_d[k_m]]:
                         i_d[k_m] = (i_d[k_m] + 1) % n1
-                partes_mix.append(lam2 * x_lote[i_c] + (1.0 - lam2) * x_lote[i_d])
+                if a.cutmix_parches:
+                    masc2 = torch.from_numpy((rng.random((m2, 257, 1)) < rng.uniform(0.45, 0.55, size=(m2, 1, 1))).astype(np.float32))
+                    masc2[:, 0, :] = 0.5
+                    partes_mix.append(masc2 * x_lote[i_c] + (1.0 - masc2) * x_lote[i_d])
+                else:
+                    lam2 = torch.from_numpy(rng.uniform(0.40, 0.60, size=(m2, 1, 1)).astype(np.float32))
+                    partes_mix.append(lam2 * x_lote[i_c] + (1.0 - lam2) * x_lote[i_d])
             x_in = torch.cat([x_lote, *partes_mix], dim=0)
         else:
             x_in = x_lote
@@ -887,7 +900,7 @@ def principal():
             return
 
     # Evaluación en calibración y búsqueda (modelo final y EMA si aplica)
-    umbrales = [0.95, 0.96, 0.97, 0.975, 0.978, 0.98, 0.982, 0.985]
+    umbrales = [0.95, 0.96, 0.97, 0.975, 0.978, 0.98, 0.982, 0.985, 0.988, 0.99]
     evaluaciones = []
 
     if a.solo_ema and ema_estado is not None:
