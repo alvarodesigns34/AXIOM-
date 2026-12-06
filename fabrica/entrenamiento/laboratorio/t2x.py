@@ -99,7 +99,7 @@ def principal():
     ok, rol, clase, origen, grupo = preparar(filas, excluir)
     configs = [{"id": f"{mod}-{rep}-u{u}", "modelo": mod, "rep": rep, "umbral": u}
                for mod in ("dinov2s-q8", "dinov2b-q8-cls") for rep in ("media", "cls+media", "cls")
-               for u in (0.95, 0.96, 0.97)]
+               for u in (0.90, 0.92, 0.94, 0.95, 0.96)]
     SALIDA.mkdir(parents=True, exist_ok=True)
     if a.orden == "buscar":
         res = []

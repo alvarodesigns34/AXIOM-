@@ -1,0 +1,618 @@
+{
+  "particion": "piloto_maestros (búsqueda)",
+  "mezcla": {
+    "vocabulario": 0.4476,
+    "fuera_vocabulario": 0.3914,
+    "desconocido": 0.161
+  },
+  "objetivo": {
+    "min_precision": 0.975,
+    "min_wilson_precision": 0.95,
+    "min_li_cobertura": 0.4,
+    "min_auroc": 0.9,
+    "max_ece": 0.03
+  },
+  "excluidas_k3": 127,
+  "resultados": [
+    {
+      "id": "dinov2s-q8-media-u0.9",
+      "modelo": "dinov2s-q8",
+      "rep": "media",
+      "umbral": 0.9,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9356095403124536,
+      "precision_li_conservador": 0.9170280635308817,
+      "cobertura_correcta": 0.37517305029995385,
+      "ic95_cobertura_correcta": [
+        0.3543208430198058,
+        0.39498058119027246
+      ],
+      "auroc": 0.92752372416078,
+      "ece_top1": 0.023575753270804856,
+      "rechazo_desconocidos": 0.9767628205128205,
+      "rechazo_fuera_vocabulario": 0.9863636363636363,
+      "n_emitidas": 866
+    },
+    {
+      "id": "dinov2s-q8-media-u0.92",
+      "modelo": "dinov2s-q8",
+      "rep": "media",
+      "umbral": 0.92,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9356095403124536,
+      "precision_li_conservador": 0.9170280635308817,
+      "cobertura_correcta": 0.37517305029995385,
+      "ic95_cobertura_correcta": [
+        0.3543208430198058,
+        0.39498058119027246
+      ],
+      "auroc": 0.92752372416078,
+      "ece_top1": 0.023575753270804856,
+      "rechazo_desconocidos": 0.9767628205128205,
+      "rechazo_fuera_vocabulario": 0.9863636363636363,
+      "n_emitidas": 866
+    },
+    {
+      "id": "dinov2s-q8-media-u0.94",
+      "modelo": "dinov2s-q8",
+      "rep": "media",
+      "umbral": 0.94,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9559899843974791,
+      "precision_li_conservador": 0.9370449385574681,
+      "cobertura_correcta": 0.30918320258421783,
+      "ic95_cobertura_correcta": [
+        0.2893159682269589,
+        0.3288656247243108
+      ],
+      "auroc": 0.92752372416078,
+      "ece_top1": 0.023575753270804856,
+      "rechazo_desconocidos": 0.9863782051282052,
+      "rechazo_fuera_vocabulario": 0.990909090909091,
+      "n_emitidas": 698
+    },
+    {
+      "id": "dinov2s-q8-media-u0.95",
+      "modelo": "dinov2s-q8",
+      "rep": "media",
+      "umbral": 0.95,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9622911485185631,
+      "precision_li_conservador": 0.9431587247373493,
+      "cobertura_correcta": 0.2639593908629442,
+      "ic95_cobertura_correcta": [
+        0.2451196634642715,
+        0.2828957762965995
+      ],
+      "auroc": 0.92752372416078,
+      "ece_top1": 0.023575753270804856,
+      "rechazo_desconocidos": 0.9903846153846154,
+      "rechazo_fuera_vocabulario": 0.9931818181818182,
+      "n_emitidas": 592
+    },
+    {
+      "id": "dinov2s-q8-media-u0.96",
+      "modelo": "dinov2s-q8",
+      "rep": "media",
+      "umbral": 0.96,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.972316392278802,
+      "precision_li_conservador": 0.9481578277501614,
+      "cobertura_correcta": 0.14674665436086756,
+      "ic95_cobertura_correcta": [
+        0.13215386013832592,
+        0.1622377954114197
+      ],
+      "auroc": 0.92752372416078,
+      "ece_top1": 0.023575753270804856,
+      "rechazo_desconocidos": 0.9951923076923077,
+      "rechazo_fuera_vocabulario": 0.9977272727272727,
+      "n_emitidas": 327
+    },
+    {
+      "id": "dinov2s-q8-cls+media-u0.9",
+      "modelo": "dinov2s-q8",
+      "rep": "cls+media",
+      "umbral": 0.9,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9429942733939728,
+      "precision_li_conservador": 0.9252472033191681,
+      "cobertura_correcta": 0.37517305029995385,
+      "ic95_cobertura_correcta": [
+        0.35379487053321973,
+        0.3954277393324236
+      ],
+      "auroc": 0.9289147823411783,
+      "ece_top1": 0.03314770862519953,
+      "rechazo_desconocidos": 0.9799679487179487,
+      "rechazo_fuera_vocabulario": 0.9886363636363636,
+      "n_emitidas": 860
+    },
+    {
+      "id": "dinov2s-q8-cls+media-u0.92",
+      "modelo": "dinov2s-q8",
+      "rep": "cls+media",
+      "umbral": 0.92,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9429942733939728,
+      "precision_li_conservador": 0.9252472033191681,
+      "cobertura_correcta": 0.37517305029995385,
+      "ic95_cobertura_correcta": [
+        0.35379487053321973,
+        0.3954277393324236
+      ],
+      "auroc": 0.9289147823411783,
+      "ece_top1": 0.03314770862519953,
+      "rechazo_desconocidos": 0.9799679487179487,
+      "rechazo_fuera_vocabulario": 0.9886363636363636,
+      "n_emitidas": 860
+    },
+    {
+      "id": "dinov2s-q8-cls+media-u0.94",
+      "modelo": "dinov2s-q8",
+      "rep": "cls+media",
+      "umbral": 0.94,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9588448906125973,
+      "precision_li_conservador": 0.941444019365764,
+      "cobertura_correcta": 0.31518227964928475,
+      "ic95_cobertura_correcta": [
+        0.29580610126524276,
+        0.33468403900813487
+      ],
+      "auroc": 0.9289147823411783,
+      "ece_top1": 0.03314770862519953,
+      "rechazo_desconocidos": 0.9855769230769231,
+      "rechazo_fuera_vocabulario": 0.9920454545454546,
+      "n_emitidas": 711
+    },
+    {
+      "id": "dinov2s-q8-cls+media-u0.95",
+      "modelo": "dinov2s-q8",
+      "rep": "cls+media",
+      "umbral": 0.95,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9687111099750666,
+      "precision_li_conservador": 0.9507220512696679,
+      "cobertura_correcta": 0.2662667281956622,
+      "ic95_cobertura_correcta": [
+        0.24782563552095666,
+        0.28470790134235513
+      ],
+      "auroc": 0.9289147823411783,
+      "ece_top1": 0.03314770862519953,
+      "rechazo_desconocidos": 0.9911858974358975,
+      "rechazo_fuera_vocabulario": 0.9943181818181818,
+      "n_emitidas": 594
+    },
+    {
+      "id": "dinov2s-q8-cls+media-u0.96",
+      "modelo": "dinov2s-q8",
+      "rep": "cls+media",
+      "umbral": 0.96,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9742370098114973,
+      "precision_li_conservador": 0.9526698004279884,
+      "cobertura_correcta": 0.1688970927549608,
+      "ic95_cobertura_correcta": [
+        0.15282339459186678,
+        0.18523678517220563
+      ],
+      "auroc": 0.9289147823411783,
+      "ece_top1": 0.03314770862519953,
+      "rechazo_desconocidos": 0.9943910256410257,
+      "rechazo_fuera_vocabulario": 0.9977272727272727,
+      "n_emitidas": 376
+    },
+    {
+      "id": "dinov2s-q8-cls-u0.9",
+      "modelo": "dinov2s-q8",
+      "rep": "cls",
+      "umbral": 0.9,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.957342817420963,
+      "precision_li_conservador": 0.9384200125277746,
+      "cobertura_correcta": 0.2787263497923396,
+      "ic95_cobertura_correcta": [
+        0.2599800434237815,
+        0.29779293621521175
+      ],
+      "auroc": 0.9155320409286145,
+      "ece_top1": 0.03753221334818393,
+      "rechazo_desconocidos": 0.9871794871794872,
+      "rechazo_fuera_vocabulario": 0.9931818181818182,
+      "n_emitidas": 630
+    },
+    {
+      "id": "dinov2s-q8-cls-u0.92",
+      "modelo": "dinov2s-q8",
+      "rep": "cls",
+      "umbral": 0.92,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.957342817420963,
+      "precision_li_conservador": 0.9384200125277746,
+      "cobertura_correcta": 0.2787263497923396,
+      "ic95_cobertura_correcta": [
+        0.2599800434237815,
+        0.29779293621521175
+      ],
+      "auroc": 0.9155320409286145,
+      "ece_top1": 0.03753221334818393,
+      "rechazo_desconocidos": 0.9871794871794872,
+      "rechazo_fuera_vocabulario": 0.9931818181818182,
+      "n_emitidas": 630
+    },
+    {
+      "id": "dinov2s-q8-cls-u0.94",
+      "modelo": "dinov2s-q8",
+      "rep": "cls",
+      "umbral": 0.94,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9583532241405934,
+      "precision_li_conservador": 0.9378237451581565,
+      "cobertura_correcta": 0.23904014766958928,
+      "ic95_cobertura_correcta": [
+        0.22090228490877506,
+        0.25748546469500494
+      ],
+      "auroc": 0.9155320409286145,
+      "ece_top1": 0.03753221334818393,
+      "rechazo_desconocidos": 0.9887820512820513,
+      "rechazo_fuera_vocabulario": 0.9943181818181818,
+      "n_emitidas": 540
+    },
+    {
+      "id": "dinov2s-q8-cls-u0.95",
+      "modelo": "dinov2s-q8",
+      "rep": "cls",
+      "umbral": 0.95,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9569924226718143,
+      "precision_li_conservador": 0.935429836550854,
+      "cobertura_correcta": 0.22473465620673744,
+      "ic95_cobertura_correcta": [
+        0.20733974284452092,
+        0.24247612796052584
+      ],
+      "auroc": 0.9155320409286145,
+      "ece_top1": 0.03753221334818393,
+      "rechazo_desconocidos": 0.9895833333333334,
+      "rechazo_fuera_vocabulario": 0.9943181818181818,
+      "n_emitidas": 508
+    },
+    {
+      "id": "dinov2s-q8-cls-u0.96",
+      "modelo": "dinov2s-q8",
+      "rep": "cls",
+      "umbral": 0.96,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.963117332270524,
+      "precision_li_conservador": 0.9382169169715238,
+      "cobertura_correcta": 0.17305029995385326,
+      "ic95_cobertura_correcta": [
+        0.15696658293816612,
+        0.18869669184500054
+      ],
+      "auroc": 0.9155320409286145,
+      "ece_top1": 0.03753221334818393,
+      "rechazo_desconocidos": 0.9951923076923077,
+      "rechazo_fuera_vocabulario": 0.9954545454545455,
+      "n_emitidas": 387
+    },
+    {
+      "id": "dinov2b-q8-cls-media-u0.9",
+      "modelo": "dinov2b-q8-cls",
+      "rep": "media",
+      "umbral": 0.9,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9358967830862921,
+      "precision_li_conservador": 0.9200499934533285,
+      "cobertura_correcta": 0.5149976926626673,
+      "ic95_cobertura_correcta": [
+        0.492700911994226,
+        0.5364755759745963
+      ],
+      "auroc": 0.9515111580466911,
+      "ece_top1": 0.02951385854105102,
+      "rechazo_desconocidos": 0.9743589743589743,
+      "rechazo_fuera_vocabulario": 0.9818181818181818,
+      "n_emitidas": 1186
+    },
+    {
+      "id": "dinov2b-q8-cls-media-u0.92",
+      "modelo": "dinov2b-q8-cls",
+      "rep": "media",
+      "umbral": 0.92,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9358967830862921,
+      "precision_li_conservador": 0.9200499934533285,
+      "cobertura_correcta": 0.5149976926626673,
+      "ic95_cobertura_correcta": [
+        0.492700911994226,
+        0.5364755759745963
+      ],
+      "auroc": 0.9515111580466911,
+      "ece_top1": 0.02951385854105102,
+      "rechazo_desconocidos": 0.9743589743589743,
+      "rechazo_fuera_vocabulario": 0.9818181818181818,
+      "n_emitidas": 1186
+    },
+    {
+      "id": "dinov2b-q8-cls-media-u0.94",
+      "modelo": "dinov2b-q8-cls",
+      "rep": "media",
+      "umbral": 0.94,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9369703433464133,
+      "precision_li_conservador": 0.9202846605809842,
+      "cobertura_correcta": 0.4873096446700508,
+      "ic95_cobertura_correcta": [
+        0.4665768622275875,
+        0.5082343615467665
+      ],
+      "auroc": 0.9515111580466911,
+      "ece_top1": 0.02951385854105102,
+      "rechazo_desconocidos": 0.9759615384615384,
+      "rechazo_fuera_vocabulario": 0.9829545454545454,
+      "n_emitidas": 1121
+    },
+    {
+      "id": "dinov2b-q8-cls-media-u0.95",
+      "modelo": "dinov2b-q8-cls",
+      "rep": "media",
+      "umbral": 0.95,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9449091696091814,
+      "precision_li_conservador": 0.9280288263931188,
+      "cobertura_correcta": 0.4240886017535764,
+      "ic95_cobertura_correcta": [
+        0.4033422873771796,
+        0.44439113079615045
+      ],
+      "auroc": 0.9515111580466911,
+      "ece_top1": 0.02951385854105102,
+      "rechazo_desconocidos": 0.9823717948717948,
+      "rechazo_fuera_vocabulario": 0.9863636363636363,
+      "n_emitidas": 967
+    },
+    {
+      "id": "dinov2b-q8-cls-media-u0.96",
+      "modelo": "dinov2b-q8-cls",
+      "rep": "media",
+      "umbral": 0.96,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9714822846714747,
+      "precision_li_conservador": 0.9563208273145201,
+      "cobertura_correcta": 0.31610521458237195,
+      "ic95_cobertura_correcta": [
+        0.2976450001906713,
+        0.3354374736049126
+      ],
+      "auroc": 0.9515111580466911,
+      "ece_top1": 0.02951385854105102,
+      "rechazo_desconocidos": 0.9903846153846154,
+      "rechazo_fuera_vocabulario": 0.9954545454545455,
+      "n_emitidas": 705
+    },
+    {
+      "id": "dinov2b-q8-cls-cls+media-u0.9",
+      "modelo": "dinov2b-q8-cls",
+      "rep": "cls+media",
+      "umbral": 0.9,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9371566695140339,
+      "precision_li_conservador": 0.9209630880825577,
+      "cobertura_correcta": 0.48131056760498386,
+      "ic95_cobertura_correcta": [
+        0.46051973212681024,
+        0.5022708181335398
+      ],
+      "auroc": 0.9508241335652503,
+      "ece_top1": 0.03428520208715933,
+      "rechazo_desconocidos": 0.9775641025641025,
+      "rechazo_fuera_vocabulario": 0.9818181818181818,
+      "n_emitidas": 1105
+    },
+    {
+      "id": "dinov2b-q8-cls-cls+media-u0.92",
+      "modelo": "dinov2b-q8-cls",
+      "rep": "cls+media",
+      "umbral": 0.92,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9371566695140339,
+      "precision_li_conservador": 0.9209630880825577,
+      "cobertura_correcta": 0.48131056760498386,
+      "ic95_cobertura_correcta": [
+        0.46051973212681024,
+        0.5022708181335398
+      ],
+      "auroc": 0.9508241335652503,
+      "ece_top1": 0.03428520208715933,
+      "rechazo_desconocidos": 0.9775641025641025,
+      "rechazo_fuera_vocabulario": 0.9818181818181818,
+      "n_emitidas": 1105
+    },
+    {
+      "id": "dinov2b-q8-cls-cls+media-u0.94",
+      "modelo": "dinov2b-q8-cls",
+      "rep": "cls+media",
+      "umbral": 0.94,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9376482195220845,
+      "precision_li_conservador": 0.9209428009366932,
+      "cobertura_correcta": 0.4660821412090448,
+      "ic95_cobertura_correcta": [
+        0.4456750415728981,
+        0.48639941831579625
+      ],
+      "auroc": 0.9508241335652503,
+      "ece_top1": 0.03428520208715933,
+      "rechazo_desconocidos": 0.9783653846153846,
+      "rechazo_fuera_vocabulario": 0.9829545454545454,
+      "n_emitidas": 1070
+    },
+    {
+      "id": "dinov2b-q8-cls-cls+media-u0.95",
+      "modelo": "dinov2b-q8-cls",
+      "rep": "cls+media",
+      "umbral": 0.95,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9486852739699703,
+      "precision_li_conservador": 0.9318752980379559,
+      "cobertura_correcta": 0.3862482694970005,
+      "ic95_cobertura_correcta": [
+        0.36641885005161295,
+        0.4074452683696336
+      ],
+      "auroc": 0.9508241335652503,
+      "ece_top1": 0.03428520208715933,
+      "rechazo_desconocidos": 0.9823717948717948,
+      "rechazo_fuera_vocabulario": 0.9886363636363636,
+      "n_emitidas": 879
+    },
+    {
+      "id": "dinov2b-q8-cls-cls+media-u0.96",
+      "modelo": "dinov2b-q8-cls",
+      "rep": "cls+media",
+      "umbral": 0.96,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9800831450926231,
+      "precision_li_conservador": 0.964804566531843,
+      "cobertura_correcta": 0.25380710659898476,
+      "ic95_cobertura_correcta": [
+        0.23638795559446474,
+        0.2715113177969794
+      ],
+      "auroc": 0.9508241335652503,
+      "ece_top1": 0.03428520208715933,
+      "rechazo_desconocidos": 0.9911858974358975,
+      "rechazo_fuera_vocabulario": 0.9977272727272727,
+      "n_emitidas": 563
+    },
+    {
+      "id": "dinov2b-q8-cls-cls-u0.9",
+      "modelo": "dinov2b-q8-cls",
+      "rep": "cls",
+      "umbral": 0.9,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9474583097520525,
+      "precision_li_conservador": 0.9256211906296341,
+      "cobertura_correcta": 0.2681125980618366,
+      "ic95_cobertura_correcta": [
+        0.2504792139242715,
+        0.28688611053468904
+      ],
+      "auroc": 0.9309525605528144,
+      "ece_top1": 0.04515523974864908,
+      "rechazo_desconocidos": 0.9871794871794872,
+      "rechazo_fuera_vocabulario": 0.990909090909091,
+      "n_emitidas": 610
+    },
+    {
+      "id": "dinov2b-q8-cls-cls-u0.92",
+      "modelo": "dinov2b-q8-cls",
+      "rep": "cls",
+      "umbral": 0.92,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9474583097520525,
+      "precision_li_conservador": 0.9256211906296341,
+      "cobertura_correcta": 0.2681125980618366,
+      "ic95_cobertura_correcta": [
+        0.2504792139242715,
+        0.28688611053468904
+      ],
+      "auroc": 0.9309525605528144,
+      "ece_top1": 0.04515523974864908,
+      "rechazo_desconocidos": 0.9871794871794872,
+      "rechazo_fuera_vocabulario": 0.990909090909091,
+      "n_emitidas": 610
+    },
+    {
+      "id": "dinov2b-q8-cls-cls-u0.94",
+      "modelo": "dinov2b-q8-cls",
+      "rep": "cls",
+      "umbral": 0.94,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.959246491777834,
+      "precision_li_conservador": 0.9381778108470861,
+      "cobertura_correcta": 0.22519612367328104,
+      "ic95_cobertura_correcta": [
+        0.208742030412091,
+        0.2424412945538624
+      ],
+      "auroc": 0.9309525605528144,
+      "ece_top1": 0.04515523974864908,
+      "rechazo_desconocidos": 0.9895833333333334,
+      "rechazo_fuera_vocabulario": 0.9954545454545455,
+      "n_emitidas": 509
+    },
+    {
+      "id": "dinov2b-q8-cls-cls-u0.95",
+      "modelo": "dinov2b-q8-cls",
+      "rep": "cls",
+      "umbral": 0.95,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9706753015876664,
+      "precision_li_conservador": 0.9493941696063612,
+      "cobertura_correcta": 0.18412551915089986,
+      "ic95_cobertura_correcta": [
+        0.16839795357943416,
+        0.20063770166309436
+      ],
+      "auroc": 0.9309525605528144,
+      "ece_top1": 0.04515523974864908,
+      "rechazo_desconocidos": 0.9951923076923077,
+      "rechazo_fuera_vocabulario": 0.9977272727272727,
+      "n_emitidas": 411
+    },
+    {
+      "id": "dinov2b-q8-cls-cls-u0.96",
+      "modelo": "dinov2b-q8-cls",
+      "rep": "cls",
+      "umbral": 0.96,
+      "objetivo": false,
+      "criterios_t1": false,
+      "precision": 0.9909317970194086,
+      "precision_li_conservador": 0.9712250229479354,
+      "cobertura_correcta": 0.12598061836640517,
+      "ic95_cobertura_correcta": [
+        0.11307754088425286,
+        0.13991149030833963
+      ],
+      "auroc": 0.9309525605528144,
+      "ece_top1": 0.04515523974864908,
+      "rechazo_desconocidos": 0.9967948717948718,
+      "rechazo_fuera_vocabulario": 1.0,
+      "n_emitidas": 277
+    }
+  ]
+}
