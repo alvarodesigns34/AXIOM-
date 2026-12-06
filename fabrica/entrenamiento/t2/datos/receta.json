@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../../coordinacion/contratos/receta.schema.json",
+  "id": "codex-t2x-datos",
+  "carril": "codex",
+  "descripcion": "Disponibilidad, recortes verificables y auditoría pública del lote T2-X de Open Images.",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": ["openimages-v7", "core50"],
+  "modelos": [],
+  "semillas": [],
+  "red": ["storage.googleapis.com", "open-images-dataset.s3.amazonaws.com", "bias.csr.unibo.it"],
+  "humo": {
+    "comando": ["python", "humo.py"],
+    "tiempo_max_s": 60,
+    "salida": "../../local/t2x/humo.json",
+    "metricas": {
+      "recorte_exacto": 1,
+      "auditoria_valida": 1,
+      "familias_disjuntas": 3,
+      "rechazos_privacidad": 1
+    },
+    "tolerancia": 0
+  },
+  "produce": [
+    {"tipo": "informe", "ruta": "../../local/t2x/seleccion-final/disponibilidad.json"},
+    {"tipo": "informe", "ruta": "../../local/t2x/lote/entrega.json"}
+  ],
+  "notas": "Selección determinista por hash de autor y de imagen. El humo no usa red."
+}
