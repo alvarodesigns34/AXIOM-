@@ -27,7 +27,7 @@ from datos_t3 import (
     leer_json,
     metadatos_filas,
 )
-from exportar_t3 import vectorizar_filas_onnx
+from exportar_t3 import vectorizar_onnx_reanudable
 
 sys.path.insert(0, str(ENTRENAMIENTO / "plantilla"))
 sys.path.insert(0, str(ENTRENAMIENTO / "laboratorio"))
@@ -43,6 +43,7 @@ def principal():
     p.add_argument("--recortes", default=str(LOCAL / "recortes-t2x"))
     p.add_argument("--salida", default=str(SALIDA_T3 / "desarrollo-final.json"))
     p.add_argument("--procesos", type=int, default=2)
+    p.add_argument("--max-segundos", type=int, default=450)
     a = p.parse_args()
 
     ruta_final = Path(a.salida)
@@ -78,7 +79,14 @@ def principal():
         f"[evaluar_final] Midiendo desarrollo final ({len(filas_dev)} filas) UNA VEZ con ONNX int8 lote 1...",
         flush=True,
     )
-    x_dev = vectorizar_filas_onnx(ruta_onnx, Path(a.recortes), filas_dev, extraccion, procesos=a.procesos)
+    dev_npy = LOCAL / "t3-vec" / exp["id_experimento"] / "desarrollo_final.npy"
+    x_dev = vectorizar_onnx_reanudable(
+        ruta_onnx, Path(a.recortes), filas_dev, extraccion, dev_npy,
+        sha256_onnx=sha_onnx, procesos=a.procesos, max_segundos=a.max_segundos, t_inicio=t0,
+    )
+    if x_dev is None:
+        print(json.dumps({"completo": False, "fase": "vectorizacion_desarrollo_final"}), flush=True)
+        return
     pred = predecir_json(doc_cabeza, x_dev)
     m = medir(
         meta_dev["clase"],

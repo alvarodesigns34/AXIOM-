@@ -99,6 +99,61 @@ def vectorizar_filas_onnx(
     return np.stack(vecs, axis=0).astype(np.float32)
 
 
+def vectorizar_onnx_reanudable(
+    ruta_onnx: Path,
+    base_recortes: Path,
+    filas: list[dict],
+    extraccion: str,
+    destino_npy: Path,
+    *,
+    sha256_onnx: str,
+    procesos: int = 2,
+    bloque: int = 128,
+    max_segundos: int = 450,
+    t_inicio: float | None = None,
+) -> np.ndarray | None:
+    """Vectoriza recortes en lote 1 / 1 hilo guardando progreso cada bloque; devuelve None si pausa por tiempo."""
+    t_glob = time.monotonic() if t_inicio is None else t_inicio
+    n = len(filas)
+    meta_ruta = destino_npy.with_suffix(".meta.json")
+    hechos = 0
+    if destino_npy.is_file() and meta_ruta.is_file():
+        meta = leer_json(meta_ruta)
+        if meta.get("n") == n and meta.get("sha256_onnx") == sha256_onnx and meta.get("extraccion") == extraccion:
+            hechos = int(meta.get("completados", 0))
+            if hechos >= n:
+                return np.load(destino_npy)
+
+    destino_npy.parent.mkdir(parents=True, exist_ok=True)
+    mm = np.lib.format.open_memmap(
+        destino_npy, mode="w+" if hechos == 0 else "r+", dtype=np.float32, shape=(n, 384)
+    )
+    tareas = [(str(ruta_recorte(base_recortes, f)), f["sha256"]) for f in filas]
+    t0 = time.monotonic()
+    hechos_ini = hechos
+    with ProcessPoolExecutor(
+        max_workers=max(1, procesos), initializer=_iniciar_worker, initargs=(str(ruta_onnx), extraccion)
+    ) as pool:
+        for inicio in range(hechos, n, bloque):
+            fin = min(n, inicio + bloque)
+            vecs = list(pool.map(_vectorizar_uno, tareas[inicio:fin], chunksize=8))
+            mm[inicio:fin] = np.stack(vecs, axis=0).astype(np.float32)
+            mm.flush()
+            hechos = fin
+            dt = time.monotonic() - t0
+            ms = dt / max(1, hechos - hechos_ini) * 1000.0
+            escribir_json(
+                meta_ruta,
+                {"n": n, "completados": hechos, "sha256_onnx": sha256_onnx, "extraccion": extraccion, "ms_img": round(ms, 1)},
+            )
+            print(f"[onnx-vec] {destino_npy.name}: {hechos}/{n} ({100*hechos/n:.1f}%) · {ms:.1f} ms/img", flush=True)
+            if max_segundos > 0 and (time.monotonic() - t_glob) >= max_segundos and hechos < n:
+                del mm
+                return None
+    del mm
+    return np.load(destino_npy)
+
+
 def coseno(a: np.ndarray, b: np.ndarray) -> float:
     a64, b64 = a.astype(np.float64), b.astype(np.float64)
     return float(np.clip(np.dot(a64, b64) / (np.linalg.norm(a64) * np.linalg.norm(b64)), -1.0, 1.0))
@@ -268,6 +323,7 @@ def principal():
     p.add_argument("--version-cabeza", default="1.0.0")
     p.add_argument("--espacio", default="t3-dinov2s-q8-media-v1")
     p.add_argument("--procesos", type=int, default=2)
+    p.add_argument("--max-segundos", type=int, default=450, help="Pausa limpia si la vectorización ONNX excede N segundos (0 = sin límite)")
     p.add_argument("--reutilizar-vectores", action="store_true", help="Reutiliza cal.npy/busq.npy si ya existen del mismo ONNX")
     p.add_argument("--solo-exportar-onnx", action="store_true", help="Exporta y verifica paridad sin vectorizar cal/busq")
     a = p.parse_args()
@@ -374,32 +430,25 @@ def principal():
         print(json.dumps(resumen_exp["metricas_paridad"], indent=2), flush=True)
         return
 
-    # Vectorizar calibracion y busqueda EXACTAMENTE con el ONNX int8 exportado (lote 1, un hilo).
+    # Vectorizar calibracion y busqueda EXACTAMENTE con el ONNX int8 exportado (lote 1, un hilo), reanudable.
     vec_dir = LOCAL / "t3-vec" / ckpt["id"]
     vec_dir.mkdir(parents=True, exist_ok=True)
-    meta_vec_ruta = vec_dir / "meta.json"
     cal_ruta = vec_dir / "cal.npy"
     busq_ruta = vec_dir / "busq.npy"
-    reusar = (
-        a.reutilizar_vectores
-        and meta_vec_ruta.is_file()
-        and cal_ruta.is_file()
-        and busq_ruta.is_file()
-        and leer_json(meta_vec_ruta).get("sha256_q8") == sha_q8
-        and leer_json(meta_vec_ruta).get("extraccion") == extraccion
+    x_cal = vectorizar_onnx_reanudable(
+        q8, base_recortes, filas_cal, extraccion, cal_ruta,
+        sha256_onnx=sha_q8, procesos=a.procesos, max_segundos=a.max_segundos, t_inicio=t0,
     )
-    if reusar:
-        print(f"[exportar_t3] Reutilizando vectores ONNX int8 verificados ({sha_q8[:12]})...", flush=True)
-        x_cal = np.load(cal_ruta)
-        x_busq = np.load(busq_ruta)
-    else:
-        print(f"[exportar_t3] Vectorizando calibración ({len(filas_cal)}) con ONNX int8 lote 1...", flush=True)
-        x_cal = vectorizar_filas_onnx(q8, base_recortes, filas_cal, extraccion, procesos=a.procesos)
-        print(f"[exportar_t3] Vectorizando búsqueda ({len(filas_busq)}) con ONNX int8 lote 1...", flush=True)
-        x_busq = vectorizar_filas_onnx(q8, base_recortes, filas_busq, extraccion, procesos=a.procesos)
-        np.save(cal_ruta, x_cal)
-        np.save(busq_ruta, x_busq)
-        escribir_json(meta_vec_ruta, {"sha256_q8": sha_q8, "extraccion": extraccion, "n_cal": len(filas_cal), "n_busq": len(filas_busq)})
+    if x_cal is None:
+        print(json.dumps({"completo": False, "fase": "calibracion"}), flush=True)
+        return
+    x_busq = vectorizar_onnx_reanudable(
+        q8, base_recortes, filas_busq, extraccion, busq_ruta,
+        sha256_onnx=sha_q8, procesos=a.procesos, max_segundos=a.max_segundos, t_inicio=t0,
+    )
+    if x_busq is None:
+        print(json.dumps({"completo": False, "fase": "busqueda"}), flush=True)
+        return
 
     meta_cal = metadatos_filas(filas_cal, vocabulario_lista)
     meta_busq = metadatos_filas(filas_busq, vocabulario_lista)
