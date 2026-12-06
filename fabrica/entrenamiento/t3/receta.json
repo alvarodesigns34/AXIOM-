@@ -1,0 +1,48 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "antigravity-t3-ajuste-fino",
+  "carril": "antigravity",
+  "descripcion": "Ajuste fino parcial de DINOv2-S/14 con outlier exposure sobre el lote T2-X certificado, exportación ONNX int8 y cabeza T1.",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [
+    "openimages-v7",
+    "core50"
+  ],
+  "modelos": [
+    "dinov2s-oficial@1.0.0",
+    "dinov2s-q8@1.0.0"
+  ],
+  "semillas": [
+    17
+  ],
+  "red": [
+    "codeload.github.com",
+    "dl.fbaipublicfiles.com",
+    "bias.csr.unibo.it",
+    "open-images-dataset.s3.amazonaws.com"
+  ],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py"
+    ],
+    "tiempo_max_s": 180,
+    "salida": "../salida/t3/humo/humo.json",
+    "metricas": {
+      "proyecciones_q8": 48,
+      "coseno_cls_q8_minimo": 0.999783,
+      "coseno_media_q8_minimo": 0.999952,
+      "paridad_cabeza_filas": 2,
+      "perdida_finita": 1.0
+    },
+    "tolerancia": 0.005
+  },
+  "produce": [
+    {
+      "tipo": "informe",
+      "ruta": "../salida/t3/humo/humo.json"
+    }
+  ],
+  "notas": "La prueba de humo usa tensores sintéticos y verifica entrenamiento parcial, exportación ONNX fp32/q8 (solo pesos int8 por canal), paridad >= 0,99 y paridad Python/ONNX/TypeScript de cabeza.json."
+}
