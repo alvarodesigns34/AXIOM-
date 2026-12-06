@@ -82,7 +82,8 @@ def fila(f: dict) -> list[str]:
         e.append('privacidad no apta')
     if f.get('clase') == DESCONOCIDO:
         # Desde T1d (plan 0.7.0) también en entrenamiento, como negativos del lineal; nunca como clase.
-        if f.get('conjunto') != 'openimages-v7' or f.get('particion') not in ('entrenamiento', 'calibracion', 'desarrollo'):
+        # T2-X: también en la partición de búsqueda (campo piloto_maestros).
+        if f.get('conjunto') != 'openimages-v7' or f.get('particion') not in ('entrenamiento', 'calibracion', 'desarrollo', 'piloto_maestros'):
             e.append('desconocido solo en Open Images')
         if not f.get('clase_origen'):
             e.append('desconocido sin clase_origen')
