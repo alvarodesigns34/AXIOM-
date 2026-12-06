@@ -261,6 +261,7 @@ def principal():
     p.add_argument("--modo-q8", default="solo-pesos", choices=["solo-pesos", "completa", "simetrica", "ultimos-8"])
     p.add_argument("--modo-sesgos", default="auto", choices=["auto", "directo", "oof"])
     p.add_argument("--umbral-wilson", type=float, default=None, help="Umbral Wilson en calibración (por defecto el mejor del ckpt)")
+    p.add_argument("--umbral-fijo", type=float, default=None, help="Opcional: fija explícitamente el umbral de puntuación (mantiene sigmoide calibrado en calibracion)")
     p.add_argument("--id-extractor", default="t3-dinov2s-q8")
     p.add_argument("--version-extractor", default="1.0.0")
     p.add_argument("--id-cabeza", default="t3-cabeza-t1")
@@ -431,6 +432,10 @@ def principal():
     politica = ajustar_politica(
         lc_para_politica, dc, meta_cal["clase"], meta_cal["grupo"], vocabulario, regla, crit, peso_cal
     )
+    if a.umbral_fijo is not None:
+        import dataclasses
+
+        politica = dataclasses.replace(politica, global_=float(a.umbral_fijo))
 
     info_cabeza = exportar_cabeza_contrato(
         destino,
