@@ -384,6 +384,45 @@ def calcular_perdida(
             "unk": float(l_unk.item()),
         }
 
+    if tipo == "cosfocal_oe":
+        # Combina margen aditivo tipo CosFace en ID (conos más compactos) + penalización focal-hinge en OOD duros.
+        s_margen = s_id.clone()
+        s_margen.scatter_add_(1, y_id[:, None], torch.full((len(y_id), 1), -margen_cosface))
+        l_ce = F.cross_entropy(s_margen, y_id, label_smoothing=label_smoothing)
+
+        pos = s_id.gather(1, y_id[:, None]).squeeze(1)
+        mascara_neg = torch.ones_like(s_id, dtype=torch.bool)
+        mascara_neg.scatter_(1, y_id[:, None], False)
+        s_neg_id = s_id.masked_fill(~mascara_neg, -1e9)
+        top_neg_id = s_neg_id.max(dim=1).values
+        l_id_margen = F.softplus(2.5 - pos).mean() + 0.6 * F.relu(top_neg_id - (-0.2)).pow(2).mean()
+
+        def hinge_duro(s_out: torch.Tensor) -> torch.Tensor:
+            top1 = s_out.max(dim=1).values
+            exceso_top1 = F.relu(top1 - margen_ood)
+            exceso_todo = F.relu(s_out - margen_ood)
+            termino = (
+                exceso_top1.pow(2).mean()
+                + 0.40 * exceso_top1.pow(3).mean()
+                + 0.35 * exceso_todo.pow(2).sum(dim=1).mean()
+            )
+            if peso_kl > 0:
+                termino = termino + peso_kl * (-F.log_softmax(s_out, dim=1).mean())
+            return termino
+
+        l_oov = hinge_duro(s_oov)
+        l_unk = hinge_duro(s_unk)
+        total = l_ce + 0.80 * l_id_margen + peso_oov * l_oov + peso_unk * l_unk
+        if s_mix is not None and peso_mix > 0:
+            l_mix = F.relu(s_mix.max(dim=1).values - (margen_ood + 0.4)).pow(2).mean()
+            total = total + peso_mix * l_mix
+        return total, {
+            "ce": float(l_ce.item()),
+            "pos": float(pos.mean().item()),
+            "oov": float(l_oov.item()),
+            "unk": float(l_unk.item()),
+        }
+
     raise ValueError(f"Tipo de pérdida desconocido: {tipo}")
 
 
@@ -499,7 +538,11 @@ def principal():
     p.add_argument("--bloques-entrenables", type=int, default=3, choices=[1, 2, 3, 4])
     p.add_argument("--extraccion", default="media_parches", choices=["media_parches", "cls"])
     p.add_argument("--vistas", default="original,espejo")
-    p.add_argument("--perdida", default="ovr_bce_ce", choices=["ovr_bce_ce", "ce_oe_energia", "cosface_oe", "focal_hinge_oe"])
+    p.add_argument(
+        "--perdida",
+        default="ovr_bce_ce",
+        choices=["ovr_bce_ce", "ce_oe_energia", "cosface_oe", "focal_hinge_oe", "cosfocal_oe"],
+    )
     p.add_argument("--cabeza-coseno", action="store_true")
     p.add_argument("--pasos", type=int, default=260)
     p.add_argument("--pasos-pulido", type=int, default=40, help="Pasos finales sin patch dropout y LR bajo")
@@ -704,13 +747,26 @@ def principal():
         n1 = a.lote_id
         n2 = n1 + a.lote_oov
 
-        # Mixup sintético en espacio de tokens entre ID y OOD (o entre dos clases ID distintas) como OOD difícil.
+        # Mixup sintético en espacio de tokens: mitad ID+OOD y mitad entre dos clases ID distintas.
         if a.lote_mix > 0:
-            lam = torch.from_numpy(rng.uniform(0.35, 0.65, size=(a.lote_mix, 1, 1)).astype(np.float32))
-            i_a = rng.integers(0, n1, size=a.lote_mix)
-            i_b = rng.integers(n1, len(todos_idx), size=a.lote_mix)
-            x_mix = lam * x_lote[i_a] + (1.0 - lam) * x_lote[i_b]
-            x_in = torch.cat([x_lote, x_mix], dim=0)
+            m1 = a.lote_mix // 2
+            m2 = a.lote_mix - m1
+            partes_mix = []
+            if m1 > 0:
+                lam1 = torch.from_numpy(rng.uniform(0.35, 0.65, size=(m1, 1, 1)).astype(np.float32))
+                i_a = rng.integers(0, n1, size=m1)
+                i_b = rng.integers(n1, len(todos_idx), size=m1)
+                partes_mix.append(lam1 * x_lote[i_a] + (1.0 - lam1) * x_lote[i_b])
+            if m2 > 0:
+                lam2 = torch.from_numpy(rng.uniform(0.40, 0.60, size=(m2, 1, 1)).astype(np.float32))
+                y_lote_id = meta_tr["y_voc"][b_id]
+                i_c = rng.integers(0, n1, size=m2)
+                i_d = rng.integers(0, n1, size=m2)
+                for k_m in range(m2):
+                    if y_lote_id[i_c[k_m]] == y_lote_id[i_d[k_m]]:
+                        i_d[k_m] = (i_d[k_m] + 1) % n1
+                partes_mix.append(lam2 * x_lote[i_c] + (1.0 - lam2) * x_lote[i_d])
+            x_in = torch.cat([x_lote, *partes_mix], dim=0)
         else:
             x_in = x_lote
 
@@ -937,8 +993,8 @@ def principal():
 
         # Reajuste de cabeza lineal sobre todas las características ajustadas (entrenamiento original)
         candidatos_locales = [
-            (top_dir, nombre_var, estado_var, w_dir_np, b_dir_np),
-            (top_adj, nombre_var, estado_var, w_dir_np, b_adj_np),
+            (top_dir, nombre_var, estado_var, w_dir_np, b_dir_np, b_dir_np, False),
+            (top_adj, nombre_var, estado_var, w_dir_np, b_adj_np, b_dir_np, True),
         ]
         if not a.sin_refit_final:
             x_tr_fin = extraer_vectores_cola(modelo, caches_tr[0], lote=64)
@@ -976,7 +1032,7 @@ def principal():
                 f"auroc={top_ovr['auroc']:.4f} ece={top_ovr['ece_top1']:.4f}",
                 flush=True,
             )
-            candidatos_locales.append((top_ovr, nombre_var, estado_var, w_ovr, b_ovr))
+            candidatos_locales.append((top_ovr, nombre_var, estado_var, w_ovr, b_ovr, b_ovr, False))
 
             # Refit 2: método «lineal» clásico del laboratorio (ridge + hinge negativos) sobre características ajustadas
             sel = meta_tr["estrato"] == 0
@@ -1015,13 +1071,13 @@ def principal():
                 f"auroc={top_lin['auroc']:.4f} ece={top_lin['ece_top1']:.4f}",
                 flush=True,
             )
-            candidatos_locales.append((top_lin, nombre_var, estado_var, w_lin, b_lin))
+            candidatos_locales.append((top_lin, nombre_var, estado_var, w_lin, b_lin, b_lin, False))
 
         for cand in candidatos_locales:
             if mejor_res is None or mejor_fila([mejor_res, cand[0]]) is cand[0]:
                 mejor_res = cand[0]
                 mejor_variante = (cand[1], cand[2])
-                mejor_cabeza_pesos = (cand[3], cand[4])
+                mejor_cabeza_pesos = (cand[3], cand[4], cand[5], cand[6])
 
     # Guardar checkpoint local de la mejor variante y JSON en salida/t3/busqueda/
     ckpts_dir = LOCAL / "t3-ckpts"
@@ -1038,6 +1094,8 @@ def principal():
             "cola_backbone": modelo.estado_cola_backbone(),
             "cabeza_w": torch.from_numpy(mejor_cabeza_pesos[0].astype(np.float32)),
             "cabeza_b": torch.from_numpy(mejor_cabeza_pesos[1].astype(np.float32)),
+            "cabeza_b_cruda": torch.from_numpy(mejor_cabeza_pesos[2].astype(np.float32)),
+            "cabeza_usa_sesgos_oof": bool(mejor_cabeza_pesos[3]),
             "mejor_busqueda": mejor_res,
             "args": vars(a),
         },
