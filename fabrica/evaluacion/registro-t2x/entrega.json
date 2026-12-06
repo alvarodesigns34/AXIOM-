@@ -1,0 +1,1147 @@
+{
+  "vocabulario": [
+    "banco",
+    "boligrafo",
+    "bolso",
+    "botella",
+    "caja",
+    "cama",
+    "cojin",
+    "copa",
+    "cuchara",
+    "cuenco",
+    "estanteria",
+    "fregadero",
+    "gafas",
+    "guitarra",
+    "jarron",
+    "lampara",
+    "lata",
+    "libro",
+    "mesa",
+    "monitor",
+    "movil",
+    "naranja",
+    "pan",
+    "paraguas",
+    "pastel",
+    "pelota",
+    "peluche",
+    "pizza",
+    "planta",
+    "plato",
+    "portatil",
+    "reloj",
+    "silla",
+    "sofa",
+    "taza",
+    "teclado",
+    "televisor",
+    "tomate",
+    "vela",
+    "ventilador",
+    "zapato"
+  ],
+  "totales": {
+    "entrenamiento": 27722,
+    "calibracion": 4492,
+    "busqueda": 4310,
+    "desarrollo_final": 4408
+  },
+  "por_clase": {
+    "adaptador_enchufe": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "alicates": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "altavoz": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "aspiradora": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "auriculares": {
+      "entrenamiento": 134,
+      "calibracion": 23,
+      "busqueda": 24,
+      "desarrollo_final": 20
+    },
+    "banco": {
+      "entrenamiento": 480,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "bate": {
+      "entrenamiento": 49,
+      "calibracion": 8,
+      "busqueda": 5,
+      "desarrollo_final": 5
+    },
+    "batidora": {
+      "entrenamiento": 44,
+      "calibracion": 8,
+      "busqueda": 9,
+      "desarrollo_final": 4
+    },
+    "bloques_juguete": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "boligrafo": {
+      "entrenamiento": 200,
+      "calibracion": 44,
+      "busqueda": 50,
+      "desarrollo_final": 29
+    },
+    "bolsa": {
+      "entrenamiento": 101,
+      "calibracion": 20,
+      "busqueda": 22,
+      "desarrollo_final": 19
+    },
+    "bolso": {
+      "entrenamiento": 196,
+      "calibracion": 59,
+      "busqueda": 37,
+      "desarrollo_final": 39
+    },
+    "bombilla": {
+      "entrenamiento": 63,
+      "calibracion": 20,
+      "busqueda": 22,
+      "desarrollo_final": 12
+    },
+    "botella": {
+      "entrenamiento": 1000,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "brocoli": {
+      "entrenamiento": 54,
+      "calibracion": 11,
+      "busqueda": 9,
+      "desarrollo_final": 5
+    },
+    "cable": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "cafetera": {
+      "entrenamiento": 51,
+      "calibracion": 11,
+      "busqueda": 17,
+      "desarrollo_final": 10
+    },
+    "caja": {
+      "entrenamiento": 366,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "calculadora": {
+      "entrenamiento": 32,
+      "calibracion": 4,
+      "busqueda": 9,
+      "desarrollo_final": 7
+    },
+    "cama": {
+      "entrenamiento": 383,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "cargador": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "cartera": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "cepillo_dientes": {
+      "entrenamiento": 13,
+      "calibracion": 6,
+      "busqueda": 3,
+      "desarrollo_final": 3
+    },
+    "cesta": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "cinta_adhesiva": {
+      "entrenamiento": 28,
+      "calibracion": 5,
+      "busqueda": 4,
+      "desarrollo_final": 5
+    },
+    "cinta_metrica": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "cojin": {
+      "entrenamiento": 222,
+      "calibracion": 45,
+      "busqueda": 40,
+      "desarrollo_final": 52
+    },
+    "cometa": {
+      "entrenamiento": 75,
+      "calibracion": 12,
+      "busqueda": 8,
+      "desarrollo_final": 12
+    },
+    "copa": {
+      "entrenamiento": 684,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "cuaderno": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "cubo_basura": {
+      "entrenamiento": 147,
+      "calibracion": 28,
+      "busqueda": 29,
+      "desarrollo_final": 36
+    },
+    "cuchara": {
+      "entrenamiento": 178,
+      "calibracion": 40,
+      "busqueda": 51,
+      "desarrollo_final": 31
+    },
+    "cuchillo_cocina": {
+      "entrenamiento": 41,
+      "calibracion": 11,
+      "busqueda": 16,
+      "desarrollo_final": 8
+    },
+    "cuenco": {
+      "entrenamiento": 228,
+      "calibracion": 60,
+      "busqueda": 54,
+      "desarrollo_final": 36
+    },
+    "destornillador": {
+      "entrenamiento": 9,
+      "calibracion": 3,
+      "busqueda": 3,
+      "desarrollo_final": 0
+    },
+    "donut": {
+      "entrenamiento": 31,
+      "calibracion": 4,
+      "busqueda": 14,
+      "desarrollo_final": 5
+    },
+    "escoba": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "esquis": {
+      "entrenamiento": 66,
+      "calibracion": 13,
+      "busqueda": 11,
+      "desarrollo_final": 7
+    },
+    "estanteria": {
+      "entrenamiento": 1000,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "fregadero": {
+      "entrenamiento": 213,
+      "calibracion": 41,
+      "busqueda": 45,
+      "desarrollo_final": 43
+    },
+    "frigorifico": {
+      "entrenamiento": 93,
+      "calibracion": 20,
+      "busqueda": 23,
+      "desarrollo_final": 15
+    },
+    "frisbi": {
+      "entrenamiento": 20,
+      "calibracion": 2,
+      "busqueda": 2,
+      "desarrollo_final": 2
+    },
+    "gafas": {
+      "entrenamiento": 390,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "gorra": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "grapadora": {
+      "entrenamiento": 16,
+      "calibracion": 1,
+      "busqueda": 7,
+      "desarrollo_final": 3
+    },
+    "guante_beisbol": {
+      "entrenamiento": 44,
+      "calibracion": 9,
+      "busqueda": 6,
+      "desarrollo_final": 6
+    },
+    "guitarra": {
+      "entrenamiento": 567,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "hervidor": {
+      "entrenamiento": 110,
+      "calibracion": 34,
+      "busqueda": 33,
+      "desarrollo_final": 17
+    },
+    "horno": {
+      "entrenamiento": 118,
+      "calibracion": 20,
+      "busqueda": 15,
+      "desarrollo_final": 21
+    },
+    "huevo": {
+      "entrenamiento": 108,
+      "calibracion": 31,
+      "busqueda": 31,
+      "desarrollo_final": 14
+    },
+    "inodoro": {
+      "entrenamiento": 140,
+      "calibracion": 33,
+      "busqueda": 30,
+      "desarrollo_final": 19
+    },
+    "jabon": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "jarra": {
+      "entrenamiento": 79,
+      "calibracion": 25,
+      "busqueda": 23,
+      "desarrollo_final": 15
+    },
+    "jarron": {
+      "entrenamiento": 319,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 56
+    },
+    "lampara": {
+      "entrenamiento": 346,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 59
+    },
+    "lapiz": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "lata": {
+      "entrenamiento": 315,
+      "calibracion": 48,
+      "busqueda": 51,
+      "desarrollo_final": 37
+    },
+    "lavadora": {
+      "entrenamiento": 46,
+      "calibracion": 7,
+      "busqueda": 17,
+      "desarrollo_final": 10
+    },
+    "libro": {
+      "entrenamiento": 710,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "limon": {
+      "entrenamiento": 137,
+      "calibracion": 28,
+      "busqueda": 31,
+      "desarrollo_final": 33
+    },
+    "linterna": {
+      "entrenamiento": 11,
+      "calibracion": 6,
+      "busqueda": 3,
+      "desarrollo_final": 1
+    },
+    "llave_inglesa": {
+      "entrenamiento": 12,
+      "calibracion": 5,
+      "busqueda": 3,
+      "desarrollo_final": 2
+    },
+    "llaves": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "maleta": {
+      "entrenamiento": 83,
+      "calibracion": 19,
+      "busqueda": 11,
+      "desarrollo_final": 19
+    },
+    "mando": {
+      "entrenamiento": 31,
+      "calibracion": 16,
+      "busqueda": 6,
+      "desarrollo_final": 7
+    },
+    "manzana": {
+      "entrenamiento": 141,
+      "calibracion": 28,
+      "busqueda": 40,
+      "desarrollo_final": 27
+    },
+    "martillo": {
+      "entrenamiento": 24,
+      "calibracion": 3,
+      "busqueda": 6,
+      "desarrollo_final": 1
+    },
+    "mesa": {
+      "entrenamiento": 1000,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "microondas": {
+      "entrenamiento": 82,
+      "calibracion": 19,
+      "busqueda": 15,
+      "desarrollo_final": 13
+    },
+    "mochila": {
+      "entrenamiento": 112,
+      "calibracion": 25,
+      "busqueda": 24,
+      "desarrollo_final": 18
+    },
+    "monitor": {
+      "entrenamiento": 455,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "monopatin": {
+      "entrenamiento": 89,
+      "calibracion": 19,
+      "busqueda": 23,
+      "desarrollo_final": 10
+    },
+    "movil": {
+      "entrenamiento": 375,
+      "calibracion": 53,
+      "busqueda": 38,
+      "desarrollo_final": 50
+    },
+    "naranja": {
+      "entrenamiento": 154,
+      "calibracion": 36,
+      "busqueda": 37,
+      "desarrollo_final": 32
+    },
+    "olla": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "pan": {
+      "entrenamiento": 207,
+      "calibracion": 53,
+      "busqueda": 50,
+      "desarrollo_final": 42
+    },
+    "papel_higienico": {
+      "entrenamiento": 27,
+      "calibracion": 12,
+      "busqueda": 7,
+      "desarrollo_final": 6
+    },
+    "paraguas": {
+      "entrenamiento": 481,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "pastel": {
+      "entrenamiento": 715,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "peine": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "pelota": {
+      "entrenamiento": 503,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "peluche": {
+      "entrenamiento": 209,
+      "calibracion": 49,
+      "busqueda": 44,
+      "desarrollo_final": 28
+    },
+    "perrito_caliente": {
+      "entrenamiento": 35,
+      "calibracion": 7,
+      "busqueda": 11,
+      "desarrollo_final": 3
+    },
+    "pila": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "pizza": {
+      "entrenamiento": 157,
+      "calibracion": 36,
+      "busqueda": 29,
+      "desarrollo_final": 25
+    },
+    "plancha": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "planta": {
+      "entrenamiento": 1000,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "platano": {
+      "entrenamiento": 115,
+      "calibracion": 16,
+      "busqueda": 23,
+      "desarrollo_final": 11
+    },
+    "plato": {
+      "entrenamiento": 582,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 55
+    },
+    "portatil": {
+      "entrenamiento": 527,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "raqueta": {
+      "entrenamiento": 79,
+      "calibracion": 27,
+      "busqueda": 19,
+      "desarrollo_final": 12
+    },
+    "raton": {
+      "entrenamiento": 106,
+      "calibracion": 28,
+      "busqueda": 18,
+      "desarrollo_final": 13
+    },
+    "regla": {
+      "entrenamiento": 41,
+      "calibracion": 7,
+      "busqueda": 11,
+      "desarrollo_final": 8
+    },
+    "regleta": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "reloj": {
+      "entrenamiento": 282,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 47
+    },
+    "rotulador": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "sandwich": {
+      "entrenamiento": 132,
+      "calibracion": 29,
+      "busqueda": 27,
+      "desarrollo_final": 27
+    },
+    "sarten": {
+      "entrenamiento": 130,
+      "calibracion": 28,
+      "busqueda": 35,
+      "desarrollo_final": 20
+    },
+    "secador": {
+      "entrenamiento": 6,
+      "calibracion": 0,
+      "busqueda": 1,
+      "desarrollo_final": 0
+    },
+    "silla": {
+      "entrenamiento": 1000,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "snowboard": {
+      "entrenamiento": 41,
+      "calibracion": 14,
+      "busqueda": 14,
+      "desarrollo_final": 4
+    },
+    "sofa": {
+      "entrenamiento": 266,
+      "calibracion": 60,
+      "busqueda": 49,
+      "desarrollo_final": 56
+    },
+    "tabla_cortar": {
+      "entrenamiento": 27,
+      "calibracion": 7,
+      "busqueda": 9,
+      "desarrollo_final": 9
+    },
+    "tabla_surf": {
+      "entrenamiento": 96,
+      "calibracion": 29,
+      "busqueda": 19,
+      "desarrollo_final": 25
+    },
+    "tableta": {
+      "entrenamiento": 150,
+      "calibracion": 27,
+      "busqueda": 24,
+      "desarrollo_final": 22
+    },
+    "taladro": {
+      "entrenamiento": 29,
+      "calibracion": 7,
+      "busqueda": 5,
+      "desarrollo_final": 2
+    },
+    "tarro": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "taza": {
+      "entrenamiento": 975,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "teclado": {
+      "entrenamiento": 680,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "televisor": {
+      "entrenamiento": 533,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    },
+    "tenedor": {
+      "entrenamiento": 138,
+      "calibracion": 31,
+      "busqueda": 42,
+      "desarrollo_final": 25
+    },
+    "tetera": {
+      "entrenamiento": 113,
+      "calibracion": 34,
+      "busqueda": 27,
+      "desarrollo_final": 18
+    },
+    "tijeras": {
+      "entrenamiento": 63,
+      "calibracion": 14,
+      "busqueda": 15,
+      "desarrollo_final": 11
+    },
+    "toalla": {
+      "entrenamiento": 24,
+      "calibracion": 10,
+      "busqueda": 6,
+      "desarrollo_final": 9
+    },
+    "tomate": {
+      "entrenamiento": 206,
+      "calibracion": 40,
+      "busqueda": 32,
+      "desarrollo_final": 30
+    },
+    "tostadora": {
+      "entrenamiento": 13,
+      "calibracion": 6,
+      "busqueda": 0,
+      "desarrollo_final": 3
+    },
+    "vaso": {
+      "entrenamiento": 0,
+      "calibracion": 0,
+      "busqueda": 0,
+      "desarrollo_final": 0
+    },
+    "vela": {
+      "entrenamiento": 219,
+      "calibracion": 38,
+      "busqueda": 39,
+      "desarrollo_final": 42
+    },
+    "ventilador": {
+      "entrenamiento": 183,
+      "calibracion": 51,
+      "busqueda": 29,
+      "desarrollo_final": 30
+    },
+    "zanahoria": {
+      "entrenamiento": 85,
+      "calibracion": 22,
+      "busqueda": 16,
+      "desarrollo_final": 14
+    },
+    "zapato": {
+      "entrenamiento": 1000,
+      "calibracion": 60,
+      "busqueda": 60,
+      "desarrollo_final": 60
+    }
+  },
+  "desconocidos": {
+    "entrenamiento": 4332,
+    "calibracion": 1347,
+    "busqueda": 1252,
+    "desarrollo_final": 1676
+  },
+  "mids_por_rol": {
+    "entrenamiento": 114,
+    "calibracion": 107,
+    "busqueda": 110,
+    "desarrollo_final": 109
+  },
+  "archivos": {
+    "manifiesto-entrenamiento-01.jsonl.gz": {
+      "filas": 12000,
+      "bytes": 2068370,
+      "sha256": "037a096dd015213cdc3e118acf99447d826e8b845c7e27154203b0776128ec9f"
+    },
+    "manifiesto-entrenamiento-02.jsonl.gz": {
+      "filas": 12000,
+      "bytes": 2063953,
+      "sha256": "880ab2342d041116d23b60bd151c4cdcd5c1b862f66b9f2a96ef0e6dce1ca1ea"
+    },
+    "manifiesto-entrenamiento-03.jsonl.gz": {
+      "filas": 3722,
+      "bytes": 610584,
+      "sha256": "115f055f91342bd75f56cc952c97424dc42e783a68a0c8bcd124bf6639695da8"
+    },
+    "atribuciones-entrenamiento-0.jsonl.gz": {
+      "filas": 4245,
+      "bytes": 243495,
+      "sha256": "267f579d5b3a55f0902c6034d1b4b2699ebc643eac2c0e56d4d26277054823fd"
+    },
+    "atribuciones-entrenamiento-1.jsonl.gz": {
+      "filas": 2004,
+      "bytes": 115398,
+      "sha256": "0a0b29fead727f82b3485ee314b006194568f1f8e58083fc27b97884d997d6ad"
+    },
+    "atribuciones-entrenamiento-2.jsonl.gz": {
+      "filas": 1615,
+      "bytes": 93377,
+      "sha256": "9373facb5a110138722ab49cd08807f36612bd40534efbaa49f0bd8d1fe55a16"
+    },
+    "atribuciones-entrenamiento-3.jsonl.gz": {
+      "filas": 1440,
+      "bytes": 83896,
+      "sha256": "616a606a5e515dc13c6cdaff0f2f01ce858769a3b62510e9ba1e8102f2eb5985"
+    },
+    "atribuciones-entrenamiento-4.jsonl.gz": {
+      "filas": 1382,
+      "bytes": 79803,
+      "sha256": "aa29ba592c266ca8976d163b5cdc84c27168877eca0fcd8609cbdade75d7933e"
+    },
+    "atribuciones-entrenamiento-5.jsonl.gz": {
+      "filas": 1406,
+      "bytes": 81923,
+      "sha256": "e08b99f10e6baed1250ab96313e4e64cc9723dcfb24ee1a6b42a079b284f8b46"
+    },
+    "atribuciones-entrenamiento-6.jsonl.gz": {
+      "filas": 1359,
+      "bytes": 79077,
+      "sha256": "8a15d72ed004d11ab530b3fe1ff48d2fe0ddf87ef633302ab11cbe0860bbecf0"
+    },
+    "atribuciones-entrenamiento-7.jsonl.gz": {
+      "filas": 1342,
+      "bytes": 77784,
+      "sha256": "3b6df2c8334b6eaff61769b2ff3326b1854069dda1c42543c0c913c48912a63b"
+    },
+    "atribuciones-entrenamiento-8.jsonl.gz": {
+      "filas": 1315,
+      "bytes": 76857,
+      "sha256": "cdbc963358480eebc92b1684998c1a9a158dc8bd2a3586fd95c98598d745010c"
+    },
+    "atribuciones-entrenamiento-9.jsonl.gz": {
+      "filas": 1273,
+      "bytes": 75169,
+      "sha256": "caec281d21f3ad38661da1d5531d685e49e4634c10e9b7f85e6eefc59fb5af60"
+    },
+    "atribuciones-entrenamiento-a.jsonl.gz": {
+      "filas": 1253,
+      "bytes": 74155,
+      "sha256": "7b7b1184ec5fb2de87a19ebba5dc98e9e60562dc66bf435f6282e13a2e436c60"
+    },
+    "atribuciones-entrenamiento-b.jsonl.gz": {
+      "filas": 1212,
+      "bytes": 70903,
+      "sha256": "489a180cd72b70b9dbbac884929c070147698383d69445bf7c773e09e7d0d37d"
+    },
+    "atribuciones-entrenamiento-c.jsonl.gz": {
+      "filas": 1247,
+      "bytes": 73126,
+      "sha256": "af6f69a296615e3fc6e1fc219b8205f6bc9856a83e79cfd7feb99a1289aba408"
+    },
+    "atribuciones-entrenamiento-d.jsonl.gz": {
+      "filas": 1146,
+      "bytes": 67847,
+      "sha256": "ad1166cb2f325616dbdc702b5fab1692a032292f0c3f934a1669c0610ad57d31"
+    },
+    "atribuciones-entrenamiento-e.jsonl.gz": {
+      "filas": 1182,
+      "bytes": 68908,
+      "sha256": "2c215bb4093cd291e27b9538fd6511d42271b62a67c10ddfa45ff56917ac20a8"
+    },
+    "atribuciones-entrenamiento-f.jsonl.gz": {
+      "filas": 1077,
+      "bytes": 64008,
+      "sha256": "a7db3fdf241d9858d36d9fceccbb94478f40a91b8df718db192a794915d1cf26"
+    },
+    "manifiesto-calibracion-01.jsonl.gz": {
+      "filas": 4492,
+      "bytes": 787219,
+      "sha256": "b727f05b5f906fef0a7e4e736fa95b2ba94dc698ea3de21276ab723210811658"
+    },
+    "atribuciones-calibracion-0.jsonl.gz": {
+      "filas": 775,
+      "bytes": 44695,
+      "sha256": "1a0d73d3f472dabe160ff7f9b5bfdd5d34a4c030120bb04a99cce0360523be7c"
+    },
+    "atribuciones-calibracion-1.jsonl.gz": {
+      "filas": 366,
+      "bytes": 20702,
+      "sha256": "d199888a4a0066043ba9cb5dcaba5ca96c3cd81161c3d07630819c07b03be902"
+    },
+    "atribuciones-calibracion-2.jsonl.gz": {
+      "filas": 276,
+      "bytes": 16121,
+      "sha256": "32949f83d32a59f3f22e4e0aab05e5ae97d5d69864f8a7dac46822f53df4dc95"
+    },
+    "atribuciones-calibracion-3.jsonl.gz": {
+      "filas": 261,
+      "bytes": 15706,
+      "sha256": "9722d0826c03597a7b5fa6992acf0e5723dbd22b9b3c8e8687f9420a9d23cb57"
+    },
+    "atribuciones-calibracion-4.jsonl.gz": {
+      "filas": 230,
+      "bytes": 13801,
+      "sha256": "6681c0d4f0c1f0f28f7e0956621168ea294be2b909be904bfe7056d8a1e5235c"
+    },
+    "atribuciones-calibracion-5.jsonl.gz": {
+      "filas": 197,
+      "bytes": 11360,
+      "sha256": "8908f43fe05b632e5cd23bce8ec9302c14ffa2a9af5307b9225641b9d61bc713"
+    },
+    "atribuciones-calibracion-6.jsonl.gz": {
+      "filas": 202,
+      "bytes": 11733,
+      "sha256": "b38a1adf1ef889af46ee494228934f4b768c3e57b3d2263a1e57a2313c854051"
+    },
+    "atribuciones-calibracion-7.jsonl.gz": {
+      "filas": 203,
+      "bytes": 11795,
+      "sha256": "0972d027214f673f6c6b93a713ba03c2992d53d7b120e02a04b540cd452c200b"
+    },
+    "atribuciones-calibracion-8.jsonl.gz": {
+      "filas": 205,
+      "bytes": 12161,
+      "sha256": "488302a75d8f4d3e15427a8be3976868178cc85c4f0127f95ac0d039641ca801"
+    },
+    "atribuciones-calibracion-9.jsonl.gz": {
+      "filas": 238,
+      "bytes": 14307,
+      "sha256": "a9442b6258f6559e28526dbc51bdab19b4d4d252dc1b0f5a0654daaa6b3053a0"
+    },
+    "atribuciones-calibracion-a.jsonl.gz": {
+      "filas": 211,
+      "bytes": 12802,
+      "sha256": "00cd9cd1b1544a90e6b7dda9a15fa73b34db86721c1d181a0f384c85d03b2fd7"
+    },
+    "atribuciones-calibracion-b.jsonl.gz": {
+      "filas": 172,
+      "bytes": 10172,
+      "sha256": "3cf25317623c16ceb95be1fcf7d4fb07cd3dc2e96dd36ac17eb89db348b09c2e"
+    },
+    "atribuciones-calibracion-c.jsonl.gz": {
+      "filas": 194,
+      "bytes": 11275,
+      "sha256": "eb220c85177f21ed04785819c2fec654ea4a08022834a0f4bc6536bd2ab6ef21"
+    },
+    "atribuciones-calibracion-d.jsonl.gz": {
+      "filas": 213,
+      "bytes": 13090,
+      "sha256": "b348dda113ee743ba27036bafccd505d21f3cd1a582eee56b8703b7e32ff005b"
+    },
+    "atribuciones-calibracion-e.jsonl.gz": {
+      "filas": 171,
+      "bytes": 10143,
+      "sha256": "b42d79708f7c9640090404f2d4bfc40a0f24b8aa81dc469697109391db63390d"
+    },
+    "atribuciones-calibracion-f.jsonl.gz": {
+      "filas": 210,
+      "bytes": 12695,
+      "sha256": "66a700e7624543ca1a4f2a643964cd5e10b93034231dcb3a4725bdf93748d85e"
+    },
+    "manifiesto-busqueda-01.jsonl.gz": {
+      "filas": 4310,
+      "bytes": 750735,
+      "sha256": "5d7b5b8fd7c0913cc0e5cdd964d853feec7d6b8f49c352bb70191b907b573d33"
+    },
+    "atribuciones-busqueda-0.jsonl.gz": {
+      "filas": 698,
+      "bytes": 40845,
+      "sha256": "8a713dd187279ed913e8a56ce880a6a48c36dff1919d7e6e73b47db2fe68a2d2"
+    },
+    "atribuciones-busqueda-1.jsonl.gz": {
+      "filas": 353,
+      "bytes": 20280,
+      "sha256": "f949da2c89c84b717a3e36c55afe8921fac41924fcb1a13d0deda38560d6c0a7"
+    },
+    "atribuciones-busqueda-2.jsonl.gz": {
+      "filas": 284,
+      "bytes": 17072,
+      "sha256": "8553a320042b9eeb525a041295f8bdd8cbd29b5651ca912f0347d2dfc10d7f9a"
+    },
+    "atribuciones-busqueda-3.jsonl.gz": {
+      "filas": 230,
+      "bytes": 13468,
+      "sha256": "681191a510e2f069b8f5282d152664c38ed5a8603eaa475a504af33fd44a4bc4"
+    },
+    "atribuciones-busqueda-4.jsonl.gz": {
+      "filas": 213,
+      "bytes": 12819,
+      "sha256": "078edaa86c93c36188d8e095f4fd301b1534102ca41205d6ee34739b9cb468b6"
+    },
+    "atribuciones-busqueda-5.jsonl.gz": {
+      "filas": 202,
+      "bytes": 12055,
+      "sha256": "970ab6485933227812c05c01eb4f0b65af1ce58eb6214717f2f314442ea5436b"
+    },
+    "atribuciones-busqueda-6.jsonl.gz": {
+      "filas": 179,
+      "bytes": 10767,
+      "sha256": "a297897d3936612ba785fe91324c7d2a92f528163272454cc351950986882571"
+    },
+    "atribuciones-busqueda-7.jsonl.gz": {
+      "filas": 189,
+      "bytes": 10947,
+      "sha256": "f833cd71541a8da4216f35097df3803200a9323f0673185bad5b2d6e08b0c534"
+    },
+    "atribuciones-busqueda-8.jsonl.gz": {
+      "filas": 195,
+      "bytes": 11513,
+      "sha256": "4253c894469530828708efba84664814e8329e25dec11571e7936699a2907481"
+    },
+    "atribuciones-busqueda-9.jsonl.gz": {
+      "filas": 226,
+      "bytes": 13526,
+      "sha256": "5c141c60548d7d1644c1927677011a9f210485143e28b2bc37a7784d6fdcb799"
+    },
+    "atribuciones-busqueda-a.jsonl.gz": {
+      "filas": 193,
+      "bytes": 11546,
+      "sha256": "423fd003873373b0456e11491b1c97a5e8b6f3b323f2ae8efc08136291e0f2c3"
+    },
+    "atribuciones-busqueda-b.jsonl.gz": {
+      "filas": 188,
+      "bytes": 11569,
+      "sha256": "5f831b7337361803fab4c5996ce21b0439f4343e8ef0b5d3541c32add56b8fc1"
+    },
+    "atribuciones-busqueda-c.jsonl.gz": {
+      "filas": 199,
+      "bytes": 12125,
+      "sha256": "301e4336f4be72258b7d2be73cb2e2fcbc30ff027296c8c1f1a4f4c665cb85db"
+    },
+    "atribuciones-busqueda-d.jsonl.gz": {
+      "filas": 189,
+      "bytes": 11156,
+      "sha256": "6c16189c77c704b79c477365933b2b6166efa80f0c30d3d2c51f19161724e449"
+    },
+    "atribuciones-busqueda-e.jsonl.gz": {
+      "filas": 216,
+      "bytes": 12777,
+      "sha256": "a2d9b0e842db170a000c7fa631edbd059925055843f940f0784e70c5d3708927"
+    },
+    "atribuciones-busqueda-f.jsonl.gz": {
+      "filas": 160,
+      "bytes": 9412,
+      "sha256": "57453abe6fc7d18d5f455883ee36f80d15aac6e37bb6d7c1a04ab789c5ba1345"
+    },
+    "manifiesto-desarrollo_final-01.jsonl.gz": {
+      "filas": 4408,
+      "bytes": 785038,
+      "sha256": "e1b3cda2ecef4c76870fbddcd13839860b5cb35ac66886eac82d9b5dd99d04f1"
+    },
+    "atribuciones-desarrollo_final-0.jsonl.gz": {
+      "filas": 719,
+      "bytes": 41040,
+      "sha256": "52fae040c6147187bea687bd6612782ca34c09e204072a74485762f3395f2f31"
+    },
+    "atribuciones-desarrollo_final-1.jsonl.gz": {
+      "filas": 360,
+      "bytes": 20625,
+      "sha256": "7a7d4eac6a67fe308e9512d4ddda8e14a047a110d7781dd9eb670e5f06a4b7bf"
+    },
+    "atribuciones-desarrollo_final-2.jsonl.gz": {
+      "filas": 284,
+      "bytes": 16198,
+      "sha256": "cb77bc3574f67f7433262430c76f4afb21399c93b673fae4abe3a50157241d92"
+    },
+    "atribuciones-desarrollo_final-3.jsonl.gz": {
+      "filas": 235,
+      "bytes": 14201,
+      "sha256": "5a579e90a30d449a341a6bdf4bec035f2029e68a2d66ff823003ddf9bb192d6a"
+    },
+    "atribuciones-desarrollo_final-4.jsonl.gz": {
+      "filas": 251,
+      "bytes": 14842,
+      "sha256": "09859d4b096096432e9a3a9f6040afa2639cb9e4e822aa2885c4778532754a19"
+    },
+    "atribuciones-desarrollo_final-5.jsonl.gz": {
+      "filas": 207,
+      "bytes": 12151,
+      "sha256": "639d394cca984773ff632ee588e20ddff32d49bf83e785f3c4c8af5fcaf02d0d"
+    },
+    "atribuciones-desarrollo_final-6.jsonl.gz": {
+      "filas": 200,
+      "bytes": 12199,
+      "sha256": "4ebac1c1d3d848a0d069221496ac4fc3f564faa15b5f8386c816bbd06a43dbb8"
+    },
+    "atribuciones-desarrollo_final-7.jsonl.gz": {
+      "filas": 233,
+      "bytes": 13914,
+      "sha256": "99e9fbb6fbc972728aac2733d0101d058ecf8d96231b028f5a8b8b9582b947ac"
+    },
+    "atribuciones-desarrollo_final-8.jsonl.gz": {
+      "filas": 220,
+      "bytes": 12708,
+      "sha256": "a74c6af6cbeff09d85bc992c38f2a5e9bc627cfadcec8cfcf4a658eb34f5ddf1"
+    },
+    "atribuciones-desarrollo_final-9.jsonl.gz": {
+      "filas": 223,
+      "bytes": 12886,
+      "sha256": "b04922751920846793bed8e7e33864c0cf6b5c679dbce0131b9b3780d31f76fc"
+    },
+    "atribuciones-desarrollo_final-a.jsonl.gz": {
+      "filas": 203,
+      "bytes": 11868,
+      "sha256": "3ef15c3e08c81a6184f71c019e6d8586c438037aff114728a4295f07cd1eb437"
+    },
+    "atribuciones-desarrollo_final-b.jsonl.gz": {
+      "filas": 203,
+      "bytes": 12536,
+      "sha256": "384dd87754824a04dcbb03db4e1722643ff27f9963348fcae8b25d913466dd55"
+    },
+    "atribuciones-desarrollo_final-c.jsonl.gz": {
+      "filas": 210,
+      "bytes": 12400,
+      "sha256": "c92117303556b657622b2823247bb0e9ef324045101108931badaf5ac98a07fa"
+    },
+    "atribuciones-desarrollo_final-d.jsonl.gz": {
+      "filas": 203,
+      "bytes": 12182,
+      "sha256": "a5086940995fb274a14aa379bd97e35cdc75a819a54e1010eb01d09e6f263fe2"
+    },
+    "atribuciones-desarrollo_final-e.jsonl.gz": {
+      "filas": 216,
+      "bytes": 12938,
+      "sha256": "ec3bf5d5d94541707a56ed06d2147a9c1856b93516ea507b622d29a2ff56c332"
+    },
+    "atribuciones-desarrollo_final-f.jsonl.gz": {
+      "filas": 175,
+      "bytes": 10618,
+      "sha256": "ec1c2ecc841a3a6d4d10c7c242b3da460a984388d853dc1cb3ba0a9aff7c7787"
+    }
+  },
+  "bytes_imagenes_recibidos": 10786495772,
+  "filas_core50": 360,
+  "bytes_core50_recibidos": 45312097,
+  "recortes_conservados": "SHA-256 de los PNG producidos en memoria, regenerables desde los originales"
+}

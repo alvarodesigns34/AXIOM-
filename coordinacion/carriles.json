@@ -63,12 +63,14 @@
       ],
       "rutas": [
         "fabrica/datos/",
+        "fabrica/entrenamiento/",
         "fabrica/simulaciones/",
         "coordinacion/registro/datos/antigravity-",
         "coordinacion/registro/modelos/antigravity-",
         "coordinacion/estado/antigravity.md",
         "coordinacion/solicitudes/antigravity-"
-      ]
+      ],
+      "nota_t3": "2026-12-06: el propietario asigna a antigravity también el entrenamiento (T3) porque codex no tiene red; comparte fabrica/entrenamiento/."
     },
     "codex": {
       "agente": "ChatGPT Codex",

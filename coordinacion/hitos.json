@@ -1098,7 +1098,29 @@
       "rama": "axiom3/codex",
       "limites": "Los de la ampliación T2 (presupuesto.json F2): red abierta con hosts declarados, sin tope de horas, 0 USD; sin conjuntos sellados; PARADA para certificación de datos por Claude",
       "autorizacion": "Propietario 2026-12-05 («Sí, opción 1 para codex en la nube»)",
-      "siguiente_accion": "codex ejecuta el encargo T2-X (sustituye a T2-V): datos y PARADA única para certificación."
+      "siguiente_accion": "Sustituido por F2-T3 (antigravity): lote T2-X certificado (K3 127 exclusiones, K2 0/0/0) y búsqueda lineal sin candidato."
+    },
+    {
+      "id": "F2-T3",
+      "carril": "antigravity",
+      "fase": "F2",
+      "tipo": "entrega",
+      "titulo": "T3: ajuste fino real del extractor (DINOv2-S parcial + outlier exposure) sobre el lote T2-X certificado, búsqueda libre y desarrollo final único",
+      "estado": "pendiente",
+      "depende_de": [
+        "F2-T2"
+      ],
+      "defectos_bloqueantes": [],
+      "criterios": [
+        "coordinacion/solicitudes/claude-20261206-encargo-antigravity-t3.md",
+        "fabrica/evaluacion/criterios.json (T1 v2)",
+        "fabrica/evaluacion/registro-t2x/"
+      ],
+      "prioridad": 1,
+      "rama": "axiom3/antigravity",
+      "limites": "Ampliación T2 (presupuesto.json F2): hosts declarados, sin tope de horas, 0 USD; sin conjuntos sellados",
+      "autorizacion": "Propietario 2026-12-06 («va a hacer literalmente todo anti-gravity, incluido un entrenamiento masivo»)",
+      "siguiente_accion": "antigravity ejecuta el encargo T3."
     }
   ]
 }
