@@ -361,3 +361,35 @@ vectores del registro y 0 de 5 semillas.
   - Con este vocabulario y estos datos, ninguna cabeza lineal sobre DINOv2-B separa bastante los desconocidos de
     clases nuevas.
 - **Decisión.** Sin consulta sellada: siguen 8 de 10. El siguiente enfoque lo decide el propietario.
+
+## T2-X (2026-12-06): búsqueda libre sin candidato; no se mide el desarrollo final ni S2
+
+[`t2x/busqueda.json`](t2x/busqueda.json).
+
+- **Lote de codex** (`7164cbd`), fabricado y reproducido por Claude:
+  - **Recortes:** 40 932, de los que 127 quedan excluidos por K3 (dHash).
+  - **Vocabulario:** 41 clases.
+  - **Por partición:** entrenamiento 27 722, calibración 4492, búsqueda 4310 y desarrollo final 4408.
+  - **Desconocidos:** unos 8600, en familias disjuntas.
+  - **Mezcla agregada de S2** para 41 clases: 44,8 / 39,1 / 16,1.
+- **Búsqueda.** Una cabeza lineal con negativos y desconocidos, sobre la partición de búsqueda, con 30 combinaciones:
+  - extractor S o B;
+  - representación CLS, media o CLS+media;
+  - Wilson en calibración de 0,90 a 0,96.
+
+  **Ninguna alcanza el objetivo** (precisión ≥ 0,975 con cobertura ≥ 0,40). Ninguna cumple tampoco los criterios
+  T1, por la cobertura. Las mejores:
+
+  | Configuración | Precisión | LI conservador | Cobertura (LI) | ECE | AUROC |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | B · media · 0,96 | 0,972 | 0,956 | 0,316 (0,298) | 0,030 | 0,952 |
+  | S · CLS+media · 0,94 | 0,959 | 0,941 | 0,315 (0,296) | 0,033 | 0,929 |
+  | B · CLS+media · 0,96 | 0,980 | 0,965 | 0,254 (0,236) | 0,034 | 0,951 |
+
+- **Lectura.**
+  - Con más vocabulario y muchos más desconocidos, la cabeza rechaza el 99 % de lo ajeno, pero solo responde en un
+    ~30 % de su vocabulario.
+  - Con características congeladas, la frontera precisión-cobertura no mejora frente a T2-01.
+  - El límite está en el extractor congelado más una cabeza lineal.
+  - El siguiente salto exige ajustar el extractor (GPU) o cambiar de familia de modelo.
+- **Decisión.** Sin desarrollo final y sin consulta sellada: siguen 8 de 10. Decide el propietario.
