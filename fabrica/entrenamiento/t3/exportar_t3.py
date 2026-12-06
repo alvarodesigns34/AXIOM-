@@ -259,6 +259,7 @@ def principal():
     p.add_argument("--destino", default=str(SALIDA_T3 / "candidato"))
     p.add_argument("--recortes", default=str(LOCAL / "recortes-t2x"))
     p.add_argument("--modo-q8", default="solo-pesos", choices=["solo-pesos", "completa", "simetrica", "ultimos-8"])
+    p.add_argument("--modo-sesgos", default="auto", choices=["auto", "directo", "oof"])
     p.add_argument("--umbral-wilson", type=float, default=None, help="Umbral Wilson en calibración (por defecto el mejor del ckpt)")
     p.add_argument("--id-extractor", default="t3-dinov2s-q8")
     p.add_argument("--version-extractor", default="1.0.0")
@@ -266,6 +267,7 @@ def principal():
     p.add_argument("--version-cabeza", default="1.0.0")
     p.add_argument("--espacio", default="t3-dinov2s-q8-media-v1")
     p.add_argument("--procesos", type=int, default=2)
+    p.add_argument("--reutilizar-vectores", action="store_true", help="Reutiliza cal.npy/busq.npy si ya existen del mismo ONNX")
     p.add_argument("--solo-exportar-onnx", action="store_true", help="Exporta y verifica paridad sin vectorizar cal/busq")
     a = p.parse_args()
 
@@ -282,7 +284,15 @@ def principal():
     vocabulario_lista = ckpt["vocabulario"]
     vocabulario = np.array(vocabulario_lista)
     w_cd = ckpt["cabeza_w"].numpy().astype(np.float32)
-    b_c = ckpt["cabeza_b"].numpy().astype(np.float32)
+    b_guardado = ckpt["cabeza_b"].numpy().astype(np.float32)
+    b_cruda = ckpt["cabeza_b_cruda"].numpy().astype(np.float32) if "cabeza_b_cruda" in ckpt else b_guardado
+    usa_oof_ckpt = bool(ckpt.get("cabeza_usa_sesgos_oof", "sesgos_oof" in str(ckpt["mejor_busqueda"].get("cabeza", ""))))
+    if a.modo_sesgos == "directo":
+        usar_oof = False
+    elif a.modo_sesgos == "oof":
+        usar_oof = True
+    else:
+        usar_oof = usa_oof_ckpt
     umbral_wilson = a.umbral_wilson if a.umbral_wilson is not None else float(ckpt["mejor_busqueda"]["umbral_wilson_cal"])
 
     modelo_exp = Exportable(backbone).eval()
@@ -326,8 +336,9 @@ def principal():
     par_q8 = verificar_paridad_extractor(q8, entradas, referencias)
     cos_cls_min = min(r["coseno_cls"] for r in par_q8)
     cos_med_min = min(r["coseno_media"] for r in par_q8)
+    sha_q8 = axiom3.sha256_archivo(q8)
     print(
-        f"[exportar_t3] ONNX exportado: q8={q8.stat().st_size:,} B · "
+        f"[exportar_t3] ONNX exportado: q8={q8.stat().st_size:,} B · sha={sha_q8[:12]} · "
         f"cos_cls_min={cos_cls_min:.6f} · cos_media_min={cos_med_min:.6f}",
         flush=True,
     )
@@ -363,23 +374,37 @@ def principal():
         return
 
     # Vectorizar calibracion y busqueda EXACTAMENTE con el ONNX int8 exportado (lote 1, un hilo).
-    print(f"[exportar_t3] Vectorizando calibración ({len(filas_cal)}) con ONNX int8 lote 1...", flush=True)
-    x_cal = vectorizar_filas_onnx(q8, base_recortes, filas_cal, extraccion, procesos=a.procesos)
-    print(f"[exportar_t3] Vectorizando búsqueda ({len(filas_busq)}) con ONNX int8 lote 1...", flush=True)
-    x_busq = vectorizar_filas_onnx(q8, base_recortes, filas_busq, extraccion, procesos=a.procesos)
-
-    # Guardar vectores locales para depuración/reutilización (fuera de git)
     vec_dir = LOCAL / "t3-vec" / ckpt["id"]
     vec_dir.mkdir(parents=True, exist_ok=True)
-    np.save(vec_dir / "cal.npy", x_cal)
-    np.save(vec_dir / "busq.npy", x_busq)
+    meta_vec_ruta = vec_dir / "meta.json"
+    cal_ruta = vec_dir / "cal.npy"
+    busq_ruta = vec_dir / "busq.npy"
+    reusar = (
+        a.reutilizar_vectores
+        and meta_vec_ruta.is_file()
+        and cal_ruta.is_file()
+        and busq_ruta.is_file()
+        and leer_json(meta_vec_ruta).get("sha256_q8") == sha_q8
+        and leer_json(meta_vec_ruta).get("extraccion") == extraccion
+    )
+    if reusar:
+        print(f"[exportar_t3] Reutilizando vectores ONNX int8 verificados ({sha_q8[:12]})...", flush=True)
+        x_cal = np.load(cal_ruta)
+        x_busq = np.load(busq_ruta)
+    else:
+        print(f"[exportar_t3] Vectorizando calibración ({len(filas_cal)}) con ONNX int8 lote 1...", flush=True)
+        x_cal = vectorizar_filas_onnx(q8, base_recortes, filas_cal, extraccion, procesos=a.procesos)
+        print(f"[exportar_t3] Vectorizando búsqueda ({len(filas_busq)}) con ONNX int8 lote 1...", flush=True)
+        x_busq = vectorizar_filas_onnx(q8, base_recortes, filas_busq, extraccion, procesos=a.procesos)
+        np.save(cal_ruta, x_cal)
+        np.save(busq_ruta, x_busq)
+        escribir_json(meta_vec_ruta, {"sha256_q8": sha_q8, "extraccion": extraccion, "n_cal": len(filas_cal), "n_busq": len(filas_busq)})
 
     meta_cal = metadatos_filas(filas_cal, vocabulario_lista)
     meta_busq = metadatos_filas(filas_busq, vocabulario_lista)
     criterios_t1 = leer_json(RAIZ / "fabrica/evaluacion/criterios.json")["T1"]
 
     x_cal_l2 = l2(x_cal)
-    lc = x_cal_l2 @ w_cd.T + b_c
     w_norm = l2(w_cd)
     dc = (x_cal_l2 @ w_norm.T).max(axis=1)
     peso_cal = pesos_presentes(
@@ -387,9 +412,25 @@ def principal():
         meta_cal["estrato"] == 2,
         MEZCLA_T2X,
     )
+    if usar_oof:
+        from entrenar import ajustar_sesgos_calibracion_oof
+
+        lc_cruda = x_cal_l2 @ w_cd.T + b_cruda
+        delta_b, lc_para_politica = ajustar_sesgos_calibracion_oof(
+            lc_cruda, meta_cal, vocabulario, peso_cal, semilla=int(ckpt.get("args", {}).get("semilla", 17))
+        )
+        b_c = (b_cruda + delta_b).astype(np.float32)
+        modo_sesgos_usado = "oof"
+    else:
+        b_c = b_cruda.astype(np.float32)
+        lc_para_politica = x_cal_l2 @ w_cd.T + b_c
+        modo_sesgos_usado = "directo"
+
     regla = {"puntuacion": "maximo", "calibrador": "sigmoide", "abstencion": "global", "minimo_aceptadas": 10}
     crit = dict(criterios_t1, min_wilson_precision=umbral_wilson)
-    politica = ajustar_politica(lc, dc, meta_cal["clase"], meta_cal["grupo"], vocabulario, regla, crit, peso_cal)
+    politica = ajustar_politica(
+        lc_para_politica, dc, meta_cal["clase"], meta_cal["grupo"], vocabulario, regla, crit, peso_cal
+    )
 
     info_cabeza = exportar_cabeza_contrato(
         destino,
@@ -419,7 +460,10 @@ def principal():
 
     resumen_exp.update(
         {
+            "modo_sesgos": modo_sesgos_usado,
             "umbral_wilson_cal": umbral_wilson,
+            "umbral_puntuacion": politica.global_,
+            "parametros_calibrador": politica.parametros,
             "artefactos_cabeza": info_cabeza["artefactos"],
             "paridad_cabeza": {
                 "paridad_filas": info_cabeza["paridad_filas"],
@@ -443,7 +487,7 @@ def principal():
     )
     escribir_json(destino / "exportacion.json", resumen_exp)
     print(
-        f"[exportar_t3] Búsqueda con ONNX int8 + cabeza.json: "
+        f"[exportar_t3] Búsqueda con ONNX int8 + cabeza.json ({modo_sesgos_usado}, u={umbral_wilson}): "
         f"obj={resumen_exp['busqueda_onnx_int8']['pasa_objetivo']} "
         f"prec={m_busq['precision']:.4f} (LI={m_busq['precision_li_conservador']:.4f}) "
         f"cob={m_busq['cobertura_correcta']:.4f} (LI={m_busq['ic95_cobertura_correcta'][0]:.4f}) "
