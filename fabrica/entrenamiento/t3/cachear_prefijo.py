@@ -38,7 +38,9 @@ def cachear_vista(
     hilos_io: int = 4,
     verificar_sha: bool = True,
     semilla: int = 17,
-) -> dict:
+    t_inicio_global: float | None = None,
+    max_segundos: int = 0,
+) -> tuple[dict, bool]:
     """Calcula y guarda en memmap fp16 [N, 257, 384] con reanudación segura por bloques."""
     ruta_npy = ruta_salida.with_suffix(".npy")
     ruta_meta = ruta_salida.with_suffix(".meta.json")
@@ -52,7 +54,7 @@ def cachear_vista(
             hechos = int(meta.get("completados", 0))
             if hechos >= n:
                 print(f"[cache] {ruta_npy.name} ya completo ({n} filas), reutilizado.", flush=True)
-                return meta
+                return meta, True
 
     ruta_npy.parent.mkdir(parents=True, exist_ok=True)
     if hechos == 0:
@@ -62,6 +64,8 @@ def cachear_vista(
         print(f"[cache] Reanudando {ruta_npy.name} desde {hechos}/{n}...", flush=True)
 
     t0 = time.monotonic()
+    t_glob = t0 if t_inicio_global is None else t_inicio_global
+    hechos_inicio = hechos
 
     def cargar_uno(fila):
         return cargar_tensor_recorte(
@@ -72,6 +76,7 @@ def cachear_vista(
             semilla_aumento=semilla,
         )
 
+    pausado = False
     with ThreadPoolExecutor(max_workers=hilos_io) as pool, torch.no_grad():
         for inicio in range(hechos, n, lote):
             fin = min(n, inicio + lote)
@@ -81,10 +86,11 @@ def cachear_vista(
             h = prefijo(x).numpy().astype(np.float16, copy=False)
             mm[inicio:fin] = h
             hechos = fin
-            if (fin % (lote * 16) == 0) or fin == n:
+            limite_alcanzado = max_segundos > 0 and (time.monotonic() - t_glob) >= max_segundos
+            if (fin % (lote * 8) == 0) or fin == n or limite_alcanzado:
                 mm.flush()
                 dt = time.monotonic() - t0
-                vel = max(1e-6, (fin - max(0, fin - (fin - 0))) if dt <= 0 else (fin / dt))
+                nuevas = max(1, hechos - hechos_inicio)
                 meta = {
                     "n": n,
                     "completados": hechos,
@@ -92,17 +98,20 @@ def cachear_vista(
                     "ids_hash": hash_lista(ids),
                     "forma": [n, 257, 384],
                     "dtype": "float16",
-                    "s_reloj": round(dt, 1),
+                    "s_reloj_bloque": round(dt, 1),
                 }
                 escribir_json(ruta_meta, meta)
-                ms = (dt / max(1, fin)) * 1000.0
+                ms = (dt / nuevas) * 1000.0
                 print(
                     f"[cache] {ruta_npy.name}: {fin}/{n} ({100*fin/n:.1f}%) · {ms:.1f} ms/img · {dt/60:.1f} min",
                     flush=True,
                 )
+                if limite_alcanzado and hechos < n:
+                    pausado = True
+                    break
 
     del mm
-    return json.loads(ruta_meta.read_text(encoding="utf-8"))
+    return json.loads(ruta_meta.read_text(encoding="utf-8")), (not pausado and hechos >= n)
 
 
 def hash_lista(ids: list[str]) -> str:
@@ -123,10 +132,12 @@ def principal():
     p.add_argument("--destino", default="")
     p.add_argument("--lote", type=int, default=32)
     p.add_argument("--hilos", type=int, default=2)
+    p.add_argument("--max-segundos", type=int, default=480, help="Límite de tiempo por bloque (0 = sin límite)")
     p.add_argument("--sin-verificar-sha", action="store_true")
     p.add_argument("--semilla", type=int, default=17)
     a = p.parse_args()
 
+    t_glob = time.monotonic()
     torch.set_num_threads(a.hilos)
     destino = Path(a.destino) if a.destino else (LOCAL / f"t3-cache-b{a.n_congelados}")
     destino.mkdir(parents=True, exist_ok=True)
@@ -153,37 +164,35 @@ def principal():
         "vocabulario": vocabulario,
         "excluidas_k3": len(excluir),
         "vistas": {},
+        "completo": True,
     }
 
-    # Primero calibración y búsqueda (8,769 filas) para tener evaluación lista cuanto antes.
-    for part in ("calibracion", "piloto_maestros"):
-        meta = cachear_vista(
+    tareas = [("calibracion", "original"), ("piloto_maestros", "original")]
+    for vista in [v.strip() for v in a.vistas_entrenamiento.split(",") if v.strip()]:
+        tareas.append(("entrenamiento", vista))
+
+    for part, modo in tareas:
+        meta, ok = cachear_vista(
             prefijo,
             base_recortes,
             por_part[part],
-            destino / f"{part}_original",
-            modo="original",
+            destino / f"{part}_{modo}",
+            modo=modo,
             lote=a.lote,
             verificar_sha=not a.sin_verificar_sha,
             semilla=a.semilla,
+            t_inicio_global=t_glob,
+            max_segundos=a.max_segundos,
         )
-        resumen["vistas"][f"{part}_original"] = meta
-
-    for vista in [v.strip() for v in a.vistas_entrenamiento.split(",") if v.strip()]:
-        meta = cachear_vista(
-            prefijo,
-            base_recortes,
-            por_part["entrenamiento"],
-            destino / f"entrenamiento_{vista}",
-            modo=vista,
-            lote=a.lote,
-            verificar_sha=not a.sin_verificar_sha,
-            semilla=a.semilla,
-        )
-        resumen["vistas"][f"entrenamiento_{vista}"] = meta
+        resumen["vistas"][f"{part}_{modo}"] = meta
+        if not ok:
+            resumen["completo"] = False
+            escribir_json(destino / "indice.json", resumen)
+            print(json.dumps({"completo": False, "en_curso": f"{part}_{modo}", "completados": meta["completados"], "n": meta["n"]}), flush=True)
+            return
 
     escribir_json(destino / "indice.json", resumen)
-    print("Caché completada en:", destino, flush=True)
+    print(json.dumps({"completo": True, "destino": str(destino)}), flush=True)
 
 
 if __name__ == "__main__":
