@@ -401,6 +401,7 @@ def principal():
     p.add_argument("--sin-refit-final", action="store_true")
     p.add_argument("--semilla", type=int, default=17)
     p.add_argument("--hilos", type=int, default=2)
+    p.add_argument("--max-segundos", type=int, default=460, help="Pausa y guarda estado tras N segundos (0 = sin límite)")
     p.add_argument("--eval-cada", type=int, default=0, help="Evaluar progreso cada N pasos (0 = solo al final)")
     a = p.parse_args()
 
@@ -443,14 +444,26 @@ def principal():
         dropout_caracteristica=a.dropout_feat,
     )
 
-    # 1. Warm-start LP-FT (extrae características congeladas en una submuestra equilibrada de train)
-    if not a.sin_lp_init:
+    estado_dir = LOCAL / "t3-estado"
+    estado_dir.mkdir(parents=True, exist_ok=True)
+    ruta_estado = estado_dir / f"{a.id}.estado.pt"
+    reanudando = ruta_estado.is_file()
+
+    # 1. Warm-start LP-FT (con caché de vectores base congelados para reutilizar en toda la búsqueda)
+    if not a.sin_lp_init and not reanudando:
         print(f"[{a.id}] Calculando warm-start LP-FT sobre características preentrenadas...", flush=True)
-        rng_lp = np.random.default_rng(a.semilla)
-        n_lp = min(len(filas_tr), 9000)
-        idx_lp = rng_lp.choice(len(filas_tr), size=n_lp, replace=False)
-        idx_lp.sort()
-        x_lp = extraer_vectores_cola(modelo, caches_tr[0], indices=idx_lp, lote=64)
+        ruta_lp_vec = cache_dir / f"lp_base_{a.extraccion}_s{a.semilla}.npz"
+        if ruta_lp_vec.is_file():
+            datos_lp = np.load(ruta_lp_vec)
+            idx_lp = datos_lp["idx"]
+            x_lp = datos_lp["x"]
+        else:
+            rng_lp = np.random.default_rng(a.semilla)
+            n_lp = min(len(filas_tr), 9000)
+            idx_lp = rng_lp.choice(len(filas_tr), size=n_lp, replace=False)
+            idx_lp.sort()
+            x_lp = extraer_vectores_cola(modelo, caches_tr[0], indices=idx_lp, lote=64)
+            np.savez(ruta_lp_vec, idx=idx_lp, x=x_lp)
         meta_lp = {k: (v[idx_lp] if isinstance(v, np.ndarray) and len(v) == len(filas_tr) else v) for k, v in meta_tr.items()}
         w0, b0 = ajustar_cabeza_lp(
             x_lp,
@@ -510,15 +523,35 @@ def principal():
 
     rng = np.random.default_rng(a.semilla + 101)
     historial = []
+    paso_inicio = 1
+    segundos_previos = 0.0
+
+    if reanudando:
+        est = torch.load(ruta_estado, map_location="cpu", weights_only=False)
+        modelo.load_state_dict(est["modelo"])
+        opt.load_state_dict(est["opt"])
+        sched.load_state_dict(est["sched"])
+        if ema_estado is not None and est.get("ema") is not None:
+            ema_estado = est["ema"]
+        rng.bit_generator.state = est["rng_state"]
+        historial = est["historial"]
+        paso_inicio = int(est["paso"]) + 1
+        segundos_previos = float(est.get("segundos_acumulados", 0.0))
+        if paso_inicio > a.pasos and a.pasos_pulido > 0:
+            modelo.dropout_parches = 0.0
+            modelo.dropout_caracteristica = 0.0
+        print(f"[{a.id}] Reanudando desde paso {paso_inicio}/{total_pasos} ({segundos_previos/60:.1f} min previas).", flush=True)
+
     n_vistas = len(caches_tr)
 
-    print(
-        f"[{a.id}] Iniciando entrenamiento: bloques={a.bloques_entrenables}, extraccion={a.extraccion}, "
-        f"perdida={a.perdida}, pasos={a.pasos}+{a.pasos_pulido}, vistas={vistas}",
-        flush=True,
-    )
+    if paso_inicio <= total_pasos:
+        print(
+            f"[{a.id}] Entrenamiento: bloques={a.bloques_entrenables}, extraccion={a.extraccion}, "
+            f"perdida={a.perdida}, pasos={paso_inicio}..{total_pasos}, vistas={vistas}",
+            flush=True,
+        )
 
-    for paso in range(1, total_pasos + 1):
+    for paso in range(paso_inicio, total_pasos + 1):
         # En la fase de pulido, desactivamos dropout de parches para alinear con los 257 tokens de inferencia.
         if paso == a.pasos + 1 and a.pasos_pulido > 0:
             modelo.dropout_parches = 0.0
@@ -601,7 +634,7 @@ def principal():
                         ema_estado[k].copy_(v)
 
         if paso % 20 == 0 or paso == 1 or paso == total_pasos:
-            dt = time.monotonic() - t_inicio
+            dt = segundos_previos + (time.monotonic() - t_inicio)
             acc_id = float((s_id.argmax(dim=1) == y_id).float().mean().item())
             m_id = float(s_id.max(dim=1).values.mean().item())
             m_oov = float(s_oov.max(dim=1).values.mean().item())
@@ -618,6 +651,55 @@ def principal():
             }
             historial.append(info)
             print(f"[{a.id}] {json.dumps(info)}", flush=True)
+
+        if a.max_segundos > 0 and (time.monotonic() - t_inicio) >= a.max_segundos and paso < total_pasos:
+            dt_acum = segundos_previos + (time.monotonic() - t_inicio)
+            tmp_est = ruta_estado.with_suffix(".pt.tmp")
+            torch.save(
+                {
+                    "paso": paso,
+                    "modelo": modelo.state_dict(),
+                    "opt": opt.state_dict(),
+                    "sched": sched.state_dict(),
+                    "ema": ema_estado,
+                    "rng_state": rng.bit_generator.state,
+                    "historial": historial,
+                    "segundos_acumulados": dt_acum,
+                },
+                tmp_est,
+            )
+            tmp_est.replace(ruta_estado)
+            print(
+                json.dumps({"completo": False, "id": a.id, "paso": paso, "total_pasos": total_pasos, "min": round(dt_acum / 60.0, 2)}),
+                flush=True,
+            )
+            return
+
+    # Guardar estado al completar todos los pasos antes de evaluar (por si la evaluación se interrumpe)
+    if paso_inicio <= total_pasos:
+        dt_acum = segundos_previos + (time.monotonic() - t_inicio)
+        tmp_est = ruta_estado.with_suffix(".pt.tmp")
+        torch.save(
+            {
+                "paso": total_pasos,
+                "modelo": modelo.state_dict(),
+                "opt": opt.state_dict(),
+                "sched": sched.state_dict(),
+                "ema": ema_estado,
+                "rng_state": rng.bit_generator.state,
+                "historial": historial,
+                "segundos_acumulados": dt_acum,
+            },
+            tmp_est,
+        )
+        tmp_est.replace(ruta_estado)
+        # Si ya consumimos demasiado tiempo en este bloque, pausar antes de evaluar cal+busq+refit.
+        if a.max_segundos > 0 and (time.monotonic() - t_inicio) >= max(60, a.max_segundos - 120):
+            print(
+                json.dumps({"completo": False, "id": a.id, "paso": total_pasos, "fase": "pendiente_evaluacion", "min": round(dt_acum / 60.0, 2)}),
+                flush=True,
+            )
+            return
 
     # Evaluación en calibración y búsqueda (modelo final y EMA si aplica)
     umbrales = [0.92, 0.94, 0.95, 0.955, 0.96, 0.965, 0.97, 0.975]
@@ -767,7 +849,8 @@ def principal():
         ruta_ckpt,
     )
 
-    duracion_min = (time.monotonic() - t_inicio) / 60.0
+    duracion_min = (segundos_previos + (time.monotonic() - t_inicio)) / 60.0
+    ruta_estado.unlink(missing_ok=True)
     informe = {
         "id": a.id,
         "particion": "piloto_maestros (búsqueda)",
