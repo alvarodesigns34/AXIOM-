@@ -169,6 +169,8 @@
             "objectnet.dev"
           ],
           "antigravity": [
+            "bias.csr.unibo.it",
+            "huggingface.co",
             "open-images-dataset.s3.amazonaws.com",
             "storage.googleapis.com"
           ],
@@ -196,6 +198,13 @@
             "texto_literal": "Quiero que Codex le entrene de manera intensiva. De todo. Si tiene que hacer también la función de anti-gravity, que la haga Codex.",
             "cambio": "T2-X: codex fabrica también datos (en fabrica/entrenamiento/t2/datos/, importando sin editar fabrica/datos/), con las mismas garantías de licencia, privacidad y recorte, y certificación K2/K3 por Claude. Límites de la ampliación T2.",
             "solicitud": "coordinacion/solicitudes/claude-20261205-encargo-codex-t2x.md"
+          },
+          {
+            "fecha": "2026-12-06",
+            "autorizado_por": "propietario",
+            "texto_literal": "va a hacer literalmente todo anti-gravity, incluido un entrenamiento masivo",
+            "cambio": "T3: antigravity hace datos, entrenamiento (incluido ajuste fino del extractor) y exportación, con los límites de la ampliación T2 (red con hosts declarados, sin tope de horas, 0 USD; GPU solo si es gratuita en su entorno).",
+            "solicitud": "coordinacion/solicitudes/claude-20261206-encargo-antigravity-t3.md"
           }
         ]
       }
