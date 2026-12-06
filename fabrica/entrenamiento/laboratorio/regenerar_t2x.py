@@ -45,7 +45,7 @@ def principal():
         destino = ruta_recorte(salida, f)
         destino.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(origen, destino)
-    cliente = Cliente({"open-images-dataset.s3.amazonaws.com"}, 30 * 10**9, 8 * 1024**2)
+    cliente = Cliente({"open-images-dataset.s3.amazonaws.com"}, 30 * 10**9, 32 * 1024**2)
     r = openimages(salida, [f for f in filas if f["conjunto"] == "openimages-v7"], cliente)
     escribir_json(salida / "regeneracion-t2x.json", {"filas": len(filas), "core50": len(core), "openimages": r,
                                                      "bytes_red": cliente.total})
