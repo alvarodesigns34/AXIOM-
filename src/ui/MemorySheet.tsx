@@ -21,6 +21,7 @@ type EvalResult = Awaited<ReturnType<typeof runEvaluation>>;
 export function MemorySheet() {
   const [evaluation, setEvaluation] = useState<EvalResult | null>(null);
   const [working, setWorking] = useState('');
+  const [query, setQuery] = useState('');
   const concepts = liveConcepts.value;
   const examples = liveExamples.value;
   const pending = pendingReembed();
@@ -53,6 +54,9 @@ export function MemorySheet() {
   }
 
   const accuracy = evaluation && evaluation.heldOutTotal ? Math.round(100 * evaluation.heldOutCorrect / evaluation.heldOutTotal) : null;
+  const filtered = query.trim()
+    ? concepts.filter(c => c.name.toLowerCase().includes(query.trim().toLowerCase()))
+    : concepts;
 
   return (
     <Sheet title="Memoria">
@@ -63,13 +67,14 @@ export function MemorySheet() {
       </div>
 
       {pending.length > 0 && <div class="card">
-        <p><b>{pending.length} vistas de AXIOM 0.3</b> pueden pasarse al motor nuevo con sus recortes guardados, sin volver a enseñarlas.</p>
+        <p><b>{pending.length} vistas de AXIOM 0.3</b> pueden pasarse al motor nuevo con sus recortes guardados.</p>
         <button class="btn primary" disabled={Boolean(working)} onClick={migrate}>Actualizar ahora</button>
       </div>}
 
       <div class="section">
-        <h3>Conceptos</h3>
-        {concepts.length ? <div class="list">{concepts.map(c => {
+        <h3>Tus objetos</h3>
+        {concepts.length >= 4 && <input class="input" type="search" aria-label="Buscar en tu memoria" placeholder="Buscar concepto…" value={query} onInput={e => setQuery((e.target as HTMLInputElement).value)} />}
+        {filtered.length ? <div class="list">{filtered.map(c => {
           const cov = coverage(c.id);
           const thumb = examples.find(e => e.conceptId === c.id && e.thumb && !e.negative)?.thumb;
           return <button key={c.id} class="item" onClick={() => open('concept', c.id)}>
@@ -77,35 +82,39 @@ export function MemorySheet() {
             <span><span class="title">{c.name}</span><br /><span class="sub num">{c.kind === 'instance' ? 'objeto' : 'categoría'} · {cov.views} vistas · {cov.sessions} sesiones</span></span>
             <span class={'status ' + cov.status}>{statusText[cov.status]}</span>
           </button>;
-        })}</div> : <p class="muted">Aún no has enseñado nada. Encuadra un objeto y pulsa +.</p>}
+        })}</div> : concepts.length ? <p class="faint">Ningún concepto coincide con «{query}».</p> : <p class="muted">Aún no has enseñado nada. Encuadra un objeto y pulsa +.</p>}
       </div>
 
-      <div class="section">
-        <h3>Evaluación honesta</h3>
-        <p class="faint">Cada sesión de captura se reconoce usando solo lo aprendido en las demás. Necesitas al menos dos sesiones por concepto.</p>
-        {evaluation && <div class="card">
+      {concepts.length > 0 && <div class="card">
+        <div class="row">
+          <div class="grow"><b>Comprobar acierto</b><br /><span class="faint">Mide con sesiones independientes sin trampa.</span></div>
+          <button class="btn small" disabled={Boolean(working)} onClick={evaluate}>{working || 'Evaluar'}</button>
+        </div>
+        {evaluation && <>
           <p class="num">{evaluation.heldOutCorrect} de {evaluation.heldOutTotal} vistas nuevas reconocidas · {evaluation.wrong} confundidas · {evaluation.abstained} sin decidir</p>
           {evaluation.confusions.slice(0, 3).map((c, i) => <p key={i} class="faint">«{conceptName(c.expected)}» tomado por «{conceptName(c.predicted)}» ({c.count})</p>)}
-          {!evaluation.heldOutTotal && <p class="faint">Aún no hay conceptos enseñados en dos sesiones distintas.</p>}
-        </div>}
-        <button class="btn" disabled={!concepts.length || Boolean(working)} onClick={evaluate}>{working || 'Evaluar ahora'}</button>
-      </div>
+          {!evaluation.heldOutTotal && <p class="faint">Enseña un mismo objeto en dos sesiones distintas para medirlo.</p>}
+        </>}
+      </div>}
 
-      <div class="section">
-        <h3>Versiones</h3>
-        <p class="faint">AXIOM guarda un punto de restauración cada pocos cambios y antes de borrar, fusionar o importar.</p>
-        {versions.value.slice(0, 5).map(v => <div key={v.id} class="row"><span class="grow num faint">{new Date(v.at).toLocaleString('es')} · {v.reason} · {v.conceptIds.length} conceptos</span>
-          <button class="btn small" onClick={async () => { if (confirm('¿Restaurar la memoria a este punto? Se guardará antes el estado actual.')) { await restore(v.id); toast('Memoria restaurada.', 'success'); } }}>Restaurar</button></div>)}
-        <button class="btn small" onClick={async () => { await snapshot('Manual'); toast('Punto de restauración creado.', 'success'); }}>Crear punto ahora</button>
-      </div>
-
-      <div class="section">
-        <h3>Copia de seguridad</h3>
-        <div class="row">
-          <button class="btn grow" onClick={async () => download('axiom-memoria-' + new Date().toISOString().slice(0, 10) + '.json', await exportAll())}>Exportar</button>
-          <label class="btn grow">Importar<input type="file" accept="application/json,.json" hidden onChange={e => { void importFile((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ''; }} /></label>
+      <details class="panel">
+        <summary>Versiones y copia de seguridad</summary>
+        <div class="panel-body">
+          <div class="section">
+            <h3>Copia de seguridad</h3>
+            <div class="row">
+              <button class="btn small grow" onClick={async () => download('axiom-memoria-' + new Date().toISOString().slice(0, 10) + '.json', await exportAll())}>Exportar</button>
+              <label class="btn small grow">Importar<input type="file" accept="application/json,.json" hidden onChange={e => { void importFile((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ''; }} /></label>
+            </div>
+          </div>
+          <div class="section">
+            <h3>Puntos de restauración</h3>
+            {versions.value.slice(0, 5).map(v => <div key={v.id} class="row"><span class="grow num faint">{new Date(v.at).toLocaleString('es')} · {v.reason} · {v.conceptIds.length}</span>
+              <button class="btn small ghost" onClick={async () => { if (confirm('¿Restaurar la memoria a este punto? Se guardará antes el estado actual.')) { await restore(v.id); toast('Memoria restaurada.', 'success'); } }}>Restaurar</button></div>)}
+            <button class="btn small" onClick={async () => { await snapshot('Manual'); toast('Punto de restauración creado.', 'success'); }}>Crear punto ahora</button>
+          </div>
         </div>
-      </div>
+      </details>
     </Sheet>
   );
 }

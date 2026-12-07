@@ -18,11 +18,14 @@ import {IconCheck} from './icons.tsx';
 import type {ConceptKind} from '../core/types.ts';
 import type {Vec} from '../learning/vec.ts';
 
+import {priorName} from '../perception/experimental.ts';
+
 const target = captureTuning.target;
 
 export function TeachSheet({videoRef}: {videoRef: VideoRef}) {
   const f = focus.value;
-  const suggestion = sheetArg.value ?? f?.recognition?.name ?? f?.recognition?.bestName ?? '';
+  const priorSuggestion = f?.recognition?.prior?.classId ? priorName(f.recognition.prior.classId) : '';
+  const suggestion = sheetArg.value ?? f?.recognition?.name ?? f?.recognition?.bestName ?? priorSuggestion ?? '';
   const [name, setName] = useState(suggestion);
   const [kind, setKind] = useState<ConceptKind>(findConcept(suggestion)?.kind ?? 'instance');
   const [negative, setNegative] = useState(false);
@@ -100,6 +103,11 @@ export function TeachSheet({videoRef}: {videoRef: VideoRef}) {
 
   const existing = findConcept(name);
   const ready = model?.status === 'ready';
+  const quickNames = [...new Set([
+    priorSuggestion,
+    f?.label ?? '',
+    ...liveConcepts.value.slice(0, 5).map(c => c.name),
+  ].filter(Boolean))].slice(0, 5);
 
   return (
     <Sheet title={negative ? 'Esto no es…' : 'Enseñar'}>
@@ -109,38 +117,50 @@ export function TeachSheet({videoRef}: {videoRef: VideoRef}) {
           <input id="teach-name" class="input" list="concept-names" value={name} maxLength={60} autoComplete="off"
             placeholder="Por ejemplo: mi taza azul" onInput={e => setName((e.target as HTMLInputElement).value)} />
           <datalist id="concept-names">{liveConcepts.value.map(c => <option key={c.id} value={c.name} />)}</datalist>
-          {existing && <p class="faint">Se añadirá a «{existing.name}», que ya está en tu memoria.</p>}
+          {quickNames.length > 0 && <div class="quick-chips" role="group" aria-label="Sugerencias rápidas">
+            {quickNames.map(q => <button key={q} type="button" class="quick-chip" aria-pressed={name.trim().toLowerCase() === q.toLowerCase()}
+              onClick={() => setName(q)}>{q}</button>)}
+          </div>}
+          {existing && <p class="faint">Se añadirá a «{existing.name}».</p>}
         </div>
+
         {!existing && !negative && <div class="field">
-          <span class="label">Tipo</span>
+          <span class="label">¿Cómo quieres recordarlo?</span>
           <div class="segmented" role="group" aria-label="Tipo de concepto">
-            <button aria-pressed={kind === 'instance'} onClick={() => setKind('instance')}>Este objeto concreto</button>
-            <button aria-pressed={kind === 'category'} onClick={() => setKind('category')}>Cualquiera de su tipo</button>
+            <button type="button" aria-pressed={kind === 'instance'} onClick={() => setKind('instance')}>Solo este objeto</button>
+            <button type="button" aria-pressed={kind === 'category'} onClick={() => setKind('category')}>Cualquiera de su tipo</button>
           </div>
-          <p class="faint">{kind === 'instance' ? 'Para distinguir tu objeto de otros parecidos, enséñale también los parecidos con «Esto no es».' : 'Para una categoría, enseña varios objetos distintos de ese tipo.'}</p>
         </div>}
-        <label class="check"><input type="checkbox" checked={negative} onChange={e => setNegative((e.target as HTMLInputElement).checked)} />
-          <span>Esto <b>no</b> es lo que escribo (corrige confusiones)</span></label>
 
         <div class="card" style={{justifyItems: 'center', textAlign: 'center'}}>
           <Ring value={views.length / (isStill ? 1 : target)} label={views.length + (isStill ? '' : ' / ' + target)} />
-          <p class="muted">{!ready && model?.status === 'downloading' ? 'Descargando el motor de reconocimiento (' + Math.round(model.progress * 100) + ' %)…'
-            : capturing ? (progress?.novel ? 'Nueva perspectiva. Sigue girándolo…' : 'Gira despacio el objeto dentro del visor…')
-            : isStill ? 'Se usará la zona enfocada de la foto.' : 'Captura vistas desde varios ángulos. Mejor aún: repítelo otro día, con otra luz.'}</p>
+          <p class="muted">{!ready && model?.status === 'downloading' ? 'Preparando motor (' + Math.round(model.progress * 100) + ' %)…'
+            : capturing ? (progress?.novel ? 'Buen ángulo, sigue girándolo…' : 'Gira el objeto despacio…')
+            : isStill ? 'Pulsa para capturar el objeto enfocado.' : 'Gira el objeto desde varios ángulos para reconocerlo bien.'}</p>
           <div class="row">
-            {capturing ? <button class="btn" onClick={() => { stopRef.current = true; }}>Detener</button>
-              : <button class="btn" disabled={!ready && model?.status !== 'absent'} onClick={capture}>{views.length ? 'Capturar más' : 'Capturar vistas'}</button>}
-            {views.length > 0 && !capturing && <button class="btn ghost small" onClick={() => setViews([])}>Descartar</button>}
+            {capturing ? <button type="button" class="btn" onClick={() => { stopRef.current = true; }}>Detener</button>
+              : <button type="button" class="btn" disabled={!ready && model?.status !== 'absent'} onClick={capture}>{views.length ? 'Capturar más' : 'Capturar vistas'}</button>}
+            {views.length > 0 && !capturing && <button type="button" class="btn ghost small" onClick={() => setViews([])}>Descartar</button>}
           </div>
         </div>
+
         {progress && !isStill && <div class="capture-stats num" aria-live="polite">
-          <span key={pulse} class={pulse ? 'novel-pulse' : ''}>{progress.chosen} elegidas · {progress.novel} perspectivas nuevas</span>
-          <span class="faint">{progress.redundant} repetidas · {progress.blurry} movidas · {progress.seen} analizadas</span>
+          <span key={pulse} class={pulse ? 'novel-pulse' : ''}>{progress.chosen} vistas buenas · {progress.novel} ángulos nuevos</span>
           {progress.advice.map((a, i) => <p key={i} class={i === progress.advice.length - 1 && progress.enough ? 'ok' : 'faint'}>{a}</p>)}
         </div>}
+
         {views.some(v => v.thumb) && <div class="row" aria-label="Vistas capturadas">{views.map((v, i) => v.thumb && <img key={i} class="thumb" src={v.thumb} alt="" />)}</div>}
         {error && <p role="alert" style={{color: 'var(--danger)'}}>{error}</p>}
+
         <button class="btn primary" disabled={!name.trim() || !views.length || capturing} onClick={save}><IconCheck />Guardar en la memoria</button>
+
+        <details class="panel">
+          <summary>Opciones de aprendizaje</summary>
+          <div class="panel-body">
+            <label class="check"><input type="checkbox" checked={negative} onChange={e => setNegative((e.target as HTMLInputElement).checked)} />
+              <span>Esto <b>no</b> es lo que escribo<br /><span class="faint">Útil cuando AXIOM confunde un objeto parecido con otro tuyo.</span></span></label>
+          </div>
+        </details>
       </>}
     </Sheet>
   );

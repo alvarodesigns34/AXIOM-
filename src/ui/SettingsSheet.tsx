@@ -19,6 +19,8 @@ export function SettingsSheet() {
   useEffect(() => { void storageEstimate().then(setStorage); void refreshPending(); for (const id of Object.keys(models)) void probe(id); }, []);
   const user = currentUser();
 
+  const readyCount = Object.keys(models).filter(id => modelStates.value[id]?.status === 'ready').length;
+
   return (
     <Sheet title="Ajustes">
       <Account onChange={() => force(n => n + 1)} />
@@ -26,56 +28,65 @@ export function SettingsSheet() {
       {user && <div class="section">
         <h3>Sincronización</h3>
         <div class="card">
-          <p class="num">{syncState.value.running ? 'Sincronizando…' : syncState.value.pending ? syncState.value.pending + ' cambios pendientes de subir' : 'Todo sincronizado'}
-            {syncState.value.last ? ' · última ' + new Date(syncState.value.last).toLocaleTimeString('es') : ''}</p>
-          {syncState.value.conflicts > 0 && <p class="faint">{syncState.value.conflicts} conflictos resueltos automáticamente (gana el cambio más reciente; el otro se guarda en este dispositivo y sale en Memoria › Exportar).</p>}
+          <div class="row">
+            <span class="grow num">{syncState.value.running ? 'Sincronizando…' : syncState.value.pending ? syncState.value.pending + ' cambios pendientes' : 'Todo sincronizado'}
+              {syncState.value.last ? ' · ' + new Date(syncState.value.last).toLocaleTimeString('es') : ''}</span>
+            <button class="btn small" disabled={syncState.value.running} onClick={async () => { try { const r = await runSync(true); if (r) toast(`Subidos ${r.pushed}, recibidos ${r.pulled}.`, 'success'); } catch (e) { toast((e as Error).message, 'error'); } }}>Sincronizar</button>
+          </div>
+          {syncState.value.conflicts > 0 && <p class="faint">{syncState.value.conflicts} conflictos resueltos (gana la edición más reciente).</p>}
           {syncState.value.error && <p style={{color: 'var(--danger)'}}>{syncState.value.error}</p>}
           <Toggle k="autoSync" label="Sincronizar automáticamente" />
-          <Toggle k="autoPolicy" label="Adoptar mejoras de política sin preguntar" />
-          <button class="btn" disabled={syncState.value.running} onClick={async () => { try { const r = await runSync(true); if (r) toast(`Subidos ${r.pushed}, recibidos ${r.pulled}.`, 'success'); } catch (e) { toast((e as Error).message, 'error'); } }}>Sincronizar ahora</button>
         </div>
       </div>}
 
       <div class="section">
-        <h3>Motores en el dispositivo</h3>
-        <div class="list">{Object.values(models).map(m => {
-          const s = modelStates.value[m.id];
-          return <div key={m.id} class="item">
-            <span class="thumb num" style={{fontSize: '11px'}}>{Math.round(m.bytes / 1e6)}MB</span>
-            <span><span class="title">{m.title}</span><br /><span class="sub">{s?.status === 'ready' ? 'Descargado · funciona sin conexión' : s?.status === 'downloading' ? 'Descargando ' + Math.round(s.progress * 100) + ' %' : s?.status === 'error' ? s.error : m.essential ? 'Se descarga al enseñar o reconocer' : 'Opcional'} · {m.license}</span></span>
-            {s?.status === 'ready' ? <button class="btn small ghost" onClick={() => remove(m.id)}>Borrar</button>
-              : <button class="btn small" disabled={s?.status === 'downloading'} onClick={() => load(m.id).catch(e => toast((e as Error).message, 'error'))}>Descargar</button>}
-          </div>;
-        })}</div>
+        <h3>Reconocimiento</h3>
+        <div class="card">
+          <Toggle k="experimentalModels" label="Modelos experimentales" hint="Sugiere categorías cotidianas sin modificar lo que has enseñado." />
+          {settings.value.experimentalModels && priorState.value.message && <p class="faint num">{priorState.value.message}</p>}
+          <Toggle k="saver" label="Ahorro de batería" hint="Analiza con menos frecuencia en cámara." />
+        </div>
       </div>
 
-      <div class="section">
-        <h3>Preferencias</h3>
-        <Toggle k="saver" label="Ahorro de batería" hint="Analiza con menos frecuencia. AXIOM ya se frena solo cuando la escena está quieta." />
-        <Toggle k="saveThumbs" label="Guardar miniaturas de lo enseñado" hint="Recortes de 160 px: permiten actualizar el motor de reconocimiento sin volver a enseñar. Se sincronizan con tu cuenta." />
-        <Toggle k="shareMemoryContext" label="Contexto de memoria al preguntar" hint="Envía a Mistral los hechos confirmados del objeto enfocado (siempre visibles antes de enviar)." />
-        <Toggle k="showPerf" label="Mostrar rendimiento en directo" />
-        <Toggle k="experimentalModels" label="Modelos experimentales" hint="Modelos en pruebas de AXIOM 3.0: sugieren categorías como hipótesis («parece…»), pueden equivocarse y no cambian lo que has enseñado." />
-        {settings.value.experimentalModels && priorState.value.message && <p class="faint">{priorState.value.message}</p>}
-      </div>
+      <details class="panel">
+        <summary>Motores en el dispositivo ({readyCount}/{Object.keys(models).length})</summary>
+        <div class="panel-body">
+          <div class="list">{Object.values(models).map(m => {
+            const s = modelStates.value[m.id];
+            return <div key={m.id} class="item">
+              <span class="thumb num" style={{fontSize: '11px'}}>{Math.round(m.bytes / 1e6)}MB</span>
+              <span><span class="title">{m.title}</span><br /><span class="sub">{s?.status === 'ready' ? 'Listo sin conexión' : s?.status === 'downloading' ? 'Descargando ' + Math.round(s.progress * 100) + ' %' : s?.status === 'error' ? s.error : m.essential ? 'Se descarga al usarlo' : 'Opcional'} · {m.license}</span></span>
+              {s?.status === 'ready' ? <button class="btn small ghost" onClick={() => remove(m.id)}>Borrar</button>
+                : <button class="btn small" disabled={s?.status === 'downloading'} onClick={() => load(m.id).catch(e => toast((e as Error).message, 'error'))}>Descargar</button>}
+            </div>;
+          })}</div>
+        </div>
+      </details>
 
-      <div class="section">
-        <h3>Diagnóstico</h3>
-        <p class="faint num">Detección {perf.value.detectMs} ms · vector {perf.value.embedMs} ms · almacenamiento {storage?.usage != null ? mb(storage.usage) : '—'}{storage?.quota ? ' de ' + mb(storage.quota) : ''}{storage?.persisted ? ' · persistente' : ''}</p>
-        <button class="btn" onClick={async () => download('axiom-diagnostico.json', diagnostics({sync: syncState.value, conflicts: ((await getMeta<SyncState>('sync'))?.conflicts ?? []).map(c => ({id: c.id, collection: c.collection, at: c.at})), storage}))}>Exportar diagnóstico</button>
-        <p class="faint">Solo contiene tiempos, errores y capacidades del navegador. Sin imágenes ni contenido de tu memoria.</p>
-      </div>
+      <details class="panel">
+        <summary>Opciones avanzadas y diagnóstico</summary>
+        <div class="panel-body">
+          <Toggle k="saveThumbs" label="Guardar miniaturas de lo enseñado" hint="Permite actualizar el motor local sin volver a enseñar." />
+          <Toggle k="shareMemoryContext" label="Contexto de memoria al preguntar" hint="Incluye hechos confirmados al consultar a Mistral." />
+          {user && <Toggle k="autoPolicy" label="Adoptar mejoras de política sin preguntar" />}
+          <Toggle k="showPerf" label="Mostrar rendimiento en directo" />
+          <p class="faint num">Detección {perf.value.detectMs} ms · vector {perf.value.embedMs} ms · almacenamiento {storage?.usage != null ? mb(storage.usage) : '—'}{storage?.quota ? ' de ' + mb(storage.quota) : ''}{storage?.persisted ? ' · persistente' : ''}</p>
+          <button class="btn small" onClick={async () => download('axiom-diagnostico.json', diagnostics({sync: syncState.value, conflicts: ((await getMeta<SyncState>('sync'))?.conflicts ?? []).map(c => ({id: c.id, collection: c.collection, at: c.at})), storage}))}>Exportar diagnóstico</button>
+        </div>
+      </details>
 
-      <div class="section">
-        <h3>Privacidad</h3>
-        <ul class="bullets">
-          <li>Las imágenes de la cámara se procesan en el dispositivo y no se guardan.</li>
-          <li>A Mistral solo llega lo que envías tú, con vista previa: un recorte sin metadatos y el texto mostrado.</li>
-          <li>AXIOM no reconoce caras ni personas: el detector las descarta.</li>
-          <li>La nube solo guarda tu memoria (conceptos, vectores, miniaturas y hechos) en tu cuenta privada.</li>
-        </ul>
-        <p class="faint num">AXIOM {import.meta.env.VITE_APP_VERSION ?? 'dev'}</p>
-      </div>
+      <details class="panel">
+        <summary>Privacidad y versión</summary>
+        <div class="panel-body">
+          <ul class="bullets">
+            <li>Las imágenes de la cámara se procesan en el dispositivo y no se guardan.</li>
+            <li>A Mistral solo llega lo que envías tú, sin metadatos EXIF ni ubicación.</li>
+            <li>AXIOM no reconoce caras ni personas.</li>
+            <li>La nube solo sincroniza tu memoria privada en tu cuenta.</li>
+          </ul>
+          <p class="faint num">AXIOM {import.meta.env.VITE_APP_VERSION ?? 'dev'}</p>
+        </div>
+      </details>
     </Sheet>
   );
 }

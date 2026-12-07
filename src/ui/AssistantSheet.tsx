@@ -90,32 +90,41 @@ export function AssistantSheet({videoRef}: {videoRef: VideoRef}) {
   const unavailableReason = !online.value ? 'Sin conexión: Mistral necesita internet para responder.' : (avail && !avail.ok ? avail.reason : null);
   const turns = conversation.value;
 
+  const quickQuestions = scope === 'object'
+    ? ['¿Qué es esto?', '¿Para qué sirve?', '¿Qué lo distingue de objetos parecidos?']
+    : ['¿Qué objetos ves en la escena?', '¿Qué texto o detalle destaca aquí?', 'Resume esta escena brevemente'];
+
   return (
     <Sheet title="Preguntar">
       {!turns.length && <>
         <div class="segmented" role="group" aria-label="Qué enviar">
-          <button aria-pressed={scope === 'object'} onClick={() => setScope('object')} disabled={!f}>Objeto enfocado</button>
-          <button aria-pressed={scope === 'scene'} onClick={() => setScope('scene')}>Escena completa</button>
+          <button type="button" aria-pressed={scope === 'object'} onClick={() => setScope('object')} disabled={!f}>Objeto enfocado</button>
+          <button type="button" aria-pressed={scope === 'scene'} onClick={() => setScope('scene')}>Escena completa</button>
         </div>
         <div class="field">
           <label for="question">Tu pregunta</label>
           <textarea id="question" class="input" maxLength={600} value={question} onInput={e => setQuestion((e.target as HTMLTextAreaElement).value)} />
-        </div>
-        <div class="section">
-          <h3>Esto es exactamente lo que se enviará</h3>
-          <div class="preview">
-            {image ? <img src={image.url} alt="Imagen que se enviará" /> : <div class="thumb" style={{width: '96px', height: '96px'}} />}
-            <div class="faint">Un único recorte JPEG, recodificado sin EXIF ni ubicación. Nunca vídeo. Mistral no recibe tu memoria salvo los datos de abajo.</div>
+          <div class="quick-chips" role="group" aria-label="Preguntas rápidas">
+            {quickQuestions.map(q => <button key={q} type="button" class="quick-chip" aria-pressed={question.trim() === q} onClick={() => setQuestion(q)}>{q}</button>)}
           </div>
-          {image && image.native < 200 && <p class="warn">Poca resolución ({image.native} px): acércate al objeto o la respuesta puede ser poco fiable.</p>}
-          <details><summary>Ver datos de la petición</summary><pre class="payload">{preview}</pre></details>
+        </div>
+        <div class="card">
+          <div class="preview">
+            {image ? <img src={image.url} alt="Imagen que se enviará" /> : <div class="thumb" style={{width: '84px', height: '84px'}} />}
+            <div class="section" style={{gap: '4px'}}>
+              <b>Se enviará solo esta imagen</b>
+              <span class="faint">Recodificada sin EXIF ni ubicación. Nunca vídeo.</span>
+            </div>
+          </div>
+          {image && image.native < 200 && <p class="warn">Poca resolución ({image.native} px): acércate al objeto para mejorar la respuesta.</p>}
           <label class="check"><input type="checkbox" checked={settings.value.shareMemoryContext}
             onChange={e => { settings.value = {...settings.value, shareMemoryContext: (e.target as HTMLInputElement).checked}; }} />
-            <span>Incluir lo que AXIOM ya sabe con certeza de este objeto (hechos confirmados)</span></label>
+            <span>Incluir hechos confirmados de tu memoria</span></label>
+          <details><summary>Ver datos de la petición</summary><pre class="payload">{preview}</pre></details>
         </div>
         {unavailableReason
           ? <p class="warn" role="status">{unavailableReason}</p>
-          : <p class="faint num">{remaining !== null ? 'Mistral listo · disponible ' + formatMicroUsd(remaining) + '. ' : ''}Coste típico medido: ~0,001 $ por consulta con imagen.</p>}
+          : <p class="faint num">{remaining !== null ? 'Mistral listo · disponible ' + formatMicroUsd(remaining) : 'Mistral listo'} · ~0,001 $ por consulta</p>}
         <button class="btn primary" disabled={!image || busy.value || !question.trim() || Boolean(unavailableReason)} onClick={ask}><IconSend />{busy.value ? 'Consultando…' : 'Enviar a Mistral'}</button>
       </>}
 
