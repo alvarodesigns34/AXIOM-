@@ -105,7 +105,7 @@ export function priorFor(cls: Float32Array, media?: Float32Array): PriorSuggesti
     classId: abstain ? null : raw.best,
     score: adjScore,
     confidence: 1 / (1 + Math.exp(-z)),
-    margin: Math.max(0, (raw.margin ?? 0) + penalty),
+    margin: raw.margin,
   };
 }
 
@@ -119,9 +119,10 @@ export function priorText(prior: PriorSuggestion | null | undefined, userConcept
 /** Presentación en dos niveles (fuerte o sugerencia posible), respetando la prioridad de lo enseñado y la política aprendida activa. */
 export function priorVisual(prior: PriorSuggestion | null | undefined, userConcept: string | null): PriorDisplay | null {
   const pol = runtimePolicy.value;
+  const classPenalty = prior ? (pol.priorClassPenalty[prior.best] ?? 0) : 0;
   return priorDisplay(head !== null, {conceptId: userConcept}, prior ?? null, priorName, {
     softConfidence: pol.priorSoftConfidence,
-    softMargin: pol.priorSoftMargin,
+    softMargin: pol.priorSoftMargin - Math.min(0, classPenalty),
   });
 }
 

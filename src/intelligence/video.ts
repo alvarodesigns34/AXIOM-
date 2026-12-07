@@ -1,30 +1,107 @@
-// Análisis local de vídeos importados con el mismo motor de movimiento, zonas, cambios y física multimétodo.
-// Permite elegir un tramo [startSec, endSec], re-analizar con otro método (observar, rampa, péndulo, agregado)
-// y revisar fotograma a fotograma en el espacio de trabajo del iPad sin subir el vídeo a ningún servidor.
+// Análisis local de vídeos importados con persistencia en IndexedDB v4 (`media`), revinculación fiable,
+// seguimiento multiobjeto con filtro anti-reflejos/sombras difusas y re-análisis de sesiones grabadas.
+import type {Box} from '../core/types.ts';
 import type {SessionEvent, SessionRecord, TrajectoryPoint, TrajectoryRecord, ZoneDef} from './types.ts';
 import {analyzePendulum, analyzeRamp, countLineCrossings, frameChangeScore, frameShakeScore, pointInBox} from '../lab/physics.ts';
-import {finalizeSessionRecord, defaultZones} from './observer.ts';
+import {assessCaptureQuality, finalizeSessionRecord, defaultZones} from './observer.ts';
 import {runtimePolicy} from './runtime.ts';
+import {Tracker} from '../perception/tracking.ts';
+import {deleteMedia, getMedia, putMedia} from '../memory/db.ts';
 
-/** Registro efímero en memoria de URLs locales de vídeo para revisión fotograma a fotograma en esta sesión. */
+/** Tope seguro para persistir un vídeo automáticamente en IndexedDB local (120 MB). */
+export const MAX_PERSIST_VIDEO_BYTES = 120 * 1024 * 1024;
+
+/** Caché en memoria de URLs y Blobs ya hidratados desde IndexedDB `media`. */
 const videoUrls = new Map<string, string>();
-const videoFiles = new Map<string, File>();
+const videoBlobs = new Map<string, {blob: Blob; name: string; type: string; size: number}>();
 
 export function getSessionVideoUrl(sessionId: string): string | null {
   return videoUrls.get(sessionId) ?? null;
 }
 
 export function getSessionVideoFile(sessionId: string): File | null {
-  return videoFiles.get(sessionId) ?? null;
+  const entry = videoBlobs.get(sessionId);
+  if (!entry) return null;
+  if (entry.blob instanceof File) return entry.blob;
+  return new File([entry.blob], entry.name || 'video.mp4', {type: entry.type || entry.blob.type || 'video/mp4'});
 }
 
+/**
+ * Adjunta y persiste localmente el vídeo de una sesión en IndexedDB (`media`) para sobrevivir recargas.
+ * Devuelve `{url, persisted, reason}` indicando con honestidad si se guardó en IndexedDB o solo en RAM.
+ */
+export async function persistSessionVideo(
+  sessionId: string,
+  file: Blob & {name?: string},
+  fileName?: string,
+): Promise<{url: string; persisted: boolean; sizeBytes: number; reason?: string}> {
+  const name = fileName ?? file.name ?? 'video.mp4';
+  const type = file.type || 'video/mp4';
+  const size = file.size;
+  const prev = videoUrls.get(sessionId);
+  if (prev) URL.revokeObjectURL(prev);
+  const url = URL.createObjectURL(file);
+  videoUrls.set(sessionId, url);
+  videoBlobs.set(sessionId, {blob: file, name, type, size});
+
+  if (typeof indexedDB === 'undefined') {
+    return {url, persisted: false, sizeBytes: size, reason: 'Sin almacenamiento IndexedDB disponible.'};
+  }
+  if (size > MAX_PERSIST_VIDEO_BYTES) {
+    return {
+      url,
+      persisted: false,
+      sizeBytes: size,
+      reason: `El vídeo pesa ${(size / 1e6).toFixed(1)} MB (supera el límite automático de 120 MB); podrás volver a vincular el archivo original cuando vuelvas.`,
+    };
+  }
+  try {
+    await putMedia({id: sessionId, blob: file, name, type, size, savedAt: Date.now()});
+    return {url, persisted: true, sizeBytes: size};
+  } catch {
+    return {
+      url,
+      persisted: false,
+      sizeBytes: size,
+      reason: 'Cuota de almacenamiento del navegador llena; las trayectorias y medidas sí están guardadas.',
+    };
+  }
+}
+
+/** Compatibilidad síncrona: adjunta en RAM y lanza persistencia en segundo plano. */
 export function attachSessionVideo(sessionId: string, file: File): string {
   const prev = videoUrls.get(sessionId);
   if (prev) URL.revokeObjectURL(prev);
   const url = URL.createObjectURL(file);
   videoUrls.set(sessionId, url);
-  videoFiles.set(sessionId, file);
+  videoBlobs.set(sessionId, {blob: file, name: file.name, type: file.type, size: file.size});
+  void persistSessionVideo(sessionId, file, file.name);
   return url;
+}
+
+/**
+ * Hidrata el reproductor y el archivo de vídeo desde IndexedDB `media` tras recargar la app o volver al día siguiente.
+ */
+export async function hydrateSessionVideo(sessionId: string): Promise<{url: string | null; sizeBytes: number | null; name: string | null}> {
+  const cached = videoUrls.get(sessionId);
+  const cachedBlob = videoBlobs.get(sessionId);
+  if (cached && cachedBlob) return {url: cached, sizeBytes: cachedBlob.size, name: cachedBlob.name};
+  if (typeof indexedDB === 'undefined') return {url: null, sizeBytes: null, name: null};
+  const stored = await getMedia(sessionId).catch(() => undefined);
+  if (!stored?.blob) return {url: null, sizeBytes: null, name: null};
+  const url = URL.createObjectURL(stored.blob);
+  videoUrls.set(sessionId, url);
+  videoBlobs.set(sessionId, {blob: stored.blob, name: stored.name, type: stored.type, size: stored.size});
+  return {url, sizeBytes: stored.size, name: stored.name};
+}
+
+/** Libera la copia local del vídeo en IndexedDB y RAM sin tocar la sesión, trayectorias ni hallazgos. */
+export async function releaseSessionVideo(sessionId: string): Promise<void> {
+  const prev = videoUrls.get(sessionId);
+  if (prev) URL.revokeObjectURL(prev);
+  videoUrls.delete(sessionId);
+  videoBlobs.delete(sessionId);
+  if (typeof indexedDB !== 'undefined') await deleteMedia(sessionId).catch(() => {});
 }
 
 export interface VideoAnalyzeOptions {
@@ -37,8 +114,42 @@ export interface VideoAnalyzeOptions {
   onProgress?: (pct: number) => void;
 }
 
-/** Extrae centroide del movimiento entre dos rejillas 32×24 compensadas por luminancia mediana. */
-function motionCentroid(prev: Float32Array, next: Float32Array, w: number, h: number): {x: number; y: number; mass: number} | null {
+/**
+ * Actualiza un modelo de fondo adaptativo compensando cambios globales de iluminación (mediana):
+ * - Las celdas estáticas se adaptan suavemente al nuevo fondo.
+ * - Las celdas que pertenecen a objetos activos solo reciben el desplazamiento global de luz para no absorber el objeto.
+ */
+export function updateAdaptiveBackground(bg: Float32Array, grid: Float32Array, alpha = 0.08): Float32Array {
+  const n = Math.min(bg.length, grid.length);
+  const diffs = new Array<number>(n);
+  for (let i = 0; i < n; i++) diffs[i] = grid[i]! - bg[i]!;
+  diffs.sort((a, b) => a - b);
+  const mid = Math.floor(n / 2);
+  const medianShift = n % 2 === 1 ? diffs[mid]! : (diffs[mid - 1]! + diffs[mid]!) / 2;
+
+  const next = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const residual = Math.abs((grid[i]! - bg[i]!) - medianShift);
+    if (residual < 22) {
+      next[i] = (bg[i]! + medianShift) * (1 - alpha) + grid[i]! * alpha;
+    } else {
+      next[i] = bg[i]! + medianShift;
+    }
+  }
+  return next;
+}
+
+/**
+ * Extrae múltiples regiones de movimiento conexas compensadas por luminancia mediana.
+ * - Compensa cambios globales de luz (mediana de diferencias).
+ * - Filtra sombras difusas/reflejos débiles exigiendo contraste local mínimo y compacidad espacial.
+ */
+export function extractMotionBlobs(
+  prev: Float32Array,
+  next: Float32Array,
+  w: number,
+  h: number,
+): {label: string; score: number; box: Box}[] {
   const n = prev.length;
   const diffs = new Float32Array(n);
   const sorted = new Array<number>(n);
@@ -50,22 +161,79 @@ function motionCentroid(prev: Float32Array, next: Float32Array, w: number, h: nu
   sorted.sort((a, b) => a - b);
   const mid = Math.floor(n / 2);
   const median = n % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
-  let sx = 0, sy = 0, mass = 0;
+
+  const mask = new Uint8Array(n);
+  const mag = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const m = Math.abs(diffs[i]! - median);
+    mag[i] = m;
+    if (m >= 24) mask[i] = 1;
+  }
+
+  const visited = new Uint8Array(n);
+  const blobs: {label: string; score: number; box: Box; mass: number}[] = [];
+  const qx = new Int16Array(n);
+  const qy = new Int16Array(n);
+
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const mag = Math.abs(diffs[y * w + x]! - median);
-      if (mag >= 22) {
-        sx += ((x + 0.5) / w) * mag;
-        sy += ((y + 0.5) / h) * mag;
-        mass += mag;
+      const idx = y * w + x;
+      if (!mask[idx] || visited[idx]) continue;
+      let head = 0, tail = 0;
+      qx[tail] = x; qy[tail] = y; tail++;
+      visited[idx] = 1;
+      let minX = x, maxX = x, minY = y, maxY = y;
+      let cells = 0, mass = 0, peak = 0;
+
+      while (head < tail) {
+        const cx = qx[head]!, cy = qy[head]!; head++;
+        const ci = cy * w + cx;
+        cells++;
+        mass += mag[ci]!;
+        if (mag[ci]! > peak) peak = mag[ci]!;
+        if (cx < minX) minX = cx;
+        if (cx > maxX) maxX = cx;
+        if (cy < minY) minY = cy;
+        if (cy > maxY) maxY = cy;
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        for (const [dx, dy] of dirs) {
+          const nx = cx + dx!, ny = cy + dy!;
+          if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+          const ni = ny * w + nx;
+          if (mask[ni] && !visited[ni]) {
+            visited[ni] = 1;
+            qx[tail] = nx; qy[tail] = ny; tail++;
+          }
+        }
       }
+
+      // Descarta ruido de 1-2 celdas, reflejos difusos muy débiles (peak < 32) o manchas que cubren > 60 % de la imagen
+      const areaFrac = cells / n;
+      if (cells < 3 || areaFrac > 0.6 || peak < 32) continue;
+      const bw = Math.max(0.05, (maxX - minX + 1) / w);
+      const bh = Math.max(0.05, (maxY - minY + 1) / h);
+      blobs.push({
+        label: 'objeto',
+        score: Math.min(0.95, 0.55 + (peak / 255) * 0.4),
+        box: {x: minX / w, y: minY / h, w: bw, h: bh},
+        mass,
+      });
     }
   }
-  if (mass < 140) return null;
-  return {x: sx / mass, y: sy / mass, mass};
+
+  return blobs
+    .sort((a, b) => b.mass - a.mass)
+    .slice(0, 6)
+    .map(({label, score, box}) => ({label, score, box}));
 }
 
-/** Analiza un archivo de vídeo localmente fotograma a fotograma y produce una SessionRecord completa. */
+function meanLuma(grid: Float32Array): number {
+  let s = 0;
+  for (let i = 0; i < grid.length; i++) s += grid[i]!;
+  return s / Math.max(1, grid.length);
+}
+
+/** Analiza un archivo de vídeo localmente fotograma a fotograma (multiobjeto + anti-reflejos + persistencia IndexedDB). */
 export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOptions): Promise<SessionRecord> {
   const url = URL.createObjectURL(file);
   const video = document.createElement('video');
@@ -78,6 +246,21 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
     video.onloadedmetadata = () => resolve();
     video.onerror = () => reject(new Error('No se pudo leer el vídeo en este navegador.'));
   });
+
+  if (!Number.isFinite(video.duration)) {
+    await new Promise<void>(resolve => {
+      const done = () => resolve();
+      video.addEventListener('seeked', done, {once: true});
+      video.currentTime = 1e6;
+      setTimeout(done, 500);
+    });
+    await new Promise<void>(resolve => {
+      const done = () => resolve();
+      video.addEventListener('seeked', done, {once: true});
+      video.currentTime = 0;
+      setTimeout(done, 400);
+    });
+  }
 
   const totalDur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 1;
   const startSec = Math.max(0, Math.min(totalDur - 0.2, options.startSec ?? 0));
@@ -99,13 +282,18 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
   const zones = options.zones?.length ? options.zones : defaultZones;
   const privacyMode: 'personal' | 'aggregate' = options.method === 'aggregate' ? 'aggregate' : 'personal';
 
-  const points: TrajectoryPoint[] = [];
+  const tracker = new Tracker();
+  const trackPoints = new Map<number, {points: TrajectoryPoint[]; inZones: Set<string>; label: string}>();
   const events: SessionEvent[] = [];
   let prevGrid: Float32Array | null = null;
+  let bgGrid: Float32Array | null = null;
+  let anchorGrid: Float32Array | null = null;
   let maxChange = 0;
   let lastChangeSec = -10;
+  let shakeCount = 0;
+  let lightShifts = 0;
+  let referenceReliable = true;
   let thumbs = 0;
-  const inZones = new Set<string>();
 
   const seekTo = (t: number) => new Promise<void>(resolve => {
     const done = () => resolve();
@@ -115,7 +303,7 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
   });
 
   const sampleThumb = () => {
-    if (privacyMode === 'aggregate' || !thumbCtx || thumbs >= 8) return undefined;
+    if (privacyMode === 'aggregate' || !thumbCtx || thumbs >= 10) return undefined;
     try {
       thumbCtx.drawImage(video, 0, 0, thumbCanvas.width, thumbCanvas.height);
       const dataUrl = thumbCanvas.toDataURL('image/jpeg', 0.72);
@@ -138,13 +326,19 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
     for (let p = 0; p < grid.length; p++) {
       grid[p] = 0.299 * rgba[p * 4]! + 0.587 * rgba[p * 4 + 1]! + 0.114 * rgba[p * 4 + 2]!;
     }
+    if (!anchorGrid) anchorGrid = new Float32Array(grid);
+    if (!bgGrid) bgGrid = new Float32Array(grid);
     if (prevGrid) {
+      if (Math.abs(meanLuma(grid) - meanLuma(prevGrid)) >= 18) lightShifts++;
       const change = frameChangeScore(prevGrid, grid);
       const shake = frameShakeScore(prevGrid, grid);
+      const anchorDrift = frameShakeScore(anchorGrid, grid);
       const pol = runtimePolicy.value;
       if (change >= pol.sceneChangeThreshold) {
         if (shake >= pol.cameraShakeThreshold) {
-          if (relT - lastChangeSec >= 3) {
+          shakeCount++;
+          if (anchorDrift >= pol.cameraShakeThreshold) referenceReliable = false;
+          if (relT - lastChangeSec >= 2.5) {
             lastChangeSec = relT;
             events.push({
               id: `ev:vshk-${i}`,
@@ -159,7 +353,7 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
           }
         } else {
           maxChange = Math.max(maxChange, change);
-          if (relT - lastChangeSec >= 2.5) {
+          if (relT - lastChangeSec >= 2.2) {
             lastChangeSec = relT;
             events.push({
               id: `ev:vchg-${i}`,
@@ -175,69 +369,96 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
           }
         }
       }
-      const c = motionCentroid(prevGrid, grid, W, H);
-      if (c && shake < pol.cameraShakeThreshold) {
-        points.push({t: relT, x: Number(c.x.toFixed(4)), y: Number(c.y.toFixed(4))});
-        for (const z of zones) {
-          const inside = pointInBox(c.x, c.y, z.box);
-          if (inside && !inZones.has(z.id)) {
-            inZones.add(z.id);
-            events.push({
-              id: `ev:vz-${z.id}-${i}`,
-              atSec: relT,
-              kind: z.kind === 'line' ? 'line_cross' : 'zone_enter',
-              title: `Movimiento en ${z.name}`,
-              detail: `Detectado en ${z.name} a los ${relT.toFixed(2)} s del tramo.`,
-              severity: 'notable',
-              zoneId: z.id,
-              thumb: sampleThumb(),
-            });
-          } else if (!inside && inZones.has(z.id)) {
-            inZones.delete(z.id);
+
+      if (shake < pol.cameraShakeThreshold) {
+        const blobs = extractMotionBlobs(bgGrid, grid, W, H);
+        bgGrid = updateAdaptiveBackground(bgGrid, grid);
+        const activeTracks = tracker.update(blobs, relT);
+        for (const tr of activeTracks) {
+          const cx = Number((tr.box.x + tr.box.w / 2).toFixed(4));
+          const cy = Number((tr.box.y + tr.box.h / 2).toFixed(4));
+          let entry = trackPoints.get(tr.id);
+          if (!entry) {
+            entry = {
+              points: [],
+              inZones: new Set(),
+              label: options.method === 'pendulum' ? 'péndulo' : `objeto ${tr.id}`,
+            };
+            trackPoints.set(tr.id, entry);
+          }
+          entry.points.push({t: relT, x: cx, y: cy});
+
+          for (const z of zones) {
+            const inside = pointInBox(cx, cy, z.box);
+            if (inside && !entry.inZones.has(z.id)) {
+              entry.inZones.add(z.id);
+              events.push({
+                id: `ev:vz-${z.id}-${tr.id}-${i}`,
+                atSec: relT,
+                kind: z.kind === 'line' ? 'line_cross' : 'zone_enter',
+                title: privacyMode === 'aggregate' ? `Cruce en ${z.name}` : `${entry.label} en ${z.name}`,
+                detail: `Detectado en ${z.name} a los ${relT.toFixed(2)} s del tramo.`,
+                severity: 'notable',
+                zoneId: z.id,
+                trackId: privacyMode === 'aggregate' ? undefined : tr.id,
+                thumb: sampleThumb(),
+              });
+            } else if (!inside && entry.inZones.has(z.id)) {
+              entry.inZones.delete(z.id);
+            }
           }
         }
+      } else {
+        bgGrid = new Float32Array(grid);
       }
     }
     prevGrid = grid;
-    options.onProgress?.(Math.round(((i + 1) / (totalSteps + 1)) * 100));
+    options.onProgress?.((i + 1) / (totalSteps + 1));
   }
 
   const trajectories: TrajectoryRecord[] = [];
-  if (points.length >= 3) {
-    const ramp = points.length >= 6 ? analyzeRamp(points) : undefined;
-    const pend = points.length >= 12 ? analyzePendulum(points) : undefined;
+  for (const [trackId, entry] of trackPoints) {
+    if (entry.points.length < 3) continue;
+    const ramp = entry.points.length >= 6 ? analyzeRamp(entry.points) : undefined;
+    const pend = entry.points.length >= 12 ? analyzePendulum(entry.points) : undefined;
     trajectories.push({
-      id: 'tr:video-main',
-      trackId: 1,
-      label: options.method === 'pendulum' ? 'péndulo' : 'movimiento',
+      id: `tr:video-${trackId}`,
+      trackId,
+      label: entry.label,
       conceptId: null,
-      startSec: points[0]!.t,
-      endSec: points.at(-1)!.t,
-      dwellSec: Number((points.at(-1)!.t - points[0]!.t).toFixed(2)),
-      points,
+      startSec: entry.points[0]!.t,
+      endSec: entry.points.at(-1)!.t,
+      dwellSec: Number((entry.points.at(-1)!.t - entry.points[0]!.t).toFixed(2)),
+      points: entry.points,
       ramp: ramp?.valid ? ramp : undefined,
       pendulum: pend?.valid ? pend : undefined,
     });
-    if (options.method === 'pendulum' && pend?.valid) {
+  }
+
+  // Ordenar por duración/muestras para que la pista principal sea la más representativa
+  trajectories.sort((a, b) => b.points.length - a.points.length);
+  const main = trajectories[0];
+  if (main) {
+    if (options.method === 'pendulum' && main.pendulum?.valid) {
       events.push({
         id: 'ev:vpend',
-        atSec: points.at(-1)!.t,
+        atSec: main.endSec,
         kind: 'measurement',
-        title: `Período medido: ${pend.periodZeroCross.toFixed(3)} s`,
-        detail: `${pend.cycles} ciclos (${pend.methodAgreement})${pend.equivalentLengthM ? ` · L ≈ ${(pend.equivalentLengthM * 100).toFixed(0)} cm` : ''}.`,
+        title: `Período medido: ${main.pendulum.periodZeroCross.toFixed(3)} s`,
+        detail: `${main.pendulum.cycles} ciclos (${main.pendulum.methodAgreement})${main.pendulum.equivalentLengthM ? ` · L ≈ ${(main.pendulum.equivalentLengthM * 100).toFixed(0)} cm` : ''}.`,
         severity: 'notable',
-        metricValue: pend.periodZeroCross,
+        metricValue: main.pendulum.periodZeroCross,
         metricUnit: 's',
       });
-    } else if (options.method === 'ramp' && ramp?.valid) {
+    } else if (options.method === 'ramp' && main.ramp?.valid) {
       events.push({
         id: 'ev:vramp',
-        atSec: points.at(-1)!.t,
+        atSec: main.endSec,
         kind: 'measurement',
-        title: `Velocidad en imagen: ${ramp.speedOls.toFixed(2)} u/s`,
-        detail: `OLS ${ramp.speedOls.toFixed(2)} vs Theil-Sen ${ramp.speedRobust.toFixed(2)} (${ramp.methodAgreement}, unidades de imagen sin calibración métrica).`,
-        severity: ramp.driftedBeforeEnd ? 'notable' : 'info',
-        metricValue: ramp.speedOls,
+        title: `Velocidad en imagen: ${main.ramp.speedOls.toFixed(2)} u/s`,
+        detail: `OLS ${main.ramp.speedOls.toFixed(2)} vs Theil-Sen ${main.ramp.speedRobust.toFixed(2)} (${main.ramp.methodAgreement}, unidades de imagen sin calibración métrica).`,
+        severity: main.ramp.driftedBeforeEnd ? 'notable' : 'info',
+        metricValue: main.ramp.speedOls,
         metricUnit: 'u/s',
       });
     }
@@ -261,7 +482,8 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
 
   const now = Date.now();
   const durMs = Math.round((endSec - startSec) * 1000);
-  const record = finalizeSessionRecord({
+  const quality = assessCaptureQuality({fps, shakeEvents: shakeCount, lightShifts, referenceReliable});
+  const baseRecord = finalizeSessionRecord({
     startedAt: now - durMs,
     endedAt: now,
     sceneTag: options.sceneTag.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-') || 'video',
@@ -273,11 +495,80 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
     mode: 'video',
     title: `Vídeo · ${file.name.replace(/\.[^.]+$/, '').slice(0, 28)} (${options.method})`,
     videoName: file.name,
+    videoMeta: {
+      sizeBytes: file.size,
+      mimeType: file.type || 'video/mp4',
+      totalDurationSec: Number(totalDur.toFixed(2)),
+      persistedLocally: false,
+    },
+    captureQuality: quality,
     trimRange: [Number(startSec.toFixed(2)), Number(endSec.toFixed(2))],
   });
 
-  // Conserva la URL local en memoria para permitir revisión fotograma a fotograma en el iPad
-  videoUrls.set(record.id, url);
-  videoFiles.set(record.id, file);
-  return record;
+  URL.revokeObjectURL(url);
+  const stored = await persistSessionVideo(baseRecord.id, file, file.name);
+  return {
+    ...baseRecord,
+    videoMeta: {
+      sizeBytes: file.size,
+      mimeType: file.type || 'video/mp4',
+      totalDurationSec: Number(totalDur.toFixed(2)),
+      persistedLocally: stored.persisted,
+    },
+  };
+}
+
+/**
+ * Re-aplica nuevas zonas y análisis físico (rampa/péndulo/cruces) sobre una sesión ya grabada
+ * sin necesitar cámara ni volver a importar el vídeo original.
+ */
+export function reanalyzeSessionTrajectories(
+  session: SessionRecord,
+  nextZones: ZoneDef[],
+): SessionRecord {
+  const zones = nextZones.length ? nextZones : session.zones;
+  const reTrajs: TrajectoryRecord[] = session.trajectories.map(tr => {
+    const ramp = tr.points.length >= 6 ? analyzeRamp(tr.points) : tr.ramp;
+    const pend = tr.points.length >= 12 ? analyzePendulum(tr.points) : tr.pendulum;
+    return {
+      ...tr,
+      ramp: ramp?.valid ? ramp : tr.ramp,
+      pendulum: pend?.valid ? pend : tr.pendulum,
+    };
+  });
+
+  const keepEvents = session.events.filter(e => !e.id.startsWith('ev:re-'));
+  const addedEvents: SessionEvent[] = [];
+  for (const z of zones) {
+    const hits = countLineCrossings(reTrajs, z);
+    if (hits.length) {
+      const isLine = z.kind === 'line';
+      addedEvents.push({
+        id: `ev:re-${isLine ? 'cross' : 'zone'}-${z.id}`,
+        atSec: Math.min(session.durationSec, Math.max(0, hits[0]!.atSec)),
+        kind: isLine ? 'line_cross' : 'zone_enter',
+        title: isLine
+          ? `${hits.length} cruce(s) en ${z.name} (re-análisis)`
+          : `${hits.length} entrada(s) en ${z.name} (re-análisis)`,
+        detail: `Recalculado con las zonas actuales sobre la grabación guardada.`,
+        severity: 'notable',
+        zoneId: z.id,
+        metricValue: hits.length,
+        metricUnit: isLine ? 'cruces' : 'entradas',
+      });
+    }
+  }
+  const merged = [...keepEvents, ...addedEvents].sort((a, b) => a.atSec - b.atSec);
+  return {
+    ...session,
+    zones,
+    trajectories: reTrajs,
+    events: merged,
+    summary: {
+      ...session.summary,
+      eventCount: merged.length,
+      anomalyCount: merged.filter(e => e.severity === 'anomaly').length,
+    },
+    updatedAt: Date.now(),
+  };
 }

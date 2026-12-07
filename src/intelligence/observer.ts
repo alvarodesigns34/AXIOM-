@@ -1,8 +1,9 @@
 // Observador autónomo de escena:
-// - Respeta estrictamente el modo «Calle agregada» (sin miniaturas ni trayectorias individuales; solo métricas agregadas).
-// - Guarda puntos de control cada 5 s en IndexedDB para recuperar sesiones largas interrumpidas explicando el hueco.
+// - Respeta estrictamente el modo «Calle agregada» (0 miniaturas, 0 trayectorias individuales; solo métricas agregadas).
+// - Guarda puntos de control cada ~5 s y al ocultarse la pestaña en IndexedDB para recuperar sesiones interrumpidas
+//   PRESERVANDO los recuentos agregados, anotando el hueco e impidiendo duplicados al reintentar.
 // - Detecta sacudidas/desplazamientos del teléfono explicando qué referencia (zonas o calibración) dejó de ser fiable.
-// - Reutiliza montajes guardados (SceneSetup) con sus zonas, líneas y configuración de privacidad.
+// - Calcula `captureQuality` para que la investigación pondere la calidad real de la captura.
 import {signal} from '@preact/signals';
 import type {Box} from '../core/types.ts';
 import {tracks, latestFrame} from '../perception/live.ts';
@@ -81,14 +82,23 @@ export const observerState = signal<ObserverState>({
 });
 
 export interface InterruptedDraft {
+  /** Identificador determinista para que recuperar/reintentar sea idempotente y jamás cree duplicados. */
+  draftId: string;
   startedAt: number;
   lastSavedAt: number;
   sceneTag: string;
   privacyMode: 'personal' | 'aggregate';
   zones: ZoneDef[];
   events: SessionEvent[];
+  /** Siempre [] en modo agregado; trayectorias reales en modo personal. */
   trajectories: TrajectoryRecord[];
+  /** Recuento real acumulado hasta el punto de control (imprescindible para modo agregado). */
+  objectCount: number;
+  /** Totales agregados precalculados hasta el punto de control sin guardar trayectorias individuales. */
+  aggregate?: AggregateMetrics;
   maxChangeScore: number;
+  cameraMovedCount?: number;
+  referenceReliable?: boolean;
   sensor?: {tiltDeg?: number; pitchDeg?: number; rollDeg?: number};
 }
 
@@ -111,7 +121,9 @@ interface ActiveTrackState {
 
 let unsub: (() => void) | null = null;
 let ticker: ReturnType<typeof setInterval> | null = null;
+let visHandler: (() => void) | null = null;
 let wakeLock: {release: () => Promise<void>} | null = null;
+let currentDraftId = '';
 let startedAt = 0;
 let sceneTag = 'escena';
 let privacyMode: 'personal' | 'aggregate' = 'personal';
@@ -124,10 +136,72 @@ let maxChangeScore = 0;
 let lastChangeEventSec = -10;
 let lastShakeEventSec = -10;
 let cameraMovedCount = 0;
+let lightShiftCount = 0;
 let referenceReliable = true;
 let lastSensor: {tiltDeg?: number; pitchDeg?: number; rollDeg?: number} | undefined;
 let thumbCount = 0;
 let tickCount = 0;
+let recoveringLock: Promise<SessionRecord | null> | null = null;
+
+/** Calcula un resumen objetivo de calidad de captura para ponderar conclusiones e incertidumbre. */
+export function assessCaptureQuality(input: {
+  fps?: number;
+  shakeEvents: number;
+  lightShifts: number;
+  referenceReliable: boolean;
+}): NonNullable<SessionRecord['captureQuality']> {
+  let grade: 'alta' | 'media' | 'baja' = 'alta';
+  const notes: string[] = [];
+  if (!input.referenceReliable || input.shakeEvents >= 2) {
+    grade = 'baja';
+    notes.push(`encuadre inestable (${input.shakeEvents} sacudida(s), referencia desplazada)`);
+  } else if (input.shakeEvents === 1) {
+    grade = 'media';
+    notes.push('1 sacudida breve detectada');
+  }
+  if (input.lightShifts >= 3) {
+    grade = grade === 'alta' ? 'media' : 'baja';
+    notes.push(`${input.lightShifts} cambios bruscos de iluminación`);
+  } else if (input.lightShifts >= 1) {
+    notes.push(`${input.lightShifts} variación(es) de luz compensada(s)`);
+  }
+  if (input.fps !== undefined && input.fps < 4) {
+    grade = grade === 'alta' ? 'media' : 'baja';
+    notes.push(`cadencia baja (${input.fps.toFixed(1)} fps)`);
+  }
+  return {
+    fps: input.fps,
+    shakeEvents: input.shakeEvents,
+    lightShifts: input.lightShifts,
+    referenceReliable: input.referenceReliable,
+    grade,
+    note: notes.length ? notes.join(' · ') : 'Encuadre estable y referencia fiable.',
+  };
+}
+
+/** Construye un punto de control persistible sin filtrar trayectorias individuales en modo agregado. */
+export function buildDraftCheckpoint(now = Date.now()): InterruptedDraft {
+  const durationSec = Math.max(0.5, Number(((now - startedAt) / 1000).toFixed(2)));
+  const currentTrajs = buildTrajectoryRecords();
+  const isAgg = privacyMode === 'aggregate';
+  const aggregate = isAgg ? buildAggregateMetrics(currentTrajs, zones, durationSec) : undefined;
+  return {
+    draftId: currentDraftId || `ses:rec-${startedAt.toString(36)}`,
+    startedAt,
+    lastSavedAt: now,
+    sceneTag,
+    privacyMode,
+    zones,
+    events: events.slice(-60).map(e => isAgg ? {...e, thumb: undefined, box: undefined, trackId: undefined} : e),
+    trajectories: isAgg ? [] : currentTrajs,
+    objectCount: currentTrajs.length,
+    aggregate,
+    maxChangeScore,
+    cameraMovedCount,
+    referenceReliable,
+    sensor: lastSensor,
+  };
+}
 
 /** Comprueba al arrancar si quedó una observación interrumpida recuperable en IndexedDB. */
 export async function checkInterruptedObservation(): Promise<InterruptedDraft | null> {
@@ -137,34 +211,69 @@ export async function checkInterruptedObservation(): Promise<InterruptedDraft | 
   return draft ?? null;
 }
 
-/** Recupera una sesión interrumpida anotando explícitamente el hueco temporal por cierre/pausa. */
+/**
+ * Recupera una sesión interrumpida anotando explícitamente el hueco temporal por cierre/pausa:
+ * - Preserva el recuento y totales agregados (`objectCount`, `aggregate`) sin guardar trayectorias individuales en modo agregado.
+ * - Es 100 % idempotente: usa `draftId` determinista + lock para impedir duplicados ante doble toque o reintento.
+ */
 export async function recoverInterruptedObservation(): Promise<SessionRecord | null> {
+  if (recoveringLock) return recoveringLock;
   const draft = interruptedDraft.value;
   if (!draft) return null;
-  const durationSec = Math.max(1, Number(((draft.lastSavedAt - draft.startedAt) / 1000).toFixed(2)));
-  const gapEvent: SessionEvent = {
-    id: `ev:gap-${Date.now().toString(36)}`,
-    atSec: durationSec,
-    kind: 'session_gap',
-    title: 'Sesión recuperada tras interrupción',
-    detail: 'La captura se interrumpió (cambio de aplicación, pérdida de cámara o recarga) y se restauró el último punto de control guardado.',
-    severity: 'notable',
-  };
-  const final = finalizeSessionRecord({
-    startedAt: draft.startedAt,
-    endedAt: draft.lastSavedAt,
-    sceneTag: draft.sceneTag,
-    privacyMode: draft.privacyMode,
-    zones: draft.zones,
-    trajectories: draft.trajectories,
-    events: [...draft.events, gapEvent],
-    maxChangeScore: draft.maxChangeScore,
-    sensor: draft.sensor,
+
+  recoveringLock = (async () => {
+    const id = draft.draftId || `ses:rec-${draft.startedAt.toString(36)}`;
+    // Si ya se recuperó en un intento previo que falló al limpiar el borrador, devolvemos la sesión existente sin duplicar.
+    const already = liveSessions.value.find(s => s.id === id);
+    if (already) {
+      interruptedDraft.value = null;
+      if (typeof indexedDB !== 'undefined') await setMeta(DRAFT_KEY, null).catch(() => {});
+      return already;
+    }
+
+    const durationSec = Math.max(1, Number(((draft.lastSavedAt - draft.startedAt) / 1000).toFixed(2)));
+    const gapSec = Math.max(0, Math.round((Date.now() - draft.lastSavedAt) / 1000));
+    const hasGap = draft.events.some(e => e.kind === 'session_gap');
+    const gapEvent: SessionEvent = {
+      id: `ev:gap-${id}`,
+      atSec: durationSec,
+      kind: 'session_gap',
+      title: 'Sesión recuperada tras interrupción',
+      detail: gapSec >= 3
+        ? `La captura se interrumpió (hueco de ~${gapSec} s hasta la recuperación) y se restauró el último punto de control sin pérdida de totales.`
+        : 'La captura se interrumpió (cambio de aplicación, pérdida de cámara o recarga) y se restauró el último punto de control guardado.',
+      severity: 'notable',
+      metricValue: gapSec,
+      metricUnit: 's',
+    };
+    const final = finalizeSessionRecord({
+      id,
+      startedAt: draft.startedAt,
+      endedAt: draft.lastSavedAt,
+      sceneTag: draft.sceneTag,
+      privacyMode: draft.privacyMode,
+      zones: draft.zones,
+      trajectories: draft.trajectories,
+      objectCount: draft.objectCount,
+      aggregate: draft.aggregate,
+      events: hasGap ? draft.events : [...draft.events, gapEvent],
+      maxChangeScore: draft.maxChangeScore,
+      sensor: draft.sensor,
+      captureQuality: assessCaptureQuality({
+        shakeEvents: draft.cameraMovedCount ?? draft.events.filter(e => e.kind === 'camera_moved').length,
+        lightShifts: 0,
+        referenceReliable: draft.referenceReliable ?? true,
+      }),
+    });
+    const saved = await saveSession(final);
+    interruptedDraft.value = null;
+    if (typeof indexedDB !== 'undefined') await setMeta(DRAFT_KEY, null).catch(() => {});
+    return saved.session;
+  })().finally(() => {
+    recoveringLock = null;
   });
-  interruptedDraft.value = null;
-  if (typeof indexedDB !== 'undefined') await setMeta(DRAFT_KEY, null).catch(() => {});
-  const saved = await saveSession(final);
-  return saved.session;
+
+  return recoveringLock;
 }
 
 export async function discardInterruptedObservation(): Promise<void> {
@@ -213,6 +322,12 @@ function sampleLumaGrid(frame: HTMLCanvasElement): Float32Array | null {
   } catch {
     return null;
   }
+}
+
+function meanLuma(grid: Float32Array): number {
+  let s = 0;
+  for (let i = 0; i < grid.length; i++) s += grid[i]!;
+  return s / Math.max(1, grid.length);
 }
 
 function captureThumb(frame: HTMLCanvasElement | null): string | undefined {
@@ -277,23 +392,39 @@ export function buildAggregateMetrics(
 
 /** Construye una SessionRecord coherente con su modo de privacidad (agregado real sin trayectorias ni miniaturas). */
 export function finalizeSessionRecord(input: {
+  id?: string;
   startedAt: number;
   endedAt: number;
   sceneTag: string;
   privacyMode: 'personal' | 'aggregate';
   zones: ZoneDef[];
   trajectories: TrajectoryRecord[];
+  /** Recuento preservado cuando los totales vienen de un borrador agregado sin trayectorias individuales. */
+  objectCount?: number;
+  /** Métricas agregadas precalculadas cuando se restaura un borrador agregado. */
+  aggregate?: AggregateMetrics;
   events: SessionEvent[];
   maxChangeScore: number;
   sensor?: {tiltDeg?: number; pitchDeg?: number; rollDeg?: number};
   mode?: SessionRecord['mode'];
   title?: string;
   videoName?: string;
+  videoMeta?: SessionRecord['videoMeta'];
+  captureQuality?: SessionRecord['captureQuality'];
   trimRange?: [number, number];
 }): SessionRecord {
   const durationSec = Math.max(0.5, Number(((input.endedAt - input.startedAt) / 1000).toFixed(2)));
   const isAgg = input.privacyMode === 'aggregate';
-  const aggregate = isAgg ? buildAggregateMetrics(input.trajectories, input.zones, durationSec) : undefined;
+  const aggregate = isAgg
+    ? (input.aggregate ?? buildAggregateMetrics(input.trajectories, input.zones, durationSec))
+    : undefined;
+  const resolvedCount = isAgg
+    ? Math.max(
+      input.trajectories.length,
+      input.objectCount ?? 0,
+      aggregate ? aggregate.bins.reduce((s, b) => s + b.count, 0) : 0,
+    )
+    : input.trajectories.length;
   const zSummary = analyzeZones(input.trajectories, input.zones);
   const cleanEvents = input.events
     .map(e => ({
@@ -310,10 +441,10 @@ export function finalizeSessionRecord(input: {
       id: evId(),
       atSec: durationSec,
       kind: 'measurement',
-      title: `Resumen agregado: ${input.trajectories.length} pasos · ${totalCross} cruces`,
+      title: `Resumen agregado: ${resolvedCount} ${resolvedCount === 1 ? 'paso' : 'pasos'} · ${totalCross} cruces`,
       detail: `Modo privado agregado (sin miniaturas ni trayectorias individuales). Permanencia media: ${aggregate.meanDwellSec.toFixed(1)} s.`,
       severity: 'info',
-      metricValue: input.trajectories.length,
+      metricValue: resolvedCount,
       metricUnit: 'elementos',
     });
   }
@@ -321,7 +452,7 @@ export function finalizeSessionRecord(input: {
   const stamp = new Date(input.startedAt).toLocaleTimeString('es', {hour: '2-digit', minute: '2-digit'});
   const anomalyCount = cleanEvents.filter(e => e.severity === 'anomaly').length;
   const headlineParts = [
-    `${input.trajectories.length} ${input.trajectories.length === 1 ? 'elemento' : 'elementos'}`,
+    `${resolvedCount} ${resolvedCount === 1 ? 'elemento' : 'elementos'}`,
     `${durationSec.toFixed(0)} s`,
   ];
   if (zSummary.transits.length && !isAgg) headlineParts.push(`${zSummary.transits.length} tránsitos`);
@@ -333,14 +464,22 @@ export function finalizeSessionRecord(input: {
   if (anomalyCount) headlineParts.push(`${anomalyCount} anomalías`);
   else if (input.maxChangeScore >= runtimePolicy.value.sceneChangeThreshold) headlineParts.push(`cambio ${Math.round(input.maxChangeScore * 100)} %`);
 
+  const quality = input.captureQuality ?? assessCaptureQuality({
+    shakeEvents: cleanEvents.filter(e => e.kind === 'camera_moved').length,
+    lightShifts: 0,
+    referenceReliable: cleanEvents.filter(e => e.kind === 'camera_moved').length < 2,
+  });
+
   return {
-    id: `ses:${input.startedAt.toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    id: input.id ?? `ses:${input.startedAt.toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     title: input.title ?? `${isAgg ? 'Agregado' : 'Observación'} · ${input.sceneTag} (${stamp})`,
     sceneTag: input.sceneTag,
     mode: input.mode ?? 'observe',
     privacyMode: input.privacyMode,
     aggregate,
     videoName: input.videoName,
+    videoMeta: input.videoMeta,
+    captureQuality: quality,
     trimRange: input.trimRange,
     startedAt: input.startedAt,
     endedAt: input.endedAt,
@@ -352,7 +491,7 @@ export function finalizeSessionRecord(input: {
     trajectories: isAgg ? [] : input.trajectories,
     events: cleanEvents,
     summary: {
-      objectCount: input.trajectories.length,
+      objectCount: resolvedCount,
       eventCount: cleanEvents.length,
       anomalyCount,
       changeScore: Number(input.maxChangeScore.toFixed(3)),
@@ -376,6 +515,12 @@ export function setObserverZones(
   void saveSceneSetup({sceneTag: tag, name: tag, zones: valid, privacyMode: resolvedPrivacy});
 }
 
+function flushDraftCheckpoint(): void {
+  if (!observerState.value.active || typeof indexedDB === 'undefined') return;
+  const draft = buildDraftCheckpoint(Date.now());
+  void setMeta(DRAFT_KEY, draft).catch(() => {});
+}
+
 /** Inicia la observación autónoma leyendo el montaje activo (SceneSetup) si no se pasan parámetros explícitos. */
 export function startObserving(
   tag?: string,
@@ -386,6 +531,7 @@ export function startObserving(
   const activeTag = (tag ?? runtimePolicy.value.activeSceneTag ?? 'escena').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 48) || 'escena';
   const savedSetup = getSceneSetup(activeTag);
   startedAt = Date.now();
+  currentDraftId = `ses:obs-${startedAt.toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   sceneTag = activeTag;
   privacyMode = mode ?? savedSetup?.privacyMode ?? 'personal';
   zones = customZones?.length ? customZones : (savedSetup?.zones.length ? savedSetup.zones : defaultZones);
@@ -397,6 +543,7 @@ export function startObserving(
   lastChangeEventSec = -10;
   lastShakeEventSec = -10;
   cameraMovedCount = 0;
+  lightShiftCount = 0;
   referenceReliable = true;
   lastSensor = undefined;
   thumbCount = 0;
@@ -420,6 +567,11 @@ export function startObserving(
     zones,
     latestHeadline: privacyMode === 'aggregate' ? 'Observación agregada privada (sin miniaturas ni pistas)…' : 'Observando escena…',
   };
+
+  if (typeof document !== 'undefined') {
+    visHandler = () => { if (document.hidden) flushDraftCheckpoint(); };
+    document.addEventListener('visibilitychange', visHandler);
+  }
 
   unsub = tracks.subscribe(list => {
     if (!observerState.value.active) return;
@@ -551,6 +703,7 @@ export function startObserving(
     if (latestFrame) {
       const grid = sampleLumaGrid(latestFrame);
       if (grid && prevLuma) {
+        if (Math.abs(meanLuma(grid) - meanLuma(prevLuma)) >= 18) lightShiftCount++;
         score = frameChangeScore(prevLuma, grid);
         const shake = frameShakeScore(prevLuma, grid);
         const anchorDrift = anchorLuma ? frameShakeScore(anchorLuma, grid) : 0;
@@ -592,21 +745,8 @@ export function startObserving(
       if (grid) prevLuma = grid;
     }
 
-    // Punto de control automático cada ~5 s para poder recuperar sesiones largas si Safari recarga la pestaña
-    if (tickCount % 8 === 0 && typeof indexedDB !== 'undefined') {
-      const draft: InterruptedDraft = {
-        startedAt,
-        lastSavedAt: Date.now(),
-        sceneTag,
-        privacyMode,
-        zones,
-        events: events.slice(-60),
-        trajectories: privacyMode === 'aggregate' ? [] : buildTrajectoryRecords(),
-        maxChangeScore,
-        sensor: lastSensor,
-      };
-      void setMeta(DRAFT_KEY, draft).catch(() => {});
-    }
+    // Punto de control automático cada ~5 s para poder recuperar sesiones largas (incluso agregadas) sin pérdida de totales
+    if (tickCount % 8 === 0) flushDraftCheckpoint();
 
     observerState.value = {
       ...observerState.value,
@@ -643,6 +783,10 @@ export async function stopObserving(): Promise<SessionRecord | null> {
   unsub?.();
   unsub = null;
   if (ticker) { clearInterval(ticker); ticker = null; }
+  if (visHandler && typeof document !== 'undefined') {
+    document.removeEventListener('visibilitychange', visHandler);
+    visHandler = null;
+  }
   void wakeLock?.release?.().catch(() => {});
   wakeLock = null;
   if (typeof indexedDB !== 'undefined') void setMeta(DRAFT_KEY, null).catch(() => {});
@@ -672,6 +816,7 @@ export async function stopObserving(): Promise<SessionRecord | null> {
   }
 
   const draft = finalizeSessionRecord({
+    id: currentDraftId || undefined,
     startedAt,
     endedAt,
     sceneTag,
@@ -681,6 +826,11 @@ export async function stopObserving(): Promise<SessionRecord | null> {
     events,
     maxChangeScore,
     sensor: lastSensor,
+    captureQuality: assessCaptureQuality({
+      shakeEvents: cameraMovedCount,
+      lightShifts: lightShiftCount,
+      referenceReliable,
+    }),
   });
 
   observerState.value = {

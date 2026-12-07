@@ -2,7 +2,7 @@
 // fuentes externas CSV/sensores, hipótesis verificables, casos difíciles, investigaciones vivas
 // y ciclos de mejora con rollback no destructivo).
 import {signal, computed} from '@preact/signals';
-import {all, getMeta, importAll, put, setMeta} from '../memory/db.ts';
+import {all, deleteMedia, getMeta, importAll, put, setMeta} from '../memory/db.ts';
 import type {
   DataSourceRecord, HardCaseRecord, HypothesisRecord, LearningCycleRecord,
   SavedInvestigation, SessionEvent, SessionRecord, WatchRule, ZoneDef,
@@ -26,7 +26,7 @@ export const learnings = signal<LearningCycleRecord[]>([]);
 export const hardCases = signal<HardCaseRecord[]>([]);
 export const savedInvestigations = signal<SavedInvestigation[]>([]);
 
-/** Estado persistente de foco en la mesa de trabajo (sobrevive giros, cambio de tamaño y teclado). */
+/** Estado persistente de foco en la mesa de trabajo (sobrevive giros, teclado, recargas y cierre de app). */
 export interface InvestigateFocusState {
   tab: 'explore' | 'compare' | 'ask' | 'rules' | 'data';
   sessionId: string | null;
@@ -35,16 +35,38 @@ export interface InvestigateFocusState {
   sceneFilter: string;
 }
 
-export const investigateFocus = signal<InvestigateFocusState>({
-  tab: 'explore',
-  sessionId: null,
-  compareSessionId: null,
-  eventId: null,
-  sceneFilter: 'all',
-});
+const FOCUS_STORAGE_KEY = 'axiom-investigate-focus-v1';
+
+function readPersistedFocus(): InvestigateFocusState {
+  const fallback: InvestigateFocusState = {tab: 'explore', sessionId: null, compareSessionId: null, eventId: null, sceneFilter: 'all'};
+  if (typeof localStorage === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(FOCUS_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<InvestigateFocusState>;
+    const validTab = ['explore', 'compare', 'ask', 'rules', 'data'].includes(String(parsed.tab))
+      ? parsed.tab as InvestigateFocusState['tab']
+      : 'explore';
+    return {
+      tab: validTab,
+      sessionId: typeof parsed.sessionId === 'string' ? parsed.sessionId : null,
+      compareSessionId: typeof parsed.compareSessionId === 'string' ? parsed.compareSessionId : null,
+      eventId: typeof parsed.eventId === 'string' ? parsed.eventId : null,
+      sceneFilter: typeof parsed.sceneFilter === 'string' && parsed.sceneFilter ? parsed.sceneFilter : 'all',
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export const investigateFocus = signal<InvestigateFocusState>(readPersistedFocus());
 
 export function updateInvestigateFocus(patch: Partial<InvestigateFocusState>): void {
-  investigateFocus.value = {...investigateFocus.value, ...patch};
+  const next = {...investigateFocus.value, ...patch};
+  investigateFocus.value = next;
+  if (typeof localStorage !== 'undefined') {
+    try { localStorage.setItem(FOCUS_STORAGE_KEY, JSON.stringify(next)); } catch { /* cuota llena */ }
+  }
 }
 
 export const liveSessions = computed(() =>
@@ -65,7 +87,7 @@ export const liveLearnings = computed(() =>
 
 const newId = (prefix: string) => `${prefix}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
-/** Carga las colecciones de inteligencia, investigaciones vivas y política activa desde IndexedDB v3. */
+/** Carga las colecciones de inteligencia, investigaciones vivas y política activa desde IndexedDB v4. */
 export async function loadIntelligence(): Promise<void> {
   const [ses, rul, hyp, src, lrn, hc, saved] = await Promise.all([
     all('sessions').catch(() => [] as SessionRecord[]),
@@ -145,10 +167,26 @@ export async function removeSavedInvestigation(id: string): Promise<void> {
 }
 
 /** Importa una copia JSON portátil (p. ej. exportada desde iPhone al iPad) sin borrar datos existentes. */
-export async function importBackupJson(payload: unknown): Promise<{imported: number; stores: Record<string, number>}> {
+export async function importBackupJson(payload: unknown): Promise<{imported: number; stores: Record<string, number>; excludedVideos: number}> {
   const report = await importAll(payload);
   await loadIntelligence();
   return report;
+}
+
+/** Actualiza los metadatos de vídeo local de una sesión (p. ej. al revincular o liberar copia local). */
+export async function updateSessionVideoMeta(sessionId: string, videoMeta: SessionRecord['videoMeta']): Promise<void> {
+  const existing = sessions.value.find(s => s.id === sessionId);
+  if (!existing) return;
+  const updated: SessionRecord = {...existing, videoMeta, updatedAt: Date.now()};
+  if (typeof indexedDB !== 'undefined') await put('sessions', [updated]);
+  sessions.value = sessions.value.map(s => s.id === sessionId ? updated : s);
+}
+
+/** Actualiza una sesión existente tras re-analizarla con nuevas zonas o parámetros. */
+export async function updateSessionRecord(updated: SessionRecord): Promise<void> {
+  if (typeof indexedDB !== 'undefined') await put('sessions', [updated]);
+  sessions.value = sessions.value.map(s => s.id === updated.id ? updated : s);
+  await refreshSavedInvestigations().catch(() => {});
 }
 
 /**
@@ -238,7 +276,10 @@ export async function removeSession(id: string): Promise<void> {
   const existing = sessions.value.find(s => s.id === id);
   if (!existing) return;
   const deleted = {...existing, deleted: true, updatedAt: Date.now()};
-  if (typeof indexedDB !== 'undefined') await put('sessions', [deleted]);
+  if (typeof indexedDB !== 'undefined') {
+    await put('sessions', [deleted]);
+    await deleteMedia(id).catch(() => {});
+  }
   sessions.value = sessions.value.map(s => s.id === id ? deleted : s);
 }
 

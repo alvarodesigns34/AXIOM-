@@ -169,6 +169,22 @@ export interface SessionRecord {
   aggregate?: AggregateMetrics;
   /** Referencia opcional al nombre del vídeo local importado (el archivo permanece solo en el dispositivo). */
   videoName?: string;
+  /** Metadatos auditables del vídeo local (tamaño, tipo y si está persistido en este dispositivo). */
+  videoMeta?: {
+    sizeBytes: number;
+    mimeType: string;
+    totalDurationSec?: number;
+    persistedLocally: boolean;
+  };
+  /** Calidad y fiabilidad técnica de la captura para contextualizar conclusiones e incertidumbre. */
+  captureQuality?: {
+    fps?: number;
+    shakeEvents: number;
+    lightShifts: number;
+    referenceReliable: boolean;
+    grade: 'alta' | 'media' | 'baja';
+    note: string;
+  };
   /** Tramo analizado cuando procede de un vídeo importado o re-análisis parcial. */
   trimRange?: [number, number];
   startedAt: number;

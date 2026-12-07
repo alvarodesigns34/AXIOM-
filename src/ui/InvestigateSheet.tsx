@@ -13,7 +13,7 @@ import {
   runLearningCycle, adoptLearningCycle, revertLearningCycle,
   loadDemoData, clearDemoData, removeSession, saveSession,
   saveInvestigation, acknowledgeSavedInvestigation, removeSavedInvestigation,
-  importBackupJson,
+  importBackupJson, updateSessionRecord, updateSessionVideoMeta,
 } from '../intelligence/store.ts';
 import type {EvidenceRef, InvestigationResult, SessionEvent, SessionRecord, WatchRule, ZoneDef} from '../intelligence/types.ts';
 import {investigateLocally} from '../intelligence/query.ts';
@@ -28,7 +28,10 @@ import {
   getSceneSetup, outboundLog, runtimePolicy, saveSceneSetup,
 } from '../intelligence/runtime.ts';
 import {ZONE_PRESETS, setObserverZones, type ZonePresetId} from '../intelligence/observer.ts';
-import {analyzeImportedVideo, attachSessionVideo, getSessionVideoFile, getSessionVideoUrl} from '../intelligence/video.ts';
+import {
+  analyzeImportedVideo, getSessionVideoFile, getSessionVideoUrl,
+  hydrateSessionVideo, persistSessionVideo, reanalyzeSessionTrajectories, releaseSessionVideo,
+} from '../intelligence/video.ts';
 import {currentUser, formatMicroUsd} from '../cloud/client.ts';
 import {exportAll} from '../memory/db.ts';
 import {load as loadMemory} from '../memory/knowledge.ts';
@@ -58,6 +61,9 @@ const QUICK_RULES = [
 
 const fmt = (v: number, d = 2) => v.toLocaleString('es', {maximumFractionDigits: d, minimumFractionDigits: d});
 const fmtDate = (ts: number) => new Date(ts).toLocaleString('es', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'});
+const fmtMb = (bytes: number) => bytes < 100_000
+  ? `${Math.max(1, Math.round(bytes / 1000))} KB`
+  : (bytes / 1e6).toLocaleString('es', {maximumFractionDigits: 1, minimumFractionDigits: 1}) + ' MB';
 
 export function InvestigateSheet() {
   const sessions = liveSessions.value;
@@ -167,9 +173,11 @@ export function InvestigateSheet() {
         onProgress: p => setImportingVideo(p),
       });
       const saved = await saveSession(analyzed);
-      attachSessionVideo(saved.session.id, file);
       updateInvestigateFocus({sessionId: saved.session.id, eventId: saved.session.events[0]?.id ?? null, tab: 'explore'});
-      toast(`Vídeo analizado localmente (${saved.session.durationSec.toFixed(1)} s · ${saved.session.events.length} eventos).`, 'success');
+      const persNote = saved.session.videoMeta?.persistedLocally
+        ? `Vídeo guardado en este dispositivo (${fmtMb(file.size)}).`
+        : 'Trayectorias y eventos guardados (el vídeo original no cupo en caché local y podrás revincularlo).';
+      toast(`Vídeo analizado (${saved.session.durationSec.toFixed(1)} s · ${saved.session.events.length} eventos). ${persNote}`, 'success', 6000);
     } catch (err) {
       toast((err as Error).message || 'No se pudo analizar el vídeo.', 'error');
     } finally {
@@ -180,7 +188,7 @@ export function InvestigateSheet() {
   async function onExportBackup() {
     const data = await exportAll();
     download(`axiom-copia-${new Date().toISOString().slice(0, 10)}.json`, data);
-    toast('Copia portátil descargada (iPhone ↔ iPad).', 'success');
+    toast('Copia portátil descargada (sesiones, trayectorias, zonas, reglas, CSV y memoria; los vídeos pesados quedan en el dispositivo de origen).', 'success', 6000);
   }
 
   async function onImportBackup(file: File | undefined) {
@@ -189,7 +197,10 @@ export function InvestigateSheet() {
       const parsed = JSON.parse(await file.text());
       const rep = await importBackupJson(parsed);
       await loadMemory();
-      toast(`Importados ${rep.imported} registros sin borrar tus datos previos.`, 'success');
+      const extra = rep.excludedVideos > 0
+        ? ` (${rep.excludedVideos} vídeo(s) originales siguen en el otro dispositivo y puedes revincularlos en Explorar).`
+        : '.';
+      toast(`Importados ${rep.imported} registros sin borrar tu memoria previa${extra}`, 'success', 6000);
     } catch (err) {
       toast((err as Error).message || 'El archivo JSON no es válido.', 'error');
     }
@@ -567,18 +578,44 @@ function ExploreCenter({
   const [draftZones, setDraftZones] = useState<ZoneDef[]>([]);
   const [trimStart, setTrimStart] = useState(0);
   const [trimEnd, setTrimEnd] = useState(0);
+  const [reanalyzeMethod, setReanalyzeMethod] = useState<'observe' | 'ramp' | 'pendulum' | 'aggregate'>('observe');
   const [reanalyzing, setReanalyzing] = useState(false);
+  const [videoUrl, setVideoUrl] = useState<string | null>(active ? getSessionVideoUrl(active.id) : null);
+  const [videoSizeBytes, setVideoSizeBytes] = useState<number | null>(active?.videoMeta?.sizeBytes ?? null);
+  const [hydratingVideo, setHydratingVideo] = useState(false);
   const videoElRef = useRef<HTMLVideoElement>(null);
-
-  const videoUrl = active ? getSessionVideoUrl(active.id) : null;
+  const relinkInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    let cancelled = false;
     if (active) {
       setDraftZones(active.zones);
       setTrimStart(active.trimRange?.[0] ?? 0);
       setTrimEnd(active.trimRange?.[1] ?? active.durationSec);
+      setReanalyzeMethod(active.privacyMode === 'aggregate' ? 'aggregate' : active.mode === 'pendulum' ? 'pendulum' : active.mode === 'ramp' ? 'ramp' : 'observe');
+      setVideoSizeBytes(active.videoMeta?.sizeBytes ?? null);
+
+      const immediate = getSessionVideoUrl(active.id);
+      setVideoUrl(immediate);
+      if (!immediate && (active.mode === 'video' || active.videoName)) {
+        setHydratingVideo(true);
+        void hydrateSessionVideo(active.id).then(res => {
+          if (cancelled) return;
+          setVideoUrl(res.url);
+          if (res.sizeBytes !== null) setVideoSizeBytes(res.sizeBytes);
+        }).finally(() => {
+          if (!cancelled) setHydratingVideo(false);
+        });
+      } else {
+        setHydratingVideo(false);
+      }
+    } else {
+      setVideoUrl(null);
+      setVideoSizeBytes(null);
+      setHydratingVideo(false);
     }
     setEditingZones(false);
+    return () => { cancelled = true; };
   }, [active?.id]);
 
   // Sincroniza el reproductor de vídeo local cuando se toca una anomalía o evento
@@ -614,8 +651,9 @@ function ExploreCenter({
     ? allSessions.filter(s => s.sceneTag === active.sceneTag).sort((a, b) => a.startedAt - b.startedAt)
     : [];
   const mainTraj = active?.trajectories[0] ?? null;
+  const isVideoSession = Boolean(active && (active.mode === 'video' || active.videoName));
 
-  async function saveEditedZones() {
+  async function saveEditedZones(recomputeNow = false) {
     if (!active) return;
     await saveSceneSetup({
       sceneTag: active.sceneTag,
@@ -624,15 +662,51 @@ function ExploreCenter({
       privacyMode: active.privacyMode ?? 'personal',
     });
     setObserverZones(draftZones, active.sceneTag, active.privacyMode ?? 'personal');
+    if (recomputeNow && active.trajectories.length > 0) {
+      const updated = reanalyzeSessionTrajectories(active, draftZones);
+      await updateSessionRecord(updated);
+      toast(`Zonas guardadas y re-análisis aplicado (${updated.events.length} eventos en la grabación).`, 'success');
+    } else {
+      toast(`Guardadas ${draftZones.length} zona(s) en la configuración reutilizable de «${active.sceneTag}».`, 'success');
+    }
     setEditingZones(false);
-    toast(`Guardadas ${draftZones.length} zona(s) en la configuración reutilizable de «${active.sceneTag}».`, 'success');
   }
 
-  async function reanalyzeTrim(nextMode: 'video' | 'ramp' | 'pendulum') {
+  async function onRelinkVideo(file: File | undefined) {
+    if (!active || !file) return;
+    const saved = await persistSessionVideo(active.id, file, file.name);
+    setVideoUrl(saved.url);
+    setVideoSizeBytes(saved.sizeBytes);
+    await updateSessionVideoMeta(active.id, {
+      sizeBytes: saved.sizeBytes,
+      mimeType: file.type || 'video/mp4',
+      totalDurationSec: active.videoMeta?.totalDurationSec ?? active.durationSec,
+      persistedLocally: saved.persisted,
+    });
+    toast(saved.persisted
+      ? `Vídeo «${file.name}» revinculado y guardado en este dispositivo (${fmtMb(saved.sizeBytes)}).`
+      : `Vídeo revinculado para esta sesión (${saved.reason ?? 'solo memoria'}).`, 'success');
+  }
+
+  async function onReleaseVideo() {
     if (!active) return;
-    const file = getSessionVideoFile(active.id);
+    await releaseSessionVideo(active.id);
+    setVideoUrl(null);
+    if (active.videoMeta) {
+      await updateSessionVideoMeta(active.id, {...active.videoMeta, persistedLocally: false});
+    }
+    toast('Copia local del vídeo liberada. Se conservan trayectorias, zonas, eventos y medidas.', 'info');
+  }
+
+  async function reanalyzeTrim() {
+    if (!active) return;
+    let file = getSessionVideoFile(active.id);
     if (!file) {
-      toast('El vídeo solo vive en memoria durante esta sesión; vuelve a importarlo para recortarlo.', 'info');
+      await hydrateSessionVideo(active.id);
+      file = getSessionVideoFile(active.id);
+    }
+    if (!file) {
+      toast('Este dispositivo no tiene el archivo de vídeo original: usa «Volver a vincular vídeo original» para recortar o re-analizar otro tramo.', 'info', 5500);
       return;
     }
     setReanalyzing(true);
@@ -640,15 +714,18 @@ function ExploreCenter({
       const analyzed = await analyzeImportedVideo(file, {
         sceneTag: active.sceneTag,
         zones: draftZones.length ? draftZones : active.zones,
-        method: active.privacyMode === 'aggregate' ? 'aggregate' : nextMode === 'video' ? 'observe' : nextMode,
+        method: reanalyzeMethod,
         startSec: Math.max(0, trimStart),
         endSec: Math.max(trimStart + 0.5, trimEnd),
       });
-      const rec: SessionRecord = {...analyzed, mode: nextMode, title: `${active.title} (${fmt(trimStart, 1)}–${fmt(trimEnd, 1)} s)`};
+      const rec: SessionRecord = {
+        ...analyzed,
+        mode: reanalyzeMethod === 'ramp' ? 'ramp' : reanalyzeMethod === 'pendulum' ? 'pendulum' : 'video',
+        title: `${active.title.replace(/\s*\([^)]*s\)$/, '')} (${fmt(trimStart, 1)}–${fmt(trimEnd, 1)} s)`,
+      };
       const saved = await saveSession(rec);
-      attachSessionVideo(saved.session.id, file);
       onSelectSession(saved.session.id);
-      toast('Tramo re-analizado y guardado como sesión nueva.', 'success');
+      toast('Tramo re-analizado y guardado como sesión nueva con copia local del vídeo.', 'success');
     } catch (err) {
       toast((err as Error).message, 'error');
     } finally {
@@ -665,6 +742,14 @@ function ExploreCenter({
 
   return (
     <div class="section">
+      <input
+        ref={relinkInputRef}
+        type="file"
+        accept="video/*"
+        hidden
+        onChange={e => { void onRelinkVideo((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ''; }}
+      />
+
       {/* Selector horizontal rápido solo visible en pantallas < 960 px (en iPad está en el rail izquierdo) */}
       <div class="mobile-session-bar">
         <div class="row" style={{justifyContent: 'space-between', marginBottom: '8px'}}>
@@ -702,6 +787,14 @@ function ExploreCenter({
                 </p>
               </div>
               <div class="row">
+                {active.captureQuality && (
+                  <span
+                    class={'status ' + (active.captureQuality.grade === 'alta' ? 'good' : active.captureQuality.grade === 'baja' ? 'bad' : 'weak')}
+                    title={active.captureQuality.note}
+                  >
+                    calidad {active.captureQuality.grade}
+                  </span>
+                )}
                 <span class={'status ' + (active.summary.anomalyCount > 0 ? 'bad' : 'good')}>
                   {active.summary.anomalyCount > 0 ? `${active.summary.anomalyCount} anomalía(s)` : 'normal'}
                 </span>
@@ -713,11 +806,15 @@ function ExploreCenter({
               </div>
             </div>
 
+            {active.captureQuality && active.captureQuality.grade !== 'alta' && (
+              <p class="faint">Calidad de captura: {active.captureQuality.note}</p>
+            )}
+
             {mainTraj?.ramp?.valid ? (
               <div class="stats">
-                <div><strong class="num">{fmt(mainTraj.ramp.speedOls, 2)}</strong><span>m/s (OLS)</span></div>
-                <div><strong class="num">{fmt(mainTraj.ramp.speedRobust, 2)}</strong><span>m/s (Theil-Sen)</span></div>
-                <div><strong class="num">{mainTraj.ramp.driftedBeforeEnd ? fmt(mainTraj.ramp.lateralEndMax * 100, 1) + ' cm' : 'recto'}</strong><span>desvío final</span></div>
+                <div><strong class="num">{fmt(mainTraj.ramp.speedOls, 2)}</strong><span>{mainTraj.ramp.unit === 'm' ? 'm/s' : 'u/s'} (OLS)</span></div>
+                <div><strong class="num">{fmt(mainTraj.ramp.speedRobust, 2)}</strong><span>{mainTraj.ramp.unit === 'm' ? 'm/s' : 'u/s'} (Theil-Sen)</span></div>
+                <div><strong class="num">{mainTraj.ramp.driftedBeforeEnd ? fmt(mainTraj.ramp.lateralEndMax * (mainTraj.ramp.unit === 'm' ? 100 : 1), mainTraj.ramp.unit === 'm' ? 1 : 2) + (mainTraj.ramp.unit === 'm' ? ' cm' : ' u') : 'recto'}</strong><span>desvío final</span></div>
               </div>
             ) : mainTraj?.pendulum?.valid ? (
               <div class="stats">
@@ -727,7 +824,7 @@ function ExploreCenter({
               </div>
             ) : active.privacyMode === 'aggregate' && active.aggregate ? (
               <div class="stats">
-                <div><strong class="num">{fmt(active.durationSec, 1)} s</strong><span>duración</span></div>
+                <div><strong class="num">{active.summary.objectCount}</strong><span>elementos (agregado)</span></div>
                 <div><strong class="num">{Object.values(active.aggregate.lineCrossings).reduce((a, b) => a + b, 0)}</strong><span>cruces agregados</span></div>
                 <div><strong class="num">{fmt(active.aggregate.meanDwellSec, 1)} s</strong><span>permanencia media</span></div>
               </div>
@@ -739,25 +836,57 @@ function ExploreCenter({
               </div>
             )}
 
-            {/* Reproductor sincronizado cuando la sesión procede de un vídeo local */}
-            {videoUrl && (
+            {/* Panel persistente de vídeo y evidencia disponible */}
+            {isVideoSession && (
               <div class="video-workspace">
-                <video ref={videoElRef} src={videoUrl} controls playsInline class="session-video" />
-                <div class="row" style={{justifyContent: 'space-between'}}>
-                  <div class="row">
-                    <button type="button" class="btn ghost small num" onClick={() => stepVideo(-0.1)}>−0,1 s</button>
-                    <button type="button" class="btn ghost small num" onClick={() => stepVideo(0.1)}>+0,1 s</button>
+                {videoUrl ? (
+                  <>
+                    <video ref={videoElRef} src={videoUrl} controls playsInline class="session-video" />
+                    <div class="row" style={{justifyContent: 'space-between'}}>
+                      <div class="row">
+                        <button type="button" class="btn ghost small num" onClick={() => stepVideo(-0.1)}>−0,1 s</button>
+                        <button type="button" class="btn ghost small num" onClick={() => stepVideo(0.1)}>+0,1 s</button>
+                        <span class="faint num">
+                          En este dispositivo{videoSizeBytes ? ` · ${fmtMb(videoSizeBytes)}` : ''}
+                        </span>
+                      </div>
+                      <button type="button" class="btn ghost small" onClick={() => void onReleaseVideo()}>Liberar vídeo</button>
+                    </div>
+                    <div class="row" style={{justifyContent: 'space-between'}}>
+                      <div class="row">
+                        <span class="faint num" style={{display: 'inline-flex', alignItems: 'center', gap: '4px'}}>Tramo
+                          <input type="number" aria-label="Inicio del tramo en segundos" class="trim-input num" min={0} max={active.videoMeta?.totalDurationSec ?? active.durationSec} step={0.5} value={trimStart} onInput={e => setTrimStart(Number((e.target as HTMLInputElement).value))} />–
+                          <input type="number" aria-label="Fin del tramo en segundos" class="trim-input num" min={0.5} max={active.videoMeta?.totalDurationSec ?? active.durationSec} step={0.5} value={trimEnd} onInput={e => setTrimEnd(Number((e.target as HTMLInputElement).value))} /> s
+                        </span>
+                        <select class="trim-select" aria-label="Método de re-análisis" value={reanalyzeMethod} onChange={e => setReanalyzeMethod((e.target as HTMLSelectElement).value as typeof reanalyzeMethod)}>
+                          <option value="observe">Observar</option>
+                          <option value="ramp">Rampa</option>
+                          <option value="pendulum">Péndulo</option>
+                          <option value="aggregate">Agregado</option>
+                        </select>
+                      </div>
+                      <button type="button" class="btn small primary" disabled={reanalyzing} onClick={() => void reanalyzeTrim()}>
+                        {reanalyzing ? 'Analizando…' : 'Re-analizar tramo'}
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div class="uncertainty-box" role="status">
+                    <span class="eyebrow">{hydratingVideo ? 'Recuperando vídeo local…' : 'Evidencia guardada · vídeo original ausente en este dispositivo'}</span>
+                    <p class="muted">
+                      {hydratingVideo
+                        ? 'Cargando copia local del vídeo desde IndexedDB…'
+                        : `Conservas intactas las trayectorias, zonas, eventos y medidas de «${active.videoName ?? 'vídeo'}»${videoSizeBytes ? ` (${fmtMb(videoSizeBytes)})` : ''}. Los archivos de vídeo no se transfieren por nube ni copia JSON; vuelve a vincular el archivo original para ver fotograma a fotograma o re-analizar otro tramo.`}
+                    </p>
+                    {!hydratingVideo && (
+                      <div class="row">
+                        <button type="button" class="btn small primary" onClick={() => relinkInputRef.current?.click()}>
+                          <IconVideo />Volver a vincular vídeo original
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  <div class="row">
-                    <label class="faint num">Tramo
-                      <input type="number" class="trim-input num" min={0} max={active.durationSec} step={0.5} value={trimStart} onInput={e => setTrimStart(Number((e.target as HTMLInputElement).value))} />–
-                      <input type="number" class="trim-input num" min={0.5} max={active.durationSec} step={0.5} value={trimEnd} onInput={e => setTrimEnd(Number((e.target as HTMLInputElement).value))} /> s
-                    </label>
-                    <button type="button" class="btn small" disabled={reanalyzing} onClick={() => void reanalyzeTrim('video')}>
-                      {reanalyzing ? 'Analizando…' : 'Re-analizar tramo'}
-                    </button>
-                  </div>
-                </div>
+                )}
               </div>
             )}
 
@@ -770,7 +899,10 @@ function ExploreCenter({
                     <>
                       <button type="button" class="quick-chip" aria-pressed={drawKind === 'zone'} onClick={() => setDrawKind('zone')}>Zona</button>
                       <button type="button" class="quick-chip" aria-pressed={drawKind === 'line'} onClick={() => setDrawKind('line')}>Línea</button>
-                      <button type="button" class="btn small primary" onClick={() => void saveEditedZones()}>Guardar zonas</button>
+                      <button type="button" class="btn small primary" onClick={() => void saveEditedZones(false)}>Guardar zonas</button>
+                      {active.trajectories.length > 0 && (
+                        <button type="button" class="btn small" onClick={() => void saveEditedZones(true)}>Re-analizar con zonas</button>
+                      )}
                     </>
                   )}
                   <button type="button" class="btn ghost small" onClick={() => setEditingZones(!editingZones)}>
@@ -882,6 +1014,8 @@ function CompareCenter({
   onChangeB: (id: string) => void;
   onLoadDemo: () => Promise<void>;
 }) {
+  const [syncByEvent, setSyncByEvent] = useState(true);
+
   if (sessions.length < 2) {
     return (
       <div class="card hero-card">
@@ -898,11 +1032,23 @@ function CompareCenter({
   const cmp = useMemo(() => runTool('compare_two_sessions', {sessionA: a.id, sessionB: b.id}, {sessions, sources, rules, hypotheses}), [a.id, b.id, sessions, sources, rules, hypotheses]);
   const pmA = sessionPrimaryMetric(a);
   const pmB = sessionPrimaryMetric(b);
+  const syncEvent = cmp.data['syncEvent'] as {
+    kind: string; label: string; atSecA: number; atSecB: number; offsetSec: number;
+    alignedA: {relSec: number; title: string; severity: string}[];
+    alignedB: {relSec: number; title: string; severity: string}[];
+  } | null | undefined;
 
   return (
     <div class="section">
       <div class="card">
-        <span class="eyebrow">Comparación lado a lado</span>
+        <div class="row" style={{justifyContent: 'space-between'}}>
+          <span class="eyebrow">Comparación lado a lado</span>
+          {syncEvent && (
+            <button type="button" class="quick-chip" aria-pressed={syncByEvent} onClick={() => setSyncByEvent(!syncByEvent)}>
+              Sincronizada por evento común ({syncEvent.offsetSec >= 0 ? '+' : ''}{fmt(syncEvent.offsetSec, 2)} s)
+            </button>
+          )}
+        </div>
         <p class="answer-title">{cmp.summary}</p>
         <div class="compare-selectors">
           <div class="field">
@@ -926,15 +1072,24 @@ function CompareCenter({
             <strong>{a.title}</strong>
             <span class="faint num">{a.sceneTag}</span>
           </div>
-          <ZoneCanvas session={a} zones={a.zones} />
+          <ZoneCanvas session={a} zones={a.zones} markerSec={syncByEvent && syncEvent ? syncEvent.atSecA : null} />
           <dl class="kv">
             <dt>Métrica principal</dt><dd class="num">{pmA ? `${fmt(pmA.value, 2)} ${pmA.unit}` : '—'}</dd>
             <dt>Duración</dt><dd class="num">{fmt(a.durationSec, 2)} s</dd>
             <dt>Elementos</dt><dd class="num">{a.summary.objectCount}</dd>
             <dt>Cambio visual / luz</dt><dd class="num">{Math.round(a.summary.changeScore * 100)} %</dd>
             <dt>Inclinación sensor</dt><dd class="num">{a.sensor?.tiltDeg !== undefined ? `${a.sensor.tiltDeg}°` : '—'}</dd>
+            <dt>Calidad de captura</dt><dd>{a.captureQuality?.grade ?? 'alta'}</dd>
             <dt>Anomalías</dt><dd class="num">{a.summary.anomalyCount}</dd>
           </dl>
+          {syncByEvent && syncEvent && (
+            <div class="section" style={{gap: '4px'}}>
+              <span class="eyebrow">Eventos alineados (t = 0 en {syncEvent.label})</span>
+              {syncEvent.alignedA.slice(0, 4).map((ev, i) => (
+                <div key={i} class="faint num">{ev.relSec >= 0 ? '+' : ''}{fmt(ev.relSec, 2)} s · {ev.title}</div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div class="card">
@@ -942,15 +1097,24 @@ function CompareCenter({
             <strong>{b.title}</strong>
             <span class="faint num">{b.sceneTag}</span>
           </div>
-          <ZoneCanvas session={b} zones={b.zones} />
+          <ZoneCanvas session={b} zones={b.zones} markerSec={syncByEvent && syncEvent ? syncEvent.atSecB : null} />
           <dl class="kv">
             <dt>Métrica principal</dt><dd class="num">{pmB ? `${fmt(pmB.value, 2)} ${pmB.unit}` : '—'}</dd>
             <dt>Duración</dt><dd class="num">{fmt(b.durationSec, 2)} s</dd>
             <dt>Elementos</dt><dd class="num">{b.summary.objectCount}</dd>
             <dt>Cambio visual / luz</dt><dd class="num">{Math.round(b.summary.changeScore * 100)} %</dd>
             <dt>Inclinación sensor</dt><dd class="num">{b.sensor?.tiltDeg !== undefined ? `${b.sensor.tiltDeg}°` : '—'}</dd>
+            <dt>Calidad de captura</dt><dd>{b.captureQuality?.grade ?? 'alta'}</dd>
             <dt>Anomalías</dt><dd class="num">{b.summary.anomalyCount}</dd>
           </dl>
+          {syncByEvent && syncEvent && (
+            <div class="section" style={{gap: '4px'}}>
+              <span class="eyebrow">Eventos alineados (desfase {syncEvent.offsetSec >= 0 ? '+' : ''}{fmt(syncEvent.offsetSec, 2)} s)</span>
+              {syncEvent.alignedB.slice(0, 4).map((ev, i) => (
+                <div key={i} class="faint num">{ev.relSec >= 0 ? '+' : ''}{fmt(ev.relSec, 2)} s · {ev.title}</div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

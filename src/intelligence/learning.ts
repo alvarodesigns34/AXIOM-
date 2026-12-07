@@ -132,13 +132,19 @@ export function proposeLearningCycle(
   const clusters = clusterHardCases(hardCases);
   const retro = rescanOldSessions(activeSessions, rules);
 
-  // 1) Capacidad general: calibrar clase repetidamente dudosa / margen suave en conocimiento previo T4
-  const uncalibratedCluster = clusters.find(c => (currentPolicy.priorClassPenalty[c.label] ?? 0) > -0.35);
+  // 1) Capacidad general: calibrar clase repetidamente dudosa en conocimiento previo T4
+  // Aprendizaje medido en hold-out: penalizar quirúrgicamente la clase conflictiva conserva aciertos suaves de otras clases;
+  // solo se eleva `priorSoftMargin` global si existen >= 2 clases distintas fallando a la vez.
+  const uncalibratedClusters = clusters.filter(c => (currentPolicy.priorClassPenalty[c.label] ?? 0) > -0.35);
+  const uncalibratedCluster = uncalibratedClusters[0];
   if (uncalibratedCluster) {
     const top = uncalibratedCluster;
     const prevPenalty = currentPolicy.priorClassPenalty[top.label] ?? 0;
     const nextPenalty = Number(Math.max(-0.85, prevPenalty - 0.35).toFixed(2));
-    const nextMargin = Number(Math.min(1.4, Math.max(currentPolicy.priorSoftMargin, 0.95)).toFixed(2));
+    const multiClassNoise = uncalibratedClusters.length >= 2;
+    const nextMargin = multiClassNoise
+      ? Number(Math.min(1.4, Math.max(currentPolicy.priorSoftMargin, 0.95)).toFixed(2))
+      : currentPolicy.priorSoftMargin;
     const clusterCases = hardCases
       .filter(c => (c.priorBest ?? c.detectorLabel ?? 'desconocido') === top.label)
       .sort((a, b) => a.at - b.at);
@@ -154,14 +160,18 @@ export function proposeLearningCycle(
 
     const patch: RuntimePolicyPatch = {
       priorClassPenalty: {[top.label]: nextPenalty},
-      priorSoftMargin: nextMargin,
+      ...(multiClassNoise ? {priorSoftMargin: nextMargin} : {}),
     };
     return {
       kind: 'hard_case_cluster',
       scope: 'general',
       status: 'proposed',
-      title: `Calibrar margen y penalización en «${top.label}»`,
-      explanation: `AXIOM acumuló ${top.count} observaciones ambiguas de «${top.label}» (margen medio ${top.meanMargin.toFixed(2)}). Aplicar penalización ${nextPenalty.toFixed(2)} a esa clase y elevar el margen suave a ${nextMargin.toFixed(2)} suprime sugerencias dudosas sin tocar la memoria personal.`,
+      title: multiClassNoise
+        ? `Calibrar margen global y penalización en «${top.label}»`
+        : `Calibración quirúrgica en «${top.label}» (sin subir margen global)`,
+      explanation: multiClassNoise
+        ? `AXIOM acumuló dudas en ${uncalibratedClusters.length} clases (encabezadas por «${top.label}», ${top.count} observaciones). Penalizar «${top.label}» (${nextPenalty.toFixed(2)}) y subir el margen suave a ${nextMargin.toFixed(2)} reduce sugerencias inestables sin tocar la memoria personal.`
+        : `AXIOM acumuló ${top.count} observaciones ambiguas únicamente en «${top.label}» (margen medio ${top.meanMargin.toFixed(2)}). Aplicar penalización ${nextPenalty.toFixed(2)} solo a esa clase suprime sus falsas alertas manteniendo intactos los aciertos suaves del resto de clases.`,
       source: 'local',
       casesCount: top.count,
       beforeMetric: `penalización ${prevPenalty.toFixed(2)} · margen suave ${currentPolicy.priorSoftMargin.toFixed(2)} (${beforeSoftTriggers}/${evalSlice.length} dudosas cerca de dispararse)`,
@@ -174,7 +184,7 @@ export function proposeLearningCycle(
           : `Proyección sobre ${evalSlice.length} casos difíciles locales (aún sin hold-out separado)`,
         beforeScore: `${beforeSoftTriggers} sugerencias inestables`,
         afterScore: `${afterSoftTriggers} sugerencias inestables`,
-        tradeoff: `Retira ${Math.max(0, beforeSoftTriggers - afterSoftTriggers)} sugerencias dudosas; en otras clases conserva ${otherHighAfter}/${otherHighBefore} aciertos de margen alto y deja intacta la memoria personal.`,
+        tradeoff: `Retira ${Math.max(0, beforeSoftTriggers - afterSoftTriggers)} sugerencias dudosas en «${top.label}»; en otras clases conserva ${otherHighAfter}/${otherHighBefore} aciertos (margen global ${multiClassNoise ? 'elevado' : 'intacto'}) y nunca toca la memoria personal.`,
         regressionCheck: otherHighAfter < otherHighBefore ? 'aviso' : 'ok',
         passed: afterSoftTriggers <= beforeSoftTriggers,
       },
