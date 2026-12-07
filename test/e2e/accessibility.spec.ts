@@ -20,8 +20,9 @@ test('visor y hojas sin infracciones', async ({page}) => {
   expect(await audit(page)).toEqual([]);
   for (const name of ['Memoria', 'Ajustes', 'Preguntar', 'Evolución', 'Escena']) {
     await page.getByRole('button', {name}).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await page.waitForTimeout(400); // fin de la animación de entrada
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await dialog.evaluate(el => Promise.all(el.getAnimations({subtree: true}).map(a => a.finished)));
     expect(await audit(page), name).toEqual([]);
     await page.keyboard.press('Escape');
   }
@@ -39,6 +40,6 @@ test('la hoja de interpretación es accesible', async ({page}, info) => {
   await page.locator('.reticle .tag').click();
   const sheet = page.getByRole('dialog', {name: 'Interpretación'});
   await expect(sheet).toBeVisible();
-  await page.waitForTimeout(400);
+  await sheet.evaluate(el => Promise.all(el.getAnimations({subtree: true}).map(a => a.finished)));
   expect(await audit(page)).toEqual([]);
 });
