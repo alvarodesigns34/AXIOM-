@@ -1,0 +1,51 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "antigravity-t5-inteligencia-visual",
+  "carril": "antigravity",
+  "descripcion": "Diagnóstico en escenas reales Wikimedia Commons, revisión asistida con Mistral contrastada contra fuentes independientes, evaluación paralela T4 v3 (DINOv2-S) y SigLIP 2 B/16 Q4, y ciclo autónomo aplicar/revertir.",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [
+    "openimages-v7",
+    "wikimedia-objetos-2026"
+  ],
+  "modelos": [
+    "t3-dinov2s-q8@1.0.0",
+    "siglip2-base-patch16-224@1.0.0"
+  ],
+  "semillas": [
+    42
+  ],
+  "red": [
+    "commons.wikimedia.org",
+    "upload.wikimedia.org",
+    "huggingface.co"
+  ],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py"
+    ],
+    "tiempo_max_s": 120,
+    "salida": "resultados/humo.json",
+    "metricas": {
+      "paridad_ts_exactos": 64,
+      "fuga_pool_reservado": 0,
+      "cobertura_reservado_t4v3": 0.2796,
+      "cobertura_reservado_siglip2": 0.6022
+    },
+    "tolerancia": 0.005
+  },
+  "produce": [
+    {
+      "tipo": "cabeza",
+      "ruta": "../../../public/models/cabezas/t4-cabeza-v3-3.0.0.json",
+      "ficha": "t4-cabeza-v3@3.0.0"
+    },
+    {
+      "tipo": "informe",
+      "ruta": "resultados/comparativa_candidatos_t5.json"
+    }
+  ],
+  "notas": "El ciclo completo se opera con ciclo_autonomo.py (seleccionar, entrenar, aplicar, revertir, estado). Nunca toca los conjuntos sellados ni la partición test de Open Images V7."
+}

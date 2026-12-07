@@ -116,10 +116,19 @@ export interface VideoAnalyzeOptions {
 
 /**
  * Actualiza un modelo de fondo adaptativo compensando cambios globales de iluminación (mediana):
- * - Las celdas estáticas se adaptan suavemente al nuevo fondo.
- * - Las celdas que pertenecen a objetos activos solo reciben el desplazamiento global de luz para no absorber el objeto.
+ * - Las celdas estáticas del fondo se adaptan suavemente (`alpha`).
+ * - Si se pasa `prev`, las celdas que además permanecen estáticas respecto al fotograma anterior se
+ *   reabsorben progresivamente (elimina «fantasmas» cuando un objeto estaba presente al inicializar o tras sacudida).
+ * - Las celdas activamente en movimiento solo reciben el desplazamiento global de luz.
  */
-export function updateAdaptiveBackground(bg: Float32Array, grid: Float32Array, alpha = 0.08): Float32Array {
+export function updateAdaptiveBackground(
+  bg: Float32Array,
+  grid: Float32Array,
+  alpha = 0.08,
+  foregroundBoxes?: Box[],
+  w = 32,
+  h = 24,
+): Float32Array {
   const n = Math.min(bg.length, grid.length);
   const diffs = new Array<number>(n);
   for (let i = 0; i < n; i++) diffs[i] = grid[i]! - bg[i]!;
@@ -127,13 +136,30 @@ export function updateAdaptiveBackground(bg: Float32Array, grid: Float32Array, a
   const mid = Math.floor(n / 2);
   const medianShift = n % 2 === 1 ? diffs[mid]! : (diffs[mid - 1]! + diffs[mid]!) / 2;
 
+  // Máscara de celdas protegidas (pertenecientes a objetos reales detectados):
+  // todo lo demás (fondo normal, reflejos/sombras filtrados) se adapta de forma continua sin crear anillos artificiales.
+  const protectedCell = new Uint8Array(n);
+  if (foregroundBoxes?.length) {
+    for (const b of foregroundBoxes) {
+      const x0 = Math.max(0, Math.floor(b.x * w) - 1);
+      const x1 = Math.min(w - 1, Math.ceil((b.x + b.w) * w));
+      const y0 = Math.max(0, Math.floor(b.y * h) - 1);
+      const y1 = Math.min(h - 1, Math.ceil((b.y + b.h) * h));
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) protectedCell[y * w + x] = 1;
+      }
+    }
+  }
+
   const next = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    const residual = Math.abs((grid[i]! - bg[i]!) - medianShift);
-    if (residual < 22) {
-      next[i] = (bg[i]! + medianShift) * (1 - alpha) + grid[i]! * alpha;
+    const shiftedBg = bg[i]! + medianShift;
+    if (foregroundBoxes !== undefined) {
+      next[i] = protectedCell[i] ? shiftedBg : shiftedBg * (1 - alpha) + grid[i]! * alpha;
     } else {
-      next[i] = bg[i]! + medianShift;
+      // Modo compatible sin cajas previas: protege celdas de alto contraste residual
+      const residual = Math.abs(grid[i]! - shiftedBg);
+      next[i] = residual < 22 ? shiftedBg * (1 - alpha) + grid[i]! * alpha : shiftedBg;
     }
   }
   return next;
@@ -142,7 +168,8 @@ export function updateAdaptiveBackground(bg: Float32Array, grid: Float32Array, a
 /**
  * Extrae múltiples regiones de movimiento conexas compensadas por luminancia mediana.
  * - Compensa cambios globales de luz (mediana de diferencias).
- * - Filtra sombras difusas/reflejos débiles exigiendo contraste local mínimo y compacidad espacial.
+ * - Filtra sombras difusas y reflejos gaussianos midiendo nitidez de borde real (`borderContrast`)
+ *   y salto de gradiente respecto al fondo, no solo amplitud de luminancia.
  */
 export function extractMotionBlobs(
   prev: Float32Array,
@@ -174,6 +201,7 @@ export function extractMotionBlobs(
   const blobs: {label: string; score: number; box: Box; mass: number}[] = [];
   const qx = new Int16Array(n);
   const qy = new Int16Array(n);
+  const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]] as const;
 
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -184,6 +212,7 @@ export function extractMotionBlobs(
       visited[idx] = 1;
       let minX = x, maxX = x, minY = y, maxY = y;
       let cells = 0, mass = 0, peak = 0;
+      let borderSteps = 0, borderDiffJump = 0, borderSpatialGrad = 0;
 
       while (head < tail) {
         const cx = qx[head]!, cy = qy[head]!; head++;
@@ -195,21 +224,35 @@ export function extractMotionBlobs(
         if (cx > maxX) maxX = cx;
         if (cy < minY) minY = cy;
         if (cy > maxY) maxY = cy;
-        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
         for (const [dx, dy] of dirs) {
-          const nx = cx + dx!, ny = cy + dy!;
+          const nx = cx + dx, ny = cy + dy;
           if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
           const ni = ny * w + nx;
-          if (mask[ni] && !visited[ni]) {
-            visited[ni] = 1;
-            qx[tail] = nx; qy[tail] = ny; tail++;
+          if (mask[ni]) {
+            if (!visited[ni]) {
+              visited[ni] = 1;
+              qx[tail] = nx; qy[tail] = ny; tail++;
+            }
+          } else {
+            // Frontera entre el blob y el fondo inmediato: los objetos opacos tienen un escalón brusco,
+            // mientras que las sombras/reflejos difusos cambian suavemente de celda a celda.
+            borderSteps++;
+            borderDiffJump += Math.abs((diffs[ci]! - median) - (diffs[ni]! - median));
+            const gradNext = Math.abs(next[ci]! - next[ni]!);
+            const gradPrev = Math.abs(prev[ci]! - prev[ni]!);
+            borderSpatialGrad += Math.abs(gradNext - gradPrev);
           }
         }
       }
 
-      // Descarta ruido de 1-2 celdas, reflejos difusos muy débiles (peak < 32) o manchas que cubren > 60 % de la imagen
       const areaFrac = cells / n;
       if (cells < 3 || areaFrac > 0.6 || peak < 32) continue;
+      const meanBorderJump = borderSteps > 0 ? borderDiffJump / borderSteps : peak;
+      const meanSpatialDelta = borderSteps > 0 ? borderSpatialGrad / borderSteps : peak;
+      const sharpnessRatio = meanBorderJump / Math.max(1, peak);
+      // Descarta reflejos y sombras difusas: aunque el pico llegue a 40-55, su transición de borde es gradual
+      if (meanBorderJump < 26 || (sharpnessRatio < 0.48 && meanSpatialDelta < 30)) continue;
+
       const bw = Math.max(0.05, (maxX - minX + 1) / w);
       const bh = Math.max(0.05, (maxY - minY + 1) / h);
       blobs.push({
@@ -371,8 +414,12 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
       }
 
       if (shake < pol.cameraShakeThreshold) {
+        // Si tras una sacudida real el encuadre quedó desplazado de forma estable, reanclamos el fondo al fotograma estable
+        if (frameShakeScore(bgGrid, grid) >= pol.cameraShakeThreshold) {
+          bgGrid = new Float32Array(grid);
+        }
         const blobs = extractMotionBlobs(bgGrid, grid, W, H);
-        bgGrid = updateAdaptiveBackground(bgGrid, grid);
+        bgGrid = updateAdaptiveBackground(bgGrid, grid, 0.08, blobs.map(b => b.box), W, H);
         const activeTracks = tracker.update(blobs, relT);
         for (const tr of activeTracks) {
           const cx = Number((tr.box.x + tr.box.w / 2).toFixed(4));
@@ -408,8 +455,6 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
             }
           }
         }
-      } else {
-        bgGrid = new Float32Array(grid);
       }
     }
     prevGrid = grid;

@@ -9,11 +9,11 @@ import {signal} from '@preact/signals';
 import {loadHead, suggest, priorHint, priorDisplay, type HeadFile, type PriorHead, type PriorSuggestion, type PriorDisplay} from './prior.ts';
 import {preparePriorExtractor, releasePriorExtractor} from './workers.ts';
 
-/** Cabeza T4 v2 (90 categorías cotidianas) publicada junto con su extractor dedicado `dinov2s-t3-q8.onnx`. */
+/** Cabeza T4 v3 (90 categorías cotidianas, curada con Mistral + consenso SigLIP 2) junto a `dinov2s-t3-q8.onnx`. */
 export const PUBLISHED: {url: string; names: string; id: string} | null = {
-  url: 'models/cabezas/t4-cabeza-v2-2.0.0.json',
+  url: 'models/cabezas/t4-cabeza-v3-3.0.0.json',
   names: 'models/t4-clases-es.json',
-  id: 't4-cabeza-v2@2.0.0',
+  id: 't4-cabeza-v3@3.0.0',
 };
 const TAXONOMY = '1.0.0';
 /** Espacios que la app sabe calcular: CLS y media de parches del extractor base, y media de parches del extractor T3. */

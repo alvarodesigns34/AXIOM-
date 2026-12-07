@@ -1,0 +1,42 @@
+{
+  "$schema": "../../contratos/conjunto.schema.json",
+  "id": "wikimedia-objetos-2026",
+  "nombre": "Wikimedia Commons · Objetos cotidianos y vídeos físicos (curado 2026)",
+  "version": "1.0.0",
+  "carril": "antigravity",
+  "url": "https://commons.wikimedia.org/",
+  "cita": "Autores individuales de Wikimedia Commons (atribución y licencia primaria registrada por archivo en local/commons/manifiesto_*.json)",
+  "fecha": "2026-12-07",
+  "licencia": {
+    "imagenes": "CC0 / Public domain / CC BY 2.0-4.0 / CC BY-SA 2.0-4.0 verificada archivo a archivo en extmetadata de la API primaria de Wikimedia Commons (excluyendo NC y ND)",
+    "anotaciones": "CC0-1.0 (metadatos y etiquetas verificadas por consenso local)",
+    "url": "https://commons.wikimedia.org/wiki/Commons:Licensing",
+    "verificada": true,
+    "por": "antigravity",
+    "fecha": "2026-12-07",
+    "restricciones": "Cada archivo se valida contra extmetadata.LicenseShortName de commons.wikimedia.org/w/api.php. Se rechazan licencias NC, ND, Fair use y derechos reservados. Los archivos multimedia se descargan exclusivamente en local/commons/ (fuera de git) y no se redistribuyen en el repositorio."
+  },
+  "usos": {
+    "entrenamiento": "condicionado",
+    "evaluacion": "permitido",
+    "comercial": true,
+    "redistribuir_imagenes": false,
+    "condiciones": "Usar únicamente el subconjunto `pool` (305 fotos) para revisión/entrenamiento y mantener estrictamente aislado `reservado` (208 fotos) para evaluación ciega. Mantener los 5 vídeos reales fuera de git en local/commons/videos/."
+  },
+  "contenido": {
+    "tipo": "fotos",
+    "personas": "ninguna",
+    "filtros_privacidad": [
+      "Rechazo por metadatos y título de cualquier mención a personas, rostros, retratos, multitudes, matrículas, documentos o armas.",
+      "Deduplicación estricta por SHA-256 y dHash antes de dividir pool y reservado."
+    ],
+    "imagenes": 513,
+    "tamano_gb": 0.09
+  },
+  "particiones": {
+    "pool": "305 fotos reales (descubrimiento, diagnóstico con Mistral y entrenamiento)",
+    "reservado": "208 fotos reales disjuntas por SHA-256 y dHash (evaluación ciega exclusiva)",
+    "videos_reales": "5 vídeos reales completos (126,5 s acumulados) para evaluación de seguimiento y sombras/reflejos"
+  },
+  "notas": "Recolectado de forma reproducible con fabrica/datos/wikimedia/recolectar_commons.py. Licencia y autor primarios registrados por archivo en local/commons/manifiesto_fotos.json y local/commons/manifiesto_videos.json."
+}
