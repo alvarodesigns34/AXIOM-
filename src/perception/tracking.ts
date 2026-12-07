@@ -1,6 +1,10 @@
-// Seguimiento ligero de objetos entre fotogramas (IoU con predicción de velocidad constante).
+// Seguimiento multiobjeto entre fotogramas:
+// - Supresión de duplicados (NMS por clase) para evitar cajas dobles sobre el mismo objeto.
+// - Predicción de velocidad constante + reenganche tras oclusiones cortas con consistencia de tamaño.
+// - Lee sus parámetros acotados desde RuntimePolicy para que las mejoras aprendidas actúen de verdad.
 // No identifica personas: el detector las excluye antes de llegar aquí.
 import type {Box} from '../core/types.ts';
+import {runtimePolicy} from '../intelligence/runtime.ts';
 
 export interface Track {
   id: number;
@@ -22,21 +26,69 @@ export function iou(a: Box, b: Box) {
   return inter / (a.w * a.h + b.w * b.h - inter || 1);
 }
 
+/** Suprime detecciones duplicadas muy solapadas de la misma clase conservando la de mayor confianza. */
+export function deduplicateDetections(
+  detections: {label: string; score: number; box: Box}[],
+  iouThreshold = runtimePolicy.value.trackDuplicateIou,
+): {label: string; score: number; box: Box}[] {
+  if (detections.length <= 1) return detections;
+  const ordered = detections.map((d, idx) => ({d, idx})).sort((a, b) => b.d.score - a.d.score);
+  const kept: {d: {label: string; score: number; box: Box}; idx: number}[] = [];
+  for (const item of ordered) {
+    const dup = kept.some(k => k.d.label === item.d.label && iou(k.d.box, item.d.box) >= iouThreshold);
+    if (!dup) kept.push(item);
+  }
+  return kept.sort((a, b) => a.idx - b.idx).map(k => k.d);
+}
+
+export interface TrackerOptions {
+  maxAgeSec?: number;
+  duplicateIou?: number;
+}
+
 export class Tracker {
   tracks: Track[] = [];
   private nextId = 1;
+  private readonly opts?: TrackerOptions;
+
+  constructor(opts?: TrackerOptions) {
+    this.opts = opts;
+  }
 
   reset() { this.tracks = []; }
 
-  update(detections: {label: string; score: number; box: Box}[], time: number): Track[] {
-    const active = this.tracks.filter(t => time > t.time && time - t.time <= 1);
+  update(rawDetections: {label: string; score: number; box: Box}[], time: number): Track[] {
+    const maxAgeSec = this.opts?.maxAgeSec ?? runtimePolicy.value.trackMaxAgeSec;
+    const dupIou = this.opts?.duplicateIou ?? runtimePolicy.value.trackDuplicateIou;
+    const detections = deduplicateDetections(rawDetections, dupIou);
+
+    const active = this.tracks.filter(t => time > t.time && time - t.time <= maxAgeSec);
     const candidates: {index: number; track: Track; score: number}[] = [];
     detections.forEach((d, index) => {
+      const dArea = Math.max(1e-4, d.box.w * d.box.h);
+      const dCx = d.box.x + d.box.w / 2;
+      const dCy = d.box.y + d.box.h / 2;
       for (const track of active) {
         if (d.label !== track.label) continue;
         const dt = time - track.time;
-        const predicted = {...track.box, x: track.box.x + track.vx * dt, y: track.box.y + track.vy * dt};
-        const score = Math.max(iou(d.box, track.box) * 0.82, iou(d.box, predicted));
+        const predicted = {
+          ...track.box,
+          x: track.box.x + track.vx * dt,
+          y: track.box.y + track.vy * dt,
+        };
+        let score = Math.max(iou(d.box, track.box) * 0.82, iou(d.box, predicted));
+        // Reenganche tras oclusión corta (dt > 0,25 s): si el tamaño es coherente y cae cerca del punto predicho.
+        if (score < 0.25 && dt >= 0.25 && dt <= maxAgeSec) {
+          const tArea = Math.max(1e-4, track.box.w * track.box.h);
+          const areaRatio = dArea / tArea;
+          const pCx = predicted.x + predicted.w / 2;
+          const pCy = predicted.y + predicted.h / 2;
+          const dist = Math.hypot(dCx - pCx, dCy - pCy);
+          const scale = Math.max(0.06, Math.sqrt(tArea));
+          if (areaRatio >= 0.55 && areaRatio <= 1.8 && dist <= scale * 1.1) {
+            score = Math.max(score, 0.26 + (1 - dist / (scale * 1.1)) * 0.25);
+          }
+        }
         if (score >= 0.25) candidates.push({index, track, score});
       }
     });
@@ -49,7 +101,7 @@ export class Tracker {
     }
     const current = detections.map((d, index): Track => {
       const prev = matches.get(index);
-      const dt = prev ? time - prev.time : 1;
+      const dt = prev ? Math.max(0.01, time - prev.time) : 1;
       const dx = prev ? (d.box.x - prev.box.x) / dt : 0;
       const dy = prev ? (d.box.y - prev.box.y) / dt : 0;
       const motion = prev ? Math.hypot(d.box.x - prev.box.x, d.box.y - prev.box.y) / Math.max(0.02, Math.sqrt(d.box.w * d.box.h)) : 1;

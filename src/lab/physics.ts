@@ -297,7 +297,7 @@ export function analyzeZones(trajectories: TrajectoryRecord[], zones: ZoneDef[])
 }
 
 /**
- * Cambio estructural entre dos rejillas de luminancia compensando cambios globales de iluminación/exposición.
+ * Cambio estructural entre dos rejillas de luminancia (escala 0..255) compensando cambios globales de iluminación/exposición.
  * Devuelve un índice normalizado 0..1 (>= 0,14 indica cambio real de escena).
  */
 export function frameChangeScore(prev: Float32Array, next: Float32Array): number {
@@ -310,3 +310,112 @@ export function frameChangeScore(prev: Float32Array, next: Float32Array): number
   for (let i = 0; i < n; i++) diffSum += Math.abs((next[i]! - shift) - prev[i]!);
   return Math.min(1, (diffSum / n) / 128);
 }
+
+/**
+ * Estima si un cambio visual procede de movimiento del propio teléfono (sacudida global) en lugar de un objeto local:
+ * mide qué fracción de las celdas de la rejilla cambió a la vez tras compensar la luminancia media.
+ * Devuelve 0..1 (valores >= 0,68 con cambio alto indican movimiento de cámara).
+ */
+export function frameShakeScore(prev: Float32Array, next: Float32Array): number {
+  const n = Math.min(prev.length, next.length);
+  if (!n) return 0;
+  const diffs = new Array<number>(n);
+  for (let i = 0; i < n; i++) diffs[i] = next[i]! - prev[i]!;
+  const sorted = [...diffs].sort((a, b) => a - b);
+  const mid = Math.floor(n / 2);
+  const medianShift = n % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+  let movedCells = 0;
+  for (let i = 0; i < n; i++) {
+    if (Math.abs(diffs[i]! - medianShift) >= 14) movedCells++;
+  }
+  return movedCells / n;
+}
+
+export interface ChangePointResult {
+  found: boolean;
+  /** Índice del primer elemento donde comienza el nuevo régimen. */
+  index: number;
+  beforeMean: number;
+  afterMean: number;
+  deltaPct: number;
+  /** Reducción relativa de varianza (0..1, >= 0,38 indica cambio de régimen real). */
+  varianceReduction: number;
+  effectSize: number;
+}
+
+/**
+ * Detección de punto de cambio (segmentación binaria por reducción de varianza) sobre una serie cronológica.
+ * Permite responder con rigor preguntas como «¿cuándo empezó a fallar el recuento?» o «¿cuándo cambió el patrón?».
+ */
+export function detectChangePoint(values: number[]): ChangePointResult {
+  const n = values.length;
+  if (n < 4) return {found: false, index: -1, beforeMean: 0, afterMean: 0, deltaPct: 0, varianceReduction: 0, effectSize: 0};
+  const meanAll = values.reduce((a, b) => a + b, 0) / n;
+  const totalSse = values.reduce((a, v) => a + (v - meanAll) ** 2, 0);
+  if (totalSse < 1e-12) return {found: false, index: -1, beforeMean: meanAll, afterMean: meanAll, deltaPct: 0, varianceReduction: 0, effectSize: 0};
+
+  let bestIdx = -1;
+  let bestGain = 0;
+  let bestBefore = meanAll;
+  let bestAfter = meanAll;
+  const minSeg = n >= 6 ? 2 : 1;
+
+  for (let split = minSeg; split <= n - minSeg; split++) {
+    const left = values.slice(0, split);
+    const right = values.slice(split);
+    const ml = left.reduce((a, b) => a + b, 0) / left.length;
+    const mr = right.reduce((a, b) => a + b, 0) / right.length;
+    const sseL = left.reduce((a, v) => a + (v - ml) ** 2, 0);
+    const sseR = right.reduce((a, v) => a + (v - mr) ** 2, 0);
+    const gain = (totalSse - (sseL + sseR)) / totalSse;
+    if (gain > bestGain) {
+      bestGain = gain;
+      bestIdx = split;
+      bestBefore = ml;
+      bestAfter = mr;
+    }
+  }
+
+  const pooledSd = Math.sqrt(totalSse / n);
+  const effectSize = pooledSd > 1e-9 ? Math.abs(bestAfter - bestBefore) / pooledSd : 0;
+  const deltaPct = Math.abs(bestBefore) > 1e-6 ? ((bestAfter - bestBefore) / Math.abs(bestBefore)) * 100 : (bestAfter !== bestBefore ? 100 : 0);
+  const found = bestIdx >= 0 && bestGain >= 0.38 && effectSize >= 1.1;
+  return {
+    found,
+    index: found ? bestIdx : -1,
+    beforeMean: bestBefore,
+    afterMean: bestAfter,
+    deltaPct,
+    varianceReduction: bestGain,
+    effectSize,
+  };
+}
+
+/** Correlación de rangos de Spearman (-1..1), robusta ante relaciones monótonas no lineales. */
+export function spearman(xs: number[], ys: number[]): number | null {
+  const n = Math.min(xs.length, ys.length);
+  if (n < 3) return null;
+  const ranks = (arr: number[]) => {
+    const indexed = arr.slice(0, n).map((v, i) => ({v, i})).sort((a, b) => a.v - b.v);
+    const out = new Array<number>(n);
+    for (let i = 0; i < n;) {
+      let j = i;
+      while (j + 1 < n && indexed[j + 1]!.v === indexed[i]!.v) j++;
+      const avg = (i + j) / 2 + 1;
+      for (let k = i; k <= j; k++) out[indexed[k]!.i] = avg;
+      i = j + 1;
+    }
+    return out;
+  };
+  const rx = ranks(xs), ry = ranks(ys);
+  const mx = rx.reduce((a, b) => a + b, 0) / n;
+  const my = ry.reduce((a, b) => a + b, 0) / n;
+  let sxx = 0, syy = 0, sxy = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = rx[i]! - mx, dy = ry[i]! - my;
+    sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
+  }
+  if (sxx < 1e-12 || syy < 1e-12) return null;
+  return sxy / Math.sqrt(sxx * syy);
+}
+

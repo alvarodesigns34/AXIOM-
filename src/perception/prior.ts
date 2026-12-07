@@ -149,14 +149,21 @@ export interface PriorDisplay {
  * - soft: por debajo del umbral estricto, pero con probabilidad calibrada >= 0,68 y margen claro (>= 0,8).
  * Lo enseñado por el usuario siempre tiene prioridad absoluta.
  */
-export function priorDisplay(enabled: boolean, user: UserRecognition, prior: PriorSuggestion | null,
-  label: (classId: string) => string): PriorDisplay | null {
+export function priorDisplay(
+  enabled: boolean,
+  user: UserRecognition,
+  prior: PriorSuggestion | null,
+  label: (classId: string) => string,
+  options?: {softConfidence?: number; softMargin?: number},
+): PriorDisplay | null {
   if (!enabled || !prior || user.conceptId !== null) return null;
   if (prior.classId !== null) {
     const name = label(prior.classId);
     return {tier: 'strong', classId: prior.classId, name, text: `Parece ${name}`, confidence: prior.confidence};
   }
-  if ((prior.confidence >= 0.68 && (prior.margin ?? 0) >= 0.8) || (prior.score >= -0.4 && (prior.margin ?? 0) >= 2.0)) {
+  const minConf = options?.softConfidence ?? 0.68;
+  const minMargin = options?.softMargin ?? 0.8;
+  if ((prior.confidence >= minConf && (prior.margin ?? 0) >= minMargin) || (prior.score >= -0.4 && (prior.margin ?? 0) >= Math.max(2.0, minMargin + 1.0))) {
     const name = label(prior.best);
     return {tier: 'soft', classId: prior.best, name, text: `¿${name}?`, confidence: prior.confidence};
   }

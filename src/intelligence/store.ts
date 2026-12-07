@@ -11,6 +11,10 @@ import {evaluateHypothesesAgainstSession, discoverPatterns} from './hypotheses.t
 import {proposeLearningCycle} from './learning.ts';
 import {buildDemoBundle} from './demo.ts';
 import {parseCsv} from './sources.ts';
+import {
+  applyRuntimePatch, loadRuntimePolicy, restoreRuntimePolicy, runtimePolicy,
+  type RuntimePolicy, type RuntimePolicyPatch,
+} from './runtime.ts';
 
 export const sessions = signal<SessionRecord[]>([]);
 export const rules = signal<WatchRule[]>([]);
@@ -37,7 +41,7 @@ export const liveLearnings = computed(() =>
 
 const newId = (prefix: string) => `${prefix}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
-/** Carga las colecciones de inteligencia desde IndexedDB v3. */
+/** Carga las colecciones de inteligencia y la política activa desde IndexedDB v3. */
 export async function loadIntelligence(): Promise<void> {
   const [ses, rul, hyp, src, lrn, hc] = await Promise.all([
     all('sessions').catch(() => [] as SessionRecord[]),
@@ -46,6 +50,7 @@ export async function loadIntelligence(): Promise<void> {
     all('sources').catch(() => [] as DataSourceRecord[]),
     all('learnings').catch(() => [] as LearningCycleRecord[]),
     getMeta<HardCaseRecord[]>('hardCases').catch(() => undefined),
+    loadRuntimePolicy().catch(() => runtimePolicy.value),
   ]);
   sessions.value = ses;
   rules.value = rul;
@@ -248,31 +253,184 @@ export async function recordHardCase(entry: Omit<HardCaseRecord, 'id' | 'at'>): 
   await setMeta('hardCases', next).catch(() => {});
 }
 
-/** Genera una propuesta de ciclo de mejora auditada (casos difíciles + re-escaneo retroactivo). */
+/** Genera una propuesta de ciclo de mejora auditada (casos difíciles, tracking, ruido o re-escaneo retroactivo). */
 export async function runLearningCycle(): Promise<LearningCycleRecord | null> {
-  const proposal = proposeLearningCycle(hardCases.value, liveSessions.value, liveRules.value);
+  const proposal = proposeLearningCycle(hardCases.value, liveSessions.value, liveRules.value, runtimePolicy.value);
   if (!proposal) return null;
   const now = Date.now();
   const record: LearningCycleRecord = {...proposal, id: newId('lrn'), createdAt: now, updatedAt: now};
-  await put('learnings', [record]);
+  if (typeof indexedDB !== 'undefined') await put('learnings', [record]);
   learnings.value = [...learnings.value, record];
   return record;
 }
 
-export async function adoptLearningCycle(id: string): Promise<void> {
+/**
+ * Adopta realmente un ciclo de mejora:
+ * - Aplica su `policyPatch` sobre `runtimePolicy` (cambia el comportamiento real de T4, Tracker u Observer).
+ * - Actualiza las líneas base de reglas si trae `ruleBaselineUpdates`.
+ * - Anota hallazgos retroactivos en las sesiones afectadas (etiquetados con `addedByCycleId`).
+ * - Guarda en `rollbackSnapshot` el estado previo exacto para revertir sin pérdida.
+ */
+export async function adoptLearningCycle(id: string): Promise<LearningCycleRecord | null> {
   const existing = learnings.value.find(l => l.id === id);
-  if (!existing) return;
-  const updated: LearningCycleRecord = {...existing, status: 'adopted', updatedAt: Date.now()};
-  await put('learnings', [updated]);
+  if (!existing || existing.status === 'adopted') return existing ?? null;
+  const now = Date.now();
+
+  const previousPolicy: RuntimePolicy = JSON.parse(JSON.stringify(runtimePolicy.value));
+  const previousRuleBaselines: Record<string, number[]> = {};
+  const injectedEventIds: {sessionId: string; eventId: string}[] = [];
+
+  // 1. Aplicar parche real sobre RuntimePolicy
+  if (existing.policyPatch && Object.keys(existing.policyPatch).length > 0) {
+    await applyRuntimePatch(existing.policyPatch as RuntimePolicyPatch, existing.id);
+  }
+
+  // 2. Actualizar líneas base de reglas si procede
+  if (existing.ruleBaselineUpdates) {
+    const changedRules: WatchRule[] = [];
+    for (const [ruleId, nextBase] of Object.entries(existing.ruleBaselineUpdates)) {
+      const r = rules.value.find(x => x.id === ruleId);
+      if (!r) continue;
+      previousRuleBaselines[ruleId] = [...r.baselineValues];
+      changedRules.push({...r, baselineValues: [...nextBase], updatedAt: now});
+    }
+    if (changedRules.length) {
+      if (typeof indexedDB !== 'undefined') await put('rules', changedRules);
+      const byId = new Map(changedRules.map(r => [r.id, r]));
+      rules.value = rules.value.map(r => byId.get(r.id) ?? r);
+    }
+  }
+
+  // 3. Inyectar hallazgos retroactivos reales en las sesiones afectadas (etiquetados para rollback)
+  if (existing.retroactiveFindings.length > 0) {
+    const bySession = new Map<string, typeof existing.retroactiveFindings>();
+    for (const rf of existing.retroactiveFindings) {
+      const list = bySession.get(rf.sessionId) ?? [];
+      list.push(rf);
+      bySession.set(rf.sessionId, list);
+    }
+    const changedSessions: SessionRecord[] = [];
+    for (const [sid, list] of bySession) {
+      const s = sessions.value.find(x => x.id === sid && !x.deleted);
+      if (!s) continue;
+      const newEvents: SessionEvent[] = list
+        .filter(rf => !s.events.some(e => e.addedByCycleId === existing.id && Math.abs(e.atSec - rf.atSec) < 0.05))
+        .map(rf => {
+          const eid = newId('evc');
+          injectedEventIds.push({sessionId: sid, eventId: eid});
+          return {
+            id: eid,
+            atSec: rf.atSec,
+            kind: 'anomaly',
+            title: 'Hallazgo retroactivo (ciclo adoptado)',
+            detail: rf.note,
+            severity: 'notable',
+            addedByCycleId: existing.id,
+          };
+        });
+      if (!newEvents.length) continue;
+      const merged = [...s.events, ...newEvents].sort((a, b) => a.atSec - b.atSec);
+      changedSessions.push({
+        ...s,
+        events: merged,
+        summary: {
+          ...s.summary,
+          eventCount: merged.length,
+          anomalyCount: merged.filter(e => e.severity === 'anomaly').length,
+        },
+        updatedAt: now,
+      });
+    }
+    if (changedSessions.length) {
+      if (typeof indexedDB !== 'undefined') await put('sessions', changedSessions);
+      const byId = new Map(changedSessions.map(s => [s.id, s]));
+      sessions.value = sessions.value.map(s => byId.get(s.id) ?? s);
+    }
+  }
+
+  const updated: LearningCycleRecord = {
+    ...existing,
+    status: 'adopted',
+    rollbackSnapshot: {
+      previousPolicy,
+      previousRuleBaselines,
+      injectedEventIds,
+    },
+    updatedAt: now,
+  };
+  if (typeof indexedDB !== 'undefined') await put('learnings', [updated]);
   learnings.value = learnings.value.map(l => l.id === id ? updated : l);
+  return updated;
 }
 
-export async function revertLearningCycle(id: string): Promise<void> {
+/**
+ * Revierte realmente un ciclo adoptado restaurando la política previa, las líneas base de reglas
+ * y retirando los eventos retroactivos añadidos por ese ciclo.
+ */
+export async function revertLearningCycle(id: string): Promise<LearningCycleRecord | null> {
   const existing = learnings.value.find(l => l.id === id);
-  if (!existing) return;
-  const updated: LearningCycleRecord = {...existing, status: 'reverted', updatedAt: Date.now()};
-  await put('learnings', [updated]);
+  if (!existing) return null;
+  const now = Date.now();
+  const snap = existing.rollbackSnapshot as {
+    previousPolicy?: Partial<RuntimePolicy>;
+    previousRuleBaselines?: Record<string, number[]>;
+    injectedEventIds?: {sessionId: string; eventId: string}[];
+  } | undefined;
+
+  // 1. Restaurar RuntimePolicy exacta anterior
+  if (snap?.previousPolicy) {
+    await restoreRuntimePolicy(snap.previousPolicy);
+  }
+
+  // 2. Restaurar líneas base previas de reglas
+  if (snap?.previousRuleBaselines && Object.keys(snap.previousRuleBaselines).length > 0) {
+    const restoredRules: WatchRule[] = [];
+    for (const [ruleId, prevBase] of Object.entries(snap.previousRuleBaselines)) {
+      const r = rules.value.find(x => x.id === ruleId);
+      if (!r) continue;
+      restoredRules.push({...r, baselineValues: [...prevBase], updatedAt: now});
+    }
+    if (restoredRules.length) {
+      if (typeof indexedDB !== 'undefined') await put('rules', restoredRules);
+      const byId = new Map(restoredRules.map(r => [r.id, r]));
+      rules.value = rules.value.map(r => byId.get(r.id) ?? r);
+    }
+  }
+
+  // 3. Retirar eventos inyectados por este ciclo
+  const injectedBySession = new Map<string, Set<string>>();
+  for (const item of snap?.injectedEventIds ?? []) {
+    const set = injectedBySession.get(item.sessionId) ?? new Set<string>();
+    set.add(item.eventId);
+    injectedBySession.set(item.sessionId, set);
+  }
+  const restoredSessions: SessionRecord[] = [];
+  for (const s of sessions.value) {
+    const ids = injectedBySession.get(s.id);
+    const hasTag = s.events.some(e => e.addedByCycleId === existing.id || (ids && ids.has(e.id)));
+    if (!hasTag) continue;
+    const filtered = s.events.filter(e => e.addedByCycleId !== existing.id && !(ids && ids.has(e.id)));
+    restoredSessions.push({
+      ...s,
+      events: filtered,
+      summary: {
+        ...s.summary,
+        eventCount: filtered.length,
+        anomalyCount: filtered.filter(e => e.severity === 'anomaly').length,
+      },
+      updatedAt: now,
+    });
+  }
+  if (restoredSessions.length) {
+    if (typeof indexedDB !== 'undefined') await put('sessions', restoredSessions);
+    const byId = new Map(restoredSessions.map(s => [s.id, s]));
+    sessions.value = sessions.value.map(s => byId.get(s.id) ?? s);
+  }
+
+  const updated: LearningCycleRecord = {...existing, status: 'reverted', updatedAt: now};
+  if (typeof indexedDB !== 'undefined') await put('learnings', [updated]);
   learnings.value = learnings.value.map(l => l.id === id ? updated : l);
+  return updated;
 }
 
 /** Carga el conjunto interactivo de demostración (claramente marcado con prefijo demo-). */
