@@ -10,10 +10,12 @@ import {liveConcepts} from '../memory/knowledge.ts';
 import {modelStates, probe} from '../perception/models.ts';
 import {currentUser} from '../cloud/client.ts';
 import {syncState} from './sync.ts';
-import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconRuler, IconCube, IconPulse, Lens} from './icons.tsx';
+import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconRuler, IconCube, IconPulse, IconRadar, IconRecord, Lens} from './icons.tsx';
 import {Sheets} from './Sheets.tsx';
 import {lab, tap as labTap} from '../lab/lab.ts';
 import {priorVisual, setPriorEnabled, priorActive} from '../perception/experimental.ts';
+import {observerState, startObserving, stopObserving} from '../intelligence/observer.ts';
+import {liveSessions} from '../intelligence/store.ts';
 
 /** Geometría de "object-fit: cover": convierte entre coordenadas normalizadas del fotograma y píxeles de pantalla. */
 export function coverMap(W: number, H: number, vw: number, vh: number) {
@@ -97,7 +99,21 @@ export function App() {
     }
   }
 
+  async function toggleObserve() {
+    if (observerState.value.active) {
+      const saved = await stopObserving();
+      if (saved) {
+        toast(`Sesión guardada: ${saved.summary.headline}`, 'success');
+        open('investigate', saved.id);
+      }
+      return;
+    }
+    startObserving('escena');
+    toast('Observando escena. Toca Detener para revisar cambios y anomalías.', 'info');
+  }
+
   function stopCamera() {
+    if (observerState.value.active) void stopObserving();
     live.stop();
     closeCamera(videoRef.current!);
     cameraState.value = 'off';
@@ -146,6 +162,7 @@ export function App() {
   const sync = syncState.value;
   const model = modelStates.value['dinov2s'];
   const priorModel = modelStates.value['dinov2sT3'];
+  const obs = observerState.value;
 
   return (
     <div class="app">
@@ -153,6 +170,13 @@ export function App() {
         <video ref={videoRef} playsInline muted hidden={state !== 'on'} aria-label="Vista de la cámara" />
         <div ref={stillRef} hidden={!still.value} />
         {active && <svg class="overlay" width={size.W} height={size.H} aria-hidden="true">
+          {obs.active && obs.zones.map(z => {
+            const b = map.toScreen(z.box);
+            return <g key={z.id}>
+              <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="10" fill="rgba(242,178,74,.07)" stroke="rgba(242,178,74,.55)" stroke-dasharray="6 4" stroke-width="1.5" />
+              <text class="box-label" x={b.x + 10} y={b.y + 20}>{z.name}</text>
+            </g>;
+          })}
           {live.tracks.value.filter(t => t.id !== focus?.trackId).map(t => {
             const b = map.toScreen(t.box);
             return <g key={t.id}><rect class="box" x={b.x} y={b.y} width={b.w} height={b.h} rx="10" />
@@ -172,17 +196,27 @@ export function App() {
         </div>}
       </div>
 
-      {!active && <Intro state={state} onCamera={startCamera} onPhoto={() => fileRef.current?.click()} />}
+      {!active && <Intro state={state} onCamera={startCamera} onPhoto={() => fileRef.current?.click()} onInvestigate={() => open('investigate')} />}
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => { void pickPhoto((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ''; }} />
 
       <div class="topbar">
         <div class="wordmark"><b />AXIOM</div>
         <div class="chips">
           {!online.value && <span class="chip"><span class="dot warn" />Sin conexión</span>}
+          {obs.active && (
+            <button type="button" class="chip obs-live num" onClick={() => void toggleObserve()} aria-label="Detener observación y revisar hallazgos">
+              <span class="dot live" />{obs.elapsedSec.toFixed(0)} s · {obs.eventCount} ev.
+            </button>
+          )}
           {model?.status === 'downloading' && <span class="chip num">Motor {Math.round(model.progress * 100)} %</span>}
           {priorModel?.status === 'downloading' && <span class="chip num">Visual {Math.round(priorModel.progress * 100)} %</span>}
           {user && sync.pending > 0 && <span class="chip"><span class="dot warn" />{sync.pending}</span>}
           <div class="tool-pill">
+            {state === 'on' && (
+              <button class={'icon-btn' + (obs.active ? ' recording' : '')} title={obs.active ? 'Detener observación' : 'Observar escena'}
+                aria-label={obs.active ? 'Detener observación' : 'Observar escena'} onClick={() => void toggleObserve()}><IconRecord /></button>
+            )}
+            <button class="icon-btn" title="Investigar" aria-label="Investigar" onClick={() => open('investigate')}><IconRadar /></button>
             {active && <button class="icon-btn" title="Escena" aria-label="Escena" onClick={() => open('scene')}><IconCube /></button>}
             <button class="icon-btn" title="Evolución" aria-label="Evolución" onClick={() => open('evolution')}><IconPulse /></button>
             {active && <button class="icon-btn" title="Medir movimiento" aria-label="Medir movimiento" onClick={() => open('lab')}><IconRuler /></button>}
@@ -253,6 +287,7 @@ function Tag({rec, label}: {rec: live.Recognition | null; label: string | null})
 
 function captionFor(active: boolean, rec: live.Recognition | null, label: string | null) {
   if (!active) return '';
+  if (observerState.value.active) return 'Observando en segundo plano: pulsa el indicador superior para detener y revisar hallazgos.';
   const visual = !rec?.conceptId ? priorVisual(rec?.prior, null) : null;
   if (visual) return visual.tier === 'strong' ? 'Sugerencia visual: tócala para guardarla en tu memoria o corregir.' : 'Posible coincidencia visual: tócala para confirmar o pregunta a Mistral.';
   if (!learnedCount.value) return 'Encuadra un objeto y pulsa + para enseñarlo.';
@@ -261,12 +296,13 @@ function captionFor(active: boolean, rec: live.Recognition | null, label: string
   return 'Apunta a un objeto o tócalo en pantalla.';
 }
 
-function Intro({state, onCamera, onPhoto}: {state: string; onCamera: () => void; onPhoto: () => void}) {
+function Intro({state, onCamera, onPhoto, onInvestigate}: {state: string; onCamera: () => void; onPhoto: () => void; onInvestigate: () => void}) {
+  const sessionCount = liveSessions.value.length;
   return (
     <section class="intro">
       <Lens />
-      <h1>Enséñale lo que ves.</h1>
-      <p>Reconoce tus objetos al instante en tu dispositivo, sin subir fotos salvo cuando preguntes a Mistral.</p>
+      <h1>Observa, mide e investiga.</h1>
+      <p>Convierte la cámara en una mesa experimental: observa escenas, mide movimiento con rigor e interroga sesiones pasadas en tu dispositivo.</p>
       <div class="pill-row" aria-hidden="true">
         <span class="pill">En el dispositivo</span>
         <span class="pill">Sin conexión</span>
@@ -275,9 +311,12 @@ function Intro({state, onCamera, onPhoto}: {state: string; onCamera: () => void;
       {cameraMessage.value && <p role="alert" style={{color: 'var(--danger)'}}>{cameraMessage.value}</p>}
       <div class="actions">
         <button class="btn primary" onClick={onCamera} disabled={state === 'starting'}><IconCamera />{state === 'starting' ? 'Abriendo cámara…' : 'Abrir cámara'}</button>
-        <button class="btn ghost" onClick={onPhoto}><IconImage />Usar una foto</button>
+        <div class="row">
+          <button class="btn ghost grow" onClick={onPhoto}><IconImage />Usar una foto</button>
+          <button class="btn ghost grow" onClick={onInvestigate}><IconRadar />{sessionCount ? `Investigar (${sessionCount})` : 'Investigar'}</button>
+        </div>
       </div>
-      <p class="meta num">{learnedCount.value ? learnedCount.value + (learnedCount.value === 1 ? ' concepto' : ' conceptos') + ' en tu memoria' : 'Memoria vacía'} · v{import.meta.env.VITE_APP_VERSION ?? 'dev'}</p>
+      <p class="meta num">{learnedCount.value ? learnedCount.value + (learnedCount.value === 1 ? ' concepto' : ' conceptos') + ' en tu memoria' : 'Memoria vacía'}{sessionCount ? ` · ${sessionCount} ${sessionCount === 1 ? 'sesión' : 'sesiones'}` : ''} · v{import.meta.env.VITE_APP_VERSION ?? 'dev'}</p>
     </section>
   );
 }

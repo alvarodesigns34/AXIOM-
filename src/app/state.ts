@@ -1,7 +1,7 @@
 // Estado global de la interfaz (señales). Sin lógica de dominio: eso vive en memory/, perception/ y cloud/.
 import {signal} from '@preact/signals';
 
-export type Sheet = null | 'teach' | 'assistant' | 'memory' | 'settings' | 'lab' | 'concept' | 'scene' | 'focus' | 'evolution';
+export type Sheet = null | 'teach' | 'assistant' | 'memory' | 'settings' | 'lab' | 'concept' | 'scene' | 'focus' | 'evolution' | 'investigate';
 export const sheet = signal<Sheet>(null);
 export const sheetArg = signal<string | null>(null);
 export const cameraState = signal<'off' | 'starting' | 'on' | 'error'>('off');

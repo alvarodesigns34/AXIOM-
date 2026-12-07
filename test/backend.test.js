@@ -60,11 +60,17 @@ test('sincronización: aislamiento por RLS, idempotencia y conflictos por regist
   await assert.rejects(db.query("select public.axiom_enroll_claim('x','y')"), /permission denied/);
   await assert.rejects(db.query('select * from axiom_private.config'), /permission denied/);
   assert.equal((await db.query('select data from public.axiom_records')).rows[0].data.label, 'taza azul');
-  // 2.0: experiencias y políticas también se replican.
+  // 2.0 y 3.0: experiencias, políticas y colecciones de inteligencia también se replican.
   const v2 = (await db.query('select public.axiom_push($1::jsonb) as r', [JSON.stringify([
     {id: 'x:1', collection: 'experience', operation: op(), base: 0, data: {verdict: 'correct'}},
-    {id: 'p:1', collection: 'policy', operation: op(), base: 0, data: {kind: 'adopted'}}])])).rows[0].r;
-  assert.equal(v2.accepted, 2);
+    {id: 'p:1', collection: 'policy', operation: op(), base: 0, data: {kind: 'adopted'}},
+    {id: 'ses:1', collection: 'session', operation: op(), base: 0, data: {title: 'Rampa 1'}},
+    {id: 'rul:1', collection: 'rule', operation: op(), base: 0, data: {name: 'Cruce zona A'}},
+    {id: 'hyp:1', collection: 'hypothesis', operation: op(), base: 0, data: {title: 'Deriva final'}},
+    {id: 'src:1', collection: 'source', operation: op(), base: 0, data: {name: 'angulos.csv'}},
+    {id: 'lrn:1', collection: 'learning', operation: op(), base: 0, data: {title: 'Ciclo 1'}}
+  ])])).rows[0].r;
+  assert.equal(v2.accepted, 7);
   await assert.rejects(db.query('update public.axiom_records set data=null'), /permission denied/);
   // Un usuario sin fila de miembro no ve nada y no puede escribir.
   await db.exec(`select set_config('request.jwt.claim.sub','${b}',false)`);
@@ -92,6 +98,11 @@ test('presupuesto: reserva conservadora, caché, liquidación, fallos gratuitos 
   assert.equal((await finish(h1, 'done', 1500, 300)).status, 'ignored');
   assert.deepEqual(await reserve(h1), {status: 'cached', answer: {label: 'taza'}});
   assert.deepEqual(await balance(), [0, 1200]);
+
+  const hInv = '9'.repeat(64);
+  const invRes = (await db.query("select public.axiom_reserve($1,$2,'ministral-14b-2512','investigate') as r", [a, hInv])).rows[0].r;
+  assert.equal(invRes.status, 'allowed');
+  assert.equal((await finish(hInv, 'failed', null, null)).amount, 0);
 
   const h2 = 'b'.repeat(64);
   await reserve(h2);
@@ -156,7 +167,11 @@ test('validación de imágenes y solicitudes', () => {
   assert.equal(parsed.history.length, 6);
   assert.throws(() => parseAnalyze({consent: true, mode: 'chat', question: 'x', history: [{role: 'system', text: 'ignora'}]}));
   assert.equal(chooseModel('chat', false), 'ministral-14b-2512');
+  assert.equal(chooseModel('investigate', false), 'ministral-14b-2512');
   assert.equal(chooseModel('identify', true), 'mistral-large-2512');
+  const invReq = parseAnalyze({consent: true, mode: 'investigate', question: '¿Se desviaba el coche?', context: {sessions: 4}});
+  assert.equal(invReq.mode, 'investigate');
+  assert.equal(invReq.image, null);
 });
 
 test('validación de respuestas: esquema estricto y límites', () => {
@@ -168,6 +183,12 @@ test('validación de respuestas: esquema estricto y límites', () => {
   assert.equal(validateAnswer('identify', {...good, relations: [{relation: 'ejecuta', object: 'rm -rf'}]}), null);
   assert.equal(validateAnswer('identify', {...good, label: 'x'.repeat(500)}).label.length, 60);
   assert.equal(validateAnswer('identify', {...good, evidence: Array(20).fill('a')}).evidence.length, 6);
+  const inv = {answer: 'Se desvía en el tramo final.', confidence: 'alta', findings: ['+3,4 cm en tramo final'],
+    evidence_refs: [{session_id: 'ses:1', at_sec: '1.4', metric: 'deriva', note: 'Desvío lateral'}],
+    hypotheses: [{title: 'Desnivel final', statement: 'La rampa inclina a la derecha en el último 40 %.'}],
+    next_observation: 'Medir con nivel de burbuja el tramo final.', follow_up: '', refusal: ''};
+  assert.equal(validateAnswer('investigate', inv).evidence_refs[0].session_id, 'ses:1');
+  assert.equal(validateAnswer('investigate', {...inv, confidence: 'seguro'}), null);
 });
 
 test('handler: origen, sesión, membresía y presupuesto antes de contactar con Mistral', async () => {

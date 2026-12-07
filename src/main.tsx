@@ -3,6 +3,7 @@ import './ui/styles.css';
 import {App} from './ui/App.tsx';
 import {loadSettings} from './app/settings.ts';
 import {load, loadBackground} from './memory/knowledge.ts';
+import {loadIntelligence} from './intelligence/store.ts';
 import {migrateFromV03} from './memory/migrate.ts';
 import {restore} from './cloud/client.ts';
 import {startAutoSync} from './ui/sync.ts';
@@ -15,6 +16,7 @@ async function boot() {
   await load().catch(error => toast('No se pudo abrir la memoria local: ' + (error as Error).message, 'error', 8000));
   render(<App />, document.getElementById('root')!);
   void loadBackground();
+  void loadIntelligence().catch(error => record('intelligence-load-error', {message: (error as Error).message}));
   migrateFromV03().then(result => {
     if (result) toast(`Memoria de AXIOM 0.3 importada: ${result.concepts} conceptos y ${result.examples} vistas. Actualízalas en Memoria.`, 'success', 8000);
   }).catch(error => record('migration-error', {message: (error as Error).message}));

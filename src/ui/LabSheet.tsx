@@ -1,10 +1,10 @@
-// Laboratorio de movimiento: panel compacto que deja la imagen libre para marcar el rectángulo y elegir el objeto.
+// Laboratorio de física experimental: rampa/plano calibrado (2 métodos + deriva lateral) y péndulo (cruces vs picos).
 import {useState} from 'preact/hooks';
 import {Sheet, type VideoRef} from './Sheets.tsx';
-import {lab, begin, undoMark, rearm, reset, finish, prompt, TAPS} from '../lab/lab.ts';
+import {lab, begin, beginPendulum, setExperiment, setSceneTag, undoMark, rearm, reset, finish, prompt, TAPS} from '../lab/lab.ts';
 import {toKmh} from '../lab/motion.ts';
 import type {Medida} from '../lab/medida.ts';
-import {cameraState, close} from '../app/state.ts';
+import {cameraState, close, open} from '../app/state.ts';
 import {download} from '../core/diagnostics.ts';
 
 const fmt = (v: number, d = 3) => v.toLocaleString('es', {maximumFractionDigits: d, minimumFractionDigits: d});
@@ -26,20 +26,38 @@ export function LabSheet(_: {videoRef: VideoRef}) {
   return (
     <Sheet title="Medir movimiento" compact onClose={onClose}>
       {s.mode === 'setup' && <>
-        <p class="muted">Coloca un rectángulo de medidas conocidas en la mesa o el suelo y fija el teléfono.</p>
-        <div class="quick-chips" role="group" aria-label="Referencias rápidas">
-          {PRESETS.map(p => (
-            <button key={p.label} type="button" class="quick-chip" aria-pressed={w === p.w && h === p.h}
-              onClick={() => { setW(p.w); setH(p.h); }}>{p.label}</button>
-          ))}
+        <div class="segmented" role="group" aria-label="Tipo de experimento">
+          <button type="button" aria-pressed={s.experiment === 'ramp'} onClick={() => setExperiment('ramp')}>Rampa / plano</button>
+          <button type="button" aria-pressed={s.experiment === 'pendulum'} onClick={() => setExperiment('pendulum')}>Péndulo</button>
         </div>
-        <div class="row">
-          <div class="field grow"><label for="lab-w">Ancho (cm)</label><input id="lab-w" class="input num" inputMode="decimal" value={w} onInput={e => setW((e.target as HTMLInputElement).value)} /></div>
-          <div class="field grow"><label for="lab-h">Alto (cm)</label><input id="lab-h" class="input num" inputMode="decimal" value={h} onInput={e => setH((e.target as HTMLInputElement).value)} /></div>
+
+        <div class="field">
+          <label for="lab-tag">Etiqueta de experimento (para comparar sesiones)</label>
+          <input id="lab-tag" class="input" value={s.sceneTag} placeholder={s.experiment === 'pendulum' ? 'pendulo' : 'rampa'}
+            onInput={e => setSceneTag((e.target as HTMLInputElement).value)} />
         </div>
-        {s.message && <p style={{color: 'var(--danger)'}}>{s.message}</p>}
-        <button class="btn primary" disabled={!live} onClick={() => begin(Number(w.replace(',', '.')) / 100, Number(h.replace(',', '.')) / 100)}>{live ? 'Calibrar' : 'Abre la cámara para medir'}</button>
+
+        {s.experiment === 'ramp' ? <>
+          <p class="muted">Coloca un rectángulo de medidas conocidas en el plano y fija el teléfono. Cada ensayo se guarda para investigarlo después.</p>
+          <div class="quick-chips" role="group" aria-label="Referencias rápidas">
+            {PRESETS.map(p => (
+              <button key={p.label} type="button" class="quick-chip" aria-pressed={w === p.w && h === p.h}
+                onClick={() => { setW(p.w); setH(p.h); }}>{p.label}</button>
+            ))}
+          </div>
+          <div class="row">
+            <div class="field grow"><label for="lab-w">Ancho (cm)</label><input id="lab-w" class="input num" inputMode="decimal" value={w} onInput={e => setW((e.target as HTMLInputElement).value)} /></div>
+            <div class="field grow"><label for="lab-h">Alto (cm)</label><input id="lab-h" class="input num" inputMode="decimal" value={h} onInput={e => setH((e.target as HTMLInputElement).value)} /></div>
+          </div>
+          {s.message && <p style={{color: 'var(--danger)'}}>{s.message}</p>}
+          <button class="btn primary" disabled={!live} onClick={() => begin(Number(w.replace(',', '.')) / 100, Number(h.replace(',', '.')) / 100)}>{live ? 'Calibrar plano' : 'Abre la cámara para medir'}</button>
+        </> : <>
+          <p class="muted">Mide el período, la frecuencia y la longitud equivalente contrastando cruces por equilibrio y picos extremos. No requiere rectángulo calibrado.</p>
+          {s.message && <p style={{color: 'var(--danger)'}}>{s.message}</p>}
+          <button class="btn primary" disabled={!live} onClick={beginPendulum}>{live ? 'Empezar con péndulo' : 'Abre la cámara para medir'}</button>
+        </>}
       </>}
+
       {(s.mode === 'marking' || s.mode === 'armed') && <>
         <p class="answer-title">{prompt()}</p>
         {s.mode === 'marking' && <>
@@ -52,21 +70,48 @@ export function LabSheet(_: {videoRef: VideoRef}) {
           <button class="btn ghost small" onClick={() => reset()}>Empezar de nuevo</button>
         </div>
       </>}
+
       {s.mode === 'recording' && <>
-        <p class="answer-title num">{s.samples} observaciones{s.elapsedSec > 0 ? ` · ${fmt(s.elapsedSec, 1)} s` : ''}{s.livePath > 0 ? ` · ${fmt(s.livePath, 2)} m` : ''}</p>
+        <p class="answer-title num">{s.samples} muestras{s.elapsedSec > 0 ? ` · ${fmt(s.elapsedSec, 1)} s` : ''}{s.experiment === 'ramp' && s.livePath > 0 ? ` · ${fmt(s.livePath, 2)} m` : ''}</p>
         <p class="muted">{s.message}</p>
         <button class="btn primary" onClick={() => void finish()}>Terminar</button>
       </>}
-      {s.mode === 'done' && s.result && (s.result.valid ? <>
+
+      {s.mode === 'done' && s.experiment === 'pendulum' && s.pendulum && (s.pendulum.valid ? <>
+        <div class="stats">
+          <div><strong class="num">{fmt(s.pendulum.periodZeroCross, 3)}</strong><span>período T (s)</span></div>
+          <div><strong class="num">{fmt(s.pendulum.periodIc95[0], 2)}–{fmt(s.pendulum.periodIc95[1], 2)}</strong><span>IC 95 % (s)</span></div>
+          <div><strong class="num">{s.pendulum.equivalentLengthM ? fmt(s.pendulum.equivalentLengthM * 100, 1) : '—'}</strong><span>L equiv. (cm)</span></div>
+        </div>
+        <p class="muted num">
+          {s.pendulum.cycles} ciclos · {fmt(s.pendulum.frequencyHz, 2)} Hz · contraste cruces vs picos: {s.pendulum.methodAgreement}
+          {s.pendulum.periodPeaks ? ` (picos ${fmt(s.pendulum.periodPeaks, 3)} s)` : ''}.
+        </p>
+        <div class="row">
+          {s.savedSessionId && <button class="btn primary grow" onClick={() => { reset(); open('investigate', s.savedSessionId!); }}>Abrir en Investigar</button>}
+          <button class="btn small" onClick={rearm}>Repetir</button>
+        </div>
+      </> : <>
+        <p class="answer-title">Sin medida fiable</p>
+        <p class="muted">{s.pendulum.reason}</p>
+        <button class="btn primary" onClick={rearm}>Intentar otra vez</button>
+      </>)}
+
+      {s.mode === 'done' && s.experiment === 'ramp' && s.result && (s.result.valid ? <>
         <Resultado medida={s.medida} path={s.result.path} />
+        {s.ramp?.valid && (
+          <p class="muted num">
+            Contraste 2 métodos: OLS {fmt(s.ramp.speedOls, 2)} m/s vs Theil-Sen {fmt(s.ramp.speedRobust, 2)} m/s ({s.ramp.methodAgreement}, Δ {s.ramp.methodDeltaPct.toFixed(1)} %) · aceleración {fmt(s.ramp.accel, 2)} m/s²
+            {s.ramp.driftedBeforeEnd ? ` · desvío final hacia la ${s.ramp.lateralDirection} (${fmt(s.ramp.lateralEndMax * 100, 1)} cm)` : ' · rumbo estable'}.
+          </p>
+        )}
         <Trajectory points={s.result.smoothed} raw={s.points} width={s.width} height={s.height} />
         <p class="faint num">{s.result.samples} observaciones en {fmt(s.result.duration, 1)} s · pico suavizado {fmt(s.result.peak, 2)} m/s ({fmt(toKmh(s.result.peak), 1)} km/h) · {Math.round(s.result.outliers * 100)} % atípicas.
           Supone movimiento sobre el plano calibrado.</p>
-        <p class="faint">Experimental: probado con simulaciones, aún no validado con medidas reales en este dispositivo.</p>
         <div class="row">
-          <button class="btn primary grow" onClick={rearm}>Repetir sin recalibrar</button>
-          <button class="btn small" onClick={() => reset()}>Recalibrar</button>
-          <button class="btn ghost small" onClick={() => download('axiom-ensayo.json', {result: s.result, medida: s.medida, raw: s.points, rectangle: {width: s.width, height: s.height}})}>Exportar</button>
+          {s.savedSessionId && <button class="btn primary grow" onClick={() => { reset(); open('investigate', s.savedSessionId!); }}>Abrir en Investigar</button>}
+          <button class="btn small" onClick={rearm}>Repetir</button>
+          <button class="btn ghost small" onClick={() => download('axiom-ensayo.json', {result: s.result, medida: s.medida, ramp: s.ramp, raw: s.points, rectangle: {width: s.width, height: s.height}})}>Exportar</button>
         </div>
       </> : <>
         <p class="answer-title">Sin medida fiable</p>

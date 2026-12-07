@@ -1,0 +1,242 @@
+// Contratos de la plataforma de inteligencia experimental de AXIOM:
+// sesiones de observación, trayectorias crudas re-interrogables, reglas sin código,
+// fuentes externas (CSV/sensores), hipótesis verificables y ciclos de mejora auditados.
+import type {Box} from '../core/types.ts';
+
+export interface ZoneDef {
+  id: string;
+  name: string;
+  kind: 'zone' | 'line';
+  box: Box;
+}
+
+export interface TrajectoryPoint {
+  /** Segundos desde el inicio de la sesión. */
+  t: number;
+  /** Coordenadas normalizadas en el fotograma (0..1). */
+  x: number;
+  y: number;
+  /** Coordenadas métricas en el plano calibrado (metros), si hubo calibración. */
+  mx?: number;
+  my?: number;
+}
+
+export interface RampAnalysis {
+  valid: boolean;
+  reason?: string;
+  samples: number;
+  durationSec: number;
+  path: number;
+  unit: 'm' | 'norm';
+  /** Método 1: velocidad media OLS (m/s o u/s). */
+  speedOls: number;
+  /** Método 2: velocidad mediana robusta Theil-Sen para contraste cruzado. */
+  speedRobust: number;
+  /** Incertidumbre 95 % de la velocidad media. */
+  speedIc95: [number, number];
+  /** Acuerdo entre ambos estimadores. */
+  methodAgreement: 'coinciden' | 'difieren';
+  methodDeltaPct: number;
+  /** Aceleración media estimada por ajuste cuadrático (m/s² o u/s²). */
+  accel: number;
+  accelIc95: [number, number];
+  /** Desviación lateral respecto al rumbo inicial: tramo inicial [0..60 %] vs final [60..100 %]. */
+  lateralEarlyMax: number;
+  lateralEndMax: number;
+  lateralEndSigned: number;
+  lateralDirection: 'izquierda' | 'derecha' | 'recto';
+  driftedBeforeEnd: boolean;
+}
+
+export interface PendulumAnalysis {
+  valid: boolean;
+  reason?: string;
+  samples: number;
+  durationSec: number;
+  cycles: number;
+  /** Método 1: período por cruces por equilibrio interpolados (s). */
+  periodZeroCross: number;
+  /** Método 2: período por picos extremos (s). */
+  periodPeaks: number | null;
+  periodIc95: [number, number];
+  frequencyHz: number;
+  methodAgreement: 'coinciden' | 'difieren' | 'unico';
+  methodDeltaPct: number | null;
+  /** Longitud equivalente L = g·(T/2π)² (m), solo si la incertidumbre del período <= 15 %. */
+  equivalentLengthM: number | null;
+  /** Tendencia de amplitud: negativa = amortiguación. */
+  dampingRatio: number;
+}
+
+export interface TrajectoryRecord {
+  id: string;
+  trackId: number;
+  label: string;
+  conceptId: string | null;
+  startSec: number;
+  endSec: number;
+  dwellSec: number;
+  points: TrajectoryPoint[];
+  ramp?: RampAnalysis;
+  pendulum?: PendulumAnalysis;
+}
+
+export type SessionEventKind =
+  | 'appeared'
+  | 'disappeared'
+  | 'moved'
+  | 'stopped'
+  | 'zone_enter'
+  | 'zone_exit'
+  | 'line_cross'
+  | 'scene_change'
+  | 'rule_trigger'
+  | 'anomaly'
+  | 'measurement';
+
+export interface SessionEvent {
+  id: string;
+  atSec: number;
+  kind: SessionEventKind;
+  title: string;
+  detail: string;
+  severity: 'info' | 'notable' | 'anomaly';
+  trackId?: number;
+  zoneId?: string;
+  ruleId?: string;
+  metricValue?: number;
+  metricUnit?: string;
+  zScore?: number;
+  box?: Box;
+  /** Miniatura JPEG compacta de evidencia (<= 20 KB, sin EXIF). */
+  thumb?: string;
+}
+
+export interface SessionRecord {
+  id: string;
+  title: string;
+  /** Etiqueta de escena/experimento para comparar sesiones entre sí (p. ej. "rampa-1", "pendulo", "mesa"). */
+  sceneTag: string;
+  mode: 'observe' | 'ramp' | 'pendulum' | 'zones' | 'demo';
+  startedAt: number;
+  endedAt: number;
+  durationSec: number;
+  calibrated: boolean;
+  calibration?: {width: number; height: number; residual: number};
+  sensor?: {tiltDeg?: number; pitchDeg?: number; rollDeg?: number};
+  zones: ZoneDef[];
+  trajectories: TrajectoryRecord[];
+  events: SessionEvent[];
+  summary: {
+    objectCount: number;
+    eventCount: number;
+    anomalyCount: number;
+    changeScore: number;
+    headline: string;
+  };
+  updatedAt: number;
+  deleted?: boolean;
+}
+
+export interface WatchRule {
+  id: string;
+  name: string;
+  /** Frase original del usuario en español natural. */
+  naturalText: string;
+  enabled: boolean;
+  trigger: 'zone_enter' | 'zone_exit' | 'line_cross' | 'dwell_gt' | 'speed_gt' | 'object_appears' | 'scene_change';
+  sourceZone?: string;
+  targetZone?: string;
+  objectFilter?: string;
+  measure: 'transit_time' | 'dwell_time' | 'speed' | 'count' | 'lateral_drift';
+  condition: 'anomaly_zscore' | 'gt' | 'lt';
+  threshold: number;
+  /** Histórico medido para aprender automáticamente «lo habitual». */
+  baselineValues: number[];
+  createdAt: number;
+  updatedAt: number;
+  deleted?: boolean;
+}
+
+export interface HypothesisRecord {
+  id: string;
+  title: string;
+  statement: string;
+  source: 'axiom' | 'mistral' | 'user';
+  status: 'open' | 'supported' | 'refuted' | 'inconclusive';
+  evidenceSessionIds: string[];
+  prediction?: {
+    metric: 'speed' | 'period' | 'transit_time' | 'anomaly_count' | 'lateral_drift';
+    expectedRange: [number, number];
+    unit: string;
+    sceneTag?: string;
+    evaluatedSessionId?: string;
+    actualValue?: number;
+    matched?: boolean;
+  };
+  createdAt: number;
+  updatedAt: number;
+  deleted?: boolean;
+}
+
+export interface DataSourceRecord {
+  id: string;
+  name: string;
+  kind: 'csv' | 'sensor';
+  columns: string[];
+  rows: Record<string, string | number>[];
+  linkedSceneTag?: string;
+  importedAt: number;
+  updatedAt: number;
+  deleted?: boolean;
+}
+
+export interface HardCaseRecord {
+  id: string;
+  at: number;
+  sessionId?: string;
+  sceneTag?: string;
+  kind: 'low_margin' | 'oscillating_label' | 'detector_disagreement' | 'unrecognized_recurring';
+  detectorLabel: string | null;
+  priorBest: string | null;
+  priorScore: number;
+  priorMargin: number;
+  thumb?: string;
+}
+
+export interface LearningCycleRecord {
+  id: string;
+  createdAt: number;
+  kind: 'hard_case_cluster' | 'rule_baseline' | 'pattern_discovery' | 'mistral_hypothesis';
+  status: 'proposed' | 'adopted' | 'reverted';
+  title: string;
+  explanation: string;
+  source: 'local' | 'mistral';
+  casesCount: number;
+  beforeMetric: string;
+  afterMetric: string;
+  retroactiveFindings: {sessionId: string; sessionTitle: string; atSec: number; note: string}[];
+  rollbackSnapshot?: Record<string, unknown>;
+  updatedAt: number;
+  deleted?: boolean;
+}
+
+export interface EvidenceRef {
+  sessionId: string;
+  sessionTitle: string;
+  eventId?: string;
+  atSec?: number;
+  metric?: string;
+  note: string;
+}
+
+export interface InvestigationResult {
+  question: string;
+  answer: string;
+  findings: string[];
+  evidence: EvidenceRef[];
+  suggestedHypothesis?: {title: string; statement: string; prediction?: HypothesisRecord['prediction']};
+  nextObservation?: string;
+  source: 'local' | 'mistral';
+  costMicroUsd?: number;
+}
