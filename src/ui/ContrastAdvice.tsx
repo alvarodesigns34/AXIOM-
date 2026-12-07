@@ -2,7 +2,7 @@
 // enseñar. Solo texto (los dos nombres), con vista previa exacta y envío manual. La propuesta no cambia la
 // memoria: el usuario la comprueba enseñando esas vistas y la evaluación local decide si ha servido.
 import {useState} from 'preact/hooks';
-import {analyze, cloudConfigured, currentUser, CloudError} from '../cloud/client.ts';
+import {analyze, cloudConfigured, currentUser, CloudError, formatMicroUsd} from '../cloud/client.ts';
 import {journal} from '../memory/db.ts';
 import {conceptName} from '../memory/knowledge.ts';
 import {open, close} from '../app/state.ts';
@@ -48,7 +48,7 @@ export function ContrastAdvice({conceptId, otherId}: {conceptId: string; otherId
       <p>{answer.a.refusal || answer.a.answer}</p>
       {(answer.a.grounding?.length ?? 0) > 0 && <ul class="bullets">{answer.a.grounding!.map((g, i) => <li key={i}>{g}</li>)}</ul>}
       <p class="faint">Es una propuesta (confianza {answer.a.confidence ?? '—'}), no un hecho: no se guarda. Compruébala enseñando esas vistas y mide con «Evaluar».</p>
-      <p class="faint num">{answer.model}{answer.cost !== null ? ` · ${answer.cost.toFixed(4)} USD` : ''}</p>
+      <p class="faint num">{answer.model}{answer.cost !== null ? ` · ${formatMicroUsd(answer.cost)}` : ''}</p>
       <div class="row">
         <button class="btn small" onClick={() => { close(); open('teach', a); }}>Enseñar «{a}»</button>
         <button class="btn small" onClick={() => { close(); open('teach', b); }}>Enseñar «{b}»</button>

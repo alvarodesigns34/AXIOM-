@@ -26,14 +26,10 @@ Proyecto Supabase dedicado `axiom` (plan gratuito). La app solo conoce la URL y 
   medido si Ministral 14B identifica imágenes igual de bien. Medirlo exige gastar crédito: unas 30
   consultas ≈ 0,03 USD de los 0,50 autorizados. Se hará solo si el propietario lo pide; hasta entonces el
   enrutado no cambia.
-- **Presupuesto en micro-USD por cuenta**: antes de llamar se reserva el coste máximo posible (tokens de
-  entrada estimados + máximo de salida al precio del modelo); al terminar se liquida con el uso real que
-  devuelve Mistral. Si se supera el presupuesto, la función responde sin llamar. Una reserva huérfana se
-  libera a los 3 minutos.
+- **Presupuesto en micro-USD por cuenta y tope global de servidor (1,00 USD = 1 000 000 micro-USD):** antes de llamar se reserva el coste máximo posible (tokens de entrada estimados + máximo de salida al precio del modelo) comprobando tanto el saldo de la cuenta como el tope global (`global_budget_microusd`); al terminar se liquida con el uso real que devuelve Mistral. Si se supera cualquiera de los dos topes, la función responde sin llamar. Una reserva huérfana se libera a los 3 minutos.
 - **Límites**: como máximo 2 consultas en curso y 8 por minuto por cuenta.
-- **Idempotencia y caché**: la misma consulta (hash de imagen, pregunta y contexto) reutiliza la respuesta
-  sin coste.
-- **Interruptor general**: `mistral_enabled` en la configuración privada y `external_enabled` por cuenta.
+- **Idempotencia y caché**: la misma consulta (hash de imagen, pregunta y contexto) reutiliza la respuesta sin coste.
+- **Interruptor general y estado**: `mistral_enabled` en la configuración privada y `external_enabled` por cuenta, expuestos mediante la RPC privada de servidor `axiom_service_status` y verificables sin coste desde Ajustes («Comprobar Mistral»).
 - **Contra inyecciones**: las instrucciones del sistema declaran la imagen, el texto visible, el contexto
   local y el historial como datos no confiables; la respuesta se pide con esquema JSON estricto, que el
   servidor vuelve a validar y recortar antes de devolverla. Una respuesta

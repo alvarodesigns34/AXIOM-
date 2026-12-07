@@ -2,13 +2,13 @@
 // verificación humana de la respuesta antes de que nada entre en la memoria.
 import {useEffect, useMemo, useState} from 'preact/hooks';
 import {Sheet, type VideoRef} from './Sheets.tsx';
-import {still, open, toast, captureGroup} from '../app/state.ts';
+import {still, open, toast, captureGroup, online} from '../app/state.ts';
 import {settings} from '../app/settings.ts';
 import {focus, tracks, embedRegion} from '../perception/live.ts';
 import {draw, dataUrl} from '../camera/camera.ts';
 import {recentScene} from '../perception/depth.ts';
 import {stripJpeg, buildContext, conversation, busy, send, resetConversation} from '../cloud/assistant.ts';
-import {cloudConfigured, currentUser, assistantStatus, type AssistantStatus, CloudError} from '../cloud/client.ts';
+import {cloudConfigured, currentUser, assistantStatus, formatMicroUsd, effectiveRemainingMicroUsd, mistralAvailability, type AssistantStatus, CloudError} from '../cloud/client.ts';
 import {teach, addFact, findConcept} from '../memory/knowledge.ts';
 import {journal} from '../memory/db.ts';
 import {relationKinds, type AssistantAnswer, type ConceptKind, type RelationKind} from '../core/types.ts';
@@ -16,17 +16,16 @@ import {IconSend, IconCheck} from './icons.tsx';
 
 const relationText: Record<RelationKind, string> = {es_un: 'es un/a', parte_de: 'es parte de', tiene_parte: 'tiene', se_usa_para: 'se usa para',
   material: 'está hecho de', relacionado_con: 'se relaciona con', se_confunde_con: 'se confunde con'};
-const money = (micro: number) => (micro / 1e6).toLocaleString('es', {style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4});
 
 export function AssistantSheet({videoRef}: {videoRef: VideoRef}) {
   const user = currentUser();
-  const [scope, setScope] = useState<'object' | 'scene'>('object');
+  const f = focus.value;
+  const [scope, setScope] = useState<'object' | 'scene'>(() => f ? 'object' : 'scene');
   const [question, setQuestion] = useState('¿Qué es esto y en qué se diferencia de objetos parecidos?');
   const [image, setImage] = useState<{url: string; bytes: number; w: number; h: number; native: number; canvas: HTMLCanvasElement} | null>(null);
   const [status, setStatus] = useState<AssistantStatus | null>(null);
   const [error, setError] = useState('');
   const [followUp, setFollowUp] = useState('');
-  const f = focus.value;
   const rec = f?.recognition ?? null;
 
   useEffect(() => { resetConversation(); }, []);
@@ -86,7 +85,9 @@ export function AssistantSheet({videoRef}: {videoRef: VideoRef}) {
     </Sheet>
   );
 
-  const remaining = status ? status.member.budget_microusd - status.member.spent_microusd - status.member.reserved_microusd : null;
+  const avail = status ? mistralAvailability(status) : null;
+  const remaining = status ? effectiveRemainingMicroUsd(status) : null;
+  const unavailableReason = !online.value ? 'Sin conexión: Mistral necesita internet para responder.' : (avail && !avail.ok ? avail.reason : null);
   const turns = conversation.value;
 
   return (
@@ -112,14 +113,16 @@ export function AssistantSheet({videoRef}: {videoRef: VideoRef}) {
             onChange={e => { settings.value = {...settings.value, shareMemoryContext: (e.target as HTMLInputElement).checked}; }} />
             <span>Incluir lo que AXIOM ya sabe con certeza de este objeto (hechos confirmados)</span></label>
         </div>
-        <p class="faint num">{remaining !== null ? 'Presupuesto disponible: ' + money(remaining) + '. ' : ''}Coste típico medido: 0,001 $ por consulta con imagen.</p>
-        <button class="btn primary" disabled={!image || busy.value || !question.trim()} onClick={ask}><IconSend />{busy.value ? 'Consultando…' : 'Enviar a Mistral'}</button>
+        {unavailableReason
+          ? <p class="warn" role="status">{unavailableReason}</p>
+          : <p class="faint num">{remaining !== null ? 'Mistral listo · disponible ' + formatMicroUsd(remaining) + '. ' : ''}Coste típico medido: ~0,001 $ por consulta con imagen.</p>}
+        <button class="btn primary" disabled={!image || busy.value || !question.trim() || Boolean(unavailableReason)} onClick={ask}><IconSend />{busy.value ? 'Consultando…' : 'Enviar a Mistral'}</button>
       </>}
 
       {turns.map((t, i) => t.role === 'user' ? <div key={i} class="bubble user">{t.text}</div>
         : <div key={i} class="bubble assistant">
             {t.answer ? <Answer answer={t.answer} canLearn={i === 1 && Boolean(image)} image={image?.canvas ?? null} /> : t.text}
-            {t.meta && <p class="faint num">{t.meta.cached ? 'Respuesta repetida, sin coste' : t.meta.cost !== null ? 'Coste ' + money(t.meta.cost) : ''} · {t.meta.model}</p>}
+            {t.meta && <p class="faint num">{t.meta.cached ? 'Respuesta repetida, sin coste' : t.meta.cost !== null ? 'Coste ' + formatMicroUsd(t.meta.cost) : ''} · {t.meta.model}</p>}
           </div>)}
 
       {turns.length > 0 && <div class="row">

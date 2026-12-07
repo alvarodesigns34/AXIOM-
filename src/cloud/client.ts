@@ -107,7 +107,28 @@ async function authed<T>(url: string, init: RequestInit & {timeout?: number} = {
 
 export interface AssistantStatus {
   member: {external_enabled: boolean; budget_microusd: number; spent_microusd: number; reserved_microusd: number};
+  mistralEnabled?: boolean;
+  globalBudget?: {budget_microusd: number; spent_microusd: number; reserved_microusd: number; remaining_microusd: number};
   keyConfigured: boolean; keyValid?: boolean; models?: Record<string, boolean>;
+}
+
+export function formatMicroUsd(micro: number) {
+  return (micro / 1e6).toLocaleString('es', {style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4});
+}
+
+export function effectiveRemainingMicroUsd(status: AssistantStatus) {
+  const memberRemaining = Math.max(0, status.member.budget_microusd - status.member.spent_microusd - status.member.reserved_microusd);
+  if (!status.globalBudget) return memberRemaining;
+  return Math.max(0, Math.min(memberRemaining, status.globalBudget.remaining_microusd));
+}
+
+export function mistralAvailability(status: AssistantStatus): {ok: boolean; reason?: string} {
+  if (!status.keyConfigured) return {ok: false, reason: 'La clave de Mistral no está configurada en el servidor.'};
+  if (status.mistralEnabled === false) return {ok: false, reason: 'Mistral está desactivado temporalmente en el servidor.'};
+  if (!status.member.external_enabled) return {ok: false, reason: 'Tu cuenta no tiene habilitado el asistente externo.'};
+  if (status.keyValid === false) return {ok: false, reason: 'La clave de Mistral configurada en el servidor no es válida.'};
+  if (effectiveRemainingMicroUsd(status) <= 0) return {ok: false, reason: 'Se ha agotado el presupuesto autorizado de Mistral.'};
+  return {ok: true};
 }
 
 export function assistantStatus(verify = false) {
