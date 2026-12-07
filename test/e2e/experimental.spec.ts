@@ -29,7 +29,7 @@ test('Modelos experimentales T3 se carga bajo demanda, analiza con el extractor 
   await expect(sheet.getByText('41 categorías · t3-cabeza-t1 1.0.0')).toBeVisible({timeout: 60_000});
   expect(requests.some(u => u.includes('t3-cabeza-t1-1.0.0.json'))).toBe(true);
   expect(requests.some(u => u.includes('dinov2s-t3-q8.onnx'))).toBe(true);
-  await page.keyboard.press('Escape');
+  await sheet.getByRole('button', {name: 'Cerrar'}).click();
   await expect(sheet).toBeHidden();
 
   // En modo foto sin conceptos enseñados, ejecuta el extractor T3 y no guarda nada en memoria.
@@ -41,7 +41,7 @@ test('Modelos experimentales T3 se carga bajo demanda, analiza con el extractor 
   await page.getByRole('button', {name: 'Memoria'}).click();
   const mem = page.getByRole('dialog', {name: 'Memoria'});
   await expect(mem.getByText('Aún no has enseñado nada.')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await mem.getByRole('button', {name: 'Cerrar'}).click();
   await expect(mem).toBeHidden();
 
   // Al desactivar el ajuste el estado vuelve a apagado limpiamente.
