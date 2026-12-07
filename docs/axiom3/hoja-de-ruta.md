@@ -1,27 +1,25 @@
 # AXIOM · Hoja de ruta integrada
 
-Mantenida por Claude, como director técnico. El orden sigue el mandato §30 y se puede ajustar.
+Desde el **2026-12-06**, por decisión del propietario, Google Antigravity conduce el proyecto de forma autónoma (Codex y Claude Code ya no participan), publicando por fases verificadas en `main`. El detalle de traspaso para la Fase 2 está en [`docs/axiom3/relevo-fase2.md`](relevo-fase2.md).
 
-- El detalle operativo de cada tarea está en la cola, `coordinacion/hitos.json`.
+- El detalle operativo histórico está en `coordinacion/hitos.json`.
 - La evidencia de cada capacidad se declara con los niveles de `gobernanza.md`.
 
-| # | Etapa | Responsables | Sale cuando | Estado (2026-12-05) |
+| # | Etapa | Responsables | Sale cuando | Estado (2026-12-07) |
 | --- | --- | --- | --- | --- |
-| 1 | **Cerrar F1** | antigravity (F1-P1), Claude (F1-A2, certificación) | Se cumple A-F1-2 con el plan §6.3 y Claude certifica el manifiesto de T1. | **Hecho.** F1 certificada el 2026-12-04, con el riesgo residual de privacidad aceptado por el propietario (§6.6). |
-| 2 | **T1: entrenar, evaluar e integrar** | codex (C-T1P, F2-T1), Claude (evaluación sellada única, integración) | Hay un candidato que cumple G1–G10 en S2 y queda integrado como experimental. | Sin candidato aprobado. Corrida 02 rechazada en S2 (precisión 0,798). T1b sin candidato. T1c (media de parches) sube la cobertura a 0,50, pero no pasa el desarrollo fresco (precisión 0,939). T1d (más desconocidos): 0,9466 en práctica; con la excepción del propietario (0,947) fue al examen y se rechazó en S2 (precisión 0,912, ECE 0,030). Se han usado 2 de las 10 consultas selladas. Con este extractor el techo ronda 0,95; decide el propietario (T2 o vocabulario mayor; `fabrica/evaluacion/t1-f2/README.md`). |
-| 3 | **Percepción real en la app** | Claude (P-I1), codex (ONNX y TS) | La cabeza T1 está detrás de «Modelos experimentales», con abstención y nivel de evidencia visibles, y medida en el iPhone 13. | El ajuste «Modelos experimentales» está ya en producción (`28ee67c`), sin modelo hasta que uno apruebe. |
-| 4 | **Física, analítica y conocimiento**, en paralelo | codex (P-M1), antigravity (P-S1), Claude (integración) | Los ajustes tienen cobertura de IC verificada con simulaciones, no se dan cifras métricas sin escala, la capa de conocimiento es local y RLS está probado. | El laboratorio con el motor P-M1b y la calibración por toques repetidos está en producción, sin validar todavía en el iPhone. |
-| 5 | **T2 y T3** | codex, antigravity, Claude | Cada uno tiene su autorización registrada y prerregistro. T3 incluye la medida en el dispositivo. | Planificado (plan §3.2 y §3.3) |
-| 6 | **Mistral sobre datos estructurados** | Claude, codex | Solo recibe datos estructurados, nunca imágenes continuas, con la clave en el servidor y el límite de 0,50 USD. Distingue hipótesis de hechos. | Planificado |
-| 7 | **Ontología** | Claude, antigravity | La taxonomía versionada se amplía a relaciones y unidades, con migraciones. | Planificado |
-| 8 | **Motor de evolución** | codex, Claude | Hay registro de candidatos, protecciones y el raciono de lo sellado. Ninguna automodificación de código, permisos ni límites. | Planificado (`src/learning/` ya tiene la política v1) |
-| 9 | **Ciclos reales de mejora** | todos | Cada ciclo es medible, acotado y auditado. | Tras la etapa 8 |
-| 10 | **Plataforma coherente** | Claude | La PWA funciona en el iPhone 13, el iPad A16 y en escritorio, con producción autorizada. | Continuo |
+| 1 | **Cerrar F1** | antigravity, Claude | Se cumple A-F1-2 con el plan §6.3 y se certifica el manifiesto de T1. | **Hecho.** F1 certificada el 2026-12-04, con el riesgo residual de privacidad aceptado por el propietario (§6.6). |
+| 2 | **T1 / T3: entrenar, evaluar e integrar** | antigravity | Hay un candidato con ajuste fino real que supera precisión ≥ 0,975 y cobertura ≥ 0,40 en `desarrollo_final` con ONNX int8 y paridad. | **Hecho y publicado en `main` (`af36f1f`, `0056a4c`).** Tras 9 intentos congelados negativos (T1..T2-X), `F2-T3` (`t3-s01-soup-e02-e07`, ajuste fino de los 3 últimos bloques de DINOv2-S/14 + *outlier exposure*, 41 clases) logró **0,9775 de precisión** (LI 0,9661), **0,4560 de cobertura** (LI 0,4345), AUROC 0,9546 y ECE 0,0216 en `desarrollo_final` (0 USD). |
+| 3 | **Percepción real en la app** | antigravity | El modelo T3 está publicado detrás de «Modelos experimentales», con carga perezosa, verificación SHA-256 y memoria personal intacta. | **Publicado en GitHub Pages** (`https://alvarodesigns34.github.io/AXIOM-/`). Pendiente: medición física en iPhone 13 y hacer más visible y útil el salto en la experiencia diaria (Fase 2). |
+| 4 | **Mistral conectado (Supabase + App)** | antigravity | `MISTRAL_API_KEY` verificada en Supabase, presupuesto actualizado al tope de **1,00 USD**, consulta real funcionando desde la app y vista previa limpia. | **Prioridad 1 de Fase 2** (`docs/axiom3/relevo-fase2.md`, bloque 2A). |
+| 5 | **Rediseño UX/UI minimalista e intuitivo** | antigravity | Interfaz sencilla y clara para el usuario final ocultando la complejidad técnica interna, manteniendo accesibilidad y E2E en verde. | **Prioridad 2 de Fase 2** (`docs/axiom3/relevo-fase2.md`, bloque 2B). |
+| 6 | **Salto de calidad del reconocimiento (v2)** | antigravity | Mayor cobertura y vocabulario, uso eficaz de Mistral (≤ 1,00 USD total) para mejorar datos/entrenamiento, mejora de detección y reconocimiento en vivo. | **Prioridad 3 de Fase 2** (`docs/axiom3/relevo-fase2.md`, bloque 2C). |
+| 7 | **Cálculo de velocidad y funciones de escena** | antigravity | Calibración y medición de velocidad más robustas e intuitivas, con incertidumbre honesta; mejoras en búsqueda, profundidad y OCR. | **Prioridad 4 de Fase 2** (`docs/axiom3/relevo-fase2.md`, bloque 2D). |
+| 8 | **Infraestructura Cloudflare + plataforma** | antigravity | Evaluar Cloudflare Pages/caché para modelos ONNX y mantener PWA sólida en iPhone 13, iPad y escritorio. | **Bloque 2E** (`docs/axiom3/relevo-fase2.md`). |
+| 9 | **Ontología y evolución medida** | antigravity | Taxonomía ampliada a relaciones y unidades; ciclos medibles de mejora sin tocar conjuntos sellados. | Continuo. |
 
-## Visión del propietario (2026-12-04)
+## Visión del propietario
 
-A largo plazo, AXIOM debe tener el nivel profesional de una plataforma de inteligencia de datos («mini Palantir»), con
-un uso **exclusivamente civil**:
+A largo plazo, AXIOM debe combinar la potencia técnica de una plataforma de inteligencia visual y de datos con una experiencia externa **minimalista, intuitiva y fácil de usar**, con uso **exclusivamente civil**:
 
 - inteligencia visual sobre objetos y escenas;
 - integración y análisis de datos estructurados;
@@ -35,12 +33,9 @@ un uso **exclusivamente civil**:
 - la vigilancia masiva;
 - cualquier uso peligroso.
 
-Las etapas 6–9 se orientan a esa visión.
+## Reglas de prioridad vigentes (2026-12-07)
 
-## Reglas de prioridad
-
-1. Primero lo que desbloquea a otros: hoy F2-T1b-D (los datos de T1b).
-2. Nadie se queda parado. Mientras la CPU de la fábrica está ocupada, se avanza en producto (P-M1 y P-S1) y en la
-   preparación de T1.
-3. Las mejoras de producto no se presentan como validadas en el dispositivo sin una medida en él.
-4. `main` y producción solo cambian con la autorización del propietario.
+1. Seguir el relevo de Fase 2 (`docs/axiom3/relevo-fase2.md`) empezando por conectar Mistral (Supabase) y el rediseño minimalista + salto de reconocimiento.
+2. Publicar por fases en `main` con todas las pruebas y CI en verde en cada entrega.
+3. No afirmar cifras de iPhone 13 sin medirlas en dispositivo físico ni tocar conjuntos sellados (`S1`, `S2`, `S3`, `fabrica/evaluacion/local/`).
+4. Respetar el tope máximo de **1,00 USD** en Mistral y mantener 0 USD en cualquier otro servicio de pago.

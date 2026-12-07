@@ -1,15 +1,15 @@
 {
   "version": 1,
-  "fecha": "2026-12-04",
+  "fecha": "2026-12-07",
   "fase_actual": "F2",
   "descripcion": "Límites que ningún agente puede superar sin autorización expresa del propietario. Ampliarlos es una decisión del propietario, nunca de un agente.",
   "economico": {
     "usd_autorizados_axiom3": 0,
-    "regla": "La fábrica no gasta dinero. Prohibido: comprar cómputo, activar planes, suscripciones, recargas o servicios de pago, y crear cuentas para eludir condiciones de uso.",
+    "regla": "La fábrica no gasta dinero salvo la ampliación autorizada de Mistral (tope 1,00 USD). Prohibido: comprar cómputo, activar planes, suscripciones, recargas o crear cuentas para eludir condiciones de uso.",
     "mistral": {
-      "tope_usd_produccion": 0.5,
+      "tope_usd_produccion": 1.0,
       "uso_permitido_fabrica_usd": 0,
-      "nota": "El tope de 0,50 USD pertenece a AXIOM 2.0 en producción. La fábrica no llama a Mistral ni a ninguna API de pago."
+      "nota": "El 2026-12-06 el propietario amplió el tope de créditos de Mistral de 0,50 USD a 1,00 USD (tanto para conectar la app en Supabase como para apoyar mejoras de modelos en Fase 2+). Se mantiene uso_permitido_fabrica_usd=0 hasta activar formalmente su uso en Fase 2 (ver docs/axiom3/relevo-fase2.md)."
     },
     "apis_externas_de_pago": "prohibidas",
     "cuotas_de_los_agentes": "Cada agente consume la cuota incluida en el plan que el propietario ya tiene. Si una tarea la agotaría, se para y se avisa en coordinacion/estado/."
@@ -205,6 +205,13 @@
             "texto_literal": "va a hacer literalmente todo anti-gravity, incluido un entrenamiento masivo",
             "cambio": "T3: antigravity hace datos, entrenamiento (incluido ajuste fino del extractor) y exportación, con los límites de la ampliación T2 (red con hosts declarados, sin tope de horas, 0 USD; GPU solo si es gratuita en su entorno).",
             "solicitud": "coordinacion/solicitudes/claude-20261206-encargo-antigravity-t3.md"
+          },
+          {
+            "fecha": "2026-12-07",
+            "autorizado_por": "propietario",
+            "texto_literal": "Quiero que eleves la app una barbaridad en todos los aspectos, tú solo, sin Códex ni Claude Code. Para el entrenamiento con Mistral te doy permiso a gastar 1 dólar de créditos (no 0,5 como se estableció inicialmente). [...] publicando por fases en GitHub main visible en la app",
+            "cambio": "Fase 2+ autónoma por Antigravity en un nuevo chat con conectores GitHub, Supabase y Cloudflare: publicación iterativa en main con pruebas verdes, conexión real de Mistral vía Supabase, rediseño minimalista, mejora de modelos (tope estricto 1,00 USD en Mistral) y mejora de cálculo de velocidad y escena. Detalle en docs/axiom3/relevo-fase2.md.",
+            "solicitud": "docs/axiom3/relevo-fase2.md"
           }
         ]
       }
