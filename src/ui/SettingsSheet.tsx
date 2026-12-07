@@ -4,14 +4,13 @@ import {Sheet} from './Sheets.tsx';
 import {toast} from '../app/state.ts';
 import {settings, setSetting, type Settings} from '../app/settings.ts';
 import {priorState} from '../perception/experimental.ts';
-import {cloudConfigured, currentUser, signIn, enroll, signOut, assistantStatus, type AssistantStatus} from '../cloud/client.ts';
+import {cloudConfigured, currentUser, signIn, enroll, signOut, assistantStatus, formatMicroUsd, effectiveRemainingMicroUsd, mistralAvailability, type AssistantStatus} from '../cloud/client.ts';
 import {syncState, runSync, refreshPending} from './sync.ts';
 import {models, modelStates, load, remove, probe} from '../perception/models.ts';
 import {snapshot as diagnostics, download} from '../core/diagnostics.ts';
 import {storageEstimate, getMeta, type SyncState} from '../memory/db.ts';
 import {perf} from '../perception/live.ts';
 
-const money = (micro: number) => (micro / 1e6).toLocaleString('es', {style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4});
 const mb = (bytes: number) => (bytes / 1e6).toLocaleString('es', {maximumFractionDigits: 1}) + ' MB';
 
 export function SettingsSheet() {
@@ -93,20 +92,46 @@ function Account({onChange}: {onChange: () => void}) {
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState<AssistantStatus | null>(null);
   useEffect(() => { if (user) assistantStatus().then(setStatus, () => {}); }, [user?.id]);
 
   if (!cloudConfigured) return <div class="section"><h3>Cuenta</h3><p class="faint">Esta compilación no tiene nube configurada.</p></div>;
 
-  if (user) return <div class="section">
-    <h3>Cuenta</h3>
-    <div class="card">
-      <p><b>{user.email}</b></p>
-      {status && <p class="faint num">Asistente {status.keyConfigured && status.member.external_enabled ? 'activo' : 'desactivado'} · gastado {money(status.member.spent_microusd)} de {money(status.member.budget_microusd)}</p>}
-      <button class="btn ghost" onClick={async () => { await signOut(); onChange(); }}>Cerrar sesión</button>
-    </div>
-  </div>;
+  async function verifyMistral() {
+    setChecking(true);
+    try {
+      const next = await assistantStatus(true);
+      setStatus(next);
+      const avail = mistralAvailability(next);
+      toast(avail.ok ? 'Conexión con Mistral verificada sin coste.' : avail.reason ?? 'Mistral no disponible.', avail.ok ? 'success' : 'error');
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    } finally { setChecking(false); }
+  }
+
+  if (user) {
+    const avail = status ? mistralAvailability(status) : null;
+    const remaining = status ? effectiveRemainingMicroUsd(status) : null;
+    const budgetCap = status?.globalBudget ? Math.min(status.member.budget_microusd, status.globalBudget.budget_microusd) : status?.member.budget_microusd;
+    const activeModels = status?.models ? Object.entries(status.models).filter(([, ok]) => ok).map(([id]) => id) : [];
+    return <div class="section">
+      <h3>Cuenta</h3>
+      <div class="card">
+        <p><b>{user.email}</b></p>
+        {status && <>
+          <p class="faint num">Mistral {avail?.ok ? 'conectado' : 'no disponible'} · disponible {formatMicroUsd(remaining ?? 0)} de {formatMicroUsd(budgetCap ?? 0)}</p>
+          {avail && !avail.ok && <p class="faint">{avail.reason}</p>}
+          {status.keyValid === true && activeModels.length > 0 && <p class="faint num">Verificado sin coste · modelos listos: {activeModels.join(', ')}</p>}
+        </>}
+        <div class="row">
+          <button class="btn small" disabled={checking} onClick={verifyMistral}>{checking ? 'Comprobando…' : 'Comprobar Mistral'}</button>
+          <button class="btn ghost small" onClick={async () => { await signOut(); onChange(); }}>Cerrar sesión</button>
+        </div>
+      </div>
+    </div>;
+  }
 
   async function submit(event: Event) {
     event.preventDefault();

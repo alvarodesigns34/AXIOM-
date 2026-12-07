@@ -22,7 +22,7 @@ async function database() {
     create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;`);
   await db.exec(sql);
-  await db.exec(`insert into axiom_private.config values ('owner_email','"dueno@example.com"'),('initial_budget_microusd','500000');
+  await db.exec(`insert into axiom_private.config values ('owner_email','"dueno@example.com"') on conflict (key) do update set value = excluded.value;
     update axiom_private.config set value='true' where key='mistral_enabled';`);
   return db;
 }
@@ -34,7 +34,7 @@ test('solo el correo del propietario verificado obtiene una fila de miembro', as
   assert.equal((await db.query('select * from public.axiom_members')).rows.length, 0);
   await db.query('update auth.users set email_confirmed_at=now() where id=$1', [a]);
   const rows = (await db.query('select user_id, budget_microusd, external_enabled from public.axiom_members')).rows;
-  assert.deepEqual(rows.map(r => [r.user_id, Number(r.budget_microusd), r.external_enabled]), [[a, 500000, true]]);
+  assert.deepEqual(rows.map(r => [r.user_id, Number(r.budget_microusd), r.external_enabled]), [[a, 1000000, true]]);
 });
 
 test('sincronización: aislamiento por RLS, idempotencia y conflictos por registro', async t => {
@@ -56,6 +56,7 @@ test('sincronización: aislamiento por RLS, idempotencia y conflictos por regist
   await assert.rejects(db.query('select public.axiom_push($1::jsonb)', [JSON.stringify([{...first, operation: op(), collection: 'secreto'}])]), /invalid record/);
   await assert.rejects(db.query('select public.axiom_push($1::jsonb)', [JSON.stringify([{...first, operation: op(), id: '../x'}])]), /invalid record/);
   await assert.rejects(db.query("select public.axiom_reserve($1,$2,'mistral-large-2512','identify')", [a, 'a'.repeat(64)]), /permission denied/);
+  await assert.rejects(db.query("select public.axiom_service_status($1)", [a]), /permission denied/);
   await assert.rejects(db.query("select public.axiom_enroll_claim('x','y')"), /permission denied/);
   await assert.rejects(db.query('select * from axiom_private.config'), /permission denied/);
   assert.equal((await db.query('select data from public.axiom_records')).rows[0].data.label, 'taza azul');
@@ -109,8 +110,17 @@ test('presupuesto: reserva conservadora, caché, liquidación, fallos gratuitos 
   // Límite de presupuesto: no se permite una reserva que pueda superarlo.
   await db.query('update public.axiom_members set budget_microusd = spent_microusd + reserved_microusd + $1', [maximum - 1]);
   assert.equal((await reserve('e'.repeat(64))).status, 'budget');
+  // Tope global entre cuentas: aunque la cuenta tenga saldo, el tope global lo bloquea.
+  await db.query('update public.axiom_members set budget_microusd = 2000000');
+  await db.exec("reset role; update axiom_private.config set value = to_jsonb((select sum(spent_microusd + reserved_microusd) + 100 from public.axiom_members)) where key = 'global_budget_microusd'; set role service_role");
+  assert.equal((await reserve('e'.repeat(64))).status, 'budget');
+  const svcStatus = (await db.query('select public.axiom_service_status($1) as r', [a])).rows[0].r;
+  assert.equal(svcStatus.mistral_enabled, true);
+  assert.equal(svcStatus.global_budget.remaining_microusd, 100);
   await db.exec("reset role; update axiom_private.config set value='false' where key='mistral_enabled'; set role service_role");
   assert.equal((await reserve('f'.repeat(64))).status, 'switched_off');
+  const offStatus = (await db.query('select public.axiom_service_status($1) as r', [a])).rows[0].r;
+  assert.equal(offStatus.mistral_enabled, false);
 });
 
 test('alta de propietario: código de un solo uso, correo exacto y bloqueo por intentos', async t => {
@@ -173,7 +183,12 @@ test('handler: origen, sesión, membresía y presupuesto antes de contactar con 
     if (url.endsWith('/auth/v1/user')) return options.headers.authorization === 'Bearer valid' ? Response.json({id: a}) : new Response('', {status: 401});
     if (url.endsWith('axiom_reserve')) return Response.json({status: reservation, reservation: 5850});
     if (url.endsWith('axiom_finish')) return Response.json({status: 'done', amount: 1200});
-    if (url.includes('axiom_members')) return Response.json([{external_enabled: true, budget_microusd: 500000, spent_microusd: 0, reserved_microusd: 0}]);
+    if (url.endsWith('axiom_service_status')) return Response.json({
+      member: {external_enabled: true, budget_microusd: 1000000, spent_microusd: 7235, reserved_microusd: 0},
+      mistral_enabled: true,
+      global_budget: {budget_microusd: 1000000, spent_microusd: 7235, reserved_microusd: 0, remaining_microusd: 992765}
+    });
+    if (url.includes('axiom_members')) return Response.json([{external_enabled: true, budget_microusd: 1000000, spent_microusd: 0, reserved_microusd: 0}]);
     if (url.endsWith('/models')) return Response.json({data: [{id: 'mistral-large-2512'}, {id: 'ministral-14b-2512', aliases: []}]});
     upstream++;
     const body = JSON.parse(options.body);
@@ -201,6 +216,8 @@ test('handler: origen, sesión, membresía y presupuesto antes de contactar con 
   assert.equal(upstream, 1);
   const status = await (await call({action: 'status', verify: true})).json();
   assert.equal(status.keyConfigured, true);
+  assert.equal(status.mistralEnabled, true);
+  assert.equal(status.globalBudget.budget_microusd, 1000000);
   assert.equal(status.models['mistral-large-2512'], true);
   assert.equal(status.models['ministral-8b-2512'], false);
   assert.ok(!JSON.stringify(status).includes('test-secret'));

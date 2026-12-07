@@ -19,8 +19,14 @@ async function mockCloud(page: Page, analyzed: any[]) {
     const body = route.request().postDataJSON?.() ?? null;
     const json = (data: unknown, status = 200) => route.fulfill({status, contentType: 'application/json', body: JSON.stringify(data)});
     if (url.includes('/auth/v1/token')) return json({access_token: 'prueba', refresh_token: 'r', expires_in: 3600, user: {id: '00000000-0000-4000-8000-000000000001', email: 'p@example.com'}});
-    if (url.includes('/functions/v1/axiom') && body?.action === 'status') return json({member: {external_enabled: true, budget_microusd: 500000, spent_microusd: 0, reserved_microusd: 0}, keyConfigured: true});
-    if (url.includes('/functions/v1/axiom') && body?.action === 'analyze') { analyzed.push(body); return json({answer, model: 'simulado', cached: false, cost: 0.001}); }
+    if (url.includes('/functions/v1/axiom') && body?.action === 'status') return json({
+      member: {external_enabled: true, budget_microusd: 1000000, spent_microusd: 0, reserved_microusd: 0},
+      mistralEnabled: true,
+      globalBudget: {budget_microusd: 1000000, spent_microusd: 0, reserved_microusd: 0, remaining_microusd: 1000000},
+      keyConfigured: true,
+      ...(body.verify ? {keyValid: true, models: {'mistral-large-2512': true, 'ministral-14b-2512': true, 'ministral-8b-2512': true}} : {})
+    });
+    if (url.includes('/functions/v1/axiom') && body?.action === 'analyze') { analyzed.push(body); return json({answer, model: 'simulado', cached: false, cost: 1200}); }
     if (url.includes('/rest/v1/axiom_records')) return json([]);
     if (url.includes('/rest/v1/rpc/axiom_push')) return json({revision: 1, accepted: 0, conflicts: []});
     return json({});
@@ -49,6 +55,9 @@ test('vista previa exacta, envío mínimo y aprendizaje solo tras confirmar', as
   await settings.getByLabel('Contraseña').fill('una-contraseña-larga');
   await settings.getByRole('button', {name: 'Entrar'}).click();
   await expect(settings.getByText('p@example.com')).toBeVisible();
+  await expect(settings.getByText(/Mistral conectado/)).toBeVisible();
+  await settings.getByRole('button', {name: 'Comprobar Mistral'}).click();
+  await expect(settings.getByText(/Verificado sin coste/)).toBeVisible();
   await settings.getByRole('button', {name: 'Cerrar', exact: true}).click();
 
   await page.getByRole('button', {name: 'Preguntar'}).click();

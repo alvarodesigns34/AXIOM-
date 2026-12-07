@@ -260,13 +260,24 @@ export function createHandler({get, fetcher = fetch, now = () => Date.now()}) {
 
     if (body?.action === 'status') {
       let member;
+      let mistralEnabled;
+      let globalBudget;
       try {
-        member = (await rest('axiom_members?select=external_enabled,budget_microusd,spent_microusd,reserved_microusd&user_id=eq.' + encodeURIComponent(user.id)))[0];
+        const info = await rpc('axiom_service_status', {owner_id: user.id});
+        member = info?.member ?? null;
+        if (typeof info?.mistral_enabled === 'boolean') mistralEnabled = info.mistral_enabled;
+        if (info?.global_budget) globalBudget = info.global_budget;
       } catch {
-        return reply(503, {error: 'Base de datos no disponible.'});
+        try {
+          member = (await rest('axiom_members?select=external_enabled,budget_microusd,spent_microusd,reserved_microusd&user_id=eq.' + encodeURIComponent(user.id)))[0];
+        } catch {
+          return reply(503, {error: 'Base de datos no disponible.'});
+        }
       }
       if (!member) return reply(403, {error: 'Esta cuenta no está autorizada en AXIOM.'});
       const status = {member, keyConfigured: Boolean(mistralKey), handler: handlerVersion};
+      if (typeof mistralEnabled === 'boolean') status.mistralEnabled = mistralEnabled;
+      if (globalBudget) status.globalBudget = globalBudget;
       if (body.verify === true && mistralKey) {
         // Comprobación gratuita: el listado de modelos no consume tokens.
         const response = await fetcher(mistralUrl + '/models', {headers: {authorization: 'Bearer ' + mistralKey},
