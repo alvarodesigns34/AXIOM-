@@ -1,0 +1,104 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "t3-dinov2s-q8",
+  "version": "1.0.0",
+  "carril": "antigravity",
+  "tarea": "extractor",
+  "estado": "experimento",
+  "fecha": "2026-12-06",
+  "arquitectura": "DINOv2 ViT-S/14 con ajuste fino parcial de los últimos 3 bloques (9..11) y LayerNorm final mediante Model Soup lineal (0,45 × t3-e02-b3-focal + 0,55 × t3-e07-b3-focal-limpio) y Outlier Exposure sobre T2-X (41 clases). Cuantización solo-pesos int8 por canal en 48 proyecciones lineales con DequantizeLinear y cálculo fp32.",
+  "parametros": 22056576,
+  "origen": {
+    "padre": "dinov2s-oficial@1.0.0",
+    "receta": "fabrica/entrenamiento/t3/receta.json",
+    "commit": "ee6307cfedd7ab1731a54c67a12010d8db817509",
+    "semillas": [
+      17,
+      43
+    ]
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "Apache-2.0",
+      "url": "https://github.com/facebookresearch/dinov2/blob/7764ea0f912e53c92e82eb78a2a1631e92725fc8/README.md#license",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-06",
+      "uso_comercial": true
+    },
+    "codigo": {
+      "nombre": "Apache-2.0",
+      "url": "https://github.com/facebookresearch/dinov2/blob/7764ea0f912e53c92e82eb78a2a1631e92725fc8/LICENSE",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-06",
+      "uso_comercial": true
+    },
+    "datos": [
+      "openimages-v7",
+      "core50"
+    ]
+  },
+  "artefactos": [
+    {
+      "ruta": "fabrica/entrenamiento/salida/t3/candidato/dinov2s-t3-q8.onnx",
+      "formato": "onnx",
+      "bytes": 23124481,
+      "sha256": "df905f94f98898ad8cf45d4b4e319869f81ac06f22257671f4bec1a59500c849",
+      "precision": "q8"
+    }
+  ],
+  "interfaz": {
+    "entrada": {
+      "nombre": "pixel_values",
+      "forma": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "tipo": "float32",
+      "preprocesado": {
+        "redimensionado": "directo a 224×224 sin recorte central",
+        "canales": "RGB",
+        "escala": "1/255",
+        "media": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "desviacion": [
+          0.229,
+          0.224,
+          0.225
+        ]
+      }
+    },
+    "salida": {
+      "nombre": "last_hidden_state",
+      "tipo": "float32",
+      "dimension": 384,
+      "token": "media de parches (índices 1..256)",
+      "normalizada_l2": false,
+      "forma": [
+        1,
+        257,
+        384
+      ]
+    },
+    "espacio": "t3-dinov2s-q8-media-v1"
+  },
+  "compatibilidad": {
+    "opset": 17,
+    "ort_web": "1.31.1",
+    "wasm_un_hilo": true,
+    "probado_safari_ios": false,
+    "probado_iphone13": false
+  },
+  "coste": {
+    "latencia_ms_p50": 942.55,
+    "latencia_ms_p90": 977.15,
+    "entorno_latencia": "Chromium 158.0.8127.36 + ORT Web 1.31.1 WASM 1 hilo en Linux x86_64 Xeon 2.30GHz (2 vCPU), 12 repeticiones tras 3 calentamientos (p90 relativo 1,53x frente a dinov2s-q8.onnx; inicialización 843,6 ms vs 1553,5 ms). Pendiente de medir en iPhone 13."
+  },
+  "notas": "Paridad ONNX int8 frente a PyTorch: coseno_cls_min = 0,999424, coseno_media_min = 0,999599 (>= 0,99). En desarrollo_final (4 383 filas, medida única tras prerregistro 34bf419, mezcla S2) junto con t3-cabeza-t1@1.0.0 alcanza precisión 0,9775 (LI 0,9661), cobertura correcta 0,4560 (IC95 [0,4345, 0,4773]), AUROC 0,9546, ECE 0,0216, rechazo OOV 0,9985 y rechazo desconocidos 0,9826. Pesos derivados de DINOv2 (Apache-2.0), Open Images V7 (anotaciones CC BY 4.0, imágenes CC BY 2.0 con atribuciones en fabrica/evaluacion/registro-t2x/) y CORe50 (CC BY 4.0). Estado «experimento» en axiom3/antigravity mientras no exista archivo recepcion-t2x.json en coordinacion/solicitudes/."
+}

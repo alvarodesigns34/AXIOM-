@@ -1,0 +1,92 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "t3-cabeza-t1",
+  "version": "1.0.0",
+  "carril": "antigravity",
+  "tarea": "clasificador",
+  "estado": "experimento",
+  "fecha": "2026-12-06",
+  "arquitectura": "Cabeza lineal coseno de 41 clases (axiom3-cabeza-1) acoplada al extractor t3-dinov2s-q8@1.0.0 (media de parches), entrenada conjuntamente con Outlier Exposure (focal_hinge_oe + KL uniforme) y promediada en Model Soup (t3-s01-soup-e02-e07). Calibración sigmoide ponderada en calibracion y abstención global en umbral +3,91.",
+  "parametros": 15785,
+  "origen": {
+    "padre": "t3-dinov2s-q8@1.0.0",
+    "receta": "fabrica/entrenamiento/t3/receta.json",
+    "commit": "ee6307cfedd7ab1731a54c67a12010d8db817509",
+    "semillas": [
+      17,
+      43
+    ]
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "CC-BY-4.0",
+      "url": "https://storage.googleapis.com/openimages/web/factsfigures_v7.html#licenses",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-06",
+      "uso_comercial": true
+    },
+    "datos": [
+      "openimages-v7",
+      "core50"
+    ]
+  },
+  "artefactos": [
+    {
+      "ruta": "fabrica/entrenamiento/t3/candidato/cabeza.json",
+      "formato": "json",
+      "bytes": 85515,
+      "sha256": "c9867a7376648558c3b07df442b5b52c45e727fafc742cdaed2232e59f6e97ff"
+    },
+    {
+      "ruta": "fabrica/entrenamiento/salida/t3/candidato/cabeza.onnx",
+      "formato": "onnx",
+      "bytes": 63471,
+      "sha256": "c0d4f174791a9107f6316faff96b3c61e97f90dcd5f3a1966c607a1d302ed6fd",
+      "precision": "fp32"
+    },
+    {
+      "ruta": "fabrica/entrenamiento/t3/candidato/politica.json",
+      "formato": "json",
+      "bytes": 838,
+      "sha256": "9c6680215b7cea73e1ee6c99b36bf585e9727e896f80e0849edf74be06302b56"
+    }
+  ],
+  "interfaz": {
+    "espacio": "t3-dinov2s-q8-media-v1",
+    "clases": "1.0.0",
+    "entrada": {
+      "nombre": "media",
+      "tipo": "float32",
+      "forma": [
+        1,
+        384
+      ],
+      "preprocesado": {
+        "origen": "Media de los tokens de parche 1..256 de last_hidden_state del extractor t3-dinov2s-q8@1.0.0",
+        "normalizacion_l2": "en la cabeza"
+      }
+    },
+    "salida": {
+      "nombre": "logits",
+      "tipo": "float32",
+      "forma": [
+        1,
+        41
+      ]
+    }
+  },
+  "compatibilidad": {
+    "opset": 17,
+    "ort_web": "1.31.1",
+    "wasm_un_hilo": true,
+    "probado_safari_ios": false,
+    "probado_iphone13": false
+  },
+  "coste": {
+    "latencia_ms_p50": 942.55,
+    "latencia_ms_p90": 977.15,
+    "entorno_latencia": "Latencia total dominada por el extractor t3-dinov2s-q8@1.0.0 en Chromium 158 + ORT Web 1.31.1 WASM 1 hilo (la cabeza lineal JSON 41×384 añade < 0,1 ms en JS). Pendiente de medir en iPhone 13."
+  },
+  "notas": "Paridad triple Python ↔ cabeza.onnx (dif. max 5,39e-6) ↔ TypeScript src/perception/prior.ts (64/64 exactas). Supera todos los criterios objetivo T3 y T1 v2 en búsqueda (piloto_maestros) y en la medición única de desarrollo_final (4 383 filas, prerregistro 34bf419): precisión 0,9775 (LI 0,9661), cobertura correcta 0,4560 (LI IC95 0,4345), AUROC 0,9546, ECE 0,0216, rechazo OOV 0,9985, rechazo desconocidos 0,9826. Atribuciones CC BY 2.0 en fabrica/evaluacion/registro-t2x/."
+}

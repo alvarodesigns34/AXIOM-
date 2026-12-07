@@ -1,0 +1,209 @@
+{
+  "sellado": false,
+  "entradas": "Seis dibujos procedurales de objetos, sin personas",
+  "chromium": "158.0.8127.36",
+  "ort_web": "1.31.1",
+  "wasm_hilos": 1,
+  "equipo": {
+    "plataforma": "linux",
+    "version": "6.18.65",
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+    "cpus_disponibles": 2
+  },
+  "repeticiones": 12,
+  "calentamientos": 3,
+  "variantes": [
+    {
+      "id": "referencia",
+      "extractor": "/referencia.onnx",
+      "artefacto": {
+        "bytes": 24446700,
+        "sha256": "c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb"
+      }
+    },
+    {
+      "id": "extractor-1",
+      "extractor": "/extractor-1.onnx",
+      "artefacto": {
+        "bytes": 23124481,
+        "sha256": "df905f94f98898ad8cf45d4b4e319869f81ac06f22257671f4bec1a59500c849"
+      }
+    }
+  ],
+  "metricas": {
+    "referencia": {
+      "p50_ms": 550.4500000029802,
+      "p90_ms": 638.5100000016391,
+      "p95_ms": 665.2800000008195,
+      "inicializacion": {
+        "extractor_ms": 1553.5,
+        "extractor_reutilizado": false,
+        "cabeza_ms": null
+      },
+      "estabilidad": {
+        "error_componente_max": 0,
+        "cambios_decision": null
+      },
+      "cabeza": null,
+      "incremento_pareado": null,
+      "p90_relativo": 1,
+      "coseno_mediano": 1,
+      "coseno_minimo": 1,
+      "tiempos_ms": [
+        548.4000000059605,
+        557.0999999940395,
+        647.1000000014901,
+        687.5,
+        559,
+        561.2000000029802,
+        547.6000000014901,
+        552.5,
+        546.5999999940395,
+        548.3000000044703,
+        535.3999999985099,
+        540.1000000014901
+      ]
+    },
+    "extractor-1": {
+      "p50_ms": 942.5500000007451,
+      "p90_ms": 977.1500000037253,
+      "p95_ms": 998.780000000447,
+      "inicializacion": {
+        "extractor_ms": 843.6000000014901,
+        "extractor_reutilizado": false,
+        "cabeza_ms": null
+      },
+      "estabilidad": {
+        "error_componente_max": 0,
+        "cambios_decision": null
+      },
+      "cabeza": null,
+      "incremento_pareado": {
+        "p50_ms": 388.2499999962747,
+        "p90_ms": 419.09000000953677,
+        "p95_ms": 445.9550000030547
+      },
+      "p90_relativo": 1.53035974378039,
+      "coseno_mediano": 0.7950340230779224,
+      "coseno_minimo": 0.7293194067891348,
+      "tiempos_ms": [
+        942,
+        978.8000000044703,
+        954.7999999970198,
+        962.2999999970198,
+        943.1000000014901,
+        949,
+        1023.1999999955297,
+        936.7999999970198,
+        938.9000000059605,
+        936,
+        931,
+        928.7999999970198
+      ]
+    }
+  },
+  "coseno_fp32_q8_minimo": null,
+  "equivalencia_cabezas": null,
+  "sensibilidad_lotes": null,
+  "memoria": {
+    "antes": {
+      "js_bytes": {
+        "usedSize": 1858744,
+        "totalSize": 2691072,
+        "embedderHeapUsedSize": 1501488,
+        "backingStorageSize": 73188
+      },
+      "procesos": [
+        {
+          "tipo": "browser",
+          "rss_kib": 128504,
+          "rss_max_kib": 129684
+        },
+        {
+          "tipo": "renderer",
+          "rss_kib": 35136,
+          "rss_max_kib": 35136
+        },
+        {
+          "tipo": "renderer",
+          "rss_kib": 57804,
+          "rss_max_kib": 59024
+        },
+        {
+          "tipo": "renderer",
+          "rss_kib": 69444,
+          "rss_max_kib": 69760
+        },
+        {
+          "tipo": "GPU",
+          "rss_kib": 41440,
+          "rss_max_kib": 41440
+        },
+        {
+          "tipo": "network.mojom.NetworkService",
+          "rss_kib": 65140,
+          "rss_max_kib": 65140
+        },
+        {
+          "tipo": "storage.mojom.StorageService",
+          "rss_kib": 24352,
+          "rss_max_kib": 24352
+        }
+      ]
+    },
+    "despues": {
+      "js_bytes": {
+        "usedSize": 3570696,
+        "totalSize": 4681728,
+        "embedderHeapUsedSize": 346768,
+        "backingStorageSize": 34064815
+      },
+      "procesos": [
+        {
+          "tipo": "browser",
+          "rss_kib": 127552,
+          "rss_max_kib": 129684
+        },
+        {
+          "tipo": "renderer",
+          "rss_kib": 35144,
+          "rss_max_kib": 35144
+        },
+        {
+          "tipo": "renderer",
+          "rss_kib": 246096,
+          "rss_max_kib": 410608
+        },
+        {
+          "tipo": "renderer",
+          "rss_kib": 69520,
+          "rss_max_kib": 69760
+        },
+        {
+          "tipo": "GPU",
+          "rss_kib": 40768,
+          "rss_max_kib": 41440
+        },
+        {
+          "tipo": "network.mojom.NetworkService",
+          "rss_kib": 65396,
+          "rss_max_kib": 75792
+        },
+        {
+          "tipo": "storage.mojom.StorageService",
+          "rss_kib": 24360,
+          "rss_max_kib": 24360
+        }
+      ]
+    },
+    "nota": "Muestras de heap CDP y RSS/pico de cada proceso Chromium en Linux. Incluye infraestructura del navegador."
+  },
+  "presupuesto_movil": {
+    "extractor-1": {
+      "bytes_adicionales_si_coexisten": 23124481,
+      "p90_relativo": 1.53035974378039,
+      "dentro_del_tope_descarga": true,
+      "dentro_del_tope_p90_en_este_ensayo": false
+    }
+  }
+}

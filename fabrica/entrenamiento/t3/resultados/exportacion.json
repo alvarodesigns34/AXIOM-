@@ -1,0 +1,178 @@
+{
+  "sellado": false,
+  "ckpt_origen": "fabrica/entrenamiento/local/t3-ckpts/t3-s01-soup-e02-e07.pt",
+  "id_experimento": "t3-s01-soup-e02-e07",
+  "extraccion": "media_parches",
+  "espacio": "t3-dinov2s-q8-media-v1",
+  "codigo_meta_commit": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
+  "commit_git": "ee6307cfedd7ab1731a54c67a12010d8db817509",
+  "parametros_pytorch": 22056576,
+  "opset": 17,
+  "modo_q8": "solo-pesos",
+  "proyecciones_q8": 48,
+  "metricas_paridad": {
+    "coseno_cls_q8_minimo": 0.9994241748829353,
+    "coseno_media_q8_minimo": 0.9995986813232935,
+    "error_l2_relativo_fp32_max": 6.358417522278614e-06
+  },
+  "paridad": {
+    "fp32": [
+      {
+        "error_absoluto_maximo": 4.684925079345703e-05,
+        "error_l2_relativo": 1.7961813227884704e-06,
+        "coseno_cls": 0.9999999999988293,
+        "coseno_media": 0.9999999999994411
+      },
+      {
+        "error_absoluto_maximo": 0.0001609325408935547,
+        "error_l2_relativo": 2.9166337753849803e-06,
+        "coseno_cls": 0.9999999999987886,
+        "coseno_media": 0.999999999999108
+      },
+      {
+        "error_absoluto_maximo": 0.0002903938293457031,
+        "error_l2_relativo": 5.184996098250849e-06,
+        "coseno_cls": 0.9999999999963384,
+        "coseno_media": 0.9999999999971572
+      },
+      {
+        "error_absoluto_maximo": 0.00017718970775604248,
+        "error_l2_relativo": 6.358417522278614e-06,
+        "coseno_cls": 0.9999999999922742,
+        "coseno_media": 0.99999999999349
+      },
+      {
+        "error_absoluto_maximo": 0.00011539459228515625,
+        "error_l2_relativo": 2.9777545478282264e-06,
+        "coseno_cls": 0.9999999999981344,
+        "coseno_media": 0.999999999999075
+      },
+      {
+        "error_absoluto_maximo": 9.918212890625e-05,
+        "error_l2_relativo": 2.760570851023658e-06,
+        "coseno_cls": 0.999999999998218,
+        "coseno_media": 0.9999999999988887
+      }
+    ],
+    "q8": [
+      {
+        "error_absoluto_maximo": 0.40060925483703613,
+        "error_l2_relativo": 0.03225714713335037,
+        "coseno_cls": 0.9996161217394669,
+        "coseno_media": 0.9996826365920882
+      },
+      {
+        "error_absoluto_maximo": 0.3753166198730469,
+        "error_l2_relativo": 0.026658112183213234,
+        "coseno_cls": 0.9997476928743714,
+        "coseno_media": 0.9997177948335207
+      },
+      {
+        "error_absoluto_maximo": 2.9325640201568604,
+        "error_l2_relativo": 0.04187951609492302,
+        "coseno_cls": 0.999681088374762,
+        "coseno_media": 0.9997282004466523
+      },
+      {
+        "error_absoluto_maximo": 0.35499000549316406,
+        "error_l2_relativo": 0.032760653644800186,
+        "coseno_cls": 0.999517106154897,
+        "coseno_media": 0.9995986813232935
+      },
+      {
+        "error_absoluto_maximo": 1.115920901298523,
+        "error_l2_relativo": 0.032319217920303345,
+        "coseno_cls": 0.9994241748829353,
+        "coseno_media": 0.9997853629960486
+      },
+      {
+        "error_absoluto_maximo": 0.7007489204406738,
+        "error_l2_relativo": 0.026648741215467453,
+        "coseno_cls": 0.999692441090221,
+        "coseno_media": 0.9998016207480604
+      }
+    ]
+  },
+  "artefactos_extractor": [
+    {
+      "ruta": "fabrica/entrenamiento/salida/t3/candidato/dinov2s-t3-fp32.onnx",
+      "formato": "onnx",
+      "bytes": 86606453,
+      "sha256": "2821391275fe95e3d019d2553df6748f55a823afaba4e878ebba4b59280fab88",
+      "precision": "fp32"
+    },
+    {
+      "ruta": "fabrica/entrenamiento/salida/t3/candidato/dinov2s-t3-q8.onnx",
+      "formato": "onnx",
+      "bytes": 23124481,
+      "sha256": "df905f94f98898ad8cf45d4b4e319869f81ac06f22257671f4bec1a59500c849",
+      "precision": "q8"
+    }
+  ],
+  "entorno": {
+    "commit": "ee6307cfedd7ab1731a54c67a12010d8db817509",
+    "cambios_locales": false,
+    "plataforma": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "arquitectura": "x86_64",
+    "python": "3.12.16",
+    "paquetes": {
+      "torch": "2.7.1+cpu",
+      "numpy": "2.2.6",
+      "onnx": "1.20.1",
+      "onnxruntime": "1.24.4"
+    },
+    "semillas": [
+      17
+    ],
+    "dispositivo": "cpu"
+  },
+  "modo_sesgos": "directo",
+  "umbral_wilson_cal": 0.98,
+  "umbral_puntuacion": 3.91,
+  "parametros_calibrador": {
+    "a": -1.3618238944442291,
+    "b": 1.332699532663647
+  },
+  "artefactos_cabeza": [
+    {
+      "ruta": "fabrica/entrenamiento/salida/t3/candidato/cabeza.json",
+      "formato": "json",
+      "bytes": 85515,
+      "sha256": "c9867a7376648558c3b07df442b5b52c45e727fafc742cdaed2232e59f6e97ff"
+    },
+    {
+      "ruta": "fabrica/entrenamiento/salida/t3/candidato/cabeza.onnx",
+      "formato": "onnx",
+      "bytes": 63471,
+      "sha256": "c0d4f174791a9107f6316faff96b3c61e97f90dcd5f3a1966c607a1d302ed6fd",
+      "precision": "fp32"
+    },
+    {
+      "ruta": "fabrica/entrenamiento/salida/t3/candidato/politica.json",
+      "formato": "json",
+      "bytes": 838,
+      "sha256": "9c6680215b7cea73e1ee6c99b36bf585e9727e896f80e0849edf74be06302b56"
+    }
+  ],
+  "paridad_cabeza": {
+    "paridad_filas": 64,
+    "diferencia_max_onnx": 5.386256793471489e-06
+  },
+  "busqueda_onnx_int8": {
+    "pasa_objetivo": true,
+    "pasa_criterios_t1": true,
+    "precision": 0.9751692163719974,
+    "precision_li_conservador": 0.9633689976847283,
+    "cobertura_correcta": 0.4347023534840794,
+    "ic95_cobertura_correcta": [
+      0.4148042077291654,
+      0.4535555996307852
+    ],
+    "auroc": 0.942800220084484,
+    "ece_top1": 0.02579024833053152,
+    "rechazo_desconocidos": 0.9743589743589743,
+    "rechazo_fuera_vocabulario": 1.0,
+    "n_emitidas": 978
+  },
+  "duracion_min": 0.26
+}
