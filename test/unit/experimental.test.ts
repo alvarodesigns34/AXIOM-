@@ -26,21 +26,24 @@ test('una cabeza válida se carga al activarlo y se descarta al desactivarlo', a
   assert.equal(priorFor(new Float32Array(head.dimension)), null);
 });
 
-test('la cabeza T3 publicada carga sus 41 categorías en español y declara extractor dedicado', async () => {
+test('la cabeza T4 publicada carga sus 90 categorías en español y declara extractor dedicado', async () => {
   assert.ok(PUBLISHED !== null);
   const pub = PUBLISHED;
-  const t3Head = JSON.parse(readFileSync(new URL('../../public/' + pub.url, import.meta.url), 'utf8'));
-  const t3Names = JSON.parse(readFileSync(new URL('../../public/' + pub.names, import.meta.url), 'utf8'));
+  const t4Head = JSON.parse(readFileSync(new URL('../../public/' + pub.url, import.meta.url), 'utf8'));
+  const t4Names = JSON.parse(readFileSync(new URL('../../public/' + pub.names, import.meta.url), 'utf8'));
   let prepared = 0;
-  const fetcher = ((url: string) => respond(url === pub.names ? t3Names : t3Head)) as typeof fetch;
+  const fetcher = ((url: string) => respond(url === pub.names ? t4Names : t4Head)) as typeof fetch;
   await setPriorEnabled(true, pub, fetcher, async () => { prepared++; });
   assert.equal(priorState.value.state, 'listo');
   assert.equal(prepared, 1);
   assert.equal(priorNeedsDedicatedExtractor(), true);
-  assert.equal(Object.keys(t3Names).length, 41);
+  assert.equal(Object.keys(t4Names).length, 90);
   assert.equal(priorName('planta'), 'planta en maceta');
+  assert.equal(priorName('auriculares'), 'auriculares');
+  assert.equal(priorName('mando'), 'mando a distancia');
   const sug = priorFor(new Float32Array(384), new Float32Array(384).fill(0.05));
   assert.ok(sug !== null);
+  assert.equal(typeof sug.margin, 'number');
   await setPriorEnabled(false);
   assert.equal(priorNeedsDedicatedExtractor(), false);
 });

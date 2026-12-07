@@ -18,13 +18,13 @@ import {IconCheck} from './icons.tsx';
 import type {ConceptKind} from '../core/types.ts';
 import type {Vec} from '../learning/vec.ts';
 
-import {priorName} from '../perception/experimental.ts';
+import {priorVisual} from '../perception/experimental.ts';
 
 const target = captureTuning.target;
 
 export function TeachSheet({videoRef}: {videoRef: VideoRef}) {
   const f = focus.value;
-  const priorSuggestion = f?.recognition?.prior?.classId ? priorName(f.recognition.prior.classId) : '';
+  const priorSuggestion = priorVisual(f?.recognition?.prior, null)?.name ?? '';
   const suggestion = sheetArg.value ?? f?.recognition?.name ?? f?.recognition?.bestName ?? priorSuggestion ?? '';
   const [name, setName] = useState(suggestion);
   const [kind, setKind] = useState<ConceptKind>(findConcept(suggestion)?.kind ?? 'instance');

@@ -3,7 +3,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {loadHead, suggest, priorHint, type HeadFile, type PriorHead} from '../../src/perception/prior.ts';
+import {loadHead, suggest, priorHint, priorDisplay, type HeadFile, type PriorHead} from '../../src/perception/prior.ts';
 
 const fixture = JSON.parse(readFileSync(new URL('../fixtures/cabeza-paridad.json', import.meta.url), 'utf8')) as {
   cabezas: HeadFile[]; casos: {cabeza: string; cls: string; clase: string | null; mejor: string; puntuacion: number; confianza: number}[];
@@ -25,6 +25,7 @@ test('la app reproduce la referencia de Python en todas las cabezas y entradas',
     assert.equal(r.best, c.mejor);
     assert.ok(Math.abs(r.score - c.puntuacion) < 1e-6, `${r.score} ≠ ${c.puntuacion}`);
     assert.ok(Math.abs(r.confidence - c.confianza) < 1e-6);
+    assert.ok(typeof r.margin === 'number' && Number.isFinite(r.margin));
   }
 });
 
@@ -50,4 +51,17 @@ test('la hipótesis solo aparece con el ajuste experimental y nunca por encima d
   assert.equal(priorHint(true, {conceptId: null}, s, label), 'parece una taza');
   assert.equal(priorHint(true, {conceptId: null}, {...s, classId: null}, label), null);
   assert.equal(priorHint(true, {conceptId: null}, null, label), null);
+});
+
+test('priorDisplay distingue nivel fuerte, sugerencia suave y respeta la memoria personal', () => {
+  const label = (id: string) => id;
+  assert.equal(priorDisplay(true, {conceptId: 'mio'}, {classId: 'taza', best: 'taza', score: 4, confidence: 0.98, margin: 2}, label), null);
+  const strong = priorDisplay(true, {conceptId: null}, {classId: 'taza', best: 'taza', score: 4, confidence: 0.95, margin: 2}, label);
+  assert.equal(strong?.tier, 'strong');
+  assert.equal(strong?.text, 'Parece taza');
+  const soft = priorDisplay(true, {conceptId: null}, {classId: null, best: 'raton', score: 2.5, confidence: 0.75, margin: 1.1}, label);
+  assert.equal(soft?.tier, 'soft');
+  assert.equal(soft?.text, '¿raton?');
+  assert.equal(priorDisplay(true, {conceptId: null}, {classId: null, best: 'raton', score: 1.0, confidence: 0.55, margin: 1.5}, label), null);
+  assert.equal(priorDisplay(true, {conceptId: null}, {classId: null, best: 'raton', score: 2.5, confidence: 0.75, margin: 0.3}, label), null);
 });

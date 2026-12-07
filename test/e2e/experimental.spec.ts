@@ -1,12 +1,12 @@
-// Modelos experimentales (AXIOM 3.0 · F2-T3): no se descarga al arrancar; al activarlo en Ajustes descarga
-// la cabeza T3 y su extractor dedicado dinov2s-t3-q8.onnx con verificación de integridad, analiza una foto
-// sin tocar la memoria del usuario y se libera al desactivarlo.
+// Reconocimiento visual ampliado (AXIOM 3.0 · T4 v2, 90 categorías): no se descarga en la portada;
+// al abrir una foto o cámara se carga bajo demanda junto con dinov2s-t3-q8.onnx (con verificación SHA-256),
+// ofrece sugerencias visuales sin escribir en la memoria personal y puede desactivarse/reactivarse en Ajustes.
 import {test, expect} from '@playwright/test';
 import {photo, settledTag} from './helpers.ts';
 
 test.use({serviceWorkers: 'block'});
 
-test('Modelos experimentales T3 se carga bajo demanda, analiza con el extractor dedicado y no escribe en memoria', async ({page}) => {
+test('Reconocimiento visual ampliado T4 (90 categorías) carga bajo demanda al usar foto, respeta memoria vacía y se puede desactivar', async ({page}) => {
   test.setTimeout(120_000);
   const requests: string[] = [];
   const errors: string[] = [];
@@ -14,25 +14,25 @@ test('Modelos experimentales T3 se carga bajo demanda, analiza con el extractor 
   page.on('pageerror', err => errors.push(err.message));
 
   await page.goto('./');
+  await expect(page.getByRole('button', {name: 'Usar una foto'})).toBeVisible();
+
+  // En la portada (antes de abrir cámara o foto) no se descarga el modelo visual ampliado.
+  expect(requests.some(u => u.includes('dinov2s-t3-q8.onnx') || u.includes('t4-cabeza-v2'))).toBe(false);
+
+  // Al cargar una foto se descarga bajo demanda la cabeza T4 (90 categorías) y su extractor dedicado.
   await photo(page, 'core50/s1-o41.png');
-
-  // Con el ajuste desactivado nunca se descarga ni la cabeza ni el extractor T3.
-  expect(requests.some(u => u.includes('dinov2s-t3-q8.onnx') || u.includes('t3-cabeza-t1'))).toBe(false);
-
-  // Al activar el ajuste en Ajustes se descarga, valida SHA-256 e inicializa el extractor T3 en su worker.
   await page.getByRole('button', {name: 'Ajustes'}).click();
   const sheet = page.getByRole('dialog', {name: 'Ajustes'});
   await expect(sheet).toBeVisible();
-  const toggle = sheet.getByRole('checkbox', {name: /Modelos experimentales/});
-  await expect(toggle).not.toBeChecked();
-  await toggle.check();
-  await expect(sheet.getByText('41 categorías · t3-cabeza-t1 1.0.0')).toBeVisible({timeout: 60_000});
-  expect(requests.some(u => u.includes('t3-cabeza-t1-1.0.0.json'))).toBe(true);
+  const toggle = sheet.getByRole('checkbox', {name: /Reconocimiento visual ampliado/});
+  await expect(toggle).toBeChecked();
+  await expect(sheet.getByText('90 categorías · t4-cabeza-v2 2.0.0')).toBeVisible({timeout: 60_000});
+  expect(requests.some(u => u.includes('t4-cabeza-v2-2.0.0.json'))).toBe(true);
   expect(requests.some(u => u.includes('dinov2s-t3-q8.onnx'))).toBe(true);
   await sheet.getByRole('button', {name: 'Cerrar'}).click();
   await expect(sheet).toBeHidden();
 
-  // En modo foto sin conceptos enseñados, ejecuta el extractor T3 y no guarda nada en memoria.
+  // En modo foto sin conceptos enseñados, analiza y no guarda nada en memoria personal.
   await photo(page, 'core50/s2-o41.png');
   const tag = await settledTag(page);
   expect(tag.length).toBeGreaterThan(0);
@@ -44,9 +44,11 @@ test('Modelos experimentales T3 se carga bajo demanda, analiza con el extractor 
   await mem.getByRole('button', {name: 'Cerrar'}).click();
   await expect(mem).toBeHidden();
 
-  // Al desactivar el ajuste el estado vuelve a apagado limpiamente.
+  // Al desactivar el ajuste en Ajustes se libera limpiamente, y al reactivarlo vuelve a estar listo.
   await page.getByRole('button', {name: 'Ajustes'}).click();
-  await sheet.getByRole('checkbox', {name: /Modelos experimentales/}).uncheck();
-  await expect(sheet.getByText('41 categorías · t3-cabeza-t1 1.0.0')).toHaveCount(0);
+  await sheet.getByRole('checkbox', {name: /Reconocimiento visual ampliado/}).uncheck();
+  await expect(sheet.getByText('90 categorías · t4-cabeza-v2 2.0.0')).toHaveCount(0);
+  await sheet.getByRole('checkbox', {name: /Reconocimiento visual ampliado/}).check();
+  await expect(sheet.getByText('90 categorías · t4-cabeza-v2 2.0.0')).toBeVisible({timeout: 60_000});
   expect(errors).toEqual([]);
 });

@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../coordinacion/contratos/receta.schema.json",
+  "id": "antigravity-t4-cabeza-90",
+  "carril": "antigravity",
+  "descripcion": "Ampliación del conocimiento previo a 90 categorías cotidianas sobre el extractor dinov2s-t3-q8.onnx con entrenamiento balanceado OvR + Outlier Exposure, anclaje suave a T3 y calibración en dos niveles.",
+  "python": "3.12",
+  "requisitos": "requirements.txt",
+  "datos": [
+    "openimages-v7"
+  ],
+  "modelos": [
+    "dinov2s-q8@1.0.0"
+  ],
+  "semillas": [
+    42
+  ],
+  "red": [
+    "open-images-dataset.s3.amazonaws.com"
+  ],
+  "humo": {
+    "comando": [
+      "python",
+      "humo.py"
+    ],
+    "tiempo_max_s": 120,
+    "salida": "../salida/t4/humo/humo.json",
+    "metricas": {
+      "clases": 8,
+      "perdida_finita": 1.0,
+      "paridad_exacta": 1.0
+    },
+    "tolerancia": 0.01
+  },
+  "produce": [
+    {
+      "tipo": "informe",
+      "ruta": "../salida/t4/humo/humo.json"
+    }
+  ],
+  "notas": "Entrena una cabeza lineal de 90 clases en el espacio t3-dinov2s-q8-media-v1 reutilizando public/models/dinov2s-t3-q8.onnx sin descargar otro extractor. Nunca accede a conjuntos sellados ni a Open Images test."
+}
