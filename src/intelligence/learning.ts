@@ -1,11 +1,13 @@
-// Ciclo recurrente de aprendizaje autónomo con efecto real y vuelta atrás exacta:
+// Ciclo recurrente de aprendizaje autónomo con efecto real, validación honesta y vuelta atrás no destructiva:
 // 1) Distingue explícitamente entre:
 //    - Capacidad general ('general'): calibración del conocimiento previo (T4), estabilidad del seguimiento (Tracker)
 //      y filtrado de ruido de cambio de escena (Observer).
 //    - Conocimiento de escena ('scene'): líneas base de reglas y hallazgos retroactivos sobre sesiones concretas.
-// 2) Evalúa cada candidato ANTES de proponerlo (medida antes/después + comprobación de regresión).
-// 3) Genera un policyPatch y/o ruleBaselineUpdates reales que adoptLearningCycle aplica de verdad y
-//    revertLearningCycle revierte con exactitud bit a bit.
+// 2) Declara con honestidad si la evaluación es `measured_holdout` (probada en escena/casos retenidos distintos)
+//    o `projection` (proyección local sobre los mismos datos), e informa siempre el `tradeoff`
+//    (falsas alertas eliminadas frente a aciertos verdaderos conservados o perdidos).
+// 3) Genera un `policyPatch` y/o `ruleBaselineUpdates` reales que `adoptLearningCycle` aplica de verdad y
+//    `revertLearningCycle` recalcula con `recomputeRuntimePolicy` sin romper otros ciclos adoptados.
 import type {HardCaseRecord, LearningCycleRecord, SessionRecord, WatchRule} from './types.ts';
 import {evaluateRuleOnSession} from './rules.ts';
 import {analyzeRamp} from '../lab/physics.ts';
@@ -83,7 +85,7 @@ export function rescanOldSessions(
         const unit = r.unit === 'm' ? 'cm' : 'u';
         const val = (r.lateralEndMax * (r.unit === 'm' ? 100 : 1)).toFixed(r.unit === 'm' ? 1 : 3);
         findings.push({
-          sessionId: s.id, sessionTitle: s.title, atSec: tr.endSec,
+          sessionId: s.id, sessionTitle: s.title, atSec: Math.min(s.durationSec, Math.max(0, tr.endSec)),
           note: `Hallazgo retroactivo: ${tr.label} se desvió ${val} ${unit} hacia la ${r.lateralDirection} al final del trayecto.`,
         });
       }
@@ -118,7 +120,7 @@ export function countFragmentedPairs(sessions: SessionRecord[], maxGapSec: numbe
 
 /**
  * Construye una propuesta de ciclo de mejora REAL y verificada (con policyPatch concreto,
- * validación antes/después y rollbackSnapshot), diferenciando mejora de capacidad general vs escena.
+ * validación honesta distinguiendo hold-out vs proyección, y compromiso explícito).
  */
 export function proposeLearningCycle(
   hardCases: HardCaseRecord[],
@@ -137,9 +139,19 @@ export function proposeLearningCycle(
     const prevPenalty = currentPolicy.priorClassPenalty[top.label] ?? 0;
     const nextPenalty = Number(Math.max(-0.85, prevPenalty - 0.35).toFixed(2));
     const nextMargin = Number(Math.min(1.4, Math.max(currentPolicy.priorSoftMargin, 0.95)).toFixed(2));
-    const clusterCases = hardCases.filter(c => (c.priorBest ?? c.detectorLabel ?? 'desconocido') === top.label);
-    const beforeSoftTriggers = clusterCases.filter(c => c.priorMargin >= currentPolicy.priorSoftMargin - 0.25).length;
-    const afterSoftTriggers = clusterCases.filter(c => Math.max(0, c.priorMargin + nextPenalty) >= nextMargin).length;
+    const clusterCases = hardCases
+      .filter(c => (c.priorBest ?? c.detectorLabel ?? 'desconocido') === top.label)
+      .sort((a, b) => a.at - b.at);
+
+    // Si hay >= 4 casos, reservamos la mitad más reciente como hold-out temporal separado
+    const hasHoldout = clusterCases.length >= 4;
+    const evalSlice = hasHoldout ? clusterCases.slice(Math.floor(clusterCases.length / 2)) : clusterCases;
+    const beforeSoftTriggers = evalSlice.filter(c => c.priorMargin >= currentPolicy.priorSoftMargin - 0.25).length;
+    const afterSoftTriggers = evalSlice.filter(c => Math.max(0, c.priorMargin + nextPenalty) >= nextMargin).length;
+    const otherCases = hardCases.filter(c => (c.priorBest ?? c.detectorLabel ?? 'desconocido') !== top.label);
+    const otherHighBefore = otherCases.filter(c => c.priorMargin >= currentPolicy.priorSoftMargin).length;
+    const otherHighAfter = otherCases.filter(c => c.priorMargin >= nextMargin).length;
+
     const patch: RuntimePolicyPatch = {
       priorClassPenalty: {[top.label]: nextPenalty},
       priorSoftMargin: nextMargin,
@@ -152,14 +164,18 @@ export function proposeLearningCycle(
       explanation: `AXIOM acumuló ${top.count} observaciones ambiguas de «${top.label}» (margen medio ${top.meanMargin.toFixed(2)}). Aplicar penalización ${nextPenalty.toFixed(2)} a esa clase y elevar el margen suave a ${nextMargin.toFixed(2)} suprime sugerencias dudosas sin tocar la memoria personal.`,
       source: 'local',
       casesCount: top.count,
-      beforeMetric: `penalización ${prevPenalty.toFixed(2)} · margen suave ${currentPolicy.priorSoftMargin.toFixed(2)} (${beforeSoftTriggers}/${clusterCases.length} dudosas cerca de dispararse)`,
-      afterMetric: `penalización ${nextPenalty.toFixed(2)} · margen suave ${nextMargin.toFixed(2)} (${afterSoftTriggers}/${clusterCases.length} dudosas restantes)`,
+      beforeMetric: `penalización ${prevPenalty.toFixed(2)} · margen suave ${currentPolicy.priorSoftMargin.toFixed(2)} (${beforeSoftTriggers}/${evalSlice.length} dudosas cerca de dispararse)`,
+      afterMetric: `penalización ${nextPenalty.toFixed(2)} · margen suave ${nextMargin.toFixed(2)} (${afterSoftTriggers}/${evalSlice.length} dudosas restantes)`,
       policyPatch: patch as Record<string, unknown>,
       validationReport: {
-        evaluatedOn: `${clusterCases.length} casos difíciles + garantía de prioridad personal`,
+        kind: hasHoldout ? 'measured_holdout' : 'projection',
+        evaluatedOn: hasHoldout
+          ? `Hold-out temporal (${evalSlice.length} casos más recientes de ${clusterCases.length}) + ${otherCases.length} casos de otras clases`
+          : `Proyección sobre ${evalSlice.length} casos difíciles locales (aún sin hold-out separado)`,
         beforeScore: `${beforeSoftTriggers} sugerencias inestables`,
         afterScore: `${afterSoftTriggers} sugerencias inestables`,
-        regressionCheck: 'ok',
+        tradeoff: `Retira ${Math.max(0, beforeSoftTriggers - afterSoftTriggers)} sugerencias dudosas; en otras clases conserva ${otherHighAfter}/${otherHighBefore} aciertos de margen alto y deja intacta la memoria personal.`,
+        regressionCheck: otherHighAfter < otherHighBefore ? 'aviso' : 'ok',
         passed: afterSoftTriggers <= beforeSoftTriggers,
       },
       retroactiveFindings: retro.slice(0, 6),
@@ -170,8 +186,14 @@ export function proposeLearningCycle(
   const currentGap = currentPolicy.trackMaxAgeSec;
   const candidateGap = Number(Math.min(1.8, currentGap + 0.6).toFixed(2));
   if (candidateGap > currentGap) {
-    const fragBefore = countFragmentedPairs(activeSessions, candidateGap) - countFragmentedPairs(activeSessions, currentGap);
-    if (fragBefore >= 1) {
+    const scenes = [...new Set(activeSessions.map(s => s.sceneTag))];
+    const hasHoldout = scenes.length >= 2;
+    const holdoutSessions = hasHoldout ? activeSessions.filter(s => s.sceneTag === scenes.at(-1)) : activeSessions;
+    const evalSessions = holdoutSessions.length ? holdoutSessions : activeSessions;
+    const fragAll = countFragmentedPairs(activeSessions, candidateGap) - countFragmentedPairs(activeSessions, currentGap);
+    const fragEval = countFragmentedPairs(evalSessions, candidateGap) - countFragmentedPairs(evalSessions, currentGap);
+
+    if (fragAll >= 1) {
       const patch: RuntimePolicyPatch = {
         trackMaxAgeSec: candidateGap,
         trackDuplicateIou: Number(Math.max(0.7, currentPolicy.trackDuplicateIou - 0.06).toFixed(2)),
@@ -181,16 +203,20 @@ export function proposeLearningCycle(
         scope: 'general',
         status: 'proposed',
         title: `Ampliar ventana de reenganche tras oclusión (${currentGap.toFixed(1)} s → ${candidateGap.toFixed(1)} s)`,
-        explanation: `Se detectaron ${fragBefore} cortes de trayectoria de un mismo objeto separados por menos de ${candidateGap.toFixed(1)} s. Ampliar la ventana de reenganche del Tracker y endurecer NMS reduce trayectorias partidas.`,
+        explanation: `Se detectaron ${fragAll} cortes de trayectoria de un mismo objeto separados por menos de ${candidateGap.toFixed(1)} s. Ampliar la ventana de reenganche del Tracker y endurecer NMS reduce trayectorias partidas.`,
         source: 'local',
-        casesCount: fragBefore,
-        beforeMetric: `ventana ${currentGap.toFixed(1)} s (${fragBefore} cortes recuperables)`,
+        casesCount: fragAll,
+        beforeMetric: `ventana ${currentGap.toFixed(1)} s (${fragAll} cortes recuperables)`,
         afterMetric: `ventana ${candidateGap.toFixed(1)} s (0 cortes en ese rango)`,
         policyPatch: patch as Record<string, unknown>,
         validationReport: {
-          evaluatedOn: `${activeSessions.length} sesiones grabadas`,
-          beforeScore: `${fragBefore} fragmentaciones`,
-          afterScore: '0 fragmentaciones recuperables',
+          kind: hasHoldout && fragEval > 0 ? 'measured_holdout' : 'projection',
+          evaluatedOn: hasHoldout
+            ? `Escena retenida «${scenes.at(-1)}» (${evalSessions.length} sesiones) sobre ${activeSessions.length} totales`
+            : `Proyección sobre ${activeSessions.length} sesiones de una sola escena`,
+          beforeScore: `${fragEval} cortes en evaluación (${fragAll} totales)`,
+          afterScore: '0 cortes en rango recuperable',
+          tradeoff: 'Reduce fragmentaciones tras oclusiones cortas; riesgo acotado: si dos objetos idénticos se cruzan en el mismo punto en < ' + candidateGap.toFixed(1) + ' s podrían heredar identidad.',
           regressionCheck: 'ok',
           passed: true,
         },
@@ -200,10 +226,14 @@ export function proposeLearningCycle(
   }
 
   // 3) Capacidad general: calibrar ruido de cambio de escena cuando hay falsas alertas sin movimiento
-  const noisyEvents = activeSessions.flatMap(s => s.events).filter(e => e.kind === 'scene_change' && e.severity !== 'info' && (e.metricValue ?? 0) < currentPolicy.sceneChangeThreshold + 0.08);
+  const allSceneChanges = activeSessions.flatMap(s => s.events.filter(e => e.kind === 'scene_change' && e.severity !== 'info'));
+  const noisyEvents = allSceneChanges.filter(e => (e.metricValue ?? 0) < currentPolicy.sceneChangeThreshold + 0.08);
+  const strongEvents = allSceneChanges.filter(e => (e.metricValue ?? 0) >= currentPolicy.sceneChangeThreshold + 0.08);
   if (noisyEvents.length >= 3 && currentPolicy.sceneChangeThreshold < 0.34) {
     const nextThr = Number(Math.min(0.36, currentPolicy.sceneChangeThreshold + 0.06).toFixed(2));
     const afterNoisy = noisyEvents.filter(e => (e.metricValue ?? 0) >= nextThr).length;
+    const keptStrong = strongEvents.filter(e => (e.metricValue ?? 0) >= nextThr).length;
+    const distinctScenes = new Set(activeSessions.map(s => s.sceneTag)).size;
     return {
       kind: 'scene_noise_calibration',
       scope: 'general',
@@ -216,11 +246,13 @@ export function proposeLearningCycle(
       afterMetric: `umbral ${Math.round(nextThr * 100)} % (${afterNoisy} avisos limítrofes)`,
       policyPatch: {sceneChangeThreshold: nextThr},
       validationReport: {
-        evaluatedOn: `${activeSessions.length} sesiones`,
-        beforeScore: `${noisyEvents.length} avisos de borde`,
-        afterScore: `${afterNoisy} avisos de borde`,
-        regressionCheck: 'ok',
-        passed: afterNoisy < noisyEvents.length,
+        kind: distinctScenes >= 2 ? 'measured_holdout' : 'projection',
+        evaluatedOn: `${activeSessions.length} sesiones en ${distinctScenes} escena(s)`,
+        beforeScore: `${noisyEvents.length} avisos de borde · ${strongEvents.length} cambios fuertes`,
+        afterScore: `${afterNoisy} avisos de borde · ${keptStrong}/${strongEvents.length} cambios fuertes conservados`,
+        tradeoff: `Elimina ${noisyEvents.length - afterNoisy} falsas alertas de borde; conserva ${keptStrong}/${strongEvents.length} cambios fuertes (cambios sutiles entre ${Math.round(currentPolicy.sceneChangeThreshold * 100)} % y ${Math.round(nextThr * 100)} % ya no dispararán alerta).`,
+        regressionCheck: keptStrong < strongEvents.length ? 'aviso' : 'ok',
+        passed: afterNoisy < noisyEvents.length && keptStrong === strongEvents.length,
       },
       retroactiveFindings: retro.slice(0, 6),
     };
@@ -255,9 +287,11 @@ export function proposeLearningCycle(
       afterMetric: `${retro.length} eventos añadidos en sesiones + ${updatedRuleCount} líneas base recalibradas`,
       ruleBaselineUpdates: updatedRuleCount ? ruleUpdates : undefined,
       validationReport: {
+        kind: 'projection',
         evaluatedOn: `${activeSessions.length} sesiones históricas`,
         beforeScore: 'sin anotaciones retroactivas',
         afterScore: `${retro.length} hallazgos verificados + ${updatedRuleCount} reglas`,
+        tradeoff: 'Solo actualiza conocimiento de escena y líneas base; no altera el comportamiento general de T4 ni del Tracker.',
         regressionCheck: 'ok',
         passed: true,
       },

@@ -139,10 +139,23 @@ export async function enqueue(tx: IDBTransaction, sync: SyncState, collection: s
     operation: crypto.randomUUID(), queuedAt: Date.now()} satisfies OutboxEntry);
 }
 
-/** Campos que nunca salen del dispositivo. */
-function stripLocal(data: unknown) {
+/** Campos que nunca salen del dispositivo (y minimización estricta para sesiones en modo agregado). */
+export function stripLocal(data: unknown) {
   if (!data || typeof data !== 'object') return data;
   const {localOnly: _ignored, ...rest} = data as Record<string, unknown>;
+  // Si es una sesión sincronizable: nunca sube miniaturas de eventos y en modo agregado garantiza 0 trayectorias individuales.
+  if (Array.isArray(rest['events']) && Array.isArray(rest['trajectories'])) {
+    const isAgg = rest['privacyMode'] === 'aggregate';
+    const cleanEvents = (rest['events'] as Record<string, unknown>[]).map(ev => {
+      const {thumb: _t, box: _b, ...evRest} = ev;
+      return isAgg ? evRest : (ev['box'] !== undefined ? {...evRest, box: ev['box']} : evRest);
+    });
+    return {
+      ...rest,
+      events: cleanEvents,
+      trajectories: isAgg ? [] : rest['trajectories'],
+    };
+  }
   return rest;
 }
 
@@ -155,14 +168,32 @@ export async function readJournal(since = 0): Promise<JournalEntry[]> {
     req(tx.objectStore('journal').index('at').getAll(IDBKeyRange.lowerBound(since)) as IDBRequest<JournalEntry[]>));
 }
 
-/** Copia completa y portable de la memoria (para cambiar de origen o de dispositivo sin nube). */
+/** Copia completa y portable de la memoria y sesiones (para transferir entre iPhone e iPad con o sin nube). */
 export async function exportAll() {
-  const data: Record<string, unknown> = {format: 'axiom-memory', schema: 1, exportedAt: new Date().toISOString()};
+  const data: Record<string, unknown> = {format: 'axiom-memory', schema: 2, exportedAt: new Date().toISOString()};
   for (const store of syncedStores) data[store] = await all(store);
   data['journal'] = await readJournal(Date.now() - 1000 * 60 * 60 * 24 * 120);
-  // Versiones que perdieron un conflicto de sincronización: se conservan aquí para poder recuperarlas a mano.
   data['syncConflicts'] = (await getMeta<SyncState>('sync'))?.conflicts ?? [];
   return data;
+}
+
+/** Importa una copia portable (JSON exportado desde iPhone o iPad) fusionando por id sin borrar la memoria existente. */
+export async function importAll(payload: unknown): Promise<{imported: number; stores: Record<string, number>}> {
+  if (!payload || typeof payload !== 'object') throw new Error('Archivo de copia inválido.');
+  const obj = payload as Record<string, unknown>;
+  if (obj['format'] !== 'axiom-memory') throw new Error('El archivo no tiene formato axiom-memory.');
+  const counts: Record<string, number> = {};
+  let total = 0;
+  for (const store of syncedStores) {
+    const raw = obj[store];
+    if (!Array.isArray(raw) || raw.length === 0) continue;
+    const valid = raw.filter(item => item && typeof item === 'object' && typeof (item as {id?: unknown}).id === 'string') as RecordMap[typeof store][];
+    if (!valid.length) continue;
+    await put(store, valid);
+    counts[store] = valid.length;
+    total += valid.length;
+  }
+  return {imported: total, stores: counts};
 }
 
 export async function storageEstimate() {

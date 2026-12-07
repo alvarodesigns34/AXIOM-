@@ -1,4 +1,5 @@
-// Pantalla principal: la cámara ocupa todo; el visor nombra lo que AXIOM reconoce y las acciones quedan al alcance del pulgar.
+// Pantalla principal: captura directa en iPhone 13 y puerta editorial en iPad 11" horizontal.
+// Acciones principales etiquetadas (Observar, Medir, Investigar) y recuperación inmediata de sesiones interrumpidas.
 import {useEffect, useRef, useState} from 'preact/hooks';
 import {computed} from '@preact/signals';
 import type {Box} from '../core/types.ts';
@@ -10,12 +11,16 @@ import {liveConcepts} from '../memory/knowledge.ts';
 import {modelStates, probe} from '../perception/models.ts';
 import {currentUser} from '../cloud/client.ts';
 import {syncState} from './sync.ts';
-import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconRuler, IconCube, IconPulse, IconRadar, IconRecord, Lens} from './icons.tsx';
+import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconRuler, IconCube, IconPulse, IconRadar, IconRecord, IconShield, Lens} from './icons.tsx';
 import {Sheets} from './Sheets.tsx';
 import {lab, tap as labTap} from '../lab/lab.ts';
 import {priorVisual, setPriorEnabled, priorActive} from '../perception/experimental.ts';
-import {observerState, startObserving, stopObserving} from '../intelligence/observer.ts';
-import {liveSessions} from '../intelligence/store.ts';
+import {
+  discardInterruptedObservation, interruptedDraft, observerState,
+  recoverInterruptedObservation, startObserving, stopObserving,
+} from '../intelligence/observer.ts';
+import {liveSessions, savedInvestigations} from '../intelligence/store.ts';
+import {runtimePolicy} from '../intelligence/runtime.ts';
 
 /** Geometría de "object-fit: cover": convierte entre coordenadas normalizadas del fotograma y píxeles de pantalla. */
 export function coverMap(W: number, H: number, vw: number, vh: number) {
@@ -108,8 +113,20 @@ export function App() {
       }
       return;
     }
-    startObserving('escena');
-    toast('Observando escena. Toca Detener para revisar cambios y anomalías.', 'info');
+    const tag = runtimePolicy.value.activeSceneTag || 'escena';
+    startObserving(tag);
+    const agg = observerState.value.privacyMode === 'aggregate';
+    toast(agg
+      ? `Observando «${tag}» en modo agregado privado (sin miniaturas ni trayectorias individuales).`
+      : `Observando «${tag}». Toca Detener y explorar para revisar hallazgos.`, 'info');
+  }
+
+  async function onRecoverDraft() {
+    const recovered = await recoverInterruptedObservation();
+    if (recovered) {
+      toast(`Sesión recuperada (${recovered.durationSec.toFixed(0)} s) con hueco anotado.`, 'success');
+      open('investigate', recovered.id);
+    }
   }
 
   function stopCamera() {
@@ -163,6 +180,7 @@ export function App() {
   const model = modelStates.value['dinov2s'];
   const priorModel = modelStates.value['dinov2sT3'];
   const obs = observerState.value;
+  const draft = interruptedDraft.value;
 
   return (
     <div class="app">
@@ -173,7 +191,9 @@ export function App() {
           {obs.active && obs.zones.map(z => {
             const b = map.toScreen(z.box);
             return <g key={z.id}>
-              <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="10" fill="rgba(242,178,74,.07)" stroke="rgba(242,178,74,.55)" stroke-dasharray="6 4" stroke-width="1.5" />
+              {z.kind === 'line'
+                ? <line x1={b.x} y1={b.y + b.h / 2} x2={b.x + b.w} y2={b.y + b.h / 2} stroke="rgba(243,181,74,.85)" stroke-dasharray="6 4" stroke-width="2.2" />
+                : <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="10" fill="rgba(242,178,74,.07)" stroke="rgba(242,178,74,.55)" stroke-dasharray="6 4" stroke-width="1.5" />}
               <text class="box-label" x={b.x + 10} y={b.y + 20}>{z.name}</text>
             </g>;
           })}
@@ -196,35 +216,72 @@ export function App() {
         </div>}
       </div>
 
-      {!active && <Intro state={state} onCamera={startCamera} onPhoto={() => fileRef.current?.click()} onInvestigate={() => open('investigate')} />}
+      {!active && (
+        <Intro
+          state={state}
+          hasDraft={Boolean(draft)}
+          draftSec={draft ? Math.max(0, (draft.lastSavedAt - draft.startedAt) / 1000) : 0}
+          onRecover={() => void onRecoverDraft()}
+          onDiscardDraft={() => void discardInterruptedObservation()}
+          onCamera={startCamera}
+          onPhoto={() => fileRef.current?.click()}
+          onInvestigate={id => open('investigate', id)}
+        />
+      )}
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => { void pickPhoto((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ''; }} />
 
       <div class="topbar">
         <div class="wordmark"><b />AXIOM</div>
         <div class="chips">
           {!online.value && <span class="chip"><span class="dot warn" />Sin conexión</span>}
-          {obs.active && (
-            <button type="button" class="chip obs-live num" onClick={() => void toggleObserve()} aria-label="Detener observación y revisar hallazgos">
-              <span class="dot live" />{obs.elapsedSec.toFixed(0)} s · {obs.eventCount} ev.
-            </button>
-          )}
           {model?.status === 'downloading' && <span class="chip num">Motor {Math.round(model.progress * 100)} %</span>}
           {priorModel?.status === 'downloading' && <span class="chip num">Visual {Math.round(priorModel.progress * 100)} %</span>}
           {user && sync.pending > 0 && <span class="chip"><span class="dot warn" />{sync.pending}</span>}
           <div class="tool-pill">
-            {state === 'on' && (
-              <button class={'icon-btn' + (obs.active ? ' recording' : '')} title={obs.active ? 'Detener observación' : 'Observar escena'}
-                aria-label={obs.active ? 'Detener observación' : 'Observar escena'} onClick={() => void toggleObserve()}><IconRecord /></button>
-            )}
-            <button class="icon-btn" title="Investigar" aria-label="Investigar" onClick={() => open('investigate')}><IconRadar /></button>
+            {!active && <button class="icon-btn" title="Investigar" aria-label="Investigar" onClick={() => open('investigate')}><IconRadar /></button>}
             {active && <button class="icon-btn" title="Escena" aria-label="Escena" onClick={() => open('scene')}><IconCube /></button>}
             <button class="icon-btn" title="Evolución" aria-label="Evolución" onClick={() => open('evolution')}><IconPulse /></button>
-            {active && <button class="icon-btn" title="Medir movimiento" aria-label="Medir movimiento" onClick={() => open('lab')}><IconRuler /></button>}
             {active && <button class="icon-btn" title={still.value ? 'Abrir cámara' : 'Elegir una foto'} aria-label={still.value ? 'Abrir cámara' : 'Elegir una foto'} onClick={() => still.value ? void startCamera() : fileRef.current?.click()}>{still.value ? <IconCamera /> : <IconImage />}</button>}
             <button class="icon-btn" title="Ajustes" aria-label="Ajustes" onClick={() => open('settings')}><IconSettings /></button>
           </div>
         </div>
       </div>
+
+      {/* Franja superior de acciones etiquetadas (Observar, Medir movimiento, Investigar) o estado de grabación activo */}
+      {active && !obs.active && (
+        <div class="quick-mode-bar" role="group" aria-label="Acciones rápidas de captura">
+          {state === 'on' && (
+            <button type="button" class="mode-pill" onClick={() => void toggleObserve()}>
+              <IconRecord /><span>Observar</span>
+            </button>
+          )}
+          <button type="button" class="mode-pill" onClick={() => open('lab')}>
+            <IconRuler /><span>Medir movimiento</span>
+          </button>
+          <button type="button" class="mode-pill" onClick={() => open('investigate')}>
+            <IconRadar /><span>Investigar</span>
+          </button>
+        </div>
+      )}
+
+      {active && obs.active && (
+        <div class="live-obs-banner" role="status" aria-live="polite">
+          <div class="live-obs-meta">
+            <span class="dot live" aria-hidden="true" />
+            <div>
+              <strong class="num">Observando «{obs.sceneTag}» · {obs.elapsedSec.toFixed(0)} s</strong>
+              <span class="faint num">
+                {obs.eventCount} evento(s)
+                {obs.privacyMode === 'aggregate' ? ' · agregado privado' : ''}
+                {!obs.referenceReliable ? ' · cámara movida' : ''}
+              </span>
+            </div>
+          </div>
+          <button type="button" class="btn small primary" onClick={() => void toggleObserve()}>
+            Detener y explorar
+          </button>
+        </div>
+      )}
 
       {settings.value.showPerf && active && <Perf />}
 
@@ -259,12 +316,9 @@ function confidenceWord(rec: live.Recognition) {
 }
 
 function Tag({rec, label}: {rec: live.Recognition | null; label: string | null}) {
-  // Con una interpretación, la etiqueta es un botón: abre «qué cree, por qué» y permite confirmar o corregir al momento.
-  // El nombre accesible empieza por el texto visible (WCAG 2.5.3) y añade la acción.
   const interactive = (main: string, hint: string | null, action: string) => <button class="tag" aria-label={[main, hint].filter(Boolean).join(' ') + ', ' + action}
     onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); open('focus'); }}>{main}{hint && <> <small>{hint}</small></>}</button>;
   if (rec?.conceptId) return interactive(rec.stable ? rec.name! : '¿' + rec.name + '?', confidenceWord(rec), 'confirmar o corregir');
-  // Hipótesis del conocimiento previo visual (90 categorías): si ya hay memoria personal abre Interpretación; si está vacía enseña en un toque.
   const visual = priorVisual(rec?.prior, null);
   if (visual) {
     const tagSmall = visual.tier === 'strong' ? 'sugerencia' : 'posible';
@@ -287,36 +341,117 @@ function Tag({rec, label}: {rec: live.Recognition | null; label: string | null})
 
 function captionFor(active: boolean, rec: live.Recognition | null, label: string | null) {
   if (!active) return '';
-  if (observerState.value.active) return 'Observando en segundo plano: pulsa el indicador superior para detener y revisar hallazgos.';
+  if (observerState.value.active) {
+    return observerState.value.referenceReliable
+      ? 'Observando la escena: pulsa «Detener y explorar» para revisar hallazgos.'
+      : 'Cámara movida: la referencia de zonas puede haberse desplazado.';
+  }
   const visual = !rec?.conceptId ? priorVisual(rec?.prior, null) : null;
   if (visual) return visual.tier === 'strong' ? 'Sugerencia visual: tócala para guardarla en tu memoria o corregir.' : 'Posible coincidencia visual: tócala para confirmar o pregunta a Mistral.';
-  if (!learnedCount.value) return 'Encuadra un objeto y pulsa + para enseñarlo.';
+  if (!learnedCount.value) return 'Encuadra un objeto y pulsa + para enseñarlo, o elige Observar / Medir.';
   if (rec?.conceptId && rec.stable) return 'Reconocido. Toca la etiqueta para confirmar o corregir.';
   if (rec && !rec.conceptId) return label ? 'Objeto nuevo: pulsa + para recordarlo o Preguntar.' : 'No reconocido: pulsa + para enseñarlo o pregunta a Mistral.';
-  return 'Apunta a un objeto o tócalo en pantalla.';
+  return 'Apunta a un objeto, inicia Observar o abre Medir.';
 }
 
-function Intro({state, onCamera, onPhoto, onInvestigate}: {state: string; onCamera: () => void; onPhoto: () => void; onInvestigate: () => void}) {
-  const sessionCount = liveSessions.value.length;
+function Intro({
+  state, hasDraft, draftSec, onRecover, onDiscardDraft, onCamera, onPhoto, onInvestigate,
+}: {
+  state: string;
+  hasDraft: boolean;
+  draftSec: number;
+  onRecover: () => void;
+  onDiscardDraft: () => void;
+  onCamera: () => void;
+  onPhoto: () => void;
+  onInvestigate: (sessionId?: string) => void;
+}) {
+  const allSessions = liveSessions.value;
+  const sessionCount = allSessions.length;
+  const latest = allSessions[0] ?? null;
+  const updatedSaved = savedInvestigations.value.filter(x => x.changedSinceSave).length;
+  const anomalyTotal = allSessions.reduce((a, s) => a + s.summary.anomalyCount, 0);
+
   return (
     <section class="intro">
       <Lens />
-      <h1>Observa, mide e investiga.</h1>
-      <p>Convierte la cámara en una mesa experimental: observa escenas, mide movimiento con rigor e interroga sesiones pasadas en tu dispositivo.</p>
-      <div class="pill-row" aria-hidden="true">
-        <span class="pill">En el dispositivo</span>
-        <span class="pill">Sin conexión</span>
-        <span class="pill">Privado</span>
-      </div>
-      {cameraMessage.value && <p role="alert" style={{color: 'var(--danger)'}}>{cameraMessage.value}</p>}
-      <div class="actions">
-        <button class="btn primary" onClick={onCamera} disabled={state === 'starting'}><IconCamera />{state === 'starting' ? 'Abriendo cámara…' : 'Abrir cámara'}</button>
-        <div class="row">
-          <button class="btn ghost grow" onClick={onPhoto}><IconImage />Usar una foto</button>
-          <button class="btn ghost grow" onClick={onInvestigate}><IconRadar />{sessionCount ? `Investigar (${sessionCount})` : 'Investigar'}</button>
+      <div class="intro-main">
+        <span class="eyebrow">Plataforma de inteligencia experimental</span>
+        <h1>Observa, mide e investiga.</h1>
+        <p>Convierte tu cámara y tus datos en un espacio de investigación en iPad e iPhone: detecta cambios, contrasta causas y pregunta días después con evidencia verificable.</p>
+
+        {hasDraft && (
+          <div class="recovery-banner" role="alert">
+            <div>
+              <strong>Sesión interrumpida recuperable ({draftSec.toFixed(0)} s)</strong>
+              <p class="faint">La observación se detuvo inesperadamente. Puedes guardarla anotando el hueco.</p>
+            </div>
+            <div class="row">
+              <button type="button" class="btn small primary" onClick={onRecover}>Recuperar</button>
+              <button type="button" class="btn small ghost" onClick={onDiscardDraft}>Descartar</button>
+            </div>
+          </div>
+        )}
+
+        <div class="pill-row" aria-hidden="true">
+          <span class="pill">En el dispositivo</span>
+          <span class="pill">Sin conexión</span>
+          <span class="pill"><IconShield />Privado y auditable</span>
         </div>
+
+        {cameraMessage.value && <p role="alert" style={{color: 'var(--danger)'}}>{cameraMessage.value}</p>}
+
+        <div class="actions">
+          <div class="intro-primary-grid">
+            <button class="btn primary" onClick={onCamera} disabled={state === 'starting'}>
+              <IconCamera />{state === 'starting' ? 'Abriendo cámara…' : 'Abrir cámara'}
+            </button>
+            <button class="btn" onClick={() => onInvestigate()}>
+              <IconRadar />{sessionCount ? `Investigar (${sessionCount})` : 'Investigar'}
+            </button>
+          </div>
+          <button class="btn ghost" onClick={onPhoto}><IconImage />Usar una foto</button>
+        </div>
+
+        <p class="meta num">
+          {learnedCount.value ? learnedCount.value + (learnedCount.value === 1 ? ' concepto' : ' conceptos') + ' en tu memoria' : 'Memoria vacía'}
+          {sessionCount ? ` · ${sessionCount} ${sessionCount === 1 ? 'sesión' : 'sesiones'}` : ''}
+          {anomalyTotal ? ` · ${anomalyTotal} anomalía(s)` : ''}
+          {updatedSaved ? ` · ${updatedSaved} investigación(es) actualizada(s)` : ''}
+          {' '}· v{import.meta.env.VITE_APP_VERSION ?? 'dev'}
+        </p>
       </div>
-      <p class="meta num">{learnedCount.value ? learnedCount.value + (learnedCount.value === 1 ? ' concepto' : ' conceptos') + ' en tu memoria' : 'Memoria vacía'}{sessionCount ? ` · ${sessionCount} ${sessionCount === 1 ? 'sesión' : 'sesiones'}` : ''} · v{import.meta.env.VITE_APP_VERSION ?? 'dev'}</p>
+
+      {/* Tarjeta editorial de acceso directo en iPad horizontal */}
+      <aside class="intro-aside" aria-label="Resumen del espacio de trabajo">
+        <div class="card hero-card">
+          <span class="eyebrow">{latest ? 'Última sesión registrada' : 'Espacio de trabajo iPad'}</span>
+          {latest ? (
+            <>
+              <p class="answer-title">{latest.title}</p>
+              <p class="muted">{latest.summary.headline}</p>
+              <div class="stats">
+                <div><strong class="num">{latest.durationSec.toFixed(1)} s</strong><span>duración</span></div>
+                <div><strong class="num">{latest.summary.eventCount}</strong><span>eventos</span></div>
+                <div><strong class="num">{latest.summary.anomalyCount}</strong><span>anomalías</span></div>
+              </div>
+              <button type="button" class="btn primary" onClick={() => onInvestigate(latest.id)}>
+                Abrir mesa de investigación
+              </button>
+            </>
+          ) : (
+            <>
+              <p class="answer-title">Mesa lista en horizontal</p>
+              <p class="muted">
+                Explora sesiones en tres paneles sincronizados, dibuja zonas y líneas de cruce con el dedo, importa vídeos grabados o compara dos ensayos lado a lado.
+              </p>
+              <button type="button" class="btn primary" onClick={() => onInvestigate()}>
+                Explorar o cargar ejemplo
+              </button>
+            </>
+          )}
+        </div>
+      </aside>
     </section>
   );
 }

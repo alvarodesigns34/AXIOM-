@@ -22,6 +22,13 @@ export const IconCube = () => base([<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z
 export const IconRadar = () => base([<circle cx="12" cy="12" r="8.5" />, <circle cx="12" cy="12" r="4" />, <path d="M12 12 17.5 6.5" />]);
 export const IconRecord = () => base([<circle cx="12" cy="12" r="8" />, <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />]);
 export const IconMic = () => base([<rect x="9" y="3.5" width="6" height="10.5" rx="3" />, <path d="M6 11.5a6 6 0 0 0 12 0M12 17.5v3M9 20.5h6" />]);
+export const IconVideo = () => base([<rect x="3.5" y="6" width="12.5" height="12" rx="2.5" />, <path d="m16 10 4.5-2.5v9L16 14" />]);
+export const IconCompare = () => base([<rect x="3.5" y="5" width="7" height="14" rx="1.8" />, <rect x="13.5" y="5" width="7" height="14" rx="1.8" />]);
+export const IconBookmark = () => base(<path d="M6.5 4.5h11a1 1 0 0 1 1 1V20l-6.5-4-6.5 4V5.5a1 1 0 0 1 1-1Z" />);
+export const IconDownload = () => base([<path d="M12 4.5v10" />, <path d="m8 11 4 4 4-4" />, <path d="M5 19.5h14" />]);
+export const IconUpload = () => base([<path d="M12 15.5v-10" />, <path d="m8 9 4-4 4 4" />, <path d="M5 19.5h14" />]);
+export const IconEdit = () => base([<path d="M4 20h4l10.5-10.5a2 2 0 0 0-2.8-2.8L5 17.2V20Z" />, <path d="m13.5 6.5 4 4" />]);
+export const IconShield = () => base(<path d="M12 3.5 5.5 6v5.8c0 4.2 2.8 7.6 6.5 8.7 3.7-1.1 6.5-4.5 6.5-8.7V6L12 3.5Z" />);
 
 /** Lente de la portada: el único gesto gráfico de la pantalla inicial. */
 export const Lens = () => (

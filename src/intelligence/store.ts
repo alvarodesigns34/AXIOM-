@@ -1,18 +1,20 @@
 // Almacén reactivo de inteligencia experimental de AXIOM (sesiones, reglas sin código,
-// fuentes externas CSV/sensores, hipótesis verificables, casos difíciles y ciclos de mejora).
+// fuentes externas CSV/sensores, hipótesis verificables, casos difíciles, investigaciones vivas
+// y ciclos de mejora con rollback no destructivo).
 import {signal, computed} from '@preact/signals';
-import {all, getMeta, put, setMeta} from '../memory/db.ts';
+import {all, getMeta, importAll, put, setMeta} from '../memory/db.ts';
 import type {
   DataSourceRecord, HardCaseRecord, HypothesisRecord, LearningCycleRecord,
-  SessionEvent, SessionRecord, WatchRule, ZoneDef,
+  SavedInvestigation, SessionEvent, SessionRecord, WatchRule, ZoneDef,
 } from './types.ts';
 import {compileNaturalRule, evaluateRuleOnSession} from './rules.ts';
 import {evaluateHypothesesAgainstSession, discoverPatterns} from './hypotheses.ts';
 import {proposeLearningCycle} from './learning.ts';
+import {investigateLocally} from './query.ts';
 import {buildDemoBundle} from './demo.ts';
 import {parseCsv} from './sources.ts';
 import {
-  applyRuntimePatch, loadRuntimePolicy, restoreRuntimePolicy, runtimePolicy,
+  applyRuntimePatch, loadRuntimePolicy, recomputeRuntimePolicy, runtimePolicy,
   type RuntimePolicy, type RuntimePolicyPatch,
 } from './runtime.ts';
 
@@ -22,6 +24,28 @@ export const hypotheses = signal<HypothesisRecord[]>([]);
 export const sources = signal<DataSourceRecord[]>([]);
 export const learnings = signal<LearningCycleRecord[]>([]);
 export const hardCases = signal<HardCaseRecord[]>([]);
+export const savedInvestigations = signal<SavedInvestigation[]>([]);
+
+/** Estado persistente de foco en la mesa de trabajo (sobrevive giros, cambio de tamaño y teclado). */
+export interface InvestigateFocusState {
+  tab: 'explore' | 'compare' | 'ask' | 'rules' | 'data';
+  sessionId: string | null;
+  compareSessionId: string | null;
+  eventId: string | null;
+  sceneFilter: string;
+}
+
+export const investigateFocus = signal<InvestigateFocusState>({
+  tab: 'explore',
+  sessionId: null,
+  compareSessionId: null,
+  eventId: null,
+  sceneFilter: 'all',
+});
+
+export function updateInvestigateFocus(patch: Partial<InvestigateFocusState>): void {
+  investigateFocus.value = {...investigateFocus.value, ...patch};
+}
 
 export const liveSessions = computed(() =>
   sessions.value.filter(s => !s.deleted).sort((a, b) => b.startedAt - a.startedAt),
@@ -41,15 +65,16 @@ export const liveLearnings = computed(() =>
 
 const newId = (prefix: string) => `${prefix}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
-/** Carga las colecciones de inteligencia y la política activa desde IndexedDB v3. */
+/** Carga las colecciones de inteligencia, investigaciones vivas y política activa desde IndexedDB v3. */
 export async function loadIntelligence(): Promise<void> {
-  const [ses, rul, hyp, src, lrn, hc] = await Promise.all([
+  const [ses, rul, hyp, src, lrn, hc, saved] = await Promise.all([
     all('sessions').catch(() => [] as SessionRecord[]),
     all('rules').catch(() => [] as WatchRule[]),
     all('hypotheses').catch(() => [] as HypothesisRecord[]),
     all('sources').catch(() => [] as DataSourceRecord[]),
     all('learnings').catch(() => [] as LearningCycleRecord[]),
     getMeta<HardCaseRecord[]>('hardCases').catch(() => undefined),
+    getMeta<SavedInvestigation[]>('saved-investigations').catch(() => undefined),
     loadRuntimePolicy().catch(() => runtimePolicy.value),
   ]);
   sessions.value = ses;
@@ -58,13 +83,80 @@ export async function loadIntelligence(): Promise<void> {
   sources.value = src;
   learnings.value = lrn;
   hardCases.value = Array.isArray(hc) ? hc : [];
+  savedInvestigations.value = Array.isArray(saved) ? saved : [];
+}
+
+/** Recalcula las investigaciones guardadas vivas al entrar sesiones o tablas nuevas. */
+export async function refreshSavedInvestigations(): Promise<SavedInvestigation[]> {
+  if (!savedInvestigations.value.length) return [];
+  const now = Date.now();
+  const count = liveSessions.value.length;
+  let anyChanged = false;
+  const next = savedInvestigations.value.map(item => {
+    const res = investigateLocally(item.question, liveSessions.value, liveSources.value, liveRules.value, liveHypotheses.value);
+    const shifted = res.answer !== item.lastAnswer || count !== item.lastSessionCount;
+    if (shifted) anyChanged = true;
+    return {
+      ...item,
+      lastAnswer: res.answer,
+      lastSessionCount: count,
+      lastUpdatedAt: now,
+      changedSinceSave: item.changedSinceSave || shifted,
+    };
+  });
+  savedInvestigations.value = next;
+  if (typeof indexedDB !== 'undefined') await setMeta('saved-investigations', next).catch(() => {});
+  return anyChanged ? next : savedInvestigations.value;
+}
+
+/** Guarda una pregunta como investigación viva que se actualiza al llegar nuevos datos. */
+export async function saveInvestigation(question: string): Promise<SavedInvestigation> {
+  const clean = question.trim();
+  const res = investigateLocally(clean, liveSessions.value, liveSources.value, liveRules.value, liveHypotheses.value);
+  const now = Date.now();
+  const count = liveSessions.value.length;
+  const existing = savedInvestigations.value.find(x => x.question.toLowerCase() === clean.toLowerCase());
+  const record: SavedInvestigation = existing
+    ? {...existing, lastAnswer: res.answer, lastSessionCount: count, lastUpdatedAt: now, changedSinceSave: false}
+    : {
+      id: newId('inv'),
+      question: clean,
+      lastAnswer: res.answer,
+      lastSessionCount: count,
+      lastUpdatedAt: now,
+      changedSinceSave: false,
+    };
+  const next = [record, ...savedInvestigations.value.filter(x => x.id !== record.id)].slice(0, 20);
+  savedInvestigations.value = next;
+  if (typeof indexedDB !== 'undefined') await setMeta('saved-investigations', next).catch(() => {});
+  return record;
+}
+
+export async function acknowledgeSavedInvestigation(id: string): Promise<void> {
+  const next = savedInvestigations.value.map(x => x.id === id ? {...x, changedSinceSave: false} : x);
+  savedInvestigations.value = next;
+  if (typeof indexedDB !== 'undefined') await setMeta('saved-investigations', next).catch(() => {});
+}
+
+export async function removeSavedInvestigation(id: string): Promise<void> {
+  const next = savedInvestigations.value.filter(x => x.id !== id);
+  savedInvestigations.value = next;
+  if (typeof indexedDB !== 'undefined') await setMeta('saved-investigations', next).catch(() => {});
+}
+
+/** Importa una copia JSON portátil (p. ej. exportada desde iPhone al iPad) sin borrar datos existentes. */
+export async function importBackupJson(payload: unknown): Promise<{imported: number; stores: Record<string, number>}> {
+  const report = await importAll(payload);
+  await loadIntelligence();
+  return report;
 }
 
 /**
  * Guarda una sesión y dispara automáticamente la cadena de inteligencia:
  * 1) evalúa las reglas activas y actualiza sus líneas base («lo habitual»);
  * 2) contrasta hipótesis abiertas con predicciones pendientes;
- * 3) busca patrones nuevos al acumular sesiones o fuentes.
+ * 3) busca patrones nuevos al acumular sesiones o fuentes;
+ * 4) actualiza las investigaciones guardadas vivas.
  */
 export async function saveSession(input: SessionRecord): Promise<{
   session: SessionRecord;
@@ -106,11 +198,11 @@ export async function saveSession(input: SessionRecord): Promise<{
     updatedAt: Date.now(),
   };
 
-  await put('sessions', [session]);
+  if (typeof indexedDB !== 'undefined') await put('sessions', [session]);
   sessions.value = [...sessions.value.filter(s => s.id !== session.id), session];
 
   if (updatedRules.length) {
-    await put('rules', updatedRules);
+    if (typeof indexedDB !== 'undefined') await put('rules', updatedRules);
     const byId = new Map(updatedRules.map(r => [r.id, r]));
     rules.value = rules.value.map(r => byId.get(r.id) ?? r);
   }
@@ -119,7 +211,7 @@ export async function saveSession(input: SessionRecord): Promise<{
   const evalResult = evaluateHypothesesAgainstSession(liveHypotheses.value, session);
   const evaluated = evalResult.evaluated.map(e => e.hypothesis);
   if (evaluated.length) {
-    await put('hypotheses', evaluated);
+    if (typeof indexedDB !== 'undefined') await put('hypotheses', evaluated);
     const byId = new Map(evaluated.map(h => [h.id, h]));
     hypotheses.value = hypotheses.value.map(h => byId.get(h.id) ?? h);
   }
@@ -132,9 +224,12 @@ export async function saveSession(input: SessionRecord): Promise<{
     for (const d of discovered) {
       newPatterns.push({...d, id: newId('hyp'), createdAt: now, updatedAt: now});
     }
-    await put('hypotheses', newPatterns);
+    if (typeof indexedDB !== 'undefined') await put('hypotheses', newPatterns);
     hypotheses.value = [...hypotheses.value, ...newPatterns];
   }
+
+  // Actualizar investigaciones guardadas vivas
+  await refreshSavedInvestigations().catch(() => {});
 
   return {session, triggeredCount: extraEvents.length, evaluatedHypotheses: evaluated, newPatterns};
 }
@@ -143,7 +238,7 @@ export async function removeSession(id: string): Promise<void> {
   const existing = sessions.value.find(s => s.id === id);
   if (!existing) return;
   const deleted = {...existing, deleted: true, updatedAt: Date.now()};
-  await put('sessions', [deleted]);
+  if (typeof indexedDB !== 'undefined') await put('sessions', [deleted]);
   sessions.value = sessions.value.map(s => s.id === id ? deleted : s);
 }
 
@@ -152,7 +247,7 @@ export async function addNaturalRule(text: string, zones: ZoneDef[] = []): Promi
   const compiled = compileNaturalRule(text, zones);
   const now = Date.now();
   const rule: WatchRule = {...compiled, id: newId('rul'), createdAt: now, updatedAt: now};
-  await put('rules', [rule]);
+  if (typeof indexedDB !== 'undefined') await put('rules', [rule]);
   rules.value = [...rules.value, rule];
   return rule;
 }
@@ -161,7 +256,7 @@ export async function toggleRule(id: string): Promise<void> {
   const existing = rules.value.find(r => r.id === id);
   if (!existing) return;
   const updated = {...existing, enabled: !existing.enabled, updatedAt: Date.now()};
-  await put('rules', [updated]);
+  if (typeof indexedDB !== 'undefined') await put('rules', [updated]);
   rules.value = rules.value.map(r => r.id === id ? updated : r);
 }
 
@@ -169,7 +264,7 @@ export async function removeRule(id: string): Promise<void> {
   const existing = rules.value.find(r => r.id === id);
   if (!existing) return;
   const deleted = {...existing, deleted: true, updatedAt: Date.now()};
-  await put('rules', [deleted]);
+  if (typeof indexedDB !== 'undefined') await put('rules', [deleted]);
   rules.value = rules.value.map(r => r.id === id ? deleted : r);
 }
 
@@ -190,16 +285,17 @@ export async function addCsvSource(name: string, csvText: string, linkedSceneTag
     importedAt: now,
     updatedAt: now,
   };
-  await put('sources', [record]);
+  if (typeof indexedDB !== 'undefined') await put('sources', [record]);
   sources.value = [...sources.value, record];
 
-  // Buscar correlaciones inmediatamente al importar la fuente
+  // Buscar correlaciones y actualizar investigaciones vivas inmediatamente
   const discovered = discoverPatterns(liveSessions.value, liveSources.value, liveHypotheses.value);
   if (discovered.length) {
     const added = discovered.map(d => ({...d, id: newId('hyp'), createdAt: now, updatedAt: now}));
-    await put('hypotheses', added);
+    if (typeof indexedDB !== 'undefined') await put('hypotheses', added);
     hypotheses.value = [...hypotheses.value, ...added];
   }
+  await refreshSavedInvestigations().catch(() => {});
   return record;
 }
 
@@ -207,7 +303,7 @@ export async function removeSource(id: string): Promise<void> {
   const existing = sources.value.find(s => s.id === id);
   if (!existing) return;
   const deleted = {...existing, deleted: true, updatedAt: Date.now()};
-  await put('sources', [deleted]);
+  if (typeof indexedDB !== 'undefined') await put('sources', [deleted]);
   sources.value = sources.value.map(s => s.id === id ? deleted : s);
 }
 
@@ -216,7 +312,7 @@ export async function addHypothesis(
 ): Promise<HypothesisRecord> {
   const now = Date.now();
   const record: HypothesisRecord = {...input, id: newId('hyp'), createdAt: now, updatedAt: now};
-  await put('hypotheses', [record]);
+  if (typeof indexedDB !== 'undefined') await put('hypotheses', [record]);
   hypotheses.value = [...hypotheses.value, record];
   return record;
 }
@@ -225,7 +321,7 @@ export async function updateHypothesisStatus(id: string, status: HypothesisRecor
   const existing = hypotheses.value.find(h => h.id === id);
   if (!existing) return;
   const updated = {...existing, status, updatedAt: Date.now()};
-  await put('hypotheses', [updated]);
+  if (typeof indexedDB !== 'undefined') await put('hypotheses', [updated]);
   hypotheses.value = hypotheses.value.map(h => h.id === id ? updated : h);
 }
 
@@ -235,7 +331,7 @@ export async function runPatternDiscovery(): Promise<HypothesisRecord[]> {
   if (!discovered.length) return [];
   const now = Date.now();
   const added = discovered.map(d => ({...d, id: newId('hyp'), createdAt: now, updatedAt: now}));
-  await put('hypotheses', added);
+  if (typeof indexedDB !== 'undefined') await put('hypotheses', added);
   hypotheses.value = [...hypotheses.value, ...added];
   return added;
 }
@@ -250,7 +346,7 @@ export async function recordHardCase(entry: Omit<HardCaseRecord, 'id' | 'at'>): 
   const record: HardCaseRecord = {...entry, id: newId('hc'), at: now};
   const next = [...hardCases.value.slice(-79), record];
   hardCases.value = next;
-  await setMeta('hardCases', next).catch(() => {});
+  if (typeof indexedDB !== 'undefined') await setMeta('hardCases', next).catch(() => {});
 }
 
 /** Genera una propuesta de ciclo de mejora auditada (casos difíciles, tracking, ruido o re-escaneo retroactivo). */
@@ -269,7 +365,6 @@ export async function runLearningCycle(): Promise<LearningCycleRecord | null> {
  * - Aplica su `policyPatch` sobre `runtimePolicy` (cambia el comportamiento real de T4, Tracker u Observer).
  * - Actualiza las líneas base de reglas si trae `ruleBaselineUpdates`.
  * - Anota hallazgos retroactivos en las sesiones afectadas (etiquetados con `addedByCycleId`).
- * - Guarda en `rollbackSnapshot` el estado previo exacto para revertir sin pérdida.
  */
 export async function adoptLearningCycle(id: string): Promise<LearningCycleRecord | null> {
   const existing = learnings.value.find(l => l.id === id);
@@ -320,7 +415,7 @@ export async function adoptLearningCycle(id: string): Promise<LearningCycleRecor
           injectedEventIds.push({sessionId: sid, eventId: eid});
           return {
             id: eid,
-            atSec: rf.atSec,
+            atSec: Math.min(s.durationSec, Math.max(0, rf.atSec)),
             kind: 'anomaly',
             title: 'Hallazgo retroactivo (ciclo adoptado)',
             detail: rf.note,
@@ -364,8 +459,11 @@ export async function adoptLearningCycle(id: string): Promise<LearningCycleRecor
 }
 
 /**
- * Revierte realmente un ciclo adoptado restaurando la política previa, las líneas base de reglas
- * y retirando los eventos retroactivos añadidos por ese ciclo.
+ * Revierte un ciclo adoptado DE FORMA NO DESTRUCTIVA:
+ * - Recalcula `runtimePolicy` desde cero reaplicando únicamente el resto de ciclos que siguen adoptados,
+ *   de modo que revertir el ciclo A NUNCA borra el efecto del ciclo B.
+ * - Restaura las líneas base de reglas tocadas por este ciclo.
+ * - Retira únicamente los eventos retroactivos inyectados por este ciclo.
  */
 export async function revertLearningCycle(id: string): Promise<LearningCycleRecord | null> {
   const existing = learnings.value.find(l => l.id === id);
@@ -377,12 +475,16 @@ export async function revertLearningCycle(id: string): Promise<LearningCycleReco
     injectedEventIds?: {sessionId: string; eventId: string}[];
   } | undefined;
 
-  // 1. Restaurar RuntimePolicy exacta anterior
-  if (snap?.previousPolicy) {
-    await restoreRuntimePolicy(snap.previousPolicy);
-  }
+  const updated: LearningCycleRecord = {...existing, status: 'reverted', updatedAt: now};
+  const nextLearnings = learnings.value.map(l => l.id === id ? updated : l);
 
-  // 2. Restaurar líneas base previas de reglas
+  // 1. Recalcular RuntimePolicy de forma no destructiva conservando los demás ciclos adoptados
+  const remainingAdopted = nextLearnings
+    .filter(l => !l.deleted && l.status === 'adopted' && l.policyPatch)
+    .sort((a, b) => a.createdAt - b.createdAt);
+  await recomputeRuntimePolicy(remainingAdopted);
+
+  // 2. Restaurar líneas base previas de reglas tocadas por este ciclo
   if (snap?.previousRuleBaselines && Object.keys(snap.previousRuleBaselines).length > 0) {
     const restoredRules: WatchRule[] = [];
     for (const [ruleId, prevBase] of Object.entries(snap.previousRuleBaselines)) {
@@ -397,7 +499,7 @@ export async function revertLearningCycle(id: string): Promise<LearningCycleReco
     }
   }
 
-  // 3. Retirar eventos inyectados por este ciclo
+  // 3. Retirar únicamente los eventos inyectados por este ciclo
   const injectedBySession = new Map<string, Set<string>>();
   for (const item of snap?.injectedEventIds ?? []) {
     const set = injectedBySession.get(item.sessionId) ?? new Set<string>();
@@ -427,9 +529,8 @@ export async function revertLearningCycle(id: string): Promise<LearningCycleReco
     sessions.value = sessions.value.map(s => byId.get(s.id) ?? s);
   }
 
-  const updated: LearningCycleRecord = {...existing, status: 'reverted', updatedAt: now};
   if (typeof indexedDB !== 'undefined') await put('learnings', [updated]);
-  learnings.value = learnings.value.map(l => l.id === id ? updated : l);
+  learnings.value = nextLearnings;
   return updated;
 }
 
@@ -450,6 +551,7 @@ export async function loadDemoData(): Promise<{sessions: number; rules: number; 
   rules.value = merge(rules.value, bundle.rules);
   sources.value = merge(sources.value, bundle.sources);
   hypotheses.value = merge(hypotheses.value, bundle.hypotheses);
+  await refreshSavedInvestigations().catch(() => {});
   return {
     sessions: bundle.sessions.length,
     rules: bundle.rules.length,

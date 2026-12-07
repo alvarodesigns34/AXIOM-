@@ -42,7 +42,7 @@ export function validateRemote(collection: string, id: string, data: unknown): b
       return num(d['at']) && ['adopted', 'rejected', 'rollback', 'restored', 'proposed'].includes(d['kind'] as string) && str(d['reason'], 400) &&
         typeof d['config'] === 'object' && d['config'] !== null && bool(d['deleted']);
     case 'session':
-      return str(d['title'], 160) && str(d['sceneTag'], 80) && ['observe', 'ramp', 'pendulum', 'zones', 'demo'].includes(d['mode'] as string) &&
+      return str(d['title'], 160) && str(d['sceneTag'], 80) && ['observe', 'ramp', 'pendulum', 'zones', 'demo', 'video'].includes(d['mode'] as string) &&
         num(d['startedAt']) && num(d['endedAt']) && num(d['durationSec']) && Array.isArray(d['events']) && Array.isArray(d['trajectories']) && bool(d['deleted']);
     case 'rule':
       return str(d['name'], 120) && str(d['naturalText'], 600) && typeof d['trigger'] === 'string' && typeof d['measure'] === 'string' &&

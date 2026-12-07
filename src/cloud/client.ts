@@ -193,14 +193,32 @@ export interface AgentStepResponse {
   usage?: {input: number | null; output: number | null};
 }
 
-export function analyze(payload: AnalyzeRequest) {
-  return authed<AnalyzeResponse>(functionUrl(), {method: 'POST', timeout: 60000,
-    body: JSON.stringify({action: 'analyze', consent: true, ...payload})});
+export async function analyze(payload: AnalyzeRequest) {
+  const body = JSON.stringify({action: 'analyze', consent: true, ...payload});
+  const res = await authed<AnalyzeResponse>(functionUrl(), {method: 'POST', timeout: 60000, body});
+  void import('../intelligence/runtime.ts').then(m => m.recordOutboundAudit({
+    mode: payload.mode,
+    model: res.model,
+    bytesSent: body.length,
+    summary: `${payload.image ? 'Imagen + ' : ''}${payload.question.slice(0, 80)}`,
+    costMicroUsd: res.cost,
+    cached: res.cached,
+  })).catch(() => {});
+  return res;
 }
 
-export function investigateRemote(question: string, context: unknown, history?: {role: 'user' | 'assistant'; text: string}[]) {
-  return authed<InvestigateResponse>(functionUrl(), {method: 'POST', timeout: 60000,
-    body: JSON.stringify({action: 'analyze', consent: true, mode: 'investigate', question, context, history})});
+export async function investigateRemote(question: string, context: unknown, history?: {role: 'user' | 'assistant'; text: string}[]) {
+  const body = JSON.stringify({action: 'analyze', consent: true, mode: 'investigate', question, context, history});
+  const res = await authed<InvestigateResponse>(functionUrl(), {method: 'POST', timeout: 60000, body});
+  void import('../intelligence/runtime.ts').then(m => m.recordOutboundAudit({
+    mode: 'investigate',
+    model: res.model,
+    bytesSent: body.length,
+    summary: question.slice(0, 100),
+    costMicroUsd: res.cost,
+    cached: res.cached,
+  })).catch(() => {});
+  return res;
 }
 
 export function agentStepRemote(question: string, context: unknown) {

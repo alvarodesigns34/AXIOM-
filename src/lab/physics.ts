@@ -296,6 +296,66 @@ export function analyzeZones(trajectories: TrajectoryRecord[], zones: ZoneDef[])
   return {perZone, transits};
 }
 
+function segmentsIntersect(
+  ax: number, ay: number, bx: number, by: number,
+  cx: number, cy: number, dx: number, dy: number,
+): boolean {
+  const cross = (ux: number, uy: number, vx: number, vy: number) => ux * vy - uy * vx;
+  const d1 = cross(dx - cx, dy - cy, ax - cx, ay - cy);
+  const d2 = cross(dx - cx, dy - cy, bx - cx, by - cy);
+  const d3 = cross(bx - ax, by - ay, cx - ax, cy - ay);
+  const d4 = cross(bx - ax, by - ay, dx - ax, dy - ay);
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+  return false;
+}
+
+export interface CrossingHit {
+  trackId: number;
+  label: string;
+  zoneId: string;
+  zoneName: string;
+  atSec: number;
+}
+
+/**
+ * Comprueba cruces reales:
+ * - Si la zona es `line`, verifica intersección geométrica exacta de segmentos contra la línea media de la zona.
+ * - Si la zona es `zone`, verifica transiciones reales fuera -> dentro de la caja (cada entrada cuenta como cruce real).
+ */
+export function countLineCrossings(trajectories: TrajectoryRecord[], zone: ZoneDef): CrossingHit[] {
+  const hits: CrossingHit[] = [];
+  const b = zone.box;
+  const vertical = b.h >= b.w;
+  const lx1 = vertical ? b.x + b.w / 2 : b.x;
+  const ly1 = vertical ? b.y : b.y + b.h / 2;
+  const lx2 = vertical ? b.x + b.w / 2 : b.x + b.w;
+  const ly2 = vertical ? b.y + b.h : b.y + b.h / 2;
+
+  for (const tr of trajectories) {
+    if (tr.points.length < 2) continue;
+    let wasInside = pointInBox(tr.points[0]!.x, tr.points[0]!.y, b);
+    for (let i = 1; i < tr.points.length; i++) {
+      const p0 = tr.points[i - 1]!;
+      const p1 = tr.points[i]!;
+      if (zone.kind === 'line') {
+        if (segmentsIntersect(p0.x, p0.y, p1.x, p1.y, lx1, ly1, lx2, ly2)) {
+          hits.push({trackId: tr.trackId, label: tr.label, zoneId: zone.id, zoneName: zone.name, atSec: p1.t});
+        }
+      } else {
+        const nowInside = pointInBox(p1.x, p1.y, b);
+        // También cuenta si el segmento atraviesa la caja entre dos muestras rápidas
+        const crossed = (!wasInside && nowInside) ||
+          (!wasInside && !nowInside && segmentsIntersect(p0.x, p0.y, p1.x, p1.y, lx1, ly1, lx2, ly2));
+        if (crossed) {
+          hits.push({trackId: tr.trackId, label: tr.label, zoneId: zone.id, zoneName: zone.name, atSec: p1.t});
+        }
+        wasInside = nowInside;
+      }
+    }
+  }
+  return hits;
+}
+
 /**
  * Cambio estructural entre dos rejillas de luminancia (escala 0..255) compensando cambios globales de iluminación/exposición.
  * Devuelve un índice normalizado 0..1 (>= 0,14 indica cambio real de escena).

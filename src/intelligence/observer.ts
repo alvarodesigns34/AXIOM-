@@ -1,13 +1,16 @@
-// Observador autónomo de escena: deja la cámara observando, registra trayectorias coherentes,
-// cambios compensados por luz, filtro de sacudida de cámara, entradas/salidas en zonas editables,
-// modo agregado privado para escenas públicas y comparación automática con sesiones previas.
+// Observador autónomo de escena:
+// - Respeta estrictamente el modo «Calle agregada» (sin miniaturas ni trayectorias individuales; solo métricas agregadas).
+// - Guarda puntos de control cada 5 s en IndexedDB para recuperar sesiones largas interrumpidas explicando el hueco.
+// - Detecta sacudidas/desplazamientos del teléfono explicando qué referencia (zonas o calibración) dejó de ser fiable.
+// - Reutiliza montajes guardados (SceneSetup) con sus zonas, líneas y configuración de privacidad.
 import {signal} from '@preact/signals';
 import type {Box} from '../core/types.ts';
 import {tracks, latestFrame} from '../perception/live.ts';
-import type {SessionEvent, SessionRecord, TrajectoryPoint, TrajectoryRecord, ZoneDef} from './types.ts';
-import {analyzePendulum, analyzeRamp, analyzeZones, frameChangeScore, frameShakeScore, pointInBox, robustAnomalyZ} from '../lab/physics.ts';
+import {getMeta, setMeta} from '../memory/db.ts';
+import type {AggregateMetrics, SessionEvent, SessionRecord, TrajectoryPoint, TrajectoryRecord, ZoneDef} from './types.ts';
+import {analyzePendulum, analyzeRamp, analyzeZones, countLineCrossings, frameChangeScore, frameShakeScore, pointInBox, robustAnomalyZ} from '../lab/physics.ts';
 import {liveSessions, saveSession} from './store.ts';
-import {getSceneZones, runtimePolicy, saveSceneZones} from './runtime.ts';
+import {getSceneSetup, runtimePolicy, saveSceneSetup} from './runtime.ts';
 
 export type ZonePresetId = 'ab' | 'center' | 'door' | 'street';
 
@@ -21,10 +24,10 @@ export const ZONE_PRESETS: Record<ZonePresetId, {label: string; privacyMode: 'pe
     ],
   },
   center: {
-    label: 'Cruce central',
+    label: 'Línea de cruce central',
     privacyMode: 'personal',
     zones: [
-      {id: 'z-centro', name: 'Zona central', kind: 'zone', box: {x: 0.3, y: 0.22, w: 0.4, h: 0.56}},
+      {id: 'z-linea', name: 'Línea central', kind: 'line', box: {x: 0.48, y: 0.12, w: 0.04, h: 0.76}},
     ],
   },
   door: {
@@ -36,11 +39,11 @@ export const ZONE_PRESETS: Record<ZonePresetId, {label: string; privacyMode: 'pe
     ],
   },
   street: {
-    label: 'Calle agregada (sin miniaturas)',
+    label: 'Calle agregada (privado)',
     privacyMode: 'aggregate',
     zones: [
-      {id: 'z-paso-1', name: 'Paso izquierdo', kind: 'zone', box: {x: 0.08, y: 0.3, w: 0.28, h: 0.45}},
-      {id: 'z-paso-2', name: 'Paso derecho', kind: 'zone', box: {x: 0.64, y: 0.3, w: 0.28, h: 0.45}},
+      {id: 'z-paso-1', name: 'Paso izquierdo', kind: 'line', box: {x: 0.28, y: 0.2, w: 0.04, h: 0.6}},
+      {id: 'z-paso-2', name: 'Paso derecho', kind: 'line', box: {x: 0.7, y: 0.2, w: 0.04, h: 0.6}},
     ],
   },
 };
@@ -57,6 +60,7 @@ export interface ObserverState {
   objectCount: number;
   changeScore: number;
   cameraMovedCount: number;
+  referenceReliable: boolean;
   zones: ZoneDef[];
   latestHeadline: string;
 }
@@ -71,9 +75,26 @@ export const observerState = signal<ObserverState>({
   objectCount: 0,
   changeScore: 0,
   cameraMovedCount: 0,
+  referenceReliable: true,
   zones: defaultZones,
   latestHeadline: '',
 });
+
+export interface InterruptedDraft {
+  startedAt: number;
+  lastSavedAt: number;
+  sceneTag: string;
+  privacyMode: 'personal' | 'aggregate';
+  zones: ZoneDef[];
+  events: SessionEvent[];
+  trajectories: TrajectoryRecord[];
+  maxChangeScore: number;
+  sensor?: {tiltDeg?: number; pitchDeg?: number; rollDeg?: number};
+}
+
+export const interruptedDraft = signal<InterruptedDraft | null>(null);
+
+const DRAFT_KEY = 'axiom-observer-draft';
 
 interface ActiveTrackState {
   trackId: number;
@@ -98,12 +119,58 @@ let zones: ZoneDef[] = defaultZones;
 let trackMap = new Map<number, ActiveTrackState>();
 let events: SessionEvent[] = [];
 let prevLuma: Float32Array | null = null;
+let anchorLuma: Float32Array | null = null;
 let maxChangeScore = 0;
 let lastChangeEventSec = -10;
 let lastShakeEventSec = -10;
 let cameraMovedCount = 0;
+let referenceReliable = true;
 let lastSensor: {tiltDeg?: number; pitchDeg?: number; rollDeg?: number} | undefined;
 let thumbCount = 0;
+let tickCount = 0;
+
+/** Comprueba al arrancar si quedó una observación interrumpida recuperable en IndexedDB. */
+export async function checkInterruptedObservation(): Promise<InterruptedDraft | null> {
+  if (typeof indexedDB === 'undefined') return null;
+  const draft = await getMeta<InterruptedDraft | null>(DRAFT_KEY).catch(() => null);
+  interruptedDraft.value = draft ?? null;
+  return draft ?? null;
+}
+
+/** Recupera una sesión interrumpida anotando explícitamente el hueco temporal por cierre/pausa. */
+export async function recoverInterruptedObservation(): Promise<SessionRecord | null> {
+  const draft = interruptedDraft.value;
+  if (!draft) return null;
+  const durationSec = Math.max(1, Number(((draft.lastSavedAt - draft.startedAt) / 1000).toFixed(2)));
+  const gapEvent: SessionEvent = {
+    id: `ev:gap-${Date.now().toString(36)}`,
+    atSec: durationSec,
+    kind: 'session_gap',
+    title: 'Sesión recuperada tras interrupción',
+    detail: 'La captura se interrumpió (cambio de aplicación, pérdida de cámara o recarga) y se restauró el último punto de control guardado.',
+    severity: 'notable',
+  };
+  const final = finalizeSessionRecord({
+    startedAt: draft.startedAt,
+    endedAt: draft.lastSavedAt,
+    sceneTag: draft.sceneTag,
+    privacyMode: draft.privacyMode,
+    zones: draft.zones,
+    trajectories: draft.trajectories,
+    events: [...draft.events, gapEvent],
+    maxChangeScore: draft.maxChangeScore,
+    sensor: draft.sensor,
+  });
+  interruptedDraft.value = null;
+  if (typeof indexedDB !== 'undefined') await setMeta(DRAFT_KEY, null).catch(() => {});
+  const saved = await saveSession(final);
+  return saved.session;
+}
+
+export async function discardInterruptedObservation(): Promise<void> {
+  interruptedDraft.value = null;
+  if (typeof indexedDB !== 'undefined') await setMeta(DRAFT_KEY, null).catch(() => {});
+}
 
 /** Lee la inclinación actual del dispositivo si está disponible (iOS/Android con sensores). */
 export async function readDeviceTilt(): Promise<{tiltDeg?: number; pitchDeg?: number; rollDeg?: number} | undefined> {
@@ -129,7 +196,6 @@ export async function readDeviceTilt(): Promise<{tiltDeg?: number; pitchDeg?: nu
   });
 }
 
-/** Rejilla 16×12 de luminancia en escala 0..255 (coherente con frameChangeScore y frameShakeScore). */
 function sampleLumaGrid(frame: HTMLCanvasElement): Float32Array | null {
   try {
     const c = document.createElement('canvas');
@@ -149,7 +215,6 @@ function sampleLumaGrid(frame: HTMLCanvasElement): Float32Array | null {
   }
 }
 
-/** Captura una miniatura compacta (<= 200 px, sin EXIF). Nunca guarda miniaturas en modo agregado público. */
 function captureThumb(frame: HTMLCanvasElement | null): string | undefined {
   if (privacyMode === 'aggregate' || !frame || thumbCount >= 12) return undefined;
   try {
@@ -173,7 +238,8 @@ function pushEvent(ev: Omit<SessionEvent, 'id'>, withThumb = false) {
   const full: SessionEvent = {
     ...ev,
     id: evId(),
-    thumb: withThumb ? captureThumb(latestFrame) : undefined,
+    thumb: withThumb && privacyMode !== 'aggregate' ? captureThumb(latestFrame) : undefined,
+    box: privacyMode === 'aggregate' ? undefined : ev.box,
   };
   events.push(full);
   observerState.value = {
@@ -183,34 +249,158 @@ function pushEvent(ev: Omit<SessionEvent, 'id'>, withThumb = false) {
   };
 }
 
-/** Permite actualizar zonas antes o durante la observación y recordarlas para esa escena. */
-export function setObserverZones(nextZones: ZoneDef[], tag = observerState.value.sceneTag): void {
-  const valid = nextZones.length ? nextZones : defaultZones;
-  zones = valid;
-  observerState.value = {...observerState.value, zones: valid};
-  void saveSceneZones(tag, valid);
+/** Calcula métricas estrictamente agregadas para sesiones públicas (0 miniaturas, 0 trayectorias individuales). */
+export function buildAggregateMetrics(
+  trajectories: TrajectoryRecord[],
+  sessionZones: ZoneDef[],
+  durationSec: number,
+): AggregateMetrics {
+  const binSize = Math.max(5, Math.min(30, Math.ceil(durationSec / 6)));
+  const binCount = Math.max(1, Math.ceil(durationSec / binSize));
+  const bins = Array.from({length: binCount}, (_, i) => ({tSec: i * binSize, count: 0}));
+  for (const tr of trajectories) {
+    const idx = Math.min(binCount - 1, Math.max(0, Math.floor(tr.startSec / binSize)));
+    bins[idx]!.count++;
+  }
+  const zRes = analyzeZones(trajectories, sessionZones);
+  const zoneEntries: Record<string, number> = {};
+  for (const z of zRes.perZone) zoneEntries[z.zoneName] = z.entries;
+  const lineCrossings: Record<string, number> = {};
+  for (const z of sessionZones) {
+    lineCrossings[z.name] = countLineCrossings(trajectories, z).length;
+  }
+  const meanDwellSec = trajectories.length
+    ? Number((trajectories.reduce((s, t) => s + t.dwellSec, 0) / trajectories.length).toFixed(2))
+    : 0;
+  return {bins, zoneEntries, lineCrossings, meanDwellSec};
 }
 
-/** Inicia la observación autónoma de la escena actual. */
+/** Construye una SessionRecord coherente con su modo de privacidad (agregado real sin trayectorias ni miniaturas). */
+export function finalizeSessionRecord(input: {
+  startedAt: number;
+  endedAt: number;
+  sceneTag: string;
+  privacyMode: 'personal' | 'aggregate';
+  zones: ZoneDef[];
+  trajectories: TrajectoryRecord[];
+  events: SessionEvent[];
+  maxChangeScore: number;
+  sensor?: {tiltDeg?: number; pitchDeg?: number; rollDeg?: number};
+  mode?: SessionRecord['mode'];
+  title?: string;
+  videoName?: string;
+  trimRange?: [number, number];
+}): SessionRecord {
+  const durationSec = Math.max(0.5, Number(((input.endedAt - input.startedAt) / 1000).toFixed(2)));
+  const isAgg = input.privacyMode === 'aggregate';
+  const aggregate = isAgg ? buildAggregateMetrics(input.trajectories, input.zones, durationSec) : undefined;
+  const zSummary = analyzeZones(input.trajectories, input.zones);
+  const cleanEvents = input.events
+    .map(e => ({
+      ...e,
+      atSec: Number(Math.min(durationSec, Math.max(0, e.atSec)).toFixed(2)),
+      ...(isAgg ? {thumb: undefined, box: undefined, trackId: undefined} : {}),
+    }))
+    .filter(e => !(isAgg && (e.kind === 'appeared' || e.kind === 'disappeared')))
+    .sort((a, b) => a.atSec - b.atSec);
+
+  if (isAgg && aggregate) {
+    const totalCross = Object.values(aggregate.lineCrossings).reduce((a, b) => a + b, 0);
+    cleanEvents.push({
+      id: evId(),
+      atSec: durationSec,
+      kind: 'measurement',
+      title: `Resumen agregado: ${input.trajectories.length} pasos · ${totalCross} cruces`,
+      detail: `Modo privado agregado (sin miniaturas ni trayectorias individuales). Permanencia media: ${aggregate.meanDwellSec.toFixed(1)} s.`,
+      severity: 'info',
+      metricValue: input.trajectories.length,
+      metricUnit: 'elementos',
+    });
+  }
+
+  const stamp = new Date(input.startedAt).toLocaleTimeString('es', {hour: '2-digit', minute: '2-digit'});
+  const anomalyCount = cleanEvents.filter(e => e.severity === 'anomaly').length;
+  const headlineParts = [
+    `${input.trajectories.length} ${input.trajectories.length === 1 ? 'elemento' : 'elementos'}`,
+    `${durationSec.toFixed(0)} s`,
+  ];
+  if (zSummary.transits.length && !isAgg) headlineParts.push(`${zSummary.transits.length} tránsitos`);
+  if (isAgg && aggregate) {
+    const totalCross = Object.values(aggregate.lineCrossings).reduce((a, b) => a + b, 0);
+    if (totalCross) headlineParts.push(`${totalCross} cruces`);
+    headlineParts.push('agregado privado');
+  }
+  if (anomalyCount) headlineParts.push(`${anomalyCount} anomalías`);
+  else if (input.maxChangeScore >= runtimePolicy.value.sceneChangeThreshold) headlineParts.push(`cambio ${Math.round(input.maxChangeScore * 100)} %`);
+
+  return {
+    id: `ses:${input.startedAt.toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    title: input.title ?? `${isAgg ? 'Agregado' : 'Observación'} · ${input.sceneTag} (${stamp})`,
+    sceneTag: input.sceneTag,
+    mode: input.mode ?? 'observe',
+    privacyMode: input.privacyMode,
+    aggregate,
+    videoName: input.videoName,
+    trimRange: input.trimRange,
+    startedAt: input.startedAt,
+    endedAt: input.endedAt,
+    durationSec,
+    calibrated: false,
+    sensor: input.sensor,
+    zones: input.zones,
+    // En modo agregado NO se conservan trayectorias individuales (ni en local ni al sincronizar).
+    trajectories: isAgg ? [] : input.trajectories,
+    events: cleanEvents,
+    summary: {
+      objectCount: input.trajectories.length,
+      eventCount: cleanEvents.length,
+      anomalyCount,
+      changeScore: Number(input.maxChangeScore.toFixed(3)),
+      headline: headlineParts.join(' · '),
+    },
+    updatedAt: input.endedAt,
+  };
+}
+
+/** Permite actualizar zonas y modo de privacidad del montaje actual y recordarlos para futuras sesiones. */
+export function setObserverZones(
+  nextZones: ZoneDef[],
+  tag = runtimePolicy.value.activeSceneTag,
+  nextPrivacy?: 'personal' | 'aggregate',
+): void {
+  const valid = nextZones.length ? nextZones : defaultZones;
+  zones = valid;
+  const resolvedPrivacy = nextPrivacy ?? getSceneSetup(tag)?.privacyMode ?? observerState.value.privacyMode;
+  privacyMode = resolvedPrivacy;
+  observerState.value = {...observerState.value, sceneTag: tag, zones: valid, privacyMode: resolvedPrivacy};
+  void saveSceneSetup({sceneTag: tag, name: tag, zones: valid, privacyMode: resolvedPrivacy});
+}
+
+/** Inicia la observación autónoma leyendo el montaje activo (SceneSetup) si no se pasan parámetros explícitos. */
 export function startObserving(
-  tag = 'escena',
+  tag?: string,
   customZones?: ZoneDef[],
-  mode: 'personal' | 'aggregate' = 'personal',
+  mode?: 'personal' | 'aggregate',
 ): void {
   if (observerState.value.active) return;
+  const activeTag = (tag ?? runtimePolicy.value.activeSceneTag ?? 'escena').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 48) || 'escena';
+  const savedSetup = getSceneSetup(activeTag);
   startedAt = Date.now();
-  sceneTag = tag.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 48) || 'escena';
-  privacyMode = mode;
-  zones = customZones?.length ? customZones : (getSceneZones(sceneTag) ?? defaultZones);
+  sceneTag = activeTag;
+  privacyMode = mode ?? savedSetup?.privacyMode ?? 'personal';
+  zones = customZones?.length ? customZones : (savedSetup?.zones.length ? savedSetup.zones : defaultZones);
   trackMap = new Map();
   events = [];
   prevLuma = latestFrame ? sampleLumaGrid(latestFrame) : null;
+  anchorLuma = prevLuma ? new Float32Array(prevLuma) : null;
   maxChangeScore = 0;
   lastChangeEventSec = -10;
   lastShakeEventSec = -10;
   cameraMovedCount = 0;
+  referenceReliable = true;
   lastSensor = undefined;
   thumbCount = 0;
+  tickCount = 0;
 
   void readDeviceTilt().then(s => { if (s) lastSensor = s; });
   const nav = navigator as Navigator & {wakeLock?: {request: (t: string) => Promise<{release: () => Promise<void>}>}};
@@ -226,8 +416,9 @@ export function startObserving(
     objectCount: 0,
     changeScore: 0,
     cameraMovedCount: 0,
+    referenceReliable: true,
     zones,
-    latestHeadline: mode === 'aggregate' ? 'Observación agregada (sin miniaturas)…' : 'Observando escena…',
+    latestHeadline: privacyMode === 'aggregate' ? 'Observación agregada privada (sin miniaturas ni pistas)…' : 'Observando escena…',
   };
 
   unsub = tracks.subscribe(list => {
@@ -255,15 +446,17 @@ export function startObserving(
           points: [{t: nowSec, x: cx, y: cy}],
         };
         trackMap.set(tr.id, state);
-        pushEvent({
-          atSec: nowSec,
-          kind: 'appeared',
-          title: `Apareció ${label}`,
-          detail: `Registrado en (${(cx * 100).toFixed(0)} %, ${(cy * 100).toFixed(0)} %).`,
-          severity: 'info',
-          trackId: tr.id,
-          box: privacyMode === 'aggregate' ? undefined : tr.box,
-        }, events.length < 4);
+        if (privacyMode !== 'aggregate') {
+          pushEvent({
+            atSec: nowSec,
+            kind: 'appeared',
+            title: `Apareció ${label}`,
+            detail: `Registrado en (${(cx * 100).toFixed(0)} %, ${(cy * 100).toFixed(0)} %).`,
+            severity: 'info',
+            trackId: tr.id,
+            box: tr.box,
+          }, events.length < 4);
+        }
       } else {
         const dt = nowSec - state.lastSec;
         const dist = Math.hypot(cx - state.lastX, cy - state.lastY);
@@ -275,15 +468,17 @@ export function startObserving(
           state.stillSince ??= nowSec;
           if (!state.stoppedReported && nowSec - state.stillSince >= 1.5) {
             state.stoppedReported = true;
-            pushEvent({
-              atSec: nowSec,
-              kind: 'stopped',
-              title: `${state.label} se detuvo`,
-              detail: `Sin desplazamiento significativo durante ${(nowSec - state.stillSince).toFixed(1)} s.`,
-              severity: 'info',
-              trackId: tr.id,
-              box: privacyMode === 'aggregate' ? undefined : tr.box,
-            });
+            if (privacyMode !== 'aggregate') {
+              pushEvent({
+                atSec: nowSec,
+                kind: 'stopped',
+                title: `${state.label} se detuvo`,
+                detail: `Sin desplazamiento significativo durante ${(nowSec - state.stillSince).toFixed(1)} s.`,
+                severity: 'info',
+                trackId: tr.id,
+                box: tr.box,
+              });
+            }
           }
         } else {
           state.stillSince = null;
@@ -301,40 +496,44 @@ export function startObserving(
           state.inZones.add(z.id);
           pushEvent({
             atSec: nowSec,
-            kind: 'zone_enter',
-            title: `${state.label} entró en ${z.name}`,
-            detail: `Entrada registrada en ${z.name} a los ${nowSec.toFixed(1)} s.`,
+            kind: z.kind === 'line' ? 'line_cross' : 'zone_enter',
+            title: privacyMode === 'aggregate' ? `Cruce en ${z.name}` : `${state.label} entró en ${z.name}`,
+            detail: `Registrado en ${z.name} a los ${nowSec.toFixed(1)} s.`,
             severity: 'notable',
-            trackId: tr.id,
+            trackId: privacyMode === 'aggregate' ? undefined : tr.id,
             zoneId: z.id,
             box: privacyMode === 'aggregate' ? undefined : tr.box,
           }, true);
         } else if (!inside && wasInside) {
           state.inZones.delete(z.id);
-          pushEvent({
-            atSec: nowSec,
-            kind: 'zone_exit',
-            title: `${state.label} salió de ${z.name}`,
-            detail: `Salida de ${z.name} a los ${nowSec.toFixed(1)} s.`,
-            severity: 'info',
-            trackId: tr.id,
-            zoneId: z.id,
-            box: privacyMode === 'aggregate' ? undefined : tr.box,
-          });
+          if (privacyMode !== 'aggregate') {
+            pushEvent({
+              atSec: nowSec,
+              kind: 'zone_exit',
+              title: `${state.label} salió de ${z.name}`,
+              detail: `Salida de ${z.name} a los ${nowSec.toFixed(1)} s.`,
+              severity: 'info',
+              trackId: tr.id,
+              zoneId: z.id,
+              box: tr.box,
+            });
+          }
         }
       }
     }
 
-    for (const st of trackMap.values()) {
-      if (!seen.has(st.trackId) && nowSec - st.lastSec > 2.2 && !events.some(e => e.kind === 'disappeared' && e.trackId === st.trackId)) {
-        pushEvent({
-          atSec: nowSec,
-          kind: 'disappeared',
-          title: `Desapareció ${st.label}`,
-          detail: `Permaneció visible ${(st.lastSec - st.startSec).toFixed(1)} s.`,
-          severity: 'info',
-          trackId: st.trackId,
-        });
+    if (privacyMode !== 'aggregate') {
+      for (const st of trackMap.values()) {
+        if (!seen.has(st.trackId) && nowSec - st.lastSec > 2.2 && !events.some(e => e.kind === 'disappeared' && e.trackId === st.trackId)) {
+          pushEvent({
+            atSec: nowSec,
+            kind: 'disappeared',
+            title: `Desapareció ${st.label}`,
+            detail: `Permaneció visible ${(st.lastSec - st.startSec).toFixed(1)} s.`,
+            severity: 'info',
+            trackId: st.trackId,
+          });
+        }
       }
     }
 
@@ -346,6 +545,7 @@ export function startObserving(
 
   ticker = setInterval(() => {
     if (!observerState.value.active) return;
+    tickCount++;
     const elapsedSec = Number(((Date.now() - startedAt) / 1000).toFixed(1));
     let score = observerState.value.changeScore;
     if (latestFrame) {
@@ -353,19 +553,21 @@ export function startObserving(
       if (grid && prevLuma) {
         score = frameChangeScore(prevLuma, grid);
         const shake = frameShakeScore(prevLuma, grid);
+        const anchorDrift = anchorLuma ? frameShakeScore(anchorLuma, grid) : 0;
         const pol = runtimePolicy.value;
         if (score >= pol.sceneChangeThreshold) {
           if (shake >= pol.cameraShakeThreshold) {
-            // Movimiento del propio teléfono: se anota sin contaminar las anomalías de escena.
             cameraMovedCount++;
+            if (anchorDrift >= pol.cameraShakeThreshold) referenceReliable = false;
             if (elapsedSec - lastShakeEventSec >= 5) {
               lastShakeEventSec = elapsedSec;
+              const zoneList = zones.map(z => z.name).join(', ') || 'encuadre';
               pushEvent({
                 atSec: elapsedSec,
-                kind: 'scene_change',
-                title: 'Movimiento de la cámara detectado',
-                detail: `Desplazamiento global del encuadre (${Math.round(shake * 100)} % del plano). Cambio descartado como anomalía de escena.`,
-                severity: 'info',
+                kind: 'camera_moved',
+                title: 'Encuadre movido: referencia desplazada',
+                detail: `Desplazamiento global del ${Math.round(shake * 100)} %. Las referencias de zona (${zoneList}) pueden haber perdido alineación.`,
+                severity: 'notable',
                 metricValue: Number(shake.toFixed(2)),
                 metricUnit: 'sacudida',
               }, false);
@@ -389,27 +591,35 @@ export function startObserving(
       }
       if (grid) prevLuma = grid;
     }
+
+    // Punto de control automático cada ~5 s para poder recuperar sesiones largas si Safari recarga la pestaña
+    if (tickCount % 8 === 0 && typeof indexedDB !== 'undefined') {
+      const draft: InterruptedDraft = {
+        startedAt,
+        lastSavedAt: Date.now(),
+        sceneTag,
+        privacyMode,
+        zones,
+        events: events.slice(-60),
+        trajectories: privacyMode === 'aggregate' ? [] : buildTrajectoryRecords(),
+        maxChangeScore,
+        sensor: lastSensor,
+      };
+      void setMeta(DRAFT_KEY, draft).catch(() => {});
+    }
+
     observerState.value = {
       ...observerState.value,
       elapsedSec,
       changeScore: Number(score.toFixed(3)),
       cameraMovedCount,
+      referenceReliable,
     };
   }, 600);
 }
 
-/** Detiene la observación, calcula métricas multimétodo y anomalías entre sesiones, y guarda la sesión. */
-export async function stopObserving(): Promise<SessionRecord | null> {
-  if (!observerState.value.active) return null;
-  unsub?.();
-  unsub = null;
-  if (ticker) { clearInterval(ticker); ticker = null; }
-  void wakeLock?.release?.().catch(() => {});
-  wakeLock = null;
-
-  const endedAt = Date.now();
-  const durationSec = Math.max(0.5, Number(((endedAt - startedAt) / 1000).toFixed(2)));
-  const trajectories: TrajectoryRecord[] = [...trackMap.values()].map(st => {
+function buildTrajectoryRecords(): TrajectoryRecord[] {
+  return [...trackMap.values()].map(st => {
     const ramp = st.points.length >= 6 ? analyzeRamp(st.points) : undefined;
     const pendulum = st.points.length >= 12 ? analyzePendulum(st.points) : undefined;
     return {
@@ -425,8 +635,24 @@ export async function stopObserving(): Promise<SessionRecord | null> {
       pendulum: pendulum?.valid ? pendulum : undefined,
     };
   });
+}
 
+/** Detiene la observación, calcula métricas multimétodo/agregadas y guarda la sesión. */
+export async function stopObserving(): Promise<SessionRecord | null> {
+  if (!observerState.value.active) return null;
+  unsub?.();
+  unsub = null;
+  if (ticker) { clearInterval(ticker); ticker = null; }
+  void wakeLock?.release?.().catch(() => {});
+  wakeLock = null;
+  if (typeof indexedDB !== 'undefined') void setMeta(DRAFT_KEY, null).catch(() => {});
+  interruptedDraft.value = null;
+
+  const endedAt = Date.now();
+  const trajectories = buildTrajectoryRecords();
   const sameScene = liveSessions.value.filter(s => s.sceneTag === sceneTag);
+  const durationSec = Math.max(0.5, Number(((endedAt - startedAt) / 1000).toFixed(2)));
+
   if (sameScene.length >= 2) {
     const prevCounts = sameScene.map(s => s.summary.objectCount);
     const zCount = robustAnomalyZ(trajectories.length, prevCounts);
@@ -445,41 +671,17 @@ export async function stopObserving(): Promise<SessionRecord | null> {
     }
   }
 
-  const zSummary = analyzeZones(trajectories, zones);
-  const stamp = new Date(startedAt).toLocaleTimeString('es', {hour: '2-digit', minute: '2-digit'});
-  const anomalyCount = events.filter(e => e.severity === 'anomaly').length;
-  const headlineParts = [
-    `${trajectories.length} ${trajectories.length === 1 ? 'elemento' : 'elementos'}`,
-    `${durationSec.toFixed(0)} s`,
-  ];
-  if (zSummary.transits.length) headlineParts.push(`${zSummary.transits.length} tránsitos`);
-  if (anomalyCount) headlineParts.push(`${anomalyCount} anomalías`);
-  else if (maxChangeScore >= runtimePolicy.value.sceneChangeThreshold) headlineParts.push(`cambio ${Math.round(maxChangeScore * 100)} %`);
-  if (privacyMode === 'aggregate') headlineParts.push('agregado');
-
-  const draft: SessionRecord = {
-    id: `ses:${startedAt.toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-    title: `${privacyMode === 'aggregate' ? 'Agregado' : 'Observación'} · ${sceneTag} (${stamp})`,
-    sceneTag,
-    mode: 'observe',
-    privacyMode,
+  const draft = finalizeSessionRecord({
     startedAt,
     endedAt,
-    durationSec,
-    calibrated: false,
-    sensor: lastSensor,
+    sceneTag,
+    privacyMode,
     zones,
     trajectories,
-    events: [...events].sort((a, b) => a.atSec - b.atSec),
-    summary: {
-      objectCount: trajectories.length,
-      eventCount: events.length,
-      anomalyCount,
-      changeScore: Number(maxChangeScore.toFixed(3)),
-      headline: headlineParts.join(' · '),
-    },
-    updatedAt: endedAt,
-  };
+    events,
+    maxChangeScore,
+    sensor: lastSensor,
+  });
 
   observerState.value = {
     ...observerState.value,
@@ -491,7 +693,7 @@ export async function stopObserving(): Promise<SessionRecord | null> {
   return saved.session;
 }
 
-/** Atajo limpio para crear una caja de zona en coordenadas normalizadas. */
-export function makeZone(name: string, box: Box): ZoneDef {
-  return {id: `z:${Date.now().toString(36)}`, name: name.trim().slice(0, 32) || 'Zona', kind: 'zone', box};
+/** Atajo limpio para crear una caja de zona o línea en coordenadas normalizadas. */
+export function makeZone(name: string, box: Box, kind: 'zone' | 'line' = 'zone'): ZoneDef {
+  return {id: `z:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`, name: name.trim().slice(0, 32) || (kind === 'line' ? 'Línea' : 'Zona'), kind, box};
 }
