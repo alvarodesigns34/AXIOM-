@@ -58,7 +58,7 @@ test('un carril no puede tocar la app, la producción ni las rutas de otro', () 
   const errores = comprobarCarril('axiom3/codex', [archivo('src/main.tsx'), archivo('supabase/functions/axiom/index.ts'), archivo('fabrica/datos/x.py'),
     archivo('coordinacion/registro/resultados/codex-r.json'), archivo('.github/workflows/axiom.yml')], carriles);
   assert.equal(errores.length, 5);
-  assert.equal(comprobarCarril('axiom3/antigravity', [archivo('fabrica/entrenamiento/x.py')], carriles).length, 1);
+  assert.equal(comprobarCarril('axiom3/antigravity', [archivo('fabrica/evaluacion/x.py')], carriles).length, 1);
   assert.equal(comprobarCarril('axiom3/claude', [archivo('fabrica/datos/x.py')], carriles).length, 1);
   assert.deepEqual(comprobarCarril('axiom3/claude', [archivo('src/main.tsx'), archivo('fabrica/evaluacion/x.py')], carriles), []);
 });

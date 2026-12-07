@@ -3,7 +3,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {setPriorEnabled, priorState, priorFor, priorText, _setHeadForTest} from '../../src/perception/experimental.ts';
+import {setPriorEnabled, priorState, priorFor, priorText, priorName, priorNeedsDedicatedExtractor, PUBLISHED, _setHeadForTest} from '../../src/perception/experimental.ts';
 
 const fixture = JSON.parse(readFileSync(new URL('../fixtures/cabeza-paridad.json', import.meta.url), 'utf8'));
 const head = fixture.cabezas.find((c: any) => c.umbral !== null);
@@ -24,6 +24,25 @@ test('una cabeza válida se carga al activarlo y se descarta al desactivarlo', a
   await setPriorEnabled(false);
   assert.equal(priorState.value.state, 'apagado');
   assert.equal(priorFor(new Float32Array(head.dimension)), null);
+});
+
+test('la cabeza T3 publicada carga sus 41 categorías en español y declara extractor dedicado', async () => {
+  assert.ok(PUBLISHED !== null);
+  const pub = PUBLISHED;
+  const t3Head = JSON.parse(readFileSync(new URL('../../public/' + pub.url, import.meta.url), 'utf8'));
+  const t3Names = JSON.parse(readFileSync(new URL('../../public/' + pub.names, import.meta.url), 'utf8'));
+  let prepared = 0;
+  const fetcher = ((url: string) => respond(url === pub.names ? t3Names : t3Head)) as typeof fetch;
+  await setPriorEnabled(true, pub, fetcher, async () => { prepared++; });
+  assert.equal(priorState.value.state, 'listo');
+  assert.equal(prepared, 1);
+  assert.equal(priorNeedsDedicatedExtractor(), true);
+  assert.equal(Object.keys(t3Names).length, 41);
+  assert.equal(priorName('planta'), 'planta en maceta');
+  const sug = priorFor(new Float32Array(384), new Float32Array(384).fill(0.05));
+  assert.ok(sug !== null);
+  await setPriorEnabled(false);
+  assert.equal(priorNeedsDedicatedExtractor(), false);
 });
 
 test('una cabeza dañada no se usa', async () => {
