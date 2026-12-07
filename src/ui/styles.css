@@ -366,3 +366,40 @@ p.warn { color: var(--accent); font-size: 13px; line-height: 1.45; margin: 4px 0
 .novel-pulse { animation: novel var(--dur-slow) var(--ease-out); }
 @keyframes novel { from { color: var(--accent); transform: translateY(-2px); } to { color: inherit; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .novel-pulse { animation: none; } }
+
+/* ---------- investigación experimental ---------- */
+.spatial-map { width: 100%; height: auto; display: block; background: var(--surface); border-radius: var(--r-md); border: 1px solid var(--hairline); }
+.map-label { font: 500 10px/1 var(--mono); fill: var(--ink-muted); }
+.map-label.strong { fill: var(--ink); font-weight: 600; }
+
+.timeline-item {
+  display: grid; grid-template-columns: 12px 1fr auto; gap: 12px; align-items: center;
+  padding: 12px 14px; min-height: 56px; background: none; border: 0; text-align: left; width: 100%;
+  transition: background var(--dur-instant) var(--ease-out);
+}
+.timeline-item:hover { background: rgba(244, 243, 238, 0.04); }
+.timeline-item.active { background: rgba(242, 178, 74, 0.1); }
+.timeline-item .title { font-weight: 600; font-size: 14px; }
+.timeline-item .sub { font-size: 12.5px; color: var(--ink-muted); margin-top: 2px; }
+.tl-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--ink-faint); justify-self: center; }
+.tl-dot.notable { background: var(--accent); }
+.tl-dot.anomaly { background: var(--danger); box-shadow: 0 0 0 3px rgba(240, 113, 103, 0.22); }
+
+.evidence-list { display: grid; gap: 8px; }
+.evidence-btn {
+  display: grid; gap: 3px; text-align: left; width: 100%;
+  padding: 11px 13px; border-radius: var(--r-md);
+  border: 1px solid var(--hairline-strong); background: var(--surface);
+  color: var(--ink); font-size: 13.5px;
+  transition: border-color var(--dur-instant) var(--ease-out), background var(--dur-instant) var(--ease-out);
+}
+.evidence-btn:hover { border-color: var(--accent); background: rgba(242, 178, 74, 0.06); }
+.rule-preview { display: grid; gap: 4px; padding: 11px 13px; border-radius: var(--r-md); border: 1px dashed var(--hairline-strong); background: var(--surface); font-size: 13.5px; }
+.card-row { padding: 12px 14px; }
+.chip-alert { color: var(--danger); font-weight: 700; }
+
+.chip.obs-live { cursor: pointer; border-color: rgba(240, 113, 103, 0.5); color: var(--ink); }
+.dot.live { background: var(--danger); animation: pulse-live 1.4s ease-in-out infinite; }
+.icon-btn.recording { color: var(--danger); }
+@keyframes pulse-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+

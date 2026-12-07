@@ -19,7 +19,7 @@ export default defineConfig({
   },
   projects: [
     {name: 'chromium-iphone', use: {...devices['iPhone 13'], browserName: 'chromium', launchOptions: chromium}},
-    {name: 'chromium-desktop', testMatch: /(interface|accessibility)\.spec\.ts/, use: {...devices['Desktop Chrome'], launchOptions: chromium}},
-    ...(webkit ? [{name: 'webkit-iphone', testMatch: /(interface|accessibility|experimental)\.spec\.ts/, use: {...devices['iPhone 13']}}] : []),
+    {name: 'chromium-desktop', testMatch: /(interface|accessibility|investigate)\.spec\.ts/, use: {...devices['Desktop Chrome'], launchOptions: chromium}},
+    ...(webkit ? [{name: 'webkit-iphone', testMatch: /(interface|accessibility|experimental|investigate)\.spec\.ts/, use: {...devices['iPhone 13']}}] : []),
   ],
 });

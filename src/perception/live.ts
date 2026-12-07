@@ -12,6 +12,7 @@ import {filterDetectionLabel, cropHasStructure} from './quality.ts';
 import {recognize, modelVersion, liveConcepts, conceptName} from '../memory/knowledge.ts';
 import {priorActive, priorFor, priorNeedsDedicatedExtractor} from './experimental.ts';
 import type {PriorSuggestion} from './prior.ts';
+import {recordHardCase} from '../intelligence/store.ts';
 
 export interface Recognition {
   conceptId: string | null; name: string | null; bestName: string | null; score: number; margin: number; threshold: number;
@@ -182,6 +183,10 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
     timing('embed', res.ms);
     perf.value = {...perf.value, embedMs: Math.round(embedAvg)};
     const prior = stabilizePrior(key, priorFor(res.vectors[0]!, res.means?.[0]), force);
+    const pMargin = prior?.margin ?? 0;
+    if (prior && !prior.classId && prior.confidence >= 0.35 && prior.confidence < 0.68 && pMargin < 0.8) {
+      void recordHardCase({kind: 'low_margin', detectorLabel: target.label, priorBest: prior.best, priorScore: prior.score, priorMargin: pMargin});
+    }
     focus.value = {...target, recognition: {conceptId: null, name: null, bestName: null, score: 0, margin: 0, threshold: 1,
       reason: 'prior-only', stable: false, at: Date.now(), second: null, best: null, prior}};
     return;
@@ -216,6 +221,10 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
       if (resT3) prior = stabilizePrior(key, priorFor(resT3.vectors[0]!, resT3.means?.[0]), force);
     } else {
       prior = stabilizePrior(key, priorFor(vectors[0]!, means?.[0]), force);
+    }
+    const pMargin = prior?.margin ?? 0;
+    if (prior && !prior.classId && prior.confidence >= 0.35 && prior.confidence < 0.68 && pMargin < 0.8) {
+      void recordHardCase({kind: 'low_margin', detectorLabel: target.label, priorBest: prior.best, priorScore: prior.score, priorMargin: pMargin});
     }
   }
   focus.value = {...target, recognition: {...baseRec, prior}};

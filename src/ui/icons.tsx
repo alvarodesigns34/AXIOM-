@@ -19,6 +19,9 @@ export const IconPause = () => base([<path d="M9 6v12" />, <path d="M15 6v12" />
 export const IconBack = () => base(<path d="M15 5 8 12l7 7" />);
 export const IconSend = () => base([<path d="M5 12 19 5l-4 14-3.5-5.5L5 12Z" />]);
 export const IconCube = () => base([<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />, <path d="m4 7.5 8 4.5 8-4.5M12 12v9" />]);
+export const IconRadar = () => base([<circle cx="12" cy="12" r="8.5" />, <circle cx="12" cy="12" r="4" />, <path d="M12 12 17.5 6.5" />]);
+export const IconRecord = () => base([<circle cx="12" cy="12" r="8" />, <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />]);
+export const IconMic = () => base([<rect x="9" y="3.5" width="6" height="10.5" rx="3" />, <path d="M6 11.5a6 6 0 0 0 12 0M12 17.5v3M9 20.5h6" />]);
 
 /** Lente de la portada: el único gesto gráfico de la pantalla inicial. */
 export const Lens = () => (

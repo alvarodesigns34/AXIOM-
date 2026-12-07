@@ -1,10 +1,15 @@
 // Persistencia local (IndexedDB). La memoria vive en el dispositivo; la nube solo la replica.
 import type {Concept, Evaluation, Example, ExperienceRecord, Fact, KnowledgeVersion, PolicyEvent} from '../core/types.ts';
+import type {DataSourceRecord, HypothesisRecord, LearningCycleRecord, SessionRecord, WatchRule} from '../intelligence/types.ts';
 
-export const syncedStores = ['concepts', 'examples', 'facts', 'evaluations', 'versions', 'experiences', 'policies'] as const;
+export const syncedStores = [
+  'concepts', 'examples', 'facts', 'evaluations', 'versions', 'experiences', 'policies',
+  'sessions', 'rules', 'hypotheses', 'sources', 'learnings',
+] as const;
 export type SyncedStore = typeof syncedStores[number];
 export const collectionOf: Record<SyncedStore, string> = {
-  concepts: 'concept', examples: 'example', facts: 'fact', evaluations: 'evaluation', versions: 'version', experiences: 'experience', policies: 'policy'
+  concepts: 'concept', examples: 'example', facts: 'fact', evaluations: 'evaluation', versions: 'version', experiences: 'experience', policies: 'policy',
+  sessions: 'session', rules: 'rule', hypotheses: 'hypothesis', sources: 'source', learnings: 'learning',
 };
 export const storeOfCollection = Object.fromEntries(Object.entries(collectionOf).map(([store, collection]) => [collection, store])) as Record<string, SyncedStore>;
 
@@ -16,6 +21,11 @@ export interface RecordMap {
   versions: KnowledgeVersion;
   experiences: ExperienceRecord;
   policies: PolicyEvent;
+  sessions: SessionRecord;
+  rules: WatchRule;
+  hypotheses: HypothesisRecord;
+  sources: DataSourceRecord;
+  learnings: LearningCycleRecord;
 }
 
 export interface OutboxEntry {
@@ -37,14 +47,14 @@ export interface JournalEntry {
 }
 
 const name = 'axiom';
-const version = 2;
+const version = 3;
 let opening: Promise<IDBDatabase> | undefined;
 
 export function open(): Promise<IDBDatabase> {
   opening ??= new Promise((resolve, reject) => {
     const request = indexedDB.open(name, version);
     request.onupgradeneeded = () => {
-      // Versión 2 añade experiencias y políticas. Las tiendas existentes y sus datos no se tocan.
+      // Versión 3 añade sesiones, reglas, hipótesis, fuentes y ciclos de aprendizaje. Las tiendas existentes no se tocan.
       const db = request.result;
       for (const store of syncedStores) if (!db.objectStoreNames.contains(store)) db.createObjectStore(store, {keyPath: 'id'});
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');

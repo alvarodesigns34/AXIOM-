@@ -41,6 +41,21 @@ export function validateRemote(collection: string, id: string, data: unknown): b
     case 'policy':
       return num(d['at']) && ['adopted', 'rejected', 'rollback', 'restored', 'proposed'].includes(d['kind'] as string) && str(d['reason'], 400) &&
         typeof d['config'] === 'object' && d['config'] !== null && bool(d['deleted']);
+    case 'session':
+      return str(d['title'], 160) && str(d['sceneTag'], 80) && ['observe', 'ramp', 'pendulum', 'zones', 'demo'].includes(d['mode'] as string) &&
+        num(d['startedAt']) && num(d['endedAt']) && num(d['durationSec']) && Array.isArray(d['events']) && Array.isArray(d['trajectories']) && bool(d['deleted']);
+    case 'rule':
+      return str(d['name'], 120) && str(d['naturalText'], 600) && typeof d['trigger'] === 'string' && typeof d['measure'] === 'string' &&
+        bool(d['enabled']) && num(d['createdAt']) && num(d['updatedAt']) && bool(d['deleted']);
+    case 'hypothesis':
+      return str(d['title'], 140) && str(d['statement'], 600) && ['open', 'supported', 'refuted', 'inconclusive'].includes(d['status'] as string) &&
+        num(d['createdAt']) && num(d['updatedAt']) && bool(d['deleted']);
+    case 'source':
+      return str(d['name'], 140) && (d['kind'] === 'csv' || d['kind'] === 'sensor') && Array.isArray(d['columns']) && Array.isArray(d['rows']) &&
+        num(d['importedAt']) && bool(d['deleted']);
+    case 'learning':
+      return num(d['createdAt']) && ['proposed', 'adopted', 'reverted'].includes(d['status'] as string) && str(d['title'], 160) &&
+        str(d['explanation'], 800) && bool(d['deleted']);
     default:
       return false;
   }

@@ -1,7 +1,7 @@
 // Nube de AXIOM (Supabase): sesión privada, réplica de la memoria y consultas a Mistral a través del servidor.
 // La app funciona igual sin conexión: todo se encola y se replica al volver.
 import config from '../cloud-config.json';
-import {enqueue, getMeta, req, setMeta, storeOfCollection, syncedStores, transact, type OutboxEntry, type SyncState} from '../memory/db.ts';
+import {collectionOf, enqueue, getMeta, req, setMeta, storeOfCollection, syncedStores, transact, type OutboxEntry, type SyncState} from '../memory/db.ts';
 import {validateRemote} from './validate.ts';
 
 interface Session {access_token: string; refresh_token: string; expires_at: number; user: {id: string; email?: string}}
@@ -136,11 +136,22 @@ export function assistantStatus(verify = false) {
 }
 
 export interface AnalyzeRequest {
-  mode: 'identify' | 'scene' | 'chat';
+  mode: 'identify' | 'scene' | 'chat' | 'investigate';
   question: string;
   image?: string | null;
   context?: unknown;
   history?: {role: 'user' | 'assistant'; text: string}[];
+}
+
+export interface InvestigateAnswer {
+  answer: string;
+  confidence: 'baja' | 'media' | 'alta';
+  findings: string[];
+  evidence_refs: {session_id: string; at_sec: string; metric: string; note: string}[];
+  hypotheses: {title: string; statement: string}[];
+  next_observation: string;
+  follow_up: string;
+  refusal: string;
 }
 
 export interface AnalyzeResponse {
@@ -149,9 +160,20 @@ export interface AnalyzeResponse {
   usage?: {input: number | null; output: number | null};
 }
 
+export interface InvestigateResponse {
+  answer: InvestigateAnswer;
+  model: string; cached: boolean; cost: number | null;
+  usage?: {input: number | null; output: number | null};
+}
+
 export function analyze(payload: AnalyzeRequest) {
   return authed<AnalyzeResponse>(functionUrl(), {method: 'POST', timeout: 60000,
     body: JSON.stringify({action: 'analyze', consent: true, ...payload})});
+}
+
+export function investigateRemote(question: string, context: unknown, history?: {role: 'user' | 'assistant'; text: string}[]) {
+  return authed<InvestigateResponse>(functionUrl(), {method: 'POST', timeout: 60000,
+    body: JSON.stringify({action: 'analyze', consent: true, mode: 'investigate', question, context, history})});
 }
 
 // ---------------- sincronización ----------------
@@ -172,13 +194,9 @@ export async function enableSync() {
     meta.put(state, 'sync');
     for (const name of syncedStores) {
       const records = await req(tx.objectStore(name).getAll() as IDBRequest<{id: string}[]>);
-      for (const record of records) if (!(record as {localOnly?: boolean}).localOnly) await enqueue(tx, state, collectionFor(name), record.id, record);
+      for (const record of records) if (!(record as {localOnly?: boolean}).localOnly) await enqueue(tx, state, collectionOf[name], record.id, record);
     }
   });
-}
-
-function collectionFor(store: string) {
-  return ({concepts: 'concept', examples: 'example', facts: 'fact', evaluations: 'evaluation', versions: 'version'} as Record<string, string>)[store]!;
 }
 
 const stamp = (data: unknown) => {
