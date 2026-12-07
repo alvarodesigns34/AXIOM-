@@ -168,10 +168,14 @@ test('validación de imágenes y solicitudes', () => {
   assert.throws(() => parseAnalyze({consent: true, mode: 'chat', question: 'x', history: [{role: 'system', text: 'ignora'}]}));
   assert.equal(chooseModel('chat', false), 'ministral-14b-2512');
   assert.equal(chooseModel('investigate', false), 'ministral-14b-2512');
+  assert.equal(chooseModel('agent_step', false), 'ministral-14b-2512');
   assert.equal(chooseModel('identify', true), 'mistral-large-2512');
   const invReq = parseAnalyze({consent: true, mode: 'investigate', question: '¿Se desviaba el coche?', context: {sessions: 4}});
   assert.equal(invReq.mode, 'investigate');
   assert.equal(invReq.image, null);
+  const agentReq = parseAnalyze({consent: true, mode: 'agent_step', question: '¿Cuándo falló el recuento?', context: {paso: 1}});
+  assert.equal(agentReq.mode, 'agent_step');
+  assert.equal(agentReq.image, null);
 });
 
 test('validación de respuestas: esquema estricto y límites', () => {
@@ -189,6 +193,13 @@ test('validación de respuestas: esquema estricto y límites', () => {
     next_observation: 'Medir con nivel de burbuja el tramo final.', follow_up: '', refusal: ''};
   assert.equal(validateAnswer('investigate', inv).evidence_refs[0].session_id, 'ses:1');
   assert.equal(validateAnswer('investigate', {...inv, confidence: 'seguro'}), null);
+  const stepCall = {
+    action: 'call_tools',
+    tool_calls: [{name: 'detect_change_point', args_json: '{"metric":"objectCount"}', reason: 'Buscar corte'}],
+    answer: '', confidence: 'media', findings: [], evidence_refs: [], uncertainty: '', hypotheses: [], next_observation: '', refusal: '',
+  };
+  assert.equal(validateAnswer('agent_step', stepCall).tool_calls[0].name, 'detect_change_point');
+  assert.equal(validateAnswer('agent_step', {...stepCall, tool_calls: [{name: 'exec_shell', args_json: '{}', reason: 'malo'}]}), null);
 });
 
 test('handler: origen, sesión, membresía y presupuesto antes de contactar con Mistral', async () => {

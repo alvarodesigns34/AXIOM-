@@ -13,7 +13,15 @@ let refreshing: Promise<string> | undefined;
 let epoch = 0;
 
 export class CloudError extends Error {
-  constructor(message: string, readonly status = 0, readonly code?: string, readonly detail?: unknown) { super(message); }
+  readonly status: number;
+  readonly code?: string;
+  readonly detail?: unknown;
+  constructor(message: string, status = 0, code?: string, detail?: unknown) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.detail = detail;
+  }
 }
 
 async function request<T>(url: string, init: RequestInit & {timeout?: number} = {}): Promise<T> {
@@ -136,7 +144,7 @@ export function assistantStatus(verify = false) {
 }
 
 export interface AnalyzeRequest {
-  mode: 'identify' | 'scene' | 'chat' | 'investigate';
+  mode: 'identify' | 'scene' | 'chat' | 'investigate' | 'agent_step';
   question: string;
   image?: string | null;
   context?: unknown;
@@ -154,6 +162,19 @@ export interface InvestigateAnswer {
   refusal: string;
 }
 
+export interface AgentStepAnswer {
+  action: 'call_tools' | 'final';
+  tool_calls: {name: string; args_json: string; reason: string}[];
+  answer: string;
+  confidence: 'baja' | 'media' | 'alta';
+  findings: string[];
+  evidence_refs: {session_id: string; at_sec: string; metric: string; note: string}[];
+  uncertainty: string;
+  hypotheses: {title: string; statement: string}[];
+  next_observation: string;
+  refusal: string;
+}
+
 export interface AnalyzeResponse {
   answer: import('../core/types.ts').AssistantAnswer;
   model: string; cached: boolean; cost: number | null;
@@ -166,6 +187,12 @@ export interface InvestigateResponse {
   usage?: {input: number | null; output: number | null};
 }
 
+export interface AgentStepResponse {
+  answer: AgentStepAnswer;
+  model: string; cached: boolean; cost: number | null;
+  usage?: {input: number | null; output: number | null};
+}
+
 export function analyze(payload: AnalyzeRequest) {
   return authed<AnalyzeResponse>(functionUrl(), {method: 'POST', timeout: 60000,
     body: JSON.stringify({action: 'analyze', consent: true, ...payload})});
@@ -174,6 +201,11 @@ export function analyze(payload: AnalyzeRequest) {
 export function investigateRemote(question: string, context: unknown, history?: {role: 'user' | 'assistant'; text: string}[]) {
   return authed<InvestigateResponse>(functionUrl(), {method: 'POST', timeout: 60000,
     body: JSON.stringify({action: 'analyze', consent: true, mode: 'investigate', question, context, history})});
+}
+
+export function agentStepRemote(question: string, context: unknown) {
+  return authed<AgentStepResponse>(functionUrl(), {method: 'POST', timeout: 60000,
+    body: JSON.stringify({action: 'analyze', consent: true, mode: 'agent_step', question, context})});
 }
 
 // ---------------- sincronización ----------------

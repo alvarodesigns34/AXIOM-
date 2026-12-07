@@ -65,3 +65,51 @@ test('priorDisplay distingue nivel fuerte, sugerencia suave y respeta la memoria
   assert.equal(priorDisplay(true, {conceptId: null}, {classId: null, best: 'raton', score: 1.0, confidence: 0.55, margin: 1.5}, label), null);
   assert.equal(priorDisplay(true, {conceptId: null}, {classId: null, best: 'raton', score: 2.5, confidence: 0.75, margin: 0.3}, label), null);
 });
+
+test('setPriorEnabled resuelve llamadas concurrentes sin abortar y recupera tras cancelar o fallar', async () => {
+  const {setPriorEnabled, priorActive, priorState} = await import('../../src/perception/experimental.ts');
+  await setPriorEnabled(false);
+  const headFile = fixture.cabezas[0]!;
+  let headFetches = 0;
+  let resolveFetch!: () => void;
+  const gate = new Promise<void>(r => { resolveFetch = r; });
+
+  const slowFetcher = (async (url: string | URL | Request) => {
+    const s = String(url);
+    if (s.includes('head')) {
+      headFetches++;
+      await gate;
+      return new Response(JSON.stringify(headFile), {status: 200});
+    }
+    return new Response(JSON.stringify({taza: 'taza'}), {status: 200});
+  }) as typeof fetch;
+
+  const pub = {url: 'head.json', names: 'names.json', id: headFile.id};
+  // Dos llamadas concurrentes simultáneas (el antiguo bug incrementaba generation y dejaba cargando eternamente)
+  const p1 = setPriorEnabled(true, pub, slowFetcher, async () => {});
+  const p2 = setPriorEnabled(true, pub, slowFetcher, async () => {});
+  assert.equal(priorState.value.state, 'cargando');
+  resolveFetch();
+  await Promise.all([p1, p2]);
+  assert.equal(headFetches, 1, 'solo descarga una vez aunque se invoque en paralelo');
+  assert.equal(priorActive(), true);
+  assert.equal(priorState.value.state, 'listo');
+
+  // Cancelar en vuelo y reactivar
+  await setPriorEnabled(false);
+  assert.equal(priorActive(), false);
+  let failOnce = true;
+  const flakyFetcher = (async (url: string | URL | Request) => {
+    if (String(url).includes('head') && failOnce) {
+      failOnce = false;
+      return new Response('err', {status: 503});
+    }
+    return new Response(JSON.stringify(String(url).includes('head') ? headFile : {taza: 'taza'}), {status: 200});
+  }) as typeof fetch;
+  await setPriorEnabled(true, pub, flakyFetcher, async () => {});
+  assert.equal(priorState.value.state, 'error');
+  await setPriorEnabled(true, pub, flakyFetcher, async () => {});
+  assert.equal(priorState.value.state, 'listo');
+  assert.equal(priorActive(), true);
+  await setPriorEnabled(false);
+});

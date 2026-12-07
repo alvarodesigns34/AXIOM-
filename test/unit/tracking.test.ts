@@ -29,3 +29,23 @@ test('IoU de cajas idénticas, disjuntas y solapadas', () => {
   assert.equal(iou(a, {x: 2, y: 2, w: 1, h: 1}), 0);
   assert.ok(Math.abs(iou(a, {x: 0.5, y: 0, w: 1, h: 1}) - 1 / 3) < 1e-9);
 });
+
+test('suprime cajas duplicadas muy solapadas de la misma clase y reengancha tras oclusión corta', async () => {
+  const {applyRuntimePatch, _resetRuntimePolicyForTest} = await import('../../src/intelligence/runtime.ts');
+  _resetRuntimePolicyForTest();
+  const tracker = new Tracker();
+  // Dos cajas casi idénticas de la misma clase -> se fusionan en una sola pista
+  const frame1 = tracker.update([
+    {label: 'cup', score: 0.91, box: {x: 0.2, y: 0.3, w: 0.2, h: 0.2}},
+    {label: 'cup', score: 0.62, box: {x: 0.205, y: 0.305, w: 0.2, h: 0.2}},
+  ], 1.0);
+  assert.equal(frame1.length, 1);
+  assert.equal(frame1[0]!.score, 0.91);
+
+  // Con la política ampliada a 1,6 s, una oclusión de 1,3 s conserva el mismo trackId
+  await applyRuntimePatch({trackMaxAgeSec: 1.6});
+  tracker.update([det(0.24)], 1.2);
+  const afterOcclusion = tracker.update([det(0.46)], 2.5);
+  assert.equal(afterOcclusion[0]!.id, frame1[0]!.id);
+  _resetRuntimePolicyForTest();
+});

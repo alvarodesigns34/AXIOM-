@@ -403,3 +403,32 @@ p.warn { color: var(--accent); font-size: 13px; line-height: 1.45; margin: 4px 0
 .icon-btn.recording { color: var(--danger); }
 @keyframes pulse-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
+.hero-card {
+  background: linear-gradient(155deg, rgba(243, 181, 74, 0.09) 0%, var(--surface-raised) 52%);
+  border-color: rgba(243, 181, 74, 0.28);
+}
+.eyebrow {
+  display: inline-block; font: 600 10.5px/1.2 var(--mono); letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--accent);
+}
+.spark-wrap { display: grid; gap: 6px; padding-top: 4px; }
+.spark-svg { width: 100%; height: auto; display: block; background: var(--surface); border-radius: var(--r-md); border: 1px solid var(--hairline); }
+
+.tool-trace { display: flex; flex-wrap: wrap; gap: 6px; }
+.tool-pill-sm {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--hairline-strong); color: var(--ink-muted);
+}
+.uncertainty-box {
+  display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--r-md);
+  background: rgba(243, 181, 74, 0.06); border-left: 2.5px solid var(--accent);
+}
+.policy-strip {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  padding: 10px 12px; border-radius: var(--r-md);
+  background: var(--surface); border: 1px solid var(--hairline);
+  font-size: 12px; color: var(--ink-muted);
+}
+.policy-strip strong { color: var(--ink); }
+
+

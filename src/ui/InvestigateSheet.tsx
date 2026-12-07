@@ -1,8 +1,8 @@
 // Centro de investigación experimental de AXIOM:
-// 1) Explorar: mapa espacial de trayectorias/zonas + línea de tiempo interactiva con evidencia clicable.
-// 2) Preguntar: investigación retroactiva local (0 USD) + profundización opcional con Mistral citando sesiones.
-// 3) Mediciones: reglas en español natural sin código, dictado por voz opcional y ejecución retroactiva.
-// 4) Datos: fusión con tablas CSV, hipótesis/predicciones comprobables y ciclo de aprendizaje recurrente con vuelta atrás.
+// 1) Explorar: gráfica de tendencia con punto de cambio, mapa espacial de trayectorias/zonas y línea de tiempo con evidencia clicable.
+// 2) Preguntar: motor de 10 herramientas locales (0 USD) + Agente multipaso Mistral con selección autónoma de herramientas e incertidumbre explícita.
+// 3) Mediciones: reglas en español natural sin código, presets de zonas editables y ejecución retroactiva.
+// 4) Datos: grafo de conocimiento y procedencia, fusión CSV (Pearson + Spearman), hipótesis/predicciones y ciclos reales sobre RuntimePolicy con rollback.
 import {useEffect, useMemo, useRef, useState} from 'preact/hooks';
 import {Sheet} from './Sheets.tsx';
 import {sheetArg, toast, online} from '../app/state.ts';
@@ -14,21 +14,27 @@ import {
   loadDemoData, clearDemoData, removeSession,
 } from '../intelligence/store.ts';
 import type {EvidenceRef, InvestigationResult, SessionEvent, SessionRecord, WatchRule} from '../intelligence/types.ts';
-import {investigateLocally, buildInvestigationDigest} from '../intelligence/query.ts';
+import {investigateLocally} from '../intelligence/query.ts';
+import {buildAgentOverview} from '../intelligence/tools.ts';
+import {runMistralAgent, type AgentRunResult} from '../intelligence/agent.ts';
+import {buildKnowledgeGraph} from '../intelligence/ontology.ts';
 import {compileNaturalRule, evaluateRuleOnSession, type RuleEvalHit} from '../intelligence/rules.ts';
-import {correlateSourcesWithSessions} from '../intelligence/sources.ts';
+import {correlateSourcesWithSessions, sessionPrimaryMetric} from '../intelligence/sources.ts';
 import {clusterHardCases} from '../intelligence/learning.ts';
-import {currentUser, formatMicroUsd, investigateRemote, type InvestigateAnswer} from '../cloud/client.ts';
+import {detectChangePoint} from '../lab/physics.ts';
+import {runtimePolicy} from '../intelligence/runtime.ts';
+import {ZONE_PRESETS, setObserverZones, type ZonePresetId} from '../intelligence/observer.ts';
+import {currentUser, formatMicroUsd} from '../cloud/client.ts';
 import {IconMic, IconSend} from './icons.tsx';
 
 type Tab = 'explore' | 'ask' | 'rules' | 'data';
 
 const QUICK_QUESTIONS = [
   '¿Se desviaba el coche antes de llegar al final?',
-  '¿Qué cambió y en qué orden ocurrió?',
+  '¿Cuándo empezó a fallar el recuento o cambió el patrón?',
+  '¿Qué situaciones se repiten?',
+  '¿Qué observación permitiría distinguir estas dos explicaciones?',
   '¿Qué relación hay con los datos CSV?',
-  '¿Cómo se comporta el péndulo?',
-  '¿Hubo anomalías entre sesiones?',
 ];
 
 const QUICK_RULES = [
@@ -139,7 +145,7 @@ export function InvestigateSheet() {
         <RulesTab
           sessions={sessions}
           rules={rules}
-          activeZones={activeSession?.zones ?? []}
+          activeSession={activeSession}
           onJump={jumpToEvidence}
         />
       )}
@@ -148,6 +154,7 @@ export function InvestigateSheet() {
         <DataTab
           sessions={sessions}
           sources={sources}
+          rules={rules}
           hypotheses={hypotheses}
           learnings={learnings}
           hardCasesCount={cases.length}
@@ -180,22 +187,26 @@ function ExploreTab({
   if (!sessions.length) {
     return (
       <div class="section">
-        <div class="card">
+        <div class="card hero-card">
+          <span class="eyebrow">Plataforma experimental</span>
           <p class="answer-title">Tu mesa de investigación está lista</p>
           <p class="muted">
-            Deja la cámara observando una escena (botón Observar) o mide una rampa o un péndulo en Medir física.
+            Deja la cámara observando una escena (botón Observar) o mide una rampa o un péndulo en Medir movimiento.
             AXIOM guarda las trayectorias completas para que puedas explorar cambios, anomalías y hacer preguntas días después.
           </p>
           <div class="row">
             <button type="button" class="btn primary grow" onClick={() => void onLoadDemo()}>Cargar ejemplo interactivo</button>
           </div>
-          <p class="faint">El ejemplo incluye 4 ensayos de rampa (con desvío lateral y un freno anómalo), 1 péndulo, una tabla CSV y una regla sin código. Puedes quitarlo con un toque.</p>
+          <p class="faint">Incluye 4 ensayos de rampa (con desvío lateral y un freno anómalo), 1 péndulo, una tabla CSV y una regla sin código. Puedes retirarlo en un toque.</p>
         </div>
       </div>
     );
   }
 
-  const peers = active ? sessions.filter(s => s.sceneTag === active.sceneTag && s.id !== active.id) : [];
+  const sameSceneChrono = active
+    ? sessions.filter(s => s.sceneTag === active.sceneTag).sort((a, b) => a.startedAt - b.startedAt)
+    : [];
+  const peers = active ? sameSceneChrono.filter(s => s.id !== active.id) : [];
   const mainTraj = active?.trajectories[0] ?? null;
   const activeEvent = active?.events.find(e => e.id === selectedEventId) ?? active?.events.find(e => e.severity === 'anomaly') ?? active?.events[0] ?? null;
   const markerSec = highlightSec ?? activeEvent?.atSec ?? null;
@@ -225,7 +236,11 @@ function ExploreTab({
           <div class="row" style={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
             <div>
               <p class="answer-title">{active.title}</p>
-              <p class="faint num">{fmtDate(active.startedAt)} · escena «{active.sceneTag}»{active.sensor?.tiltDeg !== undefined ? ` · inclinación ${active.sensor.tiltDeg}°` : ''}</p>
+              <p class="faint num">
+                {fmtDate(active.startedAt)} · escena «{active.sceneTag}»
+                {active.sensor?.tiltDeg !== undefined ? ` · inclinación ${active.sensor.tiltDeg}°` : ''}
+                {active.privacyMode === 'aggregate' ? ' · agregado privado' : ''}
+              </p>
             </div>
             <span class={'status ' + (active.summary.anomalyCount > 0 ? 'bad' : 'good')}>
               {active.summary.anomalyCount > 0 ? `${active.summary.anomalyCount} anomalía(s)` : 'normal'}
@@ -247,12 +262,16 @@ function ExploreTab({
           ) : (
             <div class="stats">
               <div><strong class="num">{fmt(active.durationSec, 1)} s</strong><span>duración</span></div>
-              <div><strong class="num">{active.summary.objectCount}</strong><span>objetos</span></div>
+              <div><strong class="num">{active.summary.objectCount}</strong><span>elementos</span></div>
               <div><strong class="num">{Math.round(active.summary.changeScore * 100)} %</strong><span>cambio máx.</span></div>
             </div>
           )}
 
           <SpatialMap session={active} markerSec={markerSec} />
+
+          {sameSceneChrono.length >= 2 && (
+            <TrendSparkline sessions={sameSceneChrono} activeId={active.id} onSelect={onSelectSession} />
+          )}
 
           {peers.length > 0 && (
             <p class="muted num">
@@ -303,7 +322,7 @@ function ExploreTab({
               </div>
             </div>
             <div class="row">
-              <button type="button" class="btn primary grow" onClick={onQuickAsk}>Hacer una pregunta sobre esto</button>
+              <button type="button" class="btn primary grow" onClick={onQuickAsk}>Investigar este hallazgo</button>
               {!active.id.startsWith('demo-') && (
                 <button type="button" class="btn ghost small" onClick={() => void onDeleteSession(active.id)}>Borrar</button>
               )}
@@ -315,6 +334,48 @@ function ExploreTab({
   );
 }
 
+/** Gráfica de tendencia entre sesiones con marcador automático de punto de cambio (regime shift). */
+function TrendSparkline({sessions, activeId, onSelect}: {sessions: SessionRecord[]; activeId: string; onSelect: (id: string) => void}) {
+  const pts = sessions.map(s => {
+    const pm = sessionPrimaryMetric(s);
+    return {id: s.id, title: s.title, value: pm ? pm.value : s.summary.objectCount, unit: pm ? pm.unit : 'elem.', anomaly: s.summary.anomalyCount > 0};
+  });
+  const vals = pts.map(p => p.value);
+  const cp = detectChangePoint(vals);
+  const minV = Math.min(...vals);
+  const maxV = Math.max(...vals);
+  const span = Math.max(1e-3, maxV - minV);
+  const W = 320, H = 78, padX = 18, padY = 16;
+  const xAt = (i: number) => pts.length === 1 ? W / 2 : padX + (i / (pts.length - 1)) * (W - padX * 2);
+  const yAt = (v: number) => H - padY - ((v - minV) / span) * (H - padY * 2);
+  const poly = pts.map((p, i) => `${xAt(i).toFixed(1)},${yAt(p.value).toFixed(1)}`).join(' ');
+
+  return (
+    <div class="spark-wrap">
+      <div class="row" style={{justifyContent: 'space-between'}}>
+        <span class="eyebrow">Evolución en «{sessions[0]!.sceneTag}» ({pts[0]!.unit})</span>
+        {cp.found && <span class="faint num">Cambio en #{cp.index + 1} ({cp.deltaPct >= 0 ? '+' : ''}{cp.deltaPct.toFixed(0)} %)</span>}
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} class="spark-svg" role="img" aria-label={`Tendencia entre ${pts.length} sesiones`}>
+        {cp.found && (
+          <line x1={xAt(cp.index)} y1="6" x2={xAt(cp.index)} y2={H - 6} stroke="var(--danger)" stroke-dasharray="3 3" stroke-width="1.2" />
+        )}
+        <polyline points={poly} fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        {pts.map((p, i) => {
+          const isAct = p.id === activeId;
+          return (
+            <g key={p.id} style={{cursor: 'pointer'}} onClick={() => onSelect(p.id)}>
+              {isAct && <circle cx={xAt(i)} cy={yAt(p.value)} r="7" fill="rgba(243,181,74,0.22)" />}
+              <circle cx={xAt(i)} cy={yAt(p.value)} r={isAct ? '4' : '3'} fill={p.anomaly ? 'var(--danger)' : isAct ? 'var(--ink)' : 'var(--accent)'} />
+              <title>{`${p.title}: ${fmt(p.value, 2)} ${p.unit}`}</title>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
 /** Mapa espacial interactivo (zonas, trayectorias, rumbo inicial y marcador temporal del hallazgo activo). */
 function SpatialMap({session, markerSec}: {session: SessionRecord; markerSec: number | null}) {
   const W = 320, H = 186;
@@ -322,7 +383,6 @@ function SpatialMap({session, markerSec}: {session: SessionRecord; markerSec: nu
   const sx = (x: number) => pad + Math.max(0, Math.min(1, x)) * (W - pad * 2);
   const sy = (y: number) => pad + Math.max(0, Math.min(1, y)) * (H - pad * 2);
 
-  // Punto más cercano al instante seleccionado
   let marker: {x: number; y: number; label: string} | null = null;
   if (markerSec !== null) {
     let bestDist = Infinity;
@@ -337,6 +397,8 @@ function SpatialMap({session, markerSec}: {session: SessionRecord; markerSec: nu
   return (
     <svg viewBox={`0 0 ${W} ${H}`} class="spatial-map" role="img" aria-label={`Mapa espacial de trayectorias y zonas de ${session.title}`}>
       <rect x={pad} y={pad} width={W - pad * 2} height={H - pad * 2} rx="8" fill="none" stroke="var(--hairline-strong)" stroke-dasharray="4 4" />
+      <line x1={W / 2} y1={pad} x2={W / 2} y2={H - pad} stroke="var(--hairline)" stroke-width="0.8" />
+      <line x1={pad} y1={H / 2} x2={W - pad} y2={H / 2} stroke="var(--hairline)" stroke-width="0.8" />
       {session.zones.map(z => (
         <g key={z.id}>
           <rect
@@ -386,35 +448,42 @@ function AskTab({
 }) {
   const [question, setQuestion] = useState('');
   const [localRes, setLocalRes] = useState<InvestigationResult | null>(null);
-  const [remoteRes, setRemoteRes] = useState<{answer: InvestigateAnswer; model: string; cost: number | null; cached: boolean} | null>(null);
+  const [agentRes, setAgentRes] = useState<AgentRunResult | null>(null);
+  const [agentProgress, setAgentProgress] = useState('');
   const [askingRemote, setAskingRemote] = useState(false);
   const [remoteError, setRemoteError] = useState('');
 
-  const digest = useMemo(() => buildInvestigationDigest(question || 'Resumen general', sessions, sources, rules, hypotheses), [question, sessions, sources, rules, hypotheses]);
+  const ctx = useMemo(() => ({sessions, sources, rules, hypotheses}), [sessions, sources, rules, hypotheses]);
+  const overview = useMemo(() => buildAgentOverview(ctx), [ctx]);
   const signedIn = Boolean(currentUser());
 
   function runLocal(qText: string) {
     const cleanQ = qText.trim();
     if (!cleanQ) return;
     setQuestion(cleanQ);
-    setRemoteRes(null);
+    setAgentRes(null);
     setRemoteError('');
     const result = investigateLocally(cleanQ, sessions, sources, rules, hypotheses);
     setLocalRes(result);
   }
 
-  async function runMistral() {
+  async function runAgent() {
     const cleanQ = question.trim();
     if (!cleanQ) return;
     setAskingRemote(true);
     setRemoteError('');
+    setAgentProgress('Iniciando agente investigador…');
     try {
-      const resp = await investigateRemote(cleanQ, digest);
-      setRemoteRes({answer: resp.answer, model: resp.model, cost: resp.cost, cached: resp.cached});
+      const out = await runMistralAgent(cleanQ, ctx, {
+        maxSteps: 3,
+        onProgress: msg => setAgentProgress(msg),
+      });
+      setAgentRes(out);
     } catch (err) {
       setRemoteError((err as Error).message);
     } finally {
       setAskingRemote(false);
+      setAgentProgress('');
     }
   }
 
@@ -427,19 +496,19 @@ function AskTab({
     <div class="section">
       {!sessions.length && (
         <div class="card">
-          <p class="muted">Aún no hay sesiones guardadas para investigar. Carga el ejemplo interactivo para probar preguntas retroactivas ahora mismo.</p>
+          <p class="muted">Aún no hay sesiones guardadas para investigar. Carga el ejemplo interactivo para probar preguntas retroactivas y herramientas ahora mismo.</p>
           <button type="button" class="btn primary" onClick={() => void onLoadDemo()}>Cargar ejemplo interactivo</button>
         </div>
       )}
 
       <div class="field">
-        <label for="inv-q">Pregunta sobre tus sesiones, trayectorias o tablas CSV</label>
+        <label for="inv-q">Pregunta sobre tus sesiones, cambios, recuentos o tablas CSV</label>
         <div class="row">
           <input
             id="inv-q"
             class="input grow"
             value={question}
-            placeholder="Ej.: ¿Se desviaba el coche antes de llegar al final?"
+            placeholder="Ej.: ¿Cuándo empezó a fallar el recuento? o ¿Se desviaba el coche?"
             onInput={e => setQuestion((e.target as HTMLInputElement).value)}
             onKeyDown={e => { if (e.key === 'Enter') runLocal(question); }}
           />
@@ -460,11 +529,28 @@ function AskTab({
             <span class="faint num">{localRes.evidence.length} cita(s)</span>
           </div>
           <p class="answer-title">{localRes.answer}</p>
+
+          {localRes.toolsUsed && localRes.toolsUsed.length > 0 && (
+            <div class="tool-trace" aria-label="Herramientas ejecutadas">
+              {localRes.toolsUsed.map((t, i) => (
+                <span key={i} class="tool-pill-sm num">{t.name}</span>
+              ))}
+            </div>
+          )}
+
           {localRes.findings.length > 0 && (
             <ul class="bullets">
               {localRes.findings.map((f, i) => <li key={i}>{f}</li>)}
             </ul>
           )}
+
+          {localRes.uncertainty && (
+            <div class="uncertainty-box">
+              <span class="eyebrow">Qué sigue siendo incierto</span>
+              <p class="muted">{localRes.uncertainty}</p>
+            </div>
+          )}
+
           {localRes.evidence.length > 0 && (
             <div class="section" style={{gap: '8px'}}>
               <h3>Evidencia que lo sostiene (toca para abrir)</h3>
@@ -478,6 +564,7 @@ function AskTab({
               </div>
             </div>
           )}
+
           {localRes.suggestedHypothesis && (
             <div class="row">
               <button type="button" class="btn small" onClick={() => void saveSuggestedHyp(localRes.suggestedHypothesis!.title, localRes.suggestedHypothesis!.statement, 'axiom')}>
@@ -488,63 +575,68 @@ function AskTab({
           {localRes.nextObservation && <p class="faint">Siguiente observación sugerida: {localRes.nextObservation}</p>}
 
           <details class="panel">
-            <summary>Profundizar con Mistral (vista previa de datos)</summary>
+            <summary>Investigar con Mistral Agente (elige herramientas · vista previa)</summary>
             <div class="panel-body">
-              <p class="muted">Solo se envía este resumen estructurado de mediciones (sin fotos ni metadatos personales). Usa `ministral-14b-2512` dentro del tope de 1,00 USD.</p>
-              <pre class="payload">{(() => { try { return JSON.stringify(JSON.parse(digest), null, 2); } catch { return digest; } })()}</pre>
+              <p class="muted">
+                Mistral (`ministral-14b-2512`) recibe este índice de escenas y el catálogo de 10 herramientas locales, elige cuáles ejecutar en tu dispositivo (hasta 3 pasos, sin fotos ni EXIF) y sintetiza las pruebas dentro del tope de 1,00 USD.
+              </p>
+              <pre class="payload">{JSON.stringify({escenas: overview['escenas'], fuentes_csv: overview['fuentes_csv'], herramientas: 10}, null, 2)}</pre>
+              {agentProgress && <p class="faint num">{agentProgress}</p>}
               {remoteError && <p style={{color: 'var(--danger)'}}>{remoteError}</p>}
               <button
                 type="button"
                 class="btn primary"
                 disabled={!signedIn || !online.value || askingRemote || !question.trim()}
-                onClick={() => void runMistral()}
+                onClick={() => void runAgent()}
               >
-                {askingRemote ? 'Consultando a Mistral…' : !signedIn ? 'Inicia sesión en Ajustes para usar Mistral' : !online.value ? 'Sin conexión' : 'Enviar resumen a Mistral'}
+                {askingRemote ? (agentProgress || 'Investigando con Mistral…') : !signedIn ? 'Inicia sesión en Ajustes para usar Mistral' : !online.value ? 'Sin conexión' : 'Lanzar investigación con Mistral'}
               </button>
             </div>
           </details>
         </div>
       )}
 
-      {remoteRes && (
+      {agentRes && (
         <div class="card" aria-live="polite">
           <div class="row" style={{justifyContent: 'space-between'}}>
-            <span class="status hypothesis">Mistral ({remoteRes.model})</span>
-            <span class="faint num">{remoteRes.cached ? 'caché · 0 USD' : remoteRes.cost !== null ? formatMicroUsd(remoteRes.cost) : ''}</span>
+            <span class="status hypothesis">Mistral Agente · {agentRes.result.steps ?? 1} paso(s)</span>
+            <span class="faint num">{agentRes.totalCostMicroUsd === 0 ? 'caché · 0 USD' : formatMicroUsd(agentRes.totalCostMicroUsd)}</span>
           </div>
-          {remoteRes.answer.refusal ? (
-            <p class="warn">{remoteRes.answer.refusal}</p>
+          {agentRes.refusal ? (
+            <p class="warn">{agentRes.refusal}</p>
           ) : <>
-            <p>{remoteRes.answer.answer}</p>
-            {remoteRes.answer.findings.length > 0 && (
-              <ul class="bullets">{remoteRes.answer.findings.map((f, i) => <li key={i}>{f}</li>)}</ul>
-            )}
-            {remoteRes.answer.evidence_refs.length > 0 && (
-              <div class="evidence-list">
-                {remoteRes.answer.evidence_refs.map((r, i) => {
-                  const sec = Number(String(r.at_sec).replace(',', '.'));
-                  return (
-                    <button key={i} type="button" class="evidence-btn" onClick={() => onJump({
-                      sessionId: r.session_id,
-                      sessionTitle: sessions.find(s => s.id === r.session_id)?.title ?? r.session_id,
-                      atSec: Number.isFinite(sec) ? sec : undefined,
-                      metric: r.metric,
-                      note: r.note,
-                    })}>
-                      <strong>{r.session_id}{r.at_sec ? ` · ${r.at_sec} s` : ''}</strong>
-                      <span class="faint">{r.metric ? `${r.metric}: ` : ''}{r.note}</span>
-                    </button>
-                  );
-                })}
+            <p class="answer-title">{agentRes.result.answer}</p>
+            {agentRes.result.toolsUsed && agentRes.result.toolsUsed.length > 0 && (
+              <div class="tool-trace">
+                {agentRes.result.toolsUsed.map((t, i) => <span key={i} class="tool-pill-sm num">{t.name}</span>)}
               </div>
             )}
-            {remoteRes.answer.hypotheses.map((h, i) => (
+            {agentRes.result.findings.length > 0 && (
+              <ul class="bullets">{agentRes.result.findings.map((f, i) => <li key={i}>{f}</li>)}</ul>
+            )}
+            {agentRes.result.uncertainty && (
+              <div class="uncertainty-box">
+                <span class="eyebrow">Incertidumbre declarada</span>
+                <p class="muted">{agentRes.result.uncertainty}</p>
+              </div>
+            )}
+            {agentRes.result.evidence.length > 0 && (
+              <div class="evidence-list">
+                {agentRes.result.evidence.map((ev, i) => (
+                  <button key={i} type="button" class="evidence-btn" onClick={() => onJump(ev)}>
+                    <strong>{ev.sessionTitle}{ev.atSec !== undefined ? ` · ${fmt(ev.atSec, 2)} s` : ''}</strong>
+                    <span class="faint">{ev.note}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {agentRes.hypotheses.map((h, i) => (
               <div key={i} class="row" style={{justifyContent: 'space-between'}}>
                 <span class="muted"><strong>Hipótesis:</strong> {h.title} — {h.statement}</span>
                 <button type="button" class="btn small" onClick={() => void saveSuggestedHyp(h.title, h.statement, 'mistral')}>Guardar</button>
               </div>
             ))}
-            {remoteRes.answer.next_observation && <p class="faint">Próxima prueba sugerida: {remoteRes.answer.next_observation}</p>}
+            {agentRes.result.nextObservation && <p class="faint">Próxima observación sugerida: {agentRes.result.nextObservation}</p>}
           </>}
         </div>
       )}
@@ -555,17 +647,19 @@ function AskTab({
 /* ============================ 3. MEDICIONES SIN CÓDIGO ============================ */
 
 function RulesTab({
-  sessions, rules, activeZones, onJump,
+  sessions, rules, activeSession, onJump,
 }: {
   sessions: SessionRecord[];
   rules: WatchRule[];
-  activeZones: SessionRecord['zones'];
+  activeSession: SessionRecord | null;
   onJump: (ref: EvidenceRef) => void;
 }) {
   const [text, setText] = useState('');
   const [listening, setListening] = useState(false);
+  const [selectedPreset, setSelectedPreset] = useState<ZonePresetId>('ab');
   const [replay, setReplay] = useState<{ruleName: string; hits: {session: SessionRecord; hit: RuleEvalHit}[]} | null>(null);
 
+  const activeZones = activeSession?.zones ?? ZONE_PRESETS[selectedPreset].zones;
   const preview = useMemo(() => text.trim().length >= 6 ? compileNaturalRule(text, activeZones) : null, [text, activeZones]);
   const SpeechCtor = typeof window !== 'undefined'
     ? ((window as unknown as {SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec}).SpeechRecognition
@@ -597,6 +691,12 @@ function RulesTab({
     const rule = await addNaturalRule(text, activeZones);
     setText('');
     toast(`Regla «${rule.name}» guardada.`, 'success');
+  }
+
+  function applyZonePreset(id: ZonePresetId) {
+    setSelectedPreset(id);
+    setObserverZones(ZONE_PRESETS[id].zones, activeSession?.sceneTag ?? 'escena');
+    toast(`Zonas activas: ${ZONE_PRESETS[id].label}`, 'info');
   }
 
   function runRetroactive(rule: WatchRule) {
@@ -653,6 +753,18 @@ function RulesTab({
         </div>
       </div>
 
+      <div class="card">
+        <h3>Zonas de observación para cámara</h3>
+        <p class="muted">Elige la disposición de zonas que usará el observador autónomo. «Calle agregada» omite miniaturas y registra solo recuentos.</p>
+        <div class="quick-chips" role="group" aria-label="Disposición de zonas">
+          {(Object.entries(ZONE_PRESETS) as [ZonePresetId, typeof ZONE_PRESETS[ZonePresetId]][]).map(([id, preset]) => (
+            <button key={id} type="button" class="quick-chip" aria-pressed={selectedPreset === id} onClick={() => applyZonePreset(id)}>
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div class="section">
         <h3>Reglas guardadas ({rules.length})</h3>
         {rules.length === 0 ? (
@@ -706,13 +818,14 @@ function RulesTab({
   );
 }
 
-/* ============================ 4. DATOS, HIPÓTESIS Y APRENDIZAJE ============================ */
+/* ============================ 4. DATOS, GRAFO, HIPÓTESIS Y APRENDIZAJE REAL ============================ */
 
 function DataTab({
-  sessions, sources, hypotheses, learnings, hardCasesCount, hardCasesList, onJump,
+  sessions, sources, rules, hypotheses, learnings, hardCasesCount, hardCasesList, onJump,
 }: {
   sessions: SessionRecord[];
   sources: ReturnType<typeof liveSources.peek>;
+  rules: WatchRule[];
   hypotheses: ReturnType<typeof liveHypotheses.peek>;
   learnings: ReturnType<typeof liveLearnings.peek>;
   hardCasesCount: number;
@@ -728,6 +841,8 @@ function DataTab({
 
   const correlations = useMemo(() => correlateSourcesWithSessions(sources, sessions), [sources, sessions]);
   const clusters = useMemo(() => clusterHardCases(hardCasesList), [hardCasesList]);
+  const graph = useMemo(() => buildKnowledgeGraph(sessions, sources, rules, hypotheses), [sessions, sources, rules, hypotheses]);
+  const policy = runtimePolicy.value;
 
   async function onImportCsv() {
     try {
@@ -768,18 +883,39 @@ function DataTab({
   async function onProposeCycle() {
     const cycle = await runLearningCycle();
     if (!cycle) {
-      toast('Aún no hay casos repetidos ni hallazgos retroactivos nuevos que proponer.', 'info');
+      toast('No hay mejoras pendientes con evidencia suficiente todavía.', 'info');
       return;
     }
-    toast(`Propuesta generada: ${cycle.title}`, 'success');
+    toast(`Propuesta verificada: ${cycle.title}`, 'success');
   }
 
   return (
     <div class="section">
+      {/* Grafo de conocimiento y procedencia */}
+      {graph.nodes.length > 0 && (
+        <div class="card">
+          <h3>Grafo de conocimiento y procedencia</h3>
+          <div class="stats">
+            <div><strong class="num">{graph.summary.scenes}</strong><span>escenas</span></div>
+            <div><strong class="num">{graph.summary.objects}</strong><span>objetos</span></div>
+            <div><strong class="num">{graph.summary.edges}</strong><span>conexiones</span></div>
+          </div>
+          {graph.edges.filter(e => e.relation !== 'belongs_to_scene' && e.relation !== 'observed_in').slice(0, 4).map((e, idx) => (
+            <div key={idx} class="rule-preview">
+              <div class="row" style={{justifyContent: 'space-between'}}>
+                <strong>{e.relation}</strong>
+                <span class="faint num">origen: {e.provenance.derivedBy}</span>
+              </div>
+              <span class="muted">{e.summary}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Fuentes CSV y correlaciones */}
       <div class="card">
         <h3>Fuentes externas (CSV / hojas de cálculo)</h3>
-        <p class="muted">Cruza tus sesiones de cámara con variables externas (ángulo, masa, temperatura, horario). AXIOM calcula la correlación de Pearson automáticamente.</p>
+        <p class="muted">Cruza tus sesiones de cámara con variables externas (ángulo, masa, iluminación, temperatura). AXIOM calcula correlaciones automáticamente.</p>
         <div class="row">
           <input aria-label="Nombre de la tabla CSV" class="input grow" value={csvName} onInput={e => setCsvName((e.target as HTMLInputElement).value)} placeholder="nombre.csv" />
           <button type="button" class="btn small" onClick={() => fileRef.current?.click()}>Elegir archivo</button>
@@ -876,15 +1012,23 @@ function DataTab({
         </details>
       </div>
 
-      {/* Aprendizaje recurrente sin convertir al usuario en entrenador */}
+      {/* Aprendizaje recurrente con efecto real sobre RuntimePolicy, reglas y sesiones */}
       <div class="card">
         <div class="row" style={{justifyContent: 'space-between'}}>
-          <h3>Aprendizaje recurrente auditado</h3>
+          <h3>Aprendizaje recurrente real</h3>
           <span class="faint num">{hardCasesCount} caso(s) dudoso(s)</span>
         </div>
         <p class="muted">
-          AXIOM recopila en silencio observaciones ambiguas y re-analiza sesiones antiguas cuando mejora. Cada propuesta muestra antes/después y permite volver atrás con un toque.
+          Separa mejoras de <strong>capacidad general</strong> (política activa de T4, seguimiento y ruido) de <strong>conocimiento de escena</strong> (líneas base y hallazgos retroactivos). Adoptar modifica el comportamiento real; volver atrás lo restaura exactamente.
         </p>
+
+        <div class="policy-strip num">
+          <span>Margen T4: <strong>{policy.priorSoftMargin.toFixed(2)}</strong></span>
+          <span>Oclusión Tracker: <strong>{policy.trackMaxAgeSec.toFixed(1)} s</strong></span>
+          <span>Umbral cambio: <strong>{Math.round(policy.sceneChangeThreshold * 100)} %</strong></span>
+          <span>Ajustes clase: <strong>{Object.keys(policy.priorClassPenalty).length}</strong></span>
+        </div>
+
         {clusters.length > 0 && (
           <p class="faint">Familias ambiguas detectadas: {clusters.slice(0, 3).map(c => `${c.label} (${c.count})`).join(', ')}.</p>
         )}
@@ -895,14 +1039,20 @@ function DataTab({
             {learnings.map(c => (
               <div key={c.id} class="card-row">
                 <div class="section" style={{gap: '6px'}}>
-                  <div class="row" style={{justifyContent: 'space-between'}}>
+                  <div class="row" style={{justifyContent: 'space-between', flexWrap: 'wrap'}}>
                     <strong>{c.title}</strong>
-                    <span class={'status ' + (c.status === 'adopted' ? 'good' : c.status === 'reverted' ? 'bad' : 'weak')}>
-                      {c.status === 'adopted' ? 'adoptada' : c.status === 'reverted' ? 'revertida' : 'propuesta'}
-                    </span>
+                    <div class="row" style={{gap: '6px'}}>
+                      <span class="status">{c.scope === 'general' ? 'capacidad general' : 'escena'}</span>
+                      <span class={'status ' + (c.status === 'adopted' ? 'good' : c.status === 'reverted' ? 'bad' : 'weak')}>
+                        {c.status === 'adopted' ? 'adoptada' : c.status === 'reverted' ? 'revertida' : 'propuesta'}
+                      </span>
+                    </div>
                   </div>
                   <p class="muted">{c.explanation}</p>
                   <p class="faint num">Antes: {c.beforeMetric} · Después: {c.afterMetric}</p>
+                  {c.validationReport && (
+                    <p class="faint num">Verificación ({c.validationReport.evaluatedOn}): {c.validationReport.beforeScore} → {c.validationReport.afterScore} · regresión: {c.validationReport.regressionCheck}</p>
+                  )}
                   {c.retroactiveFindings.length > 0 && (
                     <div class="evidence-list">
                       {c.retroactiveFindings.slice(0, 3).map((rf, idx) => (
@@ -917,10 +1067,10 @@ function DataTab({
                   )}
                   <div class="row">
                     {c.status !== 'adopted' && (
-                      <button type="button" class="btn primary small" onClick={() => void adoptLearningCycle(c.id)}>Adoptar mejora</button>
+                      <button type="button" class="btn primary small" onClick={() => void adoptLearningCycle(c.id).then(() => toast('Mejora aplicada al sistema activo.', 'success'))}>Adoptar mejora</button>
                     )}
                     {c.status === 'adopted' && (
-                      <button type="button" class="btn ghost small" onClick={() => void revertLearningCycle(c.id)}>Volver atrás</button>
+                      <button type="button" class="btn ghost small" onClick={() => void revertLearningCycle(c.id).then(() => toast('Estado anterior restaurado exactamente.', 'info'))}>Volver atrás</button>
                     )}
                   </div>
                 </div>

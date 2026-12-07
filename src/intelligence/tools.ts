@@ -1,0 +1,609 @@
+// Catálogo de herramientas analíticas componibles de AXIOM.
+// Tanto el investigador local (0 USD) como el agente de Mistral eligen e invocan exactamente
+// las mismas herramientas deterministas sobre las sesiones crudas, devolviendo datos verificables y citas clicables.
+import type {DataSourceRecord, EvidenceRef, HypothesisRecord, SessionRecord, WatchRule} from './types.ts';
+import {analyzePendulum, analyzeRamp, analyzeZones, detectChangePoint, robustAnomalyZ, spearman} from '../lab/physics.ts';
+import {correlateSourcesWithSessions, pearson, sessionPrimaryMetric} from './sources.ts';
+import {compileNaturalRule, evaluateRuleOnSession} from './rules.ts';
+import {buildKnowledgeGraph, queryGraphNeighborhood} from './ontology.ts';
+
+export type ToolName =
+  | 'list_sessions'
+  | 'inspect_session'
+  | 'analyze_trajectories'
+  | 'compare_periods'
+  | 'detect_change_point'
+  | 'find_recurring_situations'
+  | 'correlate_sources'
+  | 'evaluate_rule_retroactive'
+  | 'query_knowledge_graph'
+  | 'design_discriminating_experiment';
+
+export interface ToolContext {
+  sessions: SessionRecord[];
+  sources: DataSourceRecord[];
+  rules: WatchRule[];
+  hypotheses: HypothesisRecord[];
+}
+
+export interface ToolOutput {
+  tool: ToolName;
+  ok: boolean;
+  summary: string;
+  data: Record<string, unknown>;
+  evidence: EvidenceRef[];
+  uncertainty?: string;
+}
+
+export const TOOL_CATALOG: {name: ToolName; description: string; args: string}[] = [
+  {name: 'list_sessions', description: 'Lista sesiones filtrando por escena, modo o anomalías.', args: '{sceneTag?, onlyAnomalies?, limit?}'},
+  {name: 'inspect_session', description: 'Devuelve eventos cronológicos, zonas, sensores y trayectorias de una sesión.', args: '{sessionId}'},
+  {name: 'analyze_trajectories', description: 'Ejecuta física multimétodo (velocidad OLS vs Theil-Sen, aceleración, deriva lateral final, período de péndulo, paradas y zonas).', args: '{sceneTag?, objectLabel?}'},
+  {name: 'compare_periods', description: 'Divide las sesiones de una escena en dos mitades o antes/después de un corte y compara métricas.', args: '{sceneTag?, metric?, splitIndex?}'},
+  {name: 'detect_change_point', description: 'Detecta en qué sesión exacta empezó a cambiar o fallar una métrica (recuento, velocidad, tránsito, anomalías, ruido) y qué más cambió a la vez.', args: '{sceneTag?, metric?}'},
+  {name: 'find_recurring_situations', description: 'Encuentra secuencias de eventos, alertas, paradas o anomalías que se repiten entre sesiones.', args: '{sceneTag?}'},
+  {name: 'correlate_sources', description: 'Cruza tablas CSV y sensores (inclinación) con métricas de sesiones usando Pearson y Spearman.', args: '{sceneTag?}'},
+  {name: 'evaluate_rule_retroactive', description: 'Compila una regla en español natural (o usa una existente) y la ejecuta retroactivamente en todas las sesiones.', args: '{naturalText?, ruleId?}'},
+  {name: 'query_knowledge_graph', description: 'Recorre entidades, relaciones, hipótesis y procedencia alrededor de un término o escena.', args: '{query}'},
+  {name: 'design_discriminating_experiment', description: 'Propone qué observación o experimento concreto permite distinguir entre dos explicaciones rivales o explicar una anomalía.', args: '{explanationA?, explanationB?, sceneTag?}'},
+];
+
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+
+function activeSessions(ctx: ToolContext, sceneTag?: string): SessionRecord[] {
+  const base = ctx.sessions.filter(s => !s.deleted).sort((a, b) => a.startedAt - b.startedAt);
+  if (!sceneTag) return base;
+  const q = norm(sceneTag);
+  const filtered = base.filter(s => norm(s.sceneTag).includes(q) || norm(s.title).includes(q));
+  return filtered.length ? filtered : base;
+}
+
+export type MetricKey = 'objectCount' | 'speed' | 'transit_time' | 'anomalyCount' | 'changeScore' | 'lateral_drift' | 'period';
+
+function readSessionMetric(s: SessionRecord, metric: MetricKey): {value: number; unit: string} | null {
+  switch (metric) {
+    case 'objectCount':
+      return {value: s.summary.objectCount, unit: 'objetos'};
+    case 'anomalyCount':
+      return {value: s.summary.anomalyCount, unit: 'anomalías'};
+    case 'changeScore':
+      return {value: Number((s.summary.changeScore * 100).toFixed(1)), unit: '% cambio'};
+    case 'speed': {
+      for (const tr of s.trajectories) {
+        const r = tr.ramp ?? analyzeRamp(tr.points);
+        if (r.valid) return {value: r.speedOls, unit: r.unit === 'm' ? 'm/s' : 'u/s'};
+      }
+      return null;
+    }
+    case 'lateral_drift': {
+      for (const tr of s.trajectories) {
+        const r = tr.ramp ?? analyzeRamp(tr.points);
+        if (r.valid) return {value: r.unit === 'm' ? r.lateralEndMax * 100 : r.lateralEndMax, unit: r.unit === 'm' ? 'cm' : 'u'};
+      }
+      return null;
+    }
+    case 'period': {
+      for (const tr of s.trajectories) {
+        const p = tr.pendulum ?? analyzePendulum(tr.points);
+        if (p.valid) return {value: p.periodZeroCross, unit: 's'};
+      }
+      return null;
+    }
+    case 'transit_time': {
+      const z = analyzeZones(s.trajectories, s.zones);
+      if (z.transits.length) return {value: z.transits[0]!.transitSec, unit: 's'};
+      return {value: s.durationSec, unit: 's'};
+    }
+  }
+}
+
+/** Ejecuta cualquier herramienta del catálogo sobre los datos locales y devuelve salida estructurada + citas. */
+export function runTool(
+  name: ToolName,
+  rawArgs: Record<string, unknown> = {},
+  ctx: ToolContext,
+): ToolOutput {
+  const sceneTag = typeof rawArgs['sceneTag'] === 'string' && rawArgs['sceneTag'].trim() ? rawArgs['sceneTag'].trim() : undefined;
+
+  switch (name) {
+    case 'list_sessions': {
+      let list = activeSessions(ctx, sceneTag);
+      if (rawArgs['onlyAnomalies'] === true) list = list.filter(s => s.summary.anomalyCount > 0);
+      const limit = Math.min(20, Math.max(1, Number(rawArgs['limit'] ?? 12)));
+      const slice = list.slice(-limit);
+      return {
+        tool: name,
+        ok: true,
+        summary: `${slice.length} sesiones encontradas${sceneTag ? ` en «${sceneTag}»` : ''}.`,
+        data: {
+          total: list.length,
+          sessions: slice.map(s => {
+            const pm = sessionPrimaryMetric(s);
+            return {
+              id: s.id, title: s.title, sceneTag: s.sceneTag, mode: s.mode,
+              durationSec: s.durationSec, objects: s.summary.objectCount,
+              anomalies: s.summary.anomalyCount, changeScore: s.summary.changeScore,
+              tiltDeg: s.sensor?.tiltDeg ?? null,
+              primaryMetric: pm ? `${pm.value.toFixed(2)} ${pm.unit}` : null,
+              headline: s.summary.headline,
+            };
+          }),
+        },
+        evidence: slice.slice(-3).map(s => ({sessionId: s.id, sessionTitle: s.title, note: s.summary.headline})),
+      };
+    }
+
+    case 'inspect_session': {
+      const sid = String(rawArgs['sessionId'] ?? '').trim();
+      const s = ctx.sessions.find(x => !x.deleted && (x.id === sid || norm(x.title).includes(norm(sid)))) ?? activeSessions(ctx).at(-1);
+      if (!s) return {tool: name, ok: false, summary: 'No se encontró la sesión solicitada.', data: {}, evidence: []};
+      const zones = analyzeZones(s.trajectories, s.zones);
+      return {
+        tool: name,
+        ok: true,
+        summary: `${s.title}: ${s.events.length} eventos, ${s.trajectories.length} trayectorias, ${s.summary.anomalyCount} anomalías.`,
+        data: {
+          id: s.id, title: s.title, sceneTag: s.sceneTag, durationSec: s.durationSec,
+          calibrated: s.calibrated, sensor: s.sensor ?? null, privacyMode: s.privacyMode ?? 'personal',
+          events: s.events.slice(0, 14).map(e => ({atSec: e.atSec, kind: e.kind, severity: e.severity, title: e.title, detail: e.detail, zScore: e.zScore})),
+          transits: zones.transits.slice(0, 8),
+        },
+        evidence: s.events.slice(0, 4).map(e => ({
+          sessionId: s.id, sessionTitle: s.title, eventId: e.id, atSec: e.atSec, note: `${e.title}: ${e.detail}`,
+        })),
+      };
+    }
+
+    case 'analyze_trajectories': {
+      const list = activeSessions(ctx, sceneTag);
+      const labelFilter = typeof rawArgs['objectLabel'] === 'string' && rawArgs['objectLabel'].trim() ? norm(rawArgs['objectLabel']) : '';
+      const rampRows: Record<string, unknown>[] = [];
+      const pendRows: Record<string, unknown>[] = [];
+      const evidence: EvidenceRef[] = [];
+
+      for (const s of list) {
+        for (const tr of s.trajectories) {
+          if (labelFilter && !norm(tr.label).includes(labelFilter)) continue;
+          const r = tr.ramp ?? analyzeRamp(tr.points);
+          if (r.valid) {
+            rampRows.push({
+              sessionId: s.id, title: s.title, label: tr.label,
+              speedOls: Number(r.speedOls.toFixed(3)), speedRobust: Number(r.speedRobust.toFixed(3)),
+              agreement: r.methodAgreement, accel: Number(r.accel.toFixed(3)),
+              lateralEarly: Number(r.lateralEarlyMax.toFixed(4)), lateralEnd: Number(r.lateralEndMax.toFixed(4)),
+              direction: r.lateralDirection, driftedBeforeEnd: r.driftedBeforeEnd, unit: r.unit,
+            });
+            if (r.driftedBeforeEnd || rampRows.length <= 4) {
+              const unit = r.unit === 'm' ? 'cm' : 'u';
+              const val = (r.lateralEndMax * (r.unit === 'm' ? 100 : 1)).toFixed(r.unit === 'm' ? 1 : 3);
+              evidence.push({
+                sessionId: s.id, sessionTitle: s.title, atSec: Number((tr.endSec * 0.8).toFixed(2)),
+                metric: 'trayectoria',
+                note: `${tr.label}: ${r.speedOls.toFixed(2)} ${r.unit}/s (${r.methodAgreement}) · desvío final ${val} ${unit} (${r.lateralDirection}).`,
+              });
+            }
+          }
+          const p = tr.pendulum ?? analyzePendulum(tr.points);
+          if (p.valid) {
+            pendRows.push({
+              sessionId: s.id, title: s.title, cycles: p.cycles,
+              periodZeroCross: Number(p.periodZeroCross.toFixed(3)),
+              periodPeaks: p.periodPeaks ? Number(p.periodPeaks.toFixed(3)) : null,
+              agreement: p.methodAgreement, equivalentLengthCm: p.equivalentLengthM ? Number((p.equivalentLengthM * 100).toFixed(1)) : null,
+              dampingRatio: Number(p.dampingRatio.toFixed(3)),
+            });
+            evidence.push({
+              sessionId: s.id, sessionTitle: s.title, atSec: tr.endSec, metric: 'péndulo',
+              note: `T = ${p.periodZeroCross.toFixed(3)} s (${p.cycles} ciclos, ${p.methodAgreement}).`,
+            });
+          }
+        }
+      }
+      const drifted = rampRows.filter(r => r['driftedBeforeEnd'] === true).length;
+      return {
+        tool: name,
+        ok: true,
+        summary: `${rampRows.length} trayectorias de rampa/movimiento (${drifted} con desvío final) y ${pendRows.length} de péndulo analizadas.`,
+        data: {ramps: rampRows.slice(0, 10), pendulums: pendRows.slice(0, 6), driftedCount: drifted},
+        evidence: evidence.slice(0, 6),
+        uncertainty: rampRows.some(r => r['agreement'] === 'difieren')
+          ? 'En alguna trayectoria OLS y Theil-Sen difieren: revisa posibles oclusiones o frenazos bruscos.'
+          : undefined,
+      };
+    }
+
+    case 'compare_periods': {
+      const list = activeSessions(ctx, sceneTag);
+      const metric = (['objectCount', 'speed', 'transit_time', 'anomalyCount', 'changeScore', 'lateral_drift', 'period'].includes(String(rawArgs['metric']))
+        ? String(rawArgs['metric'])
+        : 'objectCount') as MetricKey;
+      const series = list.map(s => ({s, m: readSessionMetric(s, metric)})).filter((x): x is {s: SessionRecord; m: {value: number; unit: string}} => x.m !== null);
+      if (series.length < 2) {
+        return {tool: name, ok: false, summary: 'Se necesitan al menos 2 sesiones con esa métrica para comparar períodos.', data: {}, evidence: [], uncertainty: 'Faltan sesiones para establecer un contraste temporal.'};
+      }
+      const split = Number.isInteger(rawArgs['splitIndex'])
+        ? Math.max(1, Math.min(series.length - 1, Number(rawArgs['splitIndex'])))
+        : Math.floor(series.length / 2);
+      const early = series.slice(0, split);
+      const late = series.slice(split);
+      const meanEarly = early.reduce((a, x) => a + x.m.value, 0) / early.length;
+      const meanLate = late.reduce((a, x) => a + x.m.value, 0) / late.length;
+      const deltaPct = Math.abs(meanEarly) > 1e-6 ? ((meanLate - meanEarly) / Math.abs(meanEarly)) * 100 : 0;
+      const unit = series[0]!.m.unit;
+      return {
+        tool: name,
+        ok: true,
+        summary: `${metric}: período inicial ${meanEarly.toFixed(2)} ${unit} (n=${early.length}) frente a período reciente ${meanLate.toFixed(2)} ${unit} (n=${late.length}, ${deltaPct >= 0 ? '+' : ''}${deltaPct.toFixed(1)} %).`,
+        data: {metric, unit, earlyCount: early.length, lateCount: late.length, meanEarly, meanLate, deltaPct: Number(deltaPct.toFixed(1))},
+        evidence: [
+          {sessionId: early[0]!.s.id, sessionTitle: early[0]!.s.title, metric, note: `Inicio período 1: ${early[0]!.m.value.toFixed(2)} ${unit}.`},
+          {sessionId: late[0]!.s.id, sessionTitle: late[0]!.s.title, metric, note: `Inicio período 2: ${late[0]!.m.value.toFixed(2)} ${unit}.`},
+          {sessionId: late.at(-1)!.s.id, sessionTitle: late.at(-1)!.s.title, metric, note: `Última sesión: ${late.at(-1)!.m.value.toFixed(2)} ${unit}.`},
+        ],
+        uncertainty: series.length < 6 ? `Solo hay ${series.length} sesiones en la comparativa: el cambio podría reflejar variación puntual.` : undefined,
+      };
+    }
+
+    case 'detect_change_point': {
+      const list = activeSessions(ctx, sceneTag);
+      const requestedMetric = typeof rawArgs['metric'] === 'string' ? rawArgs['metric'] as MetricKey : undefined;
+      const metricsToCheck: MetricKey[] = requestedMetric
+        ? [requestedMetric]
+        : ['objectCount', 'speed', 'transit_time', 'anomalyCount', 'changeScore', 'lateral_drift'];
+
+      let best: {
+        metric: MetricKey;
+        unit: string;
+        cp: ReturnType<typeof detectChangePoint>;
+        series: {s: SessionRecord; value: number}[];
+      } | null = null;
+
+      for (const mk of metricsToCheck) {
+        const ser = list.map(s => {
+          const m = readSessionMetric(s, mk);
+          return m ? {s, value: m.value, unit: m.unit} : null;
+        }).filter((x): x is {s: SessionRecord; value: number; unit: string} => x !== null);
+        if (ser.length < 4) continue;
+        const cp = detectChangePoint(ser.map(x => x.value));
+        if (cp.found && (!best || cp.varianceReduction > best.cp.varianceReduction)) {
+          best = {metric: mk, unit: ser[0]!.unit, cp, series: ser.map(({s, value}) => ({s, value}))};
+        }
+      }
+
+      if (!best) {
+        // Plan B: detectar sesiones puntuales anómalas por z-score robusto si no hubo cambio sostenido de régimen
+        const anomalous = list.filter(s => s.summary.anomalyCount > 0);
+        return {
+          tool: name,
+          ok: true,
+          summary: anomalous.length
+            ? `No hubo un cambio sostenido de régimen, pero sí ${anomalous.length} sesión(es) con anomalías puntuales (la primera: ${anomalous[0]!.title}).`
+            : `No se detectó un punto de cambio significativo en las ${list.length} sesiones analizadas.`,
+          data: {found: false, anomalousSessions: anomalous.map(s => ({id: s.id, title: s.title, anomalies: s.summary.anomalyCount}))},
+          evidence: anomalous.slice(0, 3).map(s => ({
+            sessionId: s.id, sessionTitle: s.title, atSec: s.events.find(e => e.severity === 'anomaly')?.atSec,
+            note: s.events.find(e => e.severity === 'anomaly')?.title ?? s.summary.headline,
+          })),
+          uncertainty: list.length < 4 ? `Se necesitan al menos 4 sesiones cronológicas de la misma escena para confirmar un punto de cambio (actuales: ${list.length}).` : 'El comportamiento parece estable salvo incidencias aisladas.',
+        };
+      }
+
+      const pivot = best.series[best.cp.index]!.s;
+      const beforeList = best.series.slice(0, best.cp.index).map(x => x.s);
+      const afterList = best.series.slice(best.cp.index).map(x => x.s);
+
+      // ¿Qué factores cambiaron al mismo tiempo que el punto de cambio? (co-factores explicativos)
+      const cofactors: string[] = [];
+      const avgChangeBefore = beforeList.reduce((a, s) => a + s.summary.changeScore, 0) / beforeList.length;
+      const avgChangeAfter = afterList.reduce((a, s) => a + s.summary.changeScore, 0) / afterList.length;
+      if (Math.abs(avgChangeAfter - avgChangeBefore) >= 0.12) {
+        cofactors.push(`cambio visual medio pasó de ${Math.round(avgChangeBefore * 100)} % a ${Math.round(avgChangeAfter * 100)} %`);
+      }
+      const tiltsBefore = beforeList.map(s => s.sensor?.tiltDeg).filter((v): v is number => typeof v === 'number');
+      const tiltsAfter = afterList.map(s => s.sensor?.tiltDeg).filter((v): v is number => typeof v === 'number');
+      if (tiltsBefore.length && tiltsAfter.length) {
+        const tb = tiltsBefore.reduce((a, b) => a + b, 0) / tiltsBefore.length;
+        const ta = tiltsAfter.reduce((a, b) => a + b, 0) / tiltsAfter.length;
+        if (Math.abs(ta - tb) >= 1.5) cofactors.push(`inclinación media pasó de ${tb.toFixed(1)}° a ${ta.toFixed(1)}°`);
+      }
+      const anomBefore = beforeList.reduce((a, s) => a + s.summary.anomalyCount, 0) / beforeList.length;
+      const anomAfter = afterList.reduce((a, s) => a + s.summary.anomalyCount, 0) / afterList.length;
+      if (anomAfter > anomBefore + 0.4) cofactors.push(`anomalías medias subieron de ${anomBefore.toFixed(1)} a ${anomAfter.toFixed(1)}`);
+
+      // Comprobar variables CSV coincidentes en el mismo punto de corte
+      for (const src of ctx.sources.filter(x => !x.deleted)) {
+        const rowMap = new Map<string, Record<string, string | number>>();
+        for (const row of src.rows) {
+          const sid = String(row['session_id'] ?? row['sesion'] ?? row['id'] ?? '').trim();
+          if (sid) rowMap.set(sid, row);
+        }
+        for (const col of src.columns) {
+          if (['session_id', 'sesion', 'id'].includes(norm(col))) continue;
+          const bVals = beforeList.map(s => Number(rowMap.get(s.id)?.[col])).filter(Number.isFinite);
+          const aVals = afterList.map(s => Number(rowMap.get(s.id)?.[col])).filter(Number.isFinite);
+          if (bVals.length && aVals.length) {
+            const mb = bVals.reduce((a, b) => a + b, 0) / bVals.length;
+            const ma = aVals.reduce((a, b) => a + b, 0) / aVals.length;
+            if (Math.abs(ma - mb) / Math.max(1e-3, Math.abs(mb)) >= 0.15) {
+              cofactors.push(`en ${src.name}, «${col}» pasó de ${mb.toFixed(1)} a ${ma.toFixed(1)}`);
+            }
+          }
+        }
+      }
+
+      const pivotEv = pivot.events.find(e => e.severity === 'anomaly') ?? pivot.events[0];
+      return {
+        tool: name,
+        ok: true,
+        summary: `Punto de cambio en «${best.metric}» a partir de ${pivot.title}: pasó de ${best.cp.beforeMean.toFixed(2)} a ${best.cp.afterMean.toFixed(2)} ${best.unit} (${best.cp.deltaPct >= 0 ? '+' : ''}${best.cp.deltaPct.toFixed(0)} %, reducción de varianza ${Math.round(best.cp.varianceReduction * 100)} %).`,
+        data: {
+          found: true,
+          metric: best.metric,
+          unit: best.unit,
+          pivotSessionId: pivot.id,
+          pivotSessionTitle: pivot.title,
+          pivotIndex: best.cp.index,
+          beforeMean: Number(best.cp.beforeMean.toFixed(3)),
+          afterMean: Number(best.cp.afterMean.toFixed(3)),
+          deltaPct: Number(best.cp.deltaPct.toFixed(1)),
+          varianceReduction: Number(best.cp.varianceReduction.toFixed(3)),
+          cofactors,
+        },
+        evidence: [
+          {
+            sessionId: pivot.id,
+            sessionTitle: pivot.title,
+            eventId: pivotEv?.id,
+            atSec: pivotEv?.atSec ?? 0,
+            metric: best.metric,
+            note: `Inicio del cambio: ${best.series[best.cp.index]!.value.toFixed(2)} ${best.unit}` + (cofactors[0] ? ` (${cofactors[0]})` : ''),
+          },
+          ...(beforeList.at(-1) ? [{
+            sessionId: beforeList.at(-1)!.id,
+            sessionTitle: beforeList.at(-1)!.title,
+            metric: best.metric,
+            note: `Última sesión antes del cambio: ${best.series[best.cp.index - 1]!.value.toFixed(2)} ${best.unit}.`,
+          }] : []),
+        ],
+        uncertainty: 'La coincidencia temporal de factores indica asociación, no causalidad demostrada: conviene aislar una sola variable en la próxima prueba.',
+      };
+    }
+
+    case 'find_recurring_situations': {
+      const list = activeSessions(ctx, sceneTag);
+      const patternCounts = new Map<string, {count: number; sessions: SessionRecord[]; exampleAt: number; detail: string}>();
+      const addPat = (key: string, s: SessionRecord, atSec: number, detail: string) => {
+        const cur = patternCounts.get(key) ?? {count: 0, sessions: [], exampleAt: atSec, detail};
+        cur.count++;
+        if (!cur.sessions.some(x => x.id === s.id)) cur.sessions.push(s);
+        patternCounts.set(key, cur);
+      };
+
+      for (const s of list) {
+        const evs = [...s.events].sort((a, b) => a.atSec - b.atSec);
+        // Secuencias de dos eventos en < 6 s
+        for (let i = 0; i + 1 < evs.length; i++) {
+          const a = evs[i]!, b = evs[i + 1]!;
+          if (b.atSec - a.atSec <= 6) {
+            const key = `${a.kind} → ${b.kind}`;
+            addPat(key, s, b.atSec, `${a.title} seguido de ${b.title} (+${(b.atSec - a.atSec).toFixed(1)} s)`);
+          }
+        }
+        // Eventos recurrentes por título normalizado
+        for (const e of evs) {
+          if (e.severity !== 'info') {
+            addPat(`evento:${e.title}`, s, e.atSec, e.detail);
+          }
+        }
+        // Desvío lateral repetido
+        for (const tr of s.trajectories) {
+          const r = tr.ramp ?? analyzeRamp(tr.points);
+          if (r.valid && r.driftedBeforeEnd) {
+            addPat(`desvío final hacia la ${r.lateralDirection}`, s, tr.endSec, `${tr.label} se desvió hacia la ${r.lateralDirection} en el tramo final.`);
+          }
+        }
+      }
+
+      const recurring = [...patternCounts.entries()]
+        .filter(([, v]) => v.sessions.length >= 2 || v.count >= 3)
+        .sort((a, b) => b[1].sessions.length - a[1].sessions.length || b[1].count - a[1].count)
+        .slice(0, 6);
+
+      return {
+        tool: name,
+        ok: true,
+        summary: recurring.length
+          ? `${recurring.length} situación(es) repetida(s) entre sesiones; la más frecuente: «${recurring[0]![0]}» (${recurring[0]![1].sessions.length} sesiones).`
+          : `No se encontraron patrones repetidos todavía en ${list.length} sesiones.`,
+        data: {
+          recurring: recurring.map(([pattern, v]) => ({
+            pattern, occurrences: v.count, sessionCount: v.sessions.length, detail: v.detail,
+          })),
+        },
+        evidence: recurring.slice(0, 4).map(([pattern, v]) => ({
+          sessionId: v.sessions[0]!.id,
+          sessionTitle: v.sessions[0]!.title,
+          atSec: v.exampleAt,
+          note: `${pattern} (${v.sessions.length} sesiones): ${v.detail}`,
+        })),
+        uncertainty: list.length < 3 ? 'Con menos de 3 sesiones es difícil separar hábitos reales de coincidencias.' : undefined,
+      };
+    }
+
+    case 'correlate_sources': {
+      const list = activeSessions(ctx, sceneTag);
+      const activeSrc = ctx.sources.filter(s => !s.deleted);
+      const findings = correlateSourcesWithSessions(activeSrc, list).map(f => ({...f, spearman: null as number | null}));
+
+      // Añadir también correlación interna entre inclinación del sensor y velocidad/tránsito + Spearman
+      const tilted = list.filter(s => typeof s.sensor?.tiltDeg === 'number' && sessionPrimaryMetric(s) !== null);
+      if (tilted.length >= 3) {
+        const xs = tilted.map(s => s.sensor!.tiltDeg!);
+        const ys = tilted.map(s => sessionPrimaryMetric(s)!.value);
+        const p = pearson(xs, ys);
+        const rho = spearman(xs, ys);
+        if (p && Math.abs(p.r) >= 0.45) {
+          const metricName = sessionPrimaryMetric(tilted[0]!)!.name;
+          findings.push({
+            sourceName: 'sensor-dispositivo',
+            column: 'tiltDeg',
+            metric: metricName,
+            n: tilted.length,
+            r: Number(p.r.toFixed(3)),
+            slope: Number(p.slope.toFixed(4)),
+            intercept: Number(p.intercept.toFixed(4)),
+            strength: Math.abs(p.r) >= 0.8 ? 'fuerte' : Math.abs(p.r) >= 0.55 ? 'moderada' : 'débil',
+            summary: `Sensor inclinación ↔ ${metricName}: Pearson r = ${p.r.toFixed(2)}${rho !== null ? `, Spearman ρ = ${rho.toFixed(2)}` : ''} (n=${tilted.length}).`,
+            spearman: rho !== null ? Number(rho.toFixed(3)) : null,
+          });
+        }
+      }
+
+      findings.sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
+      return {
+        tool: name,
+        ok: true,
+        summary: findings.length
+          ? `${findings.length} relación(es) detectada(s); la mayor: ${findings[0]!.summary}`
+          : 'No se hallaron correlaciones suficientes entre fuentes externas/sensores y sesiones.',
+        data: {correlations: findings.slice(0, 6)},
+        evidence: list.slice(0, 3).map(s => ({
+          sessionId: s.id, sessionTitle: s.title,
+          note: `${s.title}${s.sensor?.tiltDeg !== undefined ? ` (${s.sensor.tiltDeg}°)` : ''}: ${s.summary.headline}`,
+        })),
+        uncertainty: findings.length ? 'Correlación con pocas sesiones (n pequeño) puede verse influida por valores atípicos o variables no registradas.' : 'Importa un CSV con columna session_id o graba más sesiones con sensor.',
+      };
+    }
+
+    case 'evaluate_rule_retroactive': {
+      const list = activeSessions(ctx, sceneTag);
+      let rule: WatchRule | null = null;
+      if (typeof rawArgs['ruleId'] === 'string') {
+        rule = ctx.rules.find(r => !r.deleted && r.id === rawArgs['ruleId']) ?? null;
+      }
+      if (!rule && typeof rawArgs['naturalText'] === 'string' && rawArgs['naturalText'].trim()) {
+        const compiled = compileNaturalRule(rawArgs['naturalText'], list[0]?.zones ?? []);
+        rule = {...compiled, id: 'adhoc', createdAt: Date.now(), updatedAt: Date.now()};
+      }
+      if (!rule) rule = ctx.rules.find(r => !r.deleted && r.enabled) ?? null;
+      if (!rule) return {tool: name, ok: false, summary: 'No hay regla especificada ni reglas activas.', data: {}, evidence: []};
+
+      const baseline: number[] = [];
+      const hits: {sessionId: string; sessionTitle: string; atSec: number; value: number; unit: string; alert: boolean; zScore?: number; summary: string}[] = [];
+      for (const s of list) {
+        const res = evaluateRuleOnSession(rule, s, baseline);
+        for (const h of res) {
+          hits.push({
+            sessionId: s.id, sessionTitle: s.title, atSec: h.atSec,
+            value: Number(h.value.toFixed(3)), unit: h.unit, alert: h.alert,
+            zScore: h.zScore !== undefined ? Number(h.zScore.toFixed(2)) : undefined, summary: h.summary,
+          });
+          if (Number.isFinite(h.value)) baseline.push(h.value);
+        }
+      }
+      const alerts = hits.filter(h => h.alert);
+      return {
+        tool: name,
+        ok: true,
+        summary: `Regla «${rule.name}»: ${hits.length} mediciones retroactivas y ${alerts.length} alerta(s).`,
+        data: {ruleName: rule.name, totalHits: hits.length, alertCount: alerts.length, hits: hits.slice(0, 10)},
+        evidence: (alerts.length ? alerts : hits).slice(0, 4).map(h => ({
+          sessionId: h.sessionId, sessionTitle: h.sessionTitle, atSec: h.atSec, metric: rule!.measure, note: h.summary,
+        })),
+      };
+    }
+
+    case 'query_knowledge_graph': {
+      const q = String(rawArgs['query'] ?? sceneTag ?? '').trim();
+      const graph = buildKnowledgeGraph(ctx.sessions, ctx.sources, ctx.rules, ctx.hypotheses);
+      const sub = queryGraphNeighborhood(graph, q);
+      const evidence: EvidenceRef[] = [];
+      for (const e of sub.edges.slice(0, 5)) {
+        const sid = e.provenance.sessionIds[0];
+        const s = sid ? ctx.sessions.find(x => x.id === sid) : undefined;
+        if (s) evidence.push({sessionId: s.id, sessionTitle: s.title, atSec: e.provenance.atSec, note: e.summary});
+      }
+      return {
+        tool: name,
+        ok: true,
+        summary: `Grafo (${graph.summary.scenes} escenas, ${graph.summary.objects} objetos, ${graph.summary.edges} relaciones): ${sub.edges.length} conexión(es) relevantes para «${q || 'todo'}».`,
+        data: {
+          graphSummary: graph.summary,
+          nodes: sub.nodes.slice(0, 8),
+          edges: sub.edges.slice(0, 10).map(e => ({relation: e.relation, summary: e.summary, derivedBy: e.provenance.derivedBy})),
+        },
+        evidence,
+      };
+    }
+
+    case 'design_discriminating_experiment': {
+      const list = activeSessions(ctx, sceneTag);
+      const expA = typeof rawArgs['explanationA'] === 'string' && rawArgs['explanationA'].trim()
+        ? rawArgs['explanationA'].trim()
+        : (ctx.hypotheses.find(h => !h.deleted)?.title ?? 'factor físico del montaje (inclinación, rozamiento o desnivel)');
+      const expB = typeof rawArgs['explanationB'] === 'string' && rawArgs['explanationB'].trim()
+        ? rawArgs['explanationB'].trim()
+        : (ctx.hypotheses.filter(h => !h.deleted)[1]?.title ?? 'artefacto de medición (iluminación, perspectiva o oclusión de cámara)');
+
+      // Comprobar qué variables varían actualmente juntas en las sesiones
+      const hasDrift = list.some(s => s.trajectories.some(t => (t.ramp ?? analyzeRamp(t.points)).driftedBeforeEnd));
+      const hasCountDrop = detectChangePoint(list.map(s => s.summary.objectCount)).found;
+      const protocol = hasCountDrop
+        ? [
+            '1. Fija el teléfono exactamente en el mismo punto y repite 2 sesiones seguidas cambiando SOLO la iluminación o despejando la línea de visión (sin cambiar el flujo real).',
+            '2. Compara el recuento automático frente a un recuento manual de 60 s en la misma zona.',
+            `Si el recuento se recupera al estabilizar luz/encuadre, apoya «${expB}»; si sigue bajo en idéntica luz, apoya «${expA}».`,
+          ]
+        : hasDrift
+          ? [
+              '1. Rota el soporte/rampa 180° (o intercambia el objeto por otro simétrico) manteniendo la cámara en el mismo plano calibrado.',
+              '2. Registra 3 bajadas consecutivas y mide el signo del desvío lateral en el último 40 %.',
+              `Si el desvío cambia de signo al invertir la rampa, apoya «${expA}»; si mantiene el mismo signo en imagen, apunta a «${expB}».`,
+            ]
+          : [
+              `1. Mantén constantes todas las variables salvo la asociada a «${expA}» en 3 sesiones cortas.`,
+              `2. Repite otras 3 sesiones variando únicamente el factor asociado a «${expB}».`,
+              '3. Compara la diferencia de medias e IC 95 % con compare_periods para descartar la explicación que no produce desplazamiento.',
+            ];
+
+      const last = list.at(-1);
+      return {
+        tool: name,
+        ok: true,
+        summary: `Experimento discriminante entre «${expA}» y «${expB}»: ${protocol[0]}`,
+        data: {explanationA: expA, explanationB: expB, steps: protocol},
+        evidence: last ? [{sessionId: last.id, sessionTitle: last.title, note: `Última referencia para diseñar la prueba: ${last.summary.headline}`}] : [],
+        uncertainty: 'Hasta ejecutar la prueba controlada con una sola variable modificada, ambas explicaciones siguen siendo compatibles con los datos históricos.',
+      };
+    }
+  }
+}
+
+/** Construye un índice ultra-compacto del estado actual para que Mistral elija qué herramientas llamar. */
+export function buildAgentOverview(ctx: ToolContext): Record<string, unknown> {
+  const active = ctx.sessions.filter(s => !s.deleted).sort((a, b) => a.startedAt - b.startedAt);
+  const scenes = new Map<string, {count: number; anomalies: number; lastTitle: string}>();
+  for (const s of active) {
+    const cur = scenes.get(s.sceneTag) ?? {count: 0, anomalies: 0, lastTitle: s.title};
+    cur.count++;
+    cur.anomalies += s.summary.anomalyCount;
+    cur.lastTitle = s.title;
+    scenes.set(s.sceneTag, cur);
+  }
+  return {
+    total_sesiones: active.length,
+    escenas: [...scenes.entries()].map(([tag, v]) => ({escena: tag, sesiones: v.count, anomalias: v.anomalies, ultima: v.lastTitle})),
+    fuentes_csv: ctx.sources.filter(s => !s.deleted).map(s => ({nombre: s.name, filas: s.rows.length, columnas: s.columns})),
+    reglas: ctx.rules.filter(r => !r.deleted).map(r => ({id: r.id, nombre: r.name, activa: r.enabled})),
+    hipotesis: ctx.hypotheses.filter(h => !h.deleted).slice(0, 6).map(h => ({titulo: h.title, estado: h.status})),
+    herramientas: TOOL_CATALOG,
+  };
+}
+
+/** Exporta utilidad para evaluar la estabilidad de las métricas de una sesión frente a su histórico. */
+export function sessionZScore(session: SessionRecord, peers: SessionRecord[], metric: MetricKey): number {
+  const target = readSessionMetric(session, metric);
+  if (!target) return 0;
+  const baseline = peers.map(p => readSessionMetric(p, metric)?.value).filter((v): v is number => typeof v === 'number');
+  return robustAnomalyZ(target.value, baseline);
+}

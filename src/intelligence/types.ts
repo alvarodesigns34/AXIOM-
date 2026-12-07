@@ -110,6 +110,8 @@ export interface SessionEvent {
   box?: Box;
   /** Miniatura JPEG compacta de evidencia (<= 20 KB, sin EXIF). */
   thumb?: string;
+  /** Si el evento fue añadido al adoptar un ciclo de aprendizaje retroactivo (permite revertirlo exactamente). */
+  addedByCycleId?: string;
 }
 
 export interface SessionRecord {
@@ -118,6 +120,8 @@ export interface SessionRecord {
   /** Etiqueta de escena/experimento para comparar sesiones entre sí (p. ej. "rampa-1", "pendulo", "mesa"). */
   sceneTag: string;
   mode: 'observe' | 'ramp' | 'pendulum' | 'zones' | 'demo';
+  /** Modo de privacidad: 'aggregate' omite miniaturas y conserva solo métricas agregadas para escenas públicas. */
+  privacyMode?: 'personal' | 'aggregate';
   startedAt: number;
   endedAt: number;
   durationSec: number;
@@ -207,7 +211,9 @@ export interface HardCaseRecord {
 export interface LearningCycleRecord {
   id: string;
   createdAt: number;
-  kind: 'hard_case_cluster' | 'rule_baseline' | 'pattern_discovery' | 'mistral_hypothesis';
+  kind: 'hard_case_cluster' | 'rule_baseline' | 'pattern_discovery' | 'mistral_hypothesis' | 'tracking_stability' | 'scene_noise_calibration';
+  /** Distingue entre acumular conocimiento sobre una escena concreta o mejorar una capacidad general del sistema. */
+  scope?: 'scene' | 'general';
   status: 'proposed' | 'adopted' | 'reverted';
   title: string;
   explanation: string;
@@ -215,6 +221,18 @@ export interface LearningCycleRecord {
   casesCount: number;
   beforeMetric: string;
   afterMetric: string;
+  /** Parche real y acotado que se aplica sobre RuntimePolicy al adoptar. */
+  policyPatch?: Record<string, unknown>;
+  /** Actualizaciones reales de línea base sobre reglas existentes al adoptar. */
+  ruleBaselineUpdates?: Record<string, number[]>;
+  /** Informe de evaluación previa (comprobación de regresión y beneficio medido). */
+  validationReport?: {
+    evaluatedOn: string;
+    beforeScore: string;
+    afterScore: string;
+    regressionCheck: 'ok' | 'aviso';
+    passed: boolean;
+  };
   retroactiveFindings: {sessionId: string; sessionTitle: string; atSec: number; note: string}[];
   rollbackSnapshot?: Record<string, unknown>;
   updatedAt: number;
@@ -235,8 +253,13 @@ export interface InvestigationResult {
   answer: string;
   findings: string[];
   evidence: EvidenceRef[];
+  /** Declaración explícita de lo que sigue siendo incierto o requiere más observaciones. */
+  uncertainty?: string;
+  /** Traza transparente de las herramientas ejecutadas para sostener la respuesta. */
+  toolsUsed?: {name: string; summary: string}[];
   suggestedHypothesis?: {title: string; statement: string; prediction?: HypothesisRecord['prediction']};
   nextObservation?: string;
   source: 'local' | 'mistral';
   costMicroUsd?: number;
+  steps?: number;
 }

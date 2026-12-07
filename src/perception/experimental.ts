@@ -22,9 +22,12 @@ const ESPACIOS = ['dinov2s-q8-cls-v1', 'dinov2s-q8-media-v1', 't3-dinov2s-q8-med
 export type PriorState = 'apagado' | 'no_disponible' | 'cargando' | 'listo' | 'error';
 export const priorState = signal<{state: PriorState; message: string}>({state: 'apagado', message: ''});
 
+import {runtimePolicy} from '../intelligence/runtime.ts';
+
 let head: PriorHead | null = null;
 let names: Record<string, string> = {};
 let loading: Promise<void> | null = null;
+let loadingId: string | null = null;
 let generation = 0;
 
 /** Activa o desactiva el conocimiento previo. La descarga ocurre solo al activarlo o al entrar al visor. */
@@ -38,15 +41,19 @@ export function setPriorEnabled(
     generation++;
     head = null;
     loading = null;
+    loadingId = null;
     releasePriorExtractor();
     priorState.value = {state: 'apagado', message: ''};
     return Promise.resolve();
   }
   if (!published) { priorState.value = {state: 'no_disponible', message: 'Todavía no hay ningún modelo experimental aprobado.'}; return Promise.resolve(); }
-  if (head) return Promise.resolve();
+  if (head && (head.id === published.id || `${head.id}@${head.version}` === published.id)) return Promise.resolve();
+  // Si ya hay una carga en curso para este mismo modelo, reutilizamos la promesa sin invalidar su generación.
+  if (loading && loadingId === published.id) return loading;
   const myGen = ++generation;
+  loadingId = published.id;
   priorState.value = {state: 'cargando', message: 'Descargando reconocimiento visual…'};
-  loading ??= (async () => {
+  const job = (async () => {
     try {
       const [file, labels] = await Promise.all([
         fetcher(published.url).then(r => { if (!r.ok) throw new Error('No se pudo descargar el modelo.'); return r.json() as Promise<HeadFile>; }),
@@ -66,20 +73,40 @@ export function setPriorEnabled(
       head = null;
       releasePriorExtractor();
       priorState.value = {state: 'error', message: (error as Error).message};
-    } finally { if (myGen === generation) loading = null; }
+    } finally {
+      if (myGen === generation) {
+        loading = null;
+        loadingId = null;
+      }
+    }
   })();
-  return loading;
+  loading = job;
+  return job;
 }
 
 export const priorActive = () => head !== null;
 export const priorNeedsDedicatedExtractor = () => head?.espacio === 't3-dinov2s-q8-media-v1';
 
 /** Sugerencia de la cabeza a partir de la salida del extractor (CLS crudo y media de parches de la misma imagen),
- *  usando el vector del espacio que declara la cabeza; null si no hay cabeza cargada. */
+ *  usando el vector del espacio que declara la cabeza y las penalizaciones aprendidas activas; null si no hay cabeza cargada. */
 export function priorFor(cls: Float32Array, media?: Float32Array): PriorSuggestion | null {
   if (!head) return null;
-  if (head.espacio === 'dinov2s-q8-media-v1' || head.espacio === 't3-dinov2s-q8-media-v1') return media ? suggest(head, media) : null;
-  return suggest(head, cls);
+  const raw = (head.espacio === 'dinov2s-q8-media-v1' || head.espacio === 't3-dinov2s-q8-media-v1')
+    ? (media ? suggest(head, media) : null)
+    : suggest(head, cls);
+  if (!raw) return null;
+  const penalty = runtimePolicy.value.priorClassPenalty[raw.best] ?? 0;
+  if (penalty === 0) return raw;
+  const adjScore = raw.score + penalty;
+  const z = Math.max(-40, Math.min(40, head.a + head.b * adjScore));
+  const abstain = head.threshold === null || adjScore < head.threshold;
+  return {
+    ...raw,
+    classId: abstain ? null : raw.best,
+    score: adjScore,
+    confidence: 1 / (1 + Math.exp(-z)),
+    margin: Math.max(0, (raw.margin ?? 0) + penalty),
+  };
 }
 
 export const priorName = (classId: string) => names[classId] ?? classId;
@@ -89,9 +116,13 @@ export function priorText(prior: PriorSuggestion | null | undefined, userConcept
   return priorHint(head !== null, {conceptId: userConcept}, prior ?? null, id => '«' + priorName(id) + '»');
 }
 
-/** Presentación en dos niveles (fuerte o sugerencia posible), siempre respetando la prioridad de lo enseñado. */
+/** Presentación en dos niveles (fuerte o sugerencia posible), respetando la prioridad de lo enseñado y la política aprendida activa. */
 export function priorVisual(prior: PriorSuggestion | null | undefined, userConcept: string | null): PriorDisplay | null {
-  return priorDisplay(head !== null, {conceptId: userConcept}, prior ?? null, priorName);
+  const pol = runtimePolicy.value;
+  return priorDisplay(head !== null, {conceptId: userConcept}, prior ?? null, priorName, {
+    softConfidence: pol.priorSoftConfidence,
+    softMargin: pol.priorSoftMargin,
+  });
 }
 
 /** Solo para pruebas: carga una cabeza ya validada sin pasar por la red. */

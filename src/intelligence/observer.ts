@@ -1,38 +1,76 @@
-// Observador autónomo de escena: deja la cámara observando, registra trayectorias,
-// cambios compensados por luz, entradas/salidas en zonas, paradas y miniaturas de evidencia,
-// y genera una sesión completa comparable con sesiones anteriores.
+// Observador autónomo de escena: deja la cámara observando, registra trayectorias coherentes,
+// cambios compensados por luz, filtro de sacudida de cámara, entradas/salidas en zonas editables,
+// modo agregado privado para escenas públicas y comparación automática con sesiones previas.
 import {signal} from '@preact/signals';
 import type {Box} from '../core/types.ts';
 import {tracks, latestFrame} from '../perception/live.ts';
 import type {SessionEvent, SessionRecord, TrajectoryPoint, TrajectoryRecord, ZoneDef} from './types.ts';
-import {analyzePendulum, analyzeRamp, analyzeZones, frameChangeScore, pointInBox, robustAnomalyZ} from '../lab/physics.ts';
+import {analyzePendulum, analyzeRamp, analyzeZones, frameChangeScore, frameShakeScore, pointInBox, robustAnomalyZ} from '../lab/physics.ts';
 import {liveSessions, saveSession} from './store.ts';
+import {getSceneZones, runtimePolicy, saveSceneZones} from './runtime.ts';
+
+export type ZonePresetId = 'ab' | 'center' | 'door' | 'street';
+
+export const ZONE_PRESETS: Record<ZonePresetId, {label: string; privacyMode: 'personal' | 'aggregate'; zones: ZoneDef[]}> = {
+  ab: {
+    label: 'Inicio → Final',
+    privacyMode: 'personal',
+    zones: [
+      {id: 'z-a', name: 'Zona A', kind: 'zone', box: {x: 0.06, y: 0.2, w: 0.24, h: 0.6}},
+      {id: 'z-b', name: 'Final', kind: 'zone', box: {x: 0.7, y: 0.2, w: 0.24, h: 0.6}},
+    ],
+  },
+  center: {
+    label: 'Cruce central',
+    privacyMode: 'personal',
+    zones: [
+      {id: 'z-centro', name: 'Zona central', kind: 'zone', box: {x: 0.3, y: 0.22, w: 0.4, h: 0.56}},
+    ],
+  },
+  door: {
+    label: 'Puerta / Paso',
+    privacyMode: 'personal',
+    zones: [
+      {id: 'z-izq', name: 'Entrada', kind: 'zone', box: {x: 0.08, y: 0.15, w: 0.32, h: 0.7}},
+      {id: 'z-der', name: 'Salida', kind: 'zone', box: {x: 0.6, y: 0.15, w: 0.32, h: 0.7}},
+    ],
+  },
+  street: {
+    label: 'Calle agregada (sin miniaturas)',
+    privacyMode: 'aggregate',
+    zones: [
+      {id: 'z-paso-1', name: 'Paso izquierdo', kind: 'zone', box: {x: 0.08, y: 0.3, w: 0.28, h: 0.45}},
+      {id: 'z-paso-2', name: 'Paso derecho', kind: 'zone', box: {x: 0.64, y: 0.3, w: 0.28, h: 0.45}},
+    ],
+  },
+};
+
+export const defaultZones: ZoneDef[] = ZONE_PRESETS.ab.zones;
 
 export interface ObserverState {
   active: boolean;
   startedAt: number;
   elapsedSec: number;
   sceneTag: string;
+  privacyMode: 'personal' | 'aggregate';
   eventCount: number;
   objectCount: number;
   changeScore: number;
+  cameraMovedCount: number;
   zones: ZoneDef[];
   latestHeadline: string;
 }
-
-export const defaultZones: ZoneDef[] = [
-  {id: 'z-a', name: 'Zona A', kind: 'zone', box: {x: 0.06, y: 0.2, w: 0.24, h: 0.6}},
-  {id: 'z-b', name: 'Final', kind: 'zone', box: {x: 0.7, y: 0.2, w: 0.24, h: 0.6}},
-];
 
 export const observerState = signal<ObserverState>({
   active: false,
   startedAt: 0,
   elapsedSec: 0,
   sceneTag: 'escena',
+  privacyMode: 'personal',
   eventCount: 0,
   objectCount: 0,
   changeScore: 0,
+  cameraMovedCount: 0,
   zones: defaultZones,
   latestHeadline: '',
 });
@@ -55,12 +93,15 @@ let ticker: ReturnType<typeof setInterval> | null = null;
 let wakeLock: {release: () => Promise<void>} | null = null;
 let startedAt = 0;
 let sceneTag = 'escena';
+let privacyMode: 'personal' | 'aggregate' = 'personal';
 let zones: ZoneDef[] = defaultZones;
 let trackMap = new Map<number, ActiveTrackState>();
 let events: SessionEvent[] = [];
 let prevLuma: Float32Array | null = null;
 let maxChangeScore = 0;
 let lastChangeEventSec = -10;
+let lastShakeEventSec = -10;
+let cameraMovedCount = 0;
 let lastSensor: {tiltDeg?: number; pitchDeg?: number; rollDeg?: number} | undefined;
 let thumbCount = 0;
 
@@ -88,6 +129,7 @@ export async function readDeviceTilt(): Promise<{tiltDeg?: number; pitchDeg?: nu
   });
 }
 
+/** Rejilla 16×12 de luminancia en escala 0..255 (coherente con frameChangeScore y frameShakeScore). */
 function sampleLumaGrid(frame: HTMLCanvasElement): Float32Array | null {
   try {
     const c = document.createElement('canvas');
@@ -99,7 +141,7 @@ function sampleLumaGrid(frame: HTMLCanvasElement): Float32Array | null {
     const data = ctx.getImageData(0, 0, 16, 12).data;
     const out = new Float32Array(16 * 12);
     for (let i = 0; i < out.length; i++) {
-      out[i] = (0.299 * data[i * 4]! + 0.587 * data[i * 4 + 1]! + 0.114 * data[i * 4 + 2]!) / 255;
+      out[i] = 0.299 * data[i * 4]! + 0.587 * data[i * 4 + 1]! + 0.114 * data[i * 4 + 2]!;
     }
     return out;
   } catch {
@@ -107,9 +149,9 @@ function sampleLumaGrid(frame: HTMLCanvasElement): Float32Array | null {
   }
 }
 
-/** Captura una miniatura compacta (<= 200 px, sin EXIF) como evidencia visual de un evento. */
+/** Captura una miniatura compacta (<= 200 px, sin EXIF). Nunca guarda miniaturas en modo agregado público. */
 function captureThumb(frame: HTMLCanvasElement | null): string | undefined {
-  if (!frame || thumbCount >= 12) return undefined;
+  if (privacyMode === 'aggregate' || !frame || thumbCount >= 12) return undefined;
   try {
     const scale = Math.min(1, 200 / Math.max(frame.width, frame.height));
     const c = document.createElement('canvas');
@@ -141,22 +183,36 @@ function pushEvent(ev: Omit<SessionEvent, 'id'>, withThumb = false) {
   };
 }
 
+/** Permite actualizar zonas antes o durante la observación y recordarlas para esa escena. */
+export function setObserverZones(nextZones: ZoneDef[], tag = observerState.value.sceneTag): void {
+  const valid = nextZones.length ? nextZones : defaultZones;
+  zones = valid;
+  observerState.value = {...observerState.value, zones: valid};
+  void saveSceneZones(tag, valid);
+}
+
 /** Inicia la observación autónoma de la escena actual. */
-export function startObserving(tag = 'escena', customZones: ZoneDef[] = defaultZones): void {
+export function startObserving(
+  tag = 'escena',
+  customZones?: ZoneDef[],
+  mode: 'personal' | 'aggregate' = 'personal',
+): void {
   if (observerState.value.active) return;
   startedAt = Date.now();
   sceneTag = tag.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 48) || 'escena';
-  zones = customZones.length ? customZones : defaultZones;
+  privacyMode = mode;
+  zones = customZones?.length ? customZones : (getSceneZones(sceneTag) ?? defaultZones);
   trackMap = new Map();
   events = [];
   prevLuma = latestFrame ? sampleLumaGrid(latestFrame) : null;
   maxChangeScore = 0;
   lastChangeEventSec = -10;
+  lastShakeEventSec = -10;
+  cameraMovedCount = 0;
   lastSensor = undefined;
   thumbCount = 0;
 
   void readDeviceTilt().then(s => { if (s) lastSensor = s; });
-  // Mantiene la pantalla encendida en dispositivos que soportan Wake Lock.
   const nav = navigator as Navigator & {wakeLock?: {request: (t: string) => Promise<{release: () => Promise<void>}>}};
   void nav.wakeLock?.request('screen').then(l => { wakeLock = l; }).catch(() => {});
 
@@ -165,11 +221,13 @@ export function startObserving(tag = 'escena', customZones: ZoneDef[] = defaultZ
     startedAt,
     elapsedSec: 0,
     sceneTag,
+    privacyMode,
     eventCount: 0,
     objectCount: 0,
     changeScore: 0,
+    cameraMovedCount: 0,
     zones,
-    latestHeadline: 'Observando escena…',
+    latestHeadline: mode === 'aggregate' ? 'Observación agregada (sin miniaturas)…' : 'Observando escena…',
   };
 
   unsub = tracks.subscribe(list => {
@@ -181,7 +239,7 @@ export function startObserving(tag = 'escena', customZones: ZoneDef[] = defaultZ
       seen.add(tr.id);
       const cx = Number((tr.box.x + tr.box.w / 2).toFixed(4));
       const cy = Number((tr.box.y + tr.box.h / 2).toFixed(4));
-      const label = tr.name || 'objeto';
+      const label = privacyMode === 'aggregate' ? 'elemento' : (tr.name || 'objeto');
       let state = trackMap.get(tr.id);
       if (!state) {
         state = {
@@ -201,10 +259,10 @@ export function startObserving(tag = 'escena', customZones: ZoneDef[] = defaultZ
           atSec: nowSec,
           kind: 'appeared',
           title: `Apareció ${label}`,
-          detail: `Objeto detectado en (${(cx * 100).toFixed(0)} %, ${(cy * 100).toFixed(0)} %).`,
+          detail: `Registrado en (${(cx * 100).toFixed(0)} %, ${(cy * 100).toFixed(0)} %).`,
           severity: 'info',
           trackId: tr.id,
-          box: tr.box,
+          box: privacyMode === 'aggregate' ? undefined : tr.box,
         }, events.length < 4);
       } else {
         const dt = nowSec - state.lastSec;
@@ -212,8 +270,7 @@ export function startObserving(tag = 'escena', customZones: ZoneDef[] = defaultZ
         if (dt >= 0.08 && state.points.length < 300) {
           state.points.push({t: nowSec, x: cx, y: cy});
         }
-        if (label !== 'objeto' && state.label === 'objeto') state.label = label;
-        // Detección de parada sostenida (>= 1,5 s quieto)
+        if (privacyMode !== 'aggregate' && label !== 'objeto' && state.label === 'objeto') state.label = label;
         if (dist < 0.012) {
           state.stillSince ??= nowSec;
           if (!state.stoppedReported && nowSec - state.stillSince >= 1.5) {
@@ -225,7 +282,7 @@ export function startObserving(tag = 'escena', customZones: ZoneDef[] = defaultZ
               detail: `Sin desplazamiento significativo durante ${(nowSec - state.stillSince).toFixed(1)} s.`,
               severity: 'info',
               trackId: tr.id,
-              box: tr.box,
+              box: privacyMode === 'aggregate' ? undefined : tr.box,
             });
           }
         } else {
@@ -237,7 +294,6 @@ export function startObserving(tag = 'escena', customZones: ZoneDef[] = defaultZ
         state.lastY = cy;
       }
 
-      // Comprobación de zonas
       for (const z of zones) {
         const inside = pointInBox(cx, cy, z.box);
         const wasInside = state.inZones.has(z.id);
@@ -251,7 +307,7 @@ export function startObserving(tag = 'escena', customZones: ZoneDef[] = defaultZ
             severity: 'notable',
             trackId: tr.id,
             zoneId: z.id,
-            box: tr.box,
+            box: privacyMode === 'aggregate' ? undefined : tr.box,
           }, true);
         } else if (!inside && wasInside) {
           state.inZones.delete(z.id);
@@ -263,13 +319,12 @@ export function startObserving(tag = 'escena', customZones: ZoneDef[] = defaultZ
             severity: 'info',
             trackId: tr.id,
             zoneId: z.id,
-            box: tr.box,
+            box: privacyMode === 'aggregate' ? undefined : tr.box,
           });
         }
       }
     }
 
-    // Objetos que desaparecieron durante más de 2,2 s
     for (const st of trackMap.values()) {
       if (!seen.has(st.trackId) && nowSec - st.lastSec > 2.2 && !events.some(e => e.kind === 'disappeared' && e.trackId === st.trackId)) {
         pushEvent({
@@ -297,18 +352,39 @@ export function startObserving(tag = 'escena', customZones: ZoneDef[] = defaultZ
       const grid = sampleLumaGrid(latestFrame);
       if (grid && prevLuma) {
         score = frameChangeScore(prevLuma, grid);
-        maxChangeScore = Math.max(maxChangeScore, score);
-        if (score >= 0.22 && elapsedSec - lastChangeEventSec >= 4) {
-          lastChangeEventSec = elapsedSec;
-          pushEvent({
-            atSec: elapsedSec,
-            kind: 'scene_change',
-            title: 'Cambio relevante en la escena',
-            detail: `Variación visual compensada por luz del ${Math.round(score * 100)} %.`,
-            severity: score >= 0.42 ? 'anomaly' : 'notable',
-            metricValue: Number(score.toFixed(3)),
-            metricUnit: 'cambio',
-          }, true);
+        const shake = frameShakeScore(prevLuma, grid);
+        const pol = runtimePolicy.value;
+        if (score >= pol.sceneChangeThreshold) {
+          if (shake >= pol.cameraShakeThreshold) {
+            // Movimiento del propio teléfono: se anota sin contaminar las anomalías de escena.
+            cameraMovedCount++;
+            if (elapsedSec - lastShakeEventSec >= 5) {
+              lastShakeEventSec = elapsedSec;
+              pushEvent({
+                atSec: elapsedSec,
+                kind: 'scene_change',
+                title: 'Movimiento de la cámara detectado',
+                detail: `Desplazamiento global del encuadre (${Math.round(shake * 100)} % del plano). Cambio descartado como anomalía de escena.`,
+                severity: 'info',
+                metricValue: Number(shake.toFixed(2)),
+                metricUnit: 'sacudida',
+              }, false);
+            }
+          } else {
+            maxChangeScore = Math.max(maxChangeScore, score);
+            if (elapsedSec - lastChangeEventSec >= 4) {
+              lastChangeEventSec = elapsedSec;
+              pushEvent({
+                atSec: elapsedSec,
+                kind: 'scene_change',
+                title: 'Cambio relevante en la escena',
+                detail: `Variación visual compensada por luz del ${Math.round(score * 100)} % (encuadre estable).`,
+                severity: score >= Math.max(0.38, pol.sceneChangeThreshold * 1.75) ? 'anomaly' : 'notable',
+                metricValue: Number(score.toFixed(3)),
+                metricUnit: 'cambio',
+              }, true);
+            }
+          }
         }
       }
       if (grid) prevLuma = grid;
@@ -317,6 +393,7 @@ export function startObserving(tag = 'escena', customZones: ZoneDef[] = defaultZ
       ...observerState.value,
       elapsedSec,
       changeScore: Number(score.toFixed(3)),
+      cameraMovedCount,
     };
   }, 600);
 }
@@ -349,7 +426,6 @@ export async function stopObserving(): Promise<SessionRecord | null> {
     };
   });
 
-  // Comparación agregada contra sesiones previas con la misma etiqueta de escena
   const sameScene = liveSessions.value.filter(s => s.sceneTag === sceneTag);
   if (sameScene.length >= 2) {
     const prevCounts = sameScene.map(s => s.summary.objectCount);
@@ -360,7 +436,7 @@ export async function stopObserving(): Promise<SessionRecord | null> {
         atSec: durationSec,
         kind: 'anomaly',
         title: 'Actividad distinta a sesiones previas',
-        detail: `${trajectories.length} objetos frente a lo habitual en «${sceneTag}» (z = ${zCount > 0 ? '+' : ''}${zCount.toFixed(1)}).`,
+        detail: `${trajectories.length} elementos frente a lo habitual en «${sceneTag}» (z = ${zCount > 0 ? '+' : ''}${zCount.toFixed(1)}).`,
         severity: 'anomaly',
         metricValue: trajectories.length,
         metricUnit: 'objetos',
@@ -373,18 +449,20 @@ export async function stopObserving(): Promise<SessionRecord | null> {
   const stamp = new Date(startedAt).toLocaleTimeString('es', {hour: '2-digit', minute: '2-digit'});
   const anomalyCount = events.filter(e => e.severity === 'anomaly').length;
   const headlineParts = [
-    `${trajectories.length} ${trajectories.length === 1 ? 'objeto' : 'objetos'}`,
+    `${trajectories.length} ${trajectories.length === 1 ? 'elemento' : 'elementos'}`,
     `${durationSec.toFixed(0)} s`,
   ];
   if (zSummary.transits.length) headlineParts.push(`${zSummary.transits.length} tránsitos`);
   if (anomalyCount) headlineParts.push(`${anomalyCount} anomalías`);
-  else if (maxChangeScore >= 0.22) headlineParts.push(`cambio ${Math.round(maxChangeScore * 100)} %`);
+  else if (maxChangeScore >= runtimePolicy.value.sceneChangeThreshold) headlineParts.push(`cambio ${Math.round(maxChangeScore * 100)} %`);
+  if (privacyMode === 'aggregate') headlineParts.push('agregado');
 
   const draft: SessionRecord = {
     id: `ses:${startedAt.toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-    title: `Observación · ${sceneTag} (${stamp})`,
+    title: `${privacyMode === 'aggregate' ? 'Agregado' : 'Observación'} · ${sceneTag} (${stamp})`,
     sceneTag,
     mode: 'observe',
+    privacyMode,
     startedAt,
     endedAt,
     durationSec,

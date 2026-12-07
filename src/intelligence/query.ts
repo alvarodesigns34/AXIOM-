@@ -1,13 +1,104 @@
-// Motor de investigación retroactiva (100 % local, 0 USD) y generador de dossiers de evidencia para Mistral.
-// Responde preguntas formuladas días o semanas después recalculando sobre trayectorias crudas, eventos y CSVs guardados.
+// Investigador retroactivo local (0 USD) basado en el catálogo de herramientas componibles (tools.ts).
+// Planifica dinámicamente qué herramientas ejecutar para preguntas previstas e imprevistas,
+// sintetiza hallazgos con citas clicables y declara explícitamente qué sigue siendo incierto.
 import type {DataSourceRecord, EvidenceRef, HypothesisRecord, InvestigationResult, SessionRecord, WatchRule} from './types.ts';
-import {analyzePendulum, analyzeRamp, analyzeZones} from '../lab/physics.ts';
-import {evaluateRuleOnSession} from './rules.ts';
-import {correlateSourcesWithSessions, sessionPrimaryMetric} from './sources.ts';
+import {analyzeRamp} from '../lab/physics.ts';
+import {sessionPrimaryMetric} from './sources.ts';
+import {runTool, type MetricKey, type ToolContext, type ToolName, type ToolOutput} from './tools.ts';
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
-/** Investiga una pregunta en español sobre todas las sesiones, trayectorias, reglas, hipótesis y CSVs guardados. */
+/** Deduce si la pregunta apunta a una etiqueta de escena concreta presente en las sesiones. */
+function detectSceneTag(q: string, sessions: SessionRecord[]): string | undefined {
+  const tags = [...new Set(sessions.filter(s => !s.deleted).map(s => s.sceneTag))];
+  for (const t of tags) {
+    const nt = norm(t);
+    if (nt.length >= 3 && q.includes(nt)) return t;
+    const base = nt.split('-')[0];
+    if (base && base.length >= 4 && q.includes(base)) return t;
+  }
+  return undefined;
+}
+
+/** Deduce qué métrica interesa más a la pregunta para herramientas de series temporales. */
+function detectMetric(q: string): MetricKey | undefined {
+  if (/recuento|cuenta|contar|objetos|cantidad|flujo|paso/.test(q)) return 'objectCount';
+  if (/velocidad|rapido|lento|aceler/.test(q)) return 'speed';
+  if (/tarda|tiempo|transito|cruc|duracion/.test(q)) return 'transit_time';
+  if (/desvi|recto|lateral|torc/.test(q)) return 'lateral_drift';
+  if (/pendul|oscil|periodo|frecuen/.test(q)) return 'period';
+  if (/anomal|fall|error|raro/.test(q)) return 'anomalyCount';
+  if (/luz|cambio|escena|ruido/.test(q)) return 'changeScore';
+  return undefined;
+}
+
+/** Planifica qué herramientas componibles ejecutar según la pregunta del usuario. */
+export function planLocalTools(question: string, ctx: ToolContext): {name: ToolName; args: Record<string, unknown>}[] {
+  const q = norm(question);
+  const sceneTag = detectSceneTag(q, ctx.sessions);
+  const metric = detectMetric(q);
+  const plan: {name: ToolName; args: Record<string, unknown>}[] = [];
+  const push = (name: ToolName, args: Record<string, unknown> = {}) => {
+    if (!plan.some(p => p.name === name)) plan.push({name, args});
+  };
+
+  // 1. Preguntas de cambio de régimen / fallo de recuento / qué explica un cambio
+  if (/cuando.*empez|explica.*cambio|por que.*cambi|falla.*recuento|recuento|cambio de regimen|empezo a fallar|bajo el|subio el/.test(q)) {
+    push('detect_change_point', {sceneTag, metric});
+    push('compare_periods', {sceneTag, metric: metric ?? 'objectCount'});
+    push('correlate_sources', {sceneTag});
+  }
+
+  // 2. Preguntas de distinguir dos explicaciones o qué observar después
+  if (/distinguir|dos explicaciones|que observacion|experimento|comprobar|hipotesis|contrastar/.test(q)) {
+    push('design_discriminating_experiment', {sceneTag});
+    push('query_knowledge_graph', {query: question});
+    push('detect_change_point', {sceneTag, metric});
+  }
+
+  // 3. Situaciones que se repiten / patrones recurrentes
+  if (/repite|repeti|frecuente|patron|habitual|siempre pasa|suele/.test(q)) {
+    push('find_recurring_situations', {sceneTag});
+    push('query_knowledge_graph', {query: question});
+  }
+
+  // 4. Desvío lateral / rampa / velocidad / péndulo / trayectorias
+  if (/desvi|lateral|torc|recto|final|rampa|velocidad|aceler|pendul|oscil|periodo|trayectoria/.test(q)) {
+    push('analyze_trajectories', {sceneTag});
+  }
+
+  // 5. Correlación / CSV / inclinación / sensor / relación
+  if (/correl|csv|tabla|hoja|inclin|angulo|relacion|sensor|variable|influy|depende/.test(q)) {
+    push('correlate_sources', {sceneTag});
+  }
+
+  // 6. Reglas / alertas / tránsitos
+  if (/regla|alerta|cruce|zona|tarda|salga de lo habitual/.test(q)) {
+    push('evaluate_rule_retroactive', {sceneTag});
+  }
+
+  // 7. Orden cronológico / qué pasó / anomalías
+  if (/orden|paso|ocurri|evento|anomal|raro|que cambio/.test(q)) {
+    push('list_sessions', {sceneTag, limit: 8});
+    if (ctx.sessions.some(s => !s.deleted)) {
+      const target = ctx.sessions.filter(s => !s.deleted).sort((a, b) => b.summary.anomalyCount - a.summary.anomalyCount || b.startedAt - a.startedAt)[0];
+      if (target) push('inspect_session', {sessionId: target.id});
+    }
+  }
+
+  // Si la pregunta era completamente imprevista, combinamos varias herramientas exploratorias
+  if (plan.length === 0) {
+    push('detect_change_point', {sceneTag, metric});
+    push('find_recurring_situations', {sceneTag});
+    push('correlate_sources', {sceneTag});
+    push('query_knowledge_graph', {query: question});
+    push('analyze_trajectories', {sceneTag});
+  }
+
+  return plan.slice(0, 4);
+}
+
+/** Investiga cualquier pregunta en español ejecutando herramientas componibles sobre las sesiones, fuentes, reglas e hipótesis. */
 export function investigateLocally(
   question: string,
   sessions: SessionRecord[],
@@ -20,183 +111,155 @@ export function investigateLocally(
   if (!active.length) {
     return {
       question,
-      answer: 'Todavía no hay sesiones grabadas para investigar. Empieza observando una escena, mide una rampa/péndulo o carga el conjunto de ejemplo interactivo.',
+      answer: 'Todavía no hay sesiones grabadas para investigar. Empieza observando una escena, mide una rampa/péndulo o carga el ejemplo interactivo.',
       findings: [],
       evidence: [],
-      nextObservation: 'Graba al menos 2 sesiones de la misma escena o experimento para activar comparaciones y detección de anomalías.',
+      uncertainty: 'Sin sesiones registradas no hay evidencia local que contrastar.',
+      toolsUsed: [],
+      nextObservation: 'Graba al menos dos sesiones de la misma escena para detectar cambios y patrones.',
       source: 'local',
     };
   }
 
-  // 1. Pregunta retroactiva sobre desviación lateral antes del final (p. ej. «¿se desviaba antes de llegar al final?»).
-  if (/desvi|curva|torc|lateral|carril|recto/.test(q)) {
-    const analyzed: {session: SessionRecord; trLabel: string; endSec: number; ramp: ReturnType<typeof analyzeRamp>}[] = [];
-    for (const s of active) {
-      for (const tr of s.trajectories) {
-        const ramp = analyzeRamp(tr.points);
-        if (ramp.valid) analyzed.push({session: s, trLabel: tr.label, endSec: tr.endSec, ramp});
+  const ctx: ToolContext = {sessions: active, sources, rules, hypotheses};
+  const plan = planLocalTools(question, ctx);
+  const outputs: ToolOutput[] = plan.map(step => runTool(step.name, step.args, ctx));
+  const toolsUsed = outputs.map(o => ({name: o.tool, summary: o.summary}));
+
+  // Recoger evidencias deduplicadas
+  const seenEv = new Set<string>();
+  const evidence: EvidenceRef[] = [];
+  for (const out of outputs) {
+    for (const ev of out.evidence) {
+      const key = `${ev.sessionId}|${ev.atSec ?? ''}|${ev.note.slice(0, 40)}`;
+      if (seenEv.has(key)) continue;
+      seenEv.add(key);
+      evidence.push(ev);
+    }
+  }
+
+  const findings: string[] = [];
+  const uncertainties: string[] = [];
+  for (const out of outputs) {
+    if (out.ok && out.summary) findings.push(out.summary);
+    if (out.uncertainty) uncertainties.push(out.uncertainty);
+  }
+
+  // Síntesis precisa orientada al núcleo de la pregunta
+  const byTool = new Map<ToolName, ToolOutput>(outputs.map(o => [o.tool, o]));
+  let answer = '';
+  let nextObservation = 'Profundiza con Mistral Agente si quieres cruzar hipótesis más complejas o graba una sesión nueva controlando una sola variable.';
+  let suggestedHypothesis: InvestigationResult['suggestedHypothesis'];
+
+  // Caso A: desvío lateral antes del final (mantiene respuesta directa «Sí:» / «No:»)
+  const trajOut = byTool.get('analyze_trajectories');
+  if (trajOut && /desvi|lateral|torc|recto|final/.test(q)) {
+    const ramps = (trajOut.data['ramps'] as {driftedBeforeEnd: boolean; direction: string; lateralEnd: number; unit: string}[] | undefined) ?? [];
+    const drifted = ramps.filter(r => r.driftedBeforeEnd);
+    if (ramps.length) {
+      if (drifted.length) {
+        const dir = drifted[0]!.direction;
+        answer = `Sí: en ${drifted.length} de ${ramps.length} trayectorias analizadas retroactivamente el objeto se desvió hacia la ${dir} en el tramo final (último 40 % del recorrido).`;
+        suggestedHypothesis = {
+          title: `Desvío sistemático hacia la ${dir}`,
+          statement: `En la escena analizada el objeto se desvía hacia la ${dir} en el tramo final en ${drifted.length}/${ramps.length} ensayos.`,
+        };
+        nextObservation = 'Rota el soporte 180° y repite 2 ensayos para comprobar si la causa es la superficie o el objeto.';
+      } else {
+        answer = `No: en las ${ramps.length} trayectorias analizadas no se detectó una desviación lateral sostenida antes del final.`;
       }
     }
-    if (!analyzed.length) {
-      return {
-        question,
-        answer: 'Revisé las sesiones guardadas, pero ninguna tiene trayectorias con suficientes puntos (≥ 8) para medir desviación lateral.',
-        findings: [],
-        evidence: [],
-        nextObservation: 'Graba una pasada completa en Rampa o en modo Observar manteniendo el teléfono quieto.',
-        source: 'local',
+  }
+
+  // Caso B: punto de cambio / qué explica el cambio / cuándo empezó a fallar el recuento
+  const cpOut = byTool.get('detect_change_point');
+  if (!answer && cpOut && /cuando.*empez|explica.*cambio|por que.*cambi|falla.*recuento|recuento|empezo a fallar|cambio/.test(q)) {
+    if (cpOut.data['found'] === true) {
+      const cofactors = (cpOut.data['cofactors'] as string[] | undefined) ?? [];
+      const pivotTitle = String(cpOut.data['pivotSessionTitle']);
+      const metric = String(cpOut.data['metric']);
+      const deltaPct = Number(cpOut.data['deltaPct']);
+      answer = `El cambio en «${metric}» comenzó en ${pivotTitle} (${deltaPct >= 0 ? '+' : ''}${deltaPct.toFixed(0)} % respecto a las sesiones previas).` +
+        (cofactors.length ? ` Coincide en ese mismo corte con: ${cofactors.join('; ')}.` : ' No se registró ningún co-factor de sensor o CSV en ese corte.');
+      if (cofactors.length) {
+        suggestedHypothesis = {
+          title: `Cambio de «${metric}» asociado a ${pivotTitle}`,
+          statement: `A partir de ${pivotTitle}, ${metric} cambió ${deltaPct.toFixed(0)} % coincidiendo con ${cofactors[0]}.`,
+        };
+      }
+      nextObservation = 'Repite una sesión manteniendo fija la cámara e iluminación para aislar si el cambio es del entorno o del propio proceso.';
+    } else {
+      answer = cpOut.summary;
+    }
+  }
+
+  // Caso C: experimento discriminante entre dos explicaciones
+  const expOut = byTool.get('design_discriminating_experiment');
+  if (!answer && expOut && /distinguir|dos explicaciones|que observacion|experimento/.test(q)) {
+    const steps = (expOut.data['steps'] as string[] | undefined) ?? [];
+    answer = expOut.summary + (steps.length > 1 ? ' ' + steps.slice(1).join(' ') : '');
+    nextObservation = steps[0] ?? nextObservation;
+  }
+
+  // Caso D: situaciones que se repiten
+  const recOut = byTool.get('find_recurring_situations');
+  if (!answer && recOut && /repite|repeti|frecuente|patron|habitual/.test(q)) {
+    answer = recOut.summary;
+    const list = (recOut.data['recurring'] as {pattern: string; detail: string; sessionCount: number}[] | undefined) ?? [];
+    if (list[0]) {
+      suggestedHypothesis = {
+        title: `Patrón repetido: ${list[0].pattern}`,
+        statement: `${list[0].detail} (observado en ${list[0].sessionCount} sesiones).`,
       };
     }
-    const drifted = analyzed.filter(a => a.ramp.driftedBeforeEnd);
-    const findings: string[] = [];
-    const evidence: EvidenceRef[] = [];
-    for (const a of analyzed.slice(0, 6)) {
-      const unit = a.ramp.unit === 'm' ? 'cm' : 'u';
-      const scale = a.ramp.unit === 'm' ? 100 : 1;
-      const early = (a.ramp.lateralEarlyMax * scale).toFixed(a.ramp.unit === 'm' ? 1 : 3);
-      const end = (a.ramp.lateralEndMax * scale).toFixed(a.ramp.unit === 'm' ? 1 : 3);
-      const line = a.ramp.driftedBeforeEnd
-        ? `${a.session.title} (${a.trLabel}): SÍ se desvió hacia la ${a.ramp.lateralDirection} en el tramo final (${end} ${unit} vs ${early} ${unit} al inicio).`
-        : `${a.session.title} (${a.trLabel}): trayectoria estable (${end} ${unit} al final vs ${early} ${unit} al inicio).`;
-      findings.push(line);
-      evidence.push({
-        sessionId: a.session.id, sessionTitle: a.session.title, atSec: a.endSec,
-        metric: `${end} ${unit}`, note: line,
-      });
-    }
-    const answer = drifted.length > 0
-      ? `Sí: en ${drifted.length} de ${analyzed.length} trayectorias analizadas retroactivamente el objeto se desvió antes de llegar al final (predominantemente hacia la ${drifted[0]!.ramp.lateralDirection}).`
-      : `No: en las ${analyzed.length} trayectorias analizadas el objeto mantuvo un rumbo estable hasta el final sin desviación lateral significativa.`;
-    return {
-      question, answer, findings, evidence,
-      suggestedHypothesis: drifted.length >= 2 ? {
-        title: `Desviación hacia la ${drifted[0]!.ramp.lateralDirection} en el tramo final`,
-        statement: `La desviación aparece de forma repetida en el último 40 % del trayecto (${drifted.length}/${analyzed.length} ensayos).`,
-      } : undefined,
-      nextObservation: drifted.length > 0
-        ? 'Prueba a invertir la orientación del objeto o nivelar transversalmente la rampa y repite 2 pasadas para aislar la causa.'
-        : 'Si quieres comprobar mayor sensibilidad, calibra con una referencia más larga y registra desde vista cenital.',
-      source: 'local',
-    };
   }
 
-  // 2. Pregunta sobre anomalías / cambios / orden cronológico («qué cambió», «qué pasó», «en qué orden», «anomalía»).
-  if (/anomali|raro|cambio|cambi|paso|ocurrio|orden|secuencia|resumen/.test(q)) {
-    const anomalies: EvidenceRef[] = [];
-    const findings: string[] = [];
-    for (const s of active.slice(0, 6)) {
-      const anomEvents = s.events.filter(e => e.severity === 'anomaly');
-      for (const e of anomEvents) {
-        anomalies.push({
-          sessionId: s.id, sessionTitle: s.title, eventId: e.id, atSec: e.atSec,
-          metric: e.zScore ? `z=${e.zScore.toFixed(1)}` : e.metricValue !== undefined ? `${e.metricValue.toFixed(2)} ${e.metricUnit ?? ''}`.trim() : undefined,
-          note: `${e.title}: ${e.detail}`,
-        });
-      }
-      const chronological = [...s.events].sort((a, b) => a.atSec - b.atSec).slice(0, 4)
-        .map(e => `t=${e.atSec.toFixed(1)} s ${e.title}`).join(' → ');
-      findings.push(`${s.title} (${s.durationSec.toFixed(1)} s, ${s.events.length} eventos, ${anomEvents.length} anomalías): ${chronological || s.summary.headline}`);
+  // Caso E: correlación con CSV / sensores
+  const corrOut = byTool.get('correlate_sources');
+  if (!answer && corrOut && /correl|csv|tabla|hoja|inclin|angulo|relacion|sensor/.test(q)) {
+    answer = corrOut.summary;
+    const corrs = (corrOut.data['correlations'] as {column: string; metric: string; r: number; summary: string}[] | undefined) ?? [];
+    if (corrs[0]) {
+      suggestedHypothesis = {
+        title: `Relación ${corrs[0].column} ↔ ${corrs[0].metric}`,
+        statement: corrs[0].summary,
+      };
     }
-    const latest = active[0]!;
-    const timelineRefs: EvidenceRef[] = [...latest.events].sort((a, b) => a.atSec - b.atSec).slice(0, 5).map(e => ({
-      sessionId: latest.id, sessionTitle: latest.title, eventId: e.id, atSec: e.atSec,
-      metric: e.metricValue !== undefined ? `${e.metricValue.toFixed(2)} ${e.metricUnit ?? ''}`.trim() : undefined,
-      note: `${e.title} — ${e.detail}`,
-    }));
-    const answer = anomalies.length
-      ? `Encontré ${anomalies.length} anomalía(s) a través de ${active.length} sesiones. En la sesión más reciente («${latest.title}») se registraron ${latest.events.length} eventos en orden cronológico y un índice de cambio de escena de ${Math.round(latest.summary.changeScore * 100)} %.`
-      : `Sin anomalías fuera de lo habitual en las ${active.length} sesiones revisadas. En «${latest.title}» ocurrieron ${latest.events.length} eventos ordenados (cambio de escena ${Math.round(latest.summary.changeScore * 100)} %).`;
-    return {
-      question, answer, findings,
-      evidence: anomalies.length ? [...anomalies.slice(0, 5), ...timelineRefs.slice(0, 3)] : timelineRefs,
-      nextObservation: 'Toca cualquier hallazgo para saltar al instante exacto en la línea de tiempo y ver su recorte y trayectoria.',
-      source: 'local',
-    };
   }
 
-  // 3. Pregunta sobre correlación con hojas de cálculo / CSV / ángulo / sensores / hipótesis.
-  if (/csv|hoja|dato|correlac|angulo|inclin|sensor|relacion|hipotes|predicc/.test(q)) {
-    const corrs = correlateSourcesWithSessions(sources, active);
-    const findings: string[] = corrs.map(c => c.summary);
-    const evidence: EvidenceRef[] = [];
-    for (const s of active.slice(0, 5)) {
-      const m = sessionPrimaryMetric(s);
-      const tilt = s.sensor?.tiltDeg !== undefined ? ` · inclinación ${s.sensor.tiltDeg.toFixed(1)}°` : '';
-      if (m) {
-        evidence.push({
-          sessionId: s.id, sessionTitle: s.title, atSec: 0,
-          metric: `${m.value.toFixed(2)} ${m.unit}`,
-          note: `${s.title}: ${m.name} ${m.value.toFixed(2)} ${m.unit}${tilt}`,
-        });
-      }
+  // Caso F: péndulo
+  if (!answer && trajOut && /pendul|oscil|periodo|frecuen/.test(q)) {
+    const pends = (trajOut.data['pendulums'] as {periodZeroCross: number; periodPeaks: number | null; equivalentLengthCm: number | null; cycles: number; agreement: string}[] | undefined) ?? [];
+    if (pends[0]) {
+      const p = pends[0];
+      answer = `Período medido: ${p.periodZeroCross.toFixed(3)} s (${p.cycles} ciclos, métodos ${p.agreement}` +
+        (p.periodPeaks ? `, picos ${p.periodPeaks.toFixed(3)} s` : '') +
+        (p.equivalentLengthCm ? `, longitud equivalente ≈ ${p.equivalentLengthCm} cm` : '') + ').';
     }
-    const evaluatedH = hypotheses.filter(h => !h.deleted && h.prediction?.evaluatedSessionId);
-    for (const h of evaluatedH.slice(0, 3)) {
-      findings.push(`Hipótesis «${h.title}»: ${h.prediction!.matched ? 'CONFIRMADA' : 'REFUTADA'} (esperado ${h.prediction!.expectedRange[0]}–${h.prediction!.expectedRange[1]} ${h.prediction!.unit}, medido ${h.prediction!.actualValue?.toFixed(2)} ${h.prediction!.unit}).`);
-    }
-    const answer = corrs.length
-      ? `Detecté ${corrs.length} relación(es) estadísticamente relevantes entre tus datos importados y las mediciones de cámara. La más fuerte: ${corrs[0]!.summary}`
-      : evaluatedH.length
-        ? `Hay ${evaluatedH.length} hipótesis con predicción ya contrastada frente a resultados reales.`
-        : 'Aún no hay suficientes pares sesión + tabla CSV (mínimo 3) para calcular correlaciones robustas. Importa una hoja CSV en la pestaña Datos o registra inclinación en 3 sesiones.';
-    return {
-      question, answer, findings, evidence,
-      nextObservation: corrs.length
-        ? `Anota un valor extremo nuevo de «${corrs[0]!.column}» y graba una sesión para comprobar si la recta de tendencia sigue cumpliéndose.`
-        : 'Importa un CSV con columnas como «sesion, angulo_deg, masa_g» para cruzarlo automáticamente con tus sesiones.',
-      source: 'local',
-    };
   }
 
-  // 4. Pregunta sobre péndulo / período / frecuencia / oscilación.
-  if (/pendul|period|oscil|frecuenc|longitud/.test(q)) {
-    const findings: string[] = [];
-    const evidence: EvidenceRef[] = [];
-    for (const s of active) {
-      for (const tr of s.trajectories) {
-        const p = tr.pendulum ?? analyzePendulum(tr.points);
-        if (!p.valid) continue;
-        const agree = p.methodAgreement === 'coinciden' ? 'ambos métodos coinciden' : p.methodAgreement === 'difieren' ? 'los dos métodos difieren' : 'un solo método';
-        const line = `${s.title}: T = ${p.periodZeroCross.toFixed(3)} s (IC 95 % ${p.periodIc95[0].toFixed(3)}–${p.periodIc95[1].toFixed(3)} s, ${p.cycles} ciclos, ${agree})` +
-          (p.equivalentLengthM ? `, longitud equiv. ${(p.equivalentLengthM * 100).toFixed(1)} cm` : '') + '.';
-        findings.push(line);
-        evidence.push({sessionId: s.id, sessionTitle: s.title, atSec: tr.startSec, metric: `T=${p.periodZeroCross.toFixed(3)} s`, note: line});
-      }
-    }
-    return {
-      question,
-      answer: findings.length ? `Analicé ${findings.length} oscilación(es) con contraste entre cruces por equilibrio y picos extremos.` : 'No hay sesiones con oscilaciones suficientes (≥ 2 ciclos completos).',
-      findings, evidence,
-      nextObservation: 'Para contrastar el péndulo, cambia la longitud del hilo en un 25 % y comprueba si el período escala como √L.',
-      source: 'local',
-    };
+  // Síntesis general para cualquier pregunta no prevista
+  if (!answer) {
+    answer = findings.length
+      ? findings.slice(0, 2).join(' ')
+      : `Revisadas ${active.length} sesiones sin un hallazgo concluyente para esa consulta concreta.`;
   }
 
-  // 5. Pregunta sobre tiempos de tránsito / zonas / reglas / comparación general entre sesiones.
-  const findings: string[] = [];
-  const evidence: EvidenceRef[] = [];
-  for (const r of rules.filter(x => !x.deleted && x.enabled).slice(0, 3)) {
-    for (const s of active.slice(0, 5)) {
-      for (const hit of evaluateRuleOnSession(r, s)) {
-        findings.push(`${s.title} · ${hit.summary}`);
-        evidence.push({sessionId: s.id, sessionTitle: s.title, atSec: hit.atSec, metric: `${hit.value.toFixed(2)} ${hit.unit}`, note: hit.summary});
-      }
-    }
-  }
-  for (const s of active.slice(0, 6)) {
-    const m = sessionPrimaryMetric(s);
-    const {transits} = analyzeZones(s.trajectories, s.zones);
-    const extra = transits.length ? ` · ${transits.length} tránsitos (media ${(transits.reduce((a, b) => a + b.transitSec, 0) / transits.length).toFixed(2)} s)` : '';
-    const line = `${s.title} [${s.sceneTag}]: ${m ? `${m.name} ${m.value.toFixed(2)} ${m.unit}` : s.summary.headline}${extra} · ${s.summary.anomalyCount} anomalías.`;
-    findings.push(line);
-    evidence.push({sessionId: s.id, sessionTitle: s.title, atSec: 0, metric: m ? `${m.value.toFixed(2)} ${m.unit}` : undefined, note: line});
-  }
+  const uncertainty = uncertainties.length
+    ? [...new Set(uncertainties)].slice(0, 2).join(' ')
+    : (active.length < 4
+      ? `Solo existen ${active.length} sesiones registradas: las conclusiones son provisionales hasta acumular más ensayos.`
+      : 'Los datos locales muestran asociaciones y medidas con incertidumbre acotada; las causas requieren contraste controlado.');
+
   return {
     question,
-    answer: `Comparativa de ${active.length} sesiones (${active.reduce((a, s) => a + s.trajectories.length, 0)} trayectorias, ${active.reduce((a, s) => a + s.events.length, 0)} eventos). Puedes preguntar por desviación lateral al final, anomalías, orden cronológico, péndulo, zonas o correlaciones con CSV.`,
-    findings: findings.slice(0, 8),
-    evidence: evidence.slice(0, 8),
-    nextObservation: 'Si conectas tu cuenta privada en Ajustes, puedes pedir también a Mistral que cruce todas estas pruebas para proponer nuevas hipótesis.',
+    answer,
+    findings: findings.slice(0, 6),
+    evidence: evidence.slice(0, 6),
+    uncertainty,
+    toolsUsed,
+    suggestedHypothesis,
+    nextObservation,
     source: 'local',
   };
 }
@@ -228,20 +291,19 @@ export function buildInvestigationDigest(
       id: s.id,
       titulo: s.title,
       escena: s.sceneTag,
-      duracion_s: Number(s.durationSec.toFixed(1)),
+      duracion_s: s.durationSec,
       inclinacion_deg: s.sensor?.tiltDeg ?? null,
-      metrica: m ? `${m.name} ${m.value.toFixed(3)} ${m.unit}` : null,
+      metrica: m ? `${m.value.toFixed(2)} ${m.unit}` : null,
       anomalias: s.summary.anomalyCount,
-      trayectorias: ramps,
-      eventos_clave: s.events.filter(e => e.severity !== 'info').slice(0, 4).map(e => ({t: Number(e.atSec.toFixed(1)), tipo: e.kind, titulo: e.title, detalle: e.detail})),
+      rampas: ramps,
+      eventos_clave: s.events.filter(e => e.severity !== 'info').slice(0, 3).map(e => ({s: e.atSec, titulo: e.title, z: e.zScore})),
     };
   });
-  const corrs = correlateSourcesWithSessions(sources, sessions).slice(0, 4).map(c => c.summary);
-  const payload = {
-    analisis_local: {respuesta: local.answer, hallazgos: local.findings.slice(0, 6)},
+  return JSON.stringify({
+    pregunta: question,
+    analisis_local: {respuesta: local.answer, hallazgos: local.findings.slice(0, 4), incertidumbre: local.uncertainty, herramientas: local.toolsUsed},
     sesiones: compactSessions,
-    correlaciones_csv: corrs,
-    hipotesis_activas: hypotheses.filter(h => !h.deleted).slice(0, 4).map(h => ({titulo: h.title, estado: h.status, prediccion: h.prediction ?? null})),
-  };
-  return JSON.stringify(payload).slice(0, 3800);
+    fuentes_csv: sources.filter(s => !s.deleted).slice(0, 3).map(s => ({nombre: s.name, columnas: s.columns, filas: s.rows.length})),
+    hipotesis_abiertas: hypotheses.filter(h => !h.deleted).slice(0, 4).map(h => ({titulo: h.title, estado: h.status})),
+  }).slice(0, 3800);
 }
