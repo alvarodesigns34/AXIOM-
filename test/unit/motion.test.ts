@@ -3,7 +3,7 @@
 // y el sistema debe abstenerse con datos inválidos.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {estimateMotion, planarCalibration, kalmanSmooth, type Sample} from '../../src/lab/motion.ts';
+import {estimateMotion, planarCalibration, kalmanSmooth, reacquireTrack, toKmh, type Sample} from '../../src/lab/motion.ts';
 
 function rng(seed: number) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; }; }
 function gauss(r: () => number) { return Math.sqrt(-2 * Math.log(r() || 1e-12)) * Math.cos(2 * Math.PI * r()); }
@@ -55,4 +55,18 @@ test('la calibración plana recupera medidas reales de una perspectiva', () => {
   const p = c.rectify(H(0.45, 0.1));
   assert.ok(Math.abs(p.x - 0.45) < 1e-6 && Math.abs(p.y - 0.1) < 1e-6);
   assert.throws(() => planarCalibration(corners, 0.6, 0.4, H(0.4, 0.3)), /marca central/);
+});
+
+test('reacquireTrack conserva la pista directa, reengancha dentro del plano y rechaza objetos lejanos o fuera', () => {
+  const inside = (p: {x: number; y: number}) => p.x >= 0.1 && p.x <= 0.9 && p.y >= 0.1 && p.y <= 0.9;
+  const list = [
+    {id: 2, label: 'cup', box: {x: 0.40, y: 0.40, w: 0.1, h: 0.1}}, // contacto (0.45, 0.50)
+    {id: 3, label: 'bottle', box: {x: 0.42, y: 0.40, w: 0.1, h: 0.1}}, // contacto (0.47, 0.50)
+    {id: 4, label: 'cup', box: {x: 0.85, y: 0.85, w: 0.2, h: 0.2}}, // contacto (0.95, 1.05) fuera del plano
+  ];
+  assert.equal(reacquireTrack(list, 3, {x: 0.45, y: 0.50}, 'cup', inside)?.id, 3, 'si existe el mismo ID, lo conserva');
+  assert.equal(reacquireTrack(list, 99, {x: 0.46, y: 0.50}, 'cup', inside)?.id, 2, 'reengancha priorizando misma etiqueta cercana');
+  assert.equal(reacquireTrack(list, 99, {x: 0.15, y: 0.15}, 'cup', inside), null, 'no salta a un objeto lejano');
+  assert.equal(reacquireTrack([list[2]!], 99, {x: 0.89, y: 0.89}, 'cup', inside), null, 'ignora pistas fuera del plano calibrado');
+  assert.ok(Math.abs(toKmh(1) - 3.6) < 1e-9);
 });

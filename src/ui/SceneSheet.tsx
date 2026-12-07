@@ -1,15 +1,15 @@
-// Escena: profundidad relativa con relaciones espaciales y lectura de texto. Todo en el dispositivo, bajo demanda.
+// Escena: búsqueda de objetos aprendidos, profundidad relativa y lectura de texto. Todo en el dispositivo, bajo demanda.
 import {useEffect, useRef, useState} from 'preact/hooks';
 import {Sheet, type VideoRef} from './Sheets.tsx';
-import {still, toast} from '../app/state.ts';
+import {still, toast, open} from '../app/state.ts';
 import {tracks, focus, reticle} from '../perception/live.ts';
+import {liveConcepts} from '../memory/knowledge.ts';
 import {estimateDepth, normalize, paint, closeness, describe, sceneInfo, type SceneObject} from '../perception/depth.ts';
 import {readText} from '../perception/ocr.ts';
 import {modelStates, models, probe} from '../perception/models.ts';
 import {bitmap, draw} from '../camera/camera.ts';
 import {timing} from '../core/diagnostics.ts';
 import {explore, type Exploration} from '../perception/explore.ts';
-import {open} from '../app/state.ts';
 
 /** Posición legible de una caja normalizada en el encuadre. */
 const place = (b: {x: number; y: number; w: number; h: number}) => {
@@ -26,14 +26,22 @@ const pad = (b: {x: number; y: number; w: number; h: number}, m: number) => {
 
 export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const view = useRef<HTMLCanvasElement>(null);
+  const exploreAbort = useRef<AbortController | null>(null);
   const [depth, setDepth] = useState<{lines: string[]; objects: SceneObject[]; ms: number} | null>(null);
   const [text, setText] = useState<{text: string; confidence: number} | null>(null);
+  const [ocrProgress, setOcrProgress] = useState(0);
+  const [ocrScope, setOcrScope] = useState<'focus' | 'full'>('focus');
   const [busy, setBusy] = useState<'' | 'depth' | 'ocr' | 'explore'>('');
   const [found, setFound] = useState<Exploration | null>(null);
-  const view = useRef<HTMLCanvasElement>(null);
   const source = () => still.value ?? videoRef.current;
   const depthModel = modelStates.value.depth;
-  useEffect(() => { void probe('depth'); }, []);
+  const learnedCount = liveConcepts.value.length;
+  const hasFocusBox = Boolean(focus.value && focus.value.box !== reticle);
+  useEffect(() => {
+    void probe('depth');
+    return () => { exploreAbort.current?.abort(); };
+  }, []);
 
   async function runDepth() {
     const src = source();
@@ -58,16 +66,18 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
   async function runExplore() {
     const src = source();
     if (!src) return;
+    const controller = new AbortController();
+    exploreAbort.current = controller;
     setBusy('explore');
     try {
-      const result = await explore(src, tracks.value.map(t => t.box));
+      const result = await explore(src, tracks.value.map(t => t.box), controller.signal);
       timing('explore', result.ms);
       setFound(result);
       if (view.current) {
         const frame = draw(src, null, 640), c = view.current, g = c.getContext('2d')!;
         c.width = frame.width; c.height = frame.height;
         g.drawImage(frame, 0, 0);
-        const accent = getComputedStyle(c).getPropertyValue('--accent').trim() || '#0a84ff';
+        const accent = getComputedStyle(c).getPropertyValue('--accent').trim() || '#f3b54a';
         g.lineWidth = Math.max(2, c.width / 200);
         g.font = `600 ${Math.round(c.width / 32)}px system-ui, sans-serif`;
         for (const f of result.found) {
@@ -75,32 +85,36 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
           g.strokeStyle = accent; g.strokeRect(x, y, w, h);
           const label = f.name, tw = g.measureText(label).width + 12, th = Math.round(c.width / 24);
           g.fillStyle = accent; g.fillRect(x, Math.max(0, y - th), tw, th);
-          g.fillStyle = '#fff'; g.fillText(label, x + 6, Math.max(0, y - th) + th * 0.75);
+          g.fillStyle = '#0f1110'; g.fillText(label, x + 6, Math.max(0, y - th) + th * 0.75);
         }
       }
       const known = result.found.map(f => `${f.name}: ${place(f.box)}`);
       sceneInfo.value = {relations: sceneInfo.value?.relations ?? [], text: sceneInfo.value?.text ?? '', known, at: Date.now()};
     } catch (e) {
-      toast((e as Error).message, 'error');
-    } finally { setBusy(''); }
+      if (!controller.signal.aborted) toast((e as Error).message, 'error');
+      else toast('Búsqueda cancelada.');
+    } finally {
+      if (exploreAbort.current === controller) exploreAbort.current = null;
+      setBusy('');
+    }
   }
 
   async function runOcr() {
     const src = source();
-    // Con un objeto o una región elegidos se lee ese recorte (con margen); si no, la imagen completa.
     const f = focus.value;
-    const box = f && f.box !== reticle ? pad(f.box, 0.08) : null;
+    const box = ocrScope === 'focus' && f && f.box !== reticle ? pad(f.box, 0.08) : null;
     if (!src) return;
     setBusy('ocr');
+    setOcrProgress(0);
     try {
       const crop = draw(src, box, 1600);
-      const result = await readText(crop);
+      const result = await readText(crop, p => setOcrProgress(p));
       timing('ocr', result.ms);
       setText(result);
       sceneInfo.value = {...sceneInfo.value, relations: sceneInfo.value?.relations ?? [], text: result.text, at: Date.now()};
     } catch (e) {
       toast('No se pudo leer el texto: ' + (e as Error).message, 'error');
-    } finally { setBusy(''); }
+    } finally { setBusy(''); setOcrProgress(0); }
   }
 
   const ranked = depth?.objects.filter(o => o.closeness !== null).sort((a, b) => b.closeness! - a.closeness!) ?? [];
@@ -108,8 +122,7 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
     <Sheet title="Escena">
       <div class="section">
         <h3>Buscar lo que conoce</h3>
-        <p class="muted">Recorre todo el encuadre a varias escalas buscando lo que le has enseñado, aunque el detector no lo vea.
-          Solo encuentra conceptos aprendidos; los recuadros son aproximados.</p>
+        <p class="muted">Recorre todo el encuadre a varias escalas buscando lo que le has enseñado, aunque el detector no lo vea.</p>
         <canvas ref={view} class="depth frame" hidden={!found} role="img" aria-label="Encuadre con los objetos conocidos encontrados" />
         {found && <>
           {found.found.length ? <ul class="found">{found.found.map(f => <li key={f.conceptId + f.box.x}>
@@ -119,7 +132,17 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
           {found.unrecognized.length > 0 && <p class="faint">El detector ve {found.unrecognized.length === 1 ? 'un objeto' : `${found.unrecognized.length} objetos`} que no reconozco: tócalo en el visor para enseñármelo.</p>}
           <p class="faint num">{found.windows} regiones en {Math.round(found.ms)} ms · en el dispositivo</p>
         </>}
-        <button class="btn" disabled={busy !== ''} onClick={runExplore}>{busy === 'explore' ? 'Buscando…' : found ? 'Buscar otra vez' : 'Buscar lo que conoce'}</button>
+        {learnedCount === 0 && !found ? (
+          <div class="row">
+            <button class="btn small" onClick={() => open('teach')}>Enseñar primero</button>
+            <button class="btn ghost small" disabled={busy !== ''} onClick={runExplore}>Buscar lo que conoce</button>
+          </div>
+        ) : (
+          <div class="row">
+            <button class="btn" disabled={busy !== ''} onClick={runExplore}>{busy === 'explore' ? 'Buscando…' : found ? 'Buscar otra vez' : 'Buscar lo que conoce'}</button>
+            {busy === 'explore' && <button class="btn ghost small" onClick={() => exploreAbort.current?.abort()}>Cancelar</button>}
+          </div>
+        )}
       </div>
       <div class="section">
         <h3>Profundidad relativa</h3>
@@ -127,6 +150,7 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
           {depthModel?.status !== 'ready' && ` Descarga ${Math.round(models.depth!.bytes / 1e6)} MB la primera vez.`}</p>
         <canvas ref={canvas} class="depth" hidden={!depth} role="img" aria-label="Mapa de profundidad: claro es cerca, oscuro es lejos" />
         {depth && <>
+          <div class="depth-legend" aria-hidden="true"><span>Lejos</span><span class="depth-bar" /><span>Cerca</span></div>
           {ranked.length > 0 && <ol class="ranking">{ranked.map((o, i) => <li key={i}><span>{o.name}</span><span class="num faint">{Math.round(o.closeness! * 100)}</span></li>)}</ol>}
           {depth.lines.length ? <ul class="bullets">{depth.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
             : <p class="faint">No hay objetos detectados para relacionar; el mapa muestra la escena completa.</p>}
@@ -137,15 +161,22 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
       </div>
       <div class="section">
         <h3>Texto</h3>
-        <p class="muted">Lee el texto del objeto enfocado o, si no hay ninguno, de toda la imagen (español e inglés).</p>
+        <p class="muted">Lee texto en el dispositivo sin conexión (español e inglés).</p>
+        {hasFocusBox && <div class="segmented" role="group" aria-label="Zona de lectura">
+          <button type="button" aria-pressed={ocrScope === 'focus'} onClick={() => setOcrScope('focus')}>Objeto enfocado</button>
+          <button type="button" aria-pressed={ocrScope === 'full'} onClick={() => setOcrScope('full')}>Toda la imagen</button>
+        </div>}
         {text && (text.text ? <>
           <pre class="ocr">{text.text}</pre>
           <div class="row">
             <span class="faint num grow">Confianza {Math.round(text.confidence)} %</span>
             <button class="btn small" onClick={() => navigator.clipboard?.writeText(text.text).then(() => toast('Copiado.', 'success'))}>Copiar</button>
+            <button class="btn ghost small" onClick={() => open('assistant')}>Preguntar a Mistral</button>
           </div>
         </> : <p class="faint">No se encontró texto legible. Acércate y evita reflejos.</p>)}
-        <button class="btn" disabled={busy !== ''} onClick={runOcr}>{busy === 'ocr' ? 'Leyendo…' : 'Leer texto'}</button>
+        <button class="btn" disabled={busy !== ''} onClick={runOcr}>
+          {busy === 'ocr' ? (ocrProgress > 0.05 ? `Leyendo ${Math.round(ocrProgress * 100)} %…` : 'Leyendo…') : 'Leer texto'}
+        </button>
       </div>
     </Sheet>
   );

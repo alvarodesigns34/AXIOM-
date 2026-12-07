@@ -138,3 +138,41 @@ export function estimateMotion(points: Sample[], calibration: {residual: number;
   return {valid: true, speed, sigma, peak, path, duration, samples: points.length, outliers,
     smoothed: smoothed.map(({time, x, y}) => ({time, x, y}))};
 }
+
+export interface TrackCandidate {id: number; label: string; box: {x: number; y: number; w: number; h: number}}
+
+/** Punto de apoyo estimado de una caja normalizada sobre el plano (centro de la base). */
+export const contactPoint = (box: {x: number; y: number; w: number; h: number}): Pt => ({x: box.x + box.w / 2, y: box.y + box.h});
+
+/**
+ * Busca la pista seguida en el fotograma actual. Si el detector asignó brevemente otro ID al mismo objeto,
+ * reengancha la pista más cercana dentro del plano calibrado (distancia normalizada <= maxDist), priorizando misma etiqueta.
+ */
+export function reacquireTrack<T extends TrackCandidate>(
+  list: T[],
+  currentId: number | null,
+  lastContact: Pt | null,
+  lastLabel: string | null,
+  inside: (p: Pt) => boolean,
+  maxDist = 0.14,
+): T | null {
+  if (currentId !== null) {
+    const direct = list.find(t => t.id === currentId);
+    if (direct) return direct;
+  }
+  if (!lastContact) return null;
+  let best: {track: T; score: number} | null = null;
+  for (const t of list) {
+    const p = contactPoint(t.box);
+    if (!inside(p)) continue;
+    const dist = Math.hypot(p.x - lastContact.x, p.y - lastContact.y);
+    if (dist > maxDist) continue;
+    const penalty = lastLabel && t.label !== lastLabel ? 0.04 : 0;
+    const score = dist + penalty;
+    if (!best || score < best.score) best = {track: t, score};
+  }
+  return best?.track ?? null;
+}
+
+/** Convierte m/s a km/h. */
+export const toKmh = (ms: number) => ms * 3.6;
