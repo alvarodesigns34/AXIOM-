@@ -171,12 +171,14 @@ export function App() {
         <div class="chips">
           {!online.value && <span class="chip"><span class="dot warn" />Sin conexión</span>}
           {model?.status === 'downloading' && <span class="chip num">Motor {Math.round(model.progress * 100)} %</span>}
-          {user && sync.pending > 0 && <span class="chip"><span class="dot warn" />{sync.pending} sin subir</span>}
-          {active && <button class="icon-btn" aria-label="Escena" onClick={() => open('scene')}><IconCube /></button>}
-          <button class="icon-btn" aria-label="Evolución" onClick={() => open('evolution')}><IconPulse /></button>
-          {active && <button class="icon-btn" aria-label="Medir movimiento" onClick={() => open('lab')}><IconRuler /></button>}
-          {active && <button class="icon-btn" aria-label={still.value ? 'Abrir cámara' : 'Elegir una foto'} onClick={() => still.value ? void startCamera() : fileRef.current?.click()}>{still.value ? <IconCamera /> : <IconImage />}</button>}
-          <button class="icon-btn" aria-label="Ajustes" onClick={() => open('settings')}><IconSettings /></button>
+          {user && sync.pending > 0 && <span class="chip"><span class="dot warn" />{sync.pending}</span>}
+          <div class="tool-pill">
+            {active && <button class="icon-btn" title="Escena" aria-label="Escena" onClick={() => open('scene')}><IconCube /></button>}
+            <button class="icon-btn" title="Evolución" aria-label="Evolución" onClick={() => open('evolution')}><IconPulse /></button>
+            {active && <button class="icon-btn" title="Medir movimiento" aria-label="Medir movimiento" onClick={() => open('lab')}><IconRuler /></button>}
+            {active && <button class="icon-btn" title={still.value ? 'Abrir cámara' : 'Elegir una foto'} aria-label={still.value ? 'Abrir cámara' : 'Elegir una foto'} onClick={() => still.value ? void startCamera() : fileRef.current?.click()}>{still.value ? <IconCamera /> : <IconImage />}</button>}
+            <button class="icon-btn" title="Ajustes" aria-label="Ajustes" onClick={() => open('settings')}><IconSettings /></button>
+          </div>
         </div>
       </div>
 
@@ -184,9 +186,15 @@ export function App() {
 
       {active && <div class="dock">
         <p class="dock-caption" role="status" aria-live="polite">{caption}</p>
-        <button class="side" onClick={() => open('memory')}><span class="glyph"><IconMemory /></span>Memoria</button>
+        <button class="side" onClick={() => open('memory')}>
+          <span class="glyph"><IconMemory />{learnedCount.value > 0 && <span class="badge" aria-hidden="true">{learnedCount.value}</span>}</span>
+          Memoria
+        </button>
         <button class="shutter" aria-label="Enseñar lo que hay en el visor" onClick={() => open('teach')}><span><IconTeach /></span></button>
-        <button class="side" onClick={() => open('assistant')}><span class="glyph"><IconAsk /></span>Preguntar</button>
+        <button class="side" onClick={() => open('assistant')}>
+          <span class="glyph"><IconAsk />{user && online.value && <span class="badge ok" aria-hidden="true" />}</span>
+          Preguntar
+        </button>
       </div>}
 
       {sheet.value && <Sheets videoRef={videoRef} />}
@@ -212,24 +220,29 @@ function Tag({rec, label}: {rec: live.Recognition | null; label: string | null})
   const interactive = (main: string, hint: string | null, action: string) => <button class="tag" aria-label={[main, hint].filter(Boolean).join(' ') + ', ' + action}
     onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); open('focus'); }}>{main}{hint && <> <small>{hint}</small></>}</button>;
   if (rec?.conceptId) return interactive(rec.stable ? rec.name! : '¿' + rec.name + '?', confidenceWord(rec), 'confirmar o corregir');
-  // Hipótesis del modelo experimental (T1): estilo de hipótesis, nunca de reconocimiento, y no guarda nada.
+  // Hipótesis del modelo visual previo: estilo discreto de sugerencia; tocarla permite enseñarla en un toque.
   const hint = priorText(rec?.prior, null);
-  if (hint) return <span class="tag hypothesis">{hint}<small>experimental</small></span>;
-  if (rec?.reason === 'prior-only') return label ? <span class="tag">{label}<small>detector</small></span> : null;
+  if (hint && rec?.prior?.classId) {
+    const cleanName = hint.replace(/^parece\s+«|»$/g, '');
+    return <button class="tag hypothesis" aria-label={hint + ', enseñar'} onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); open('teach', cleanName); }}>
+      {hint} <small>sugerencia</small>
+    </button>;
+  }
+  if (rec?.reason === 'prior-only') return label ? <span class="tag">{label}</span> : null;
   if (rec?.reason === 'negative-match') return interactive('No es ' + rec.bestName, null, 'responder');
   if (rec && rec.bestName && rec.score > rec.threshold - 0.08) return interactive('No lo conozco', '¿' + rec.bestName + '?', 'responder');
   if (rec) return interactive('No lo conozco', null, 'enseñarle qué es');
-  if (label) return <span class="tag">{label}<small>detector</small></span>;
+  if (label) return <span class="tag">{label}</span>;
   return null;
 }
 
 function captionFor(active: boolean, rec: live.Recognition | null, label: string | null) {
   if (!active) return '';
-  if (!rec?.conceptId && priorText(rec?.prior, null)) return 'Hipótesis del modelo experimental: puede equivocarse y no se guarda. Enséñaselo con + si quieres que lo recuerde.';
-  if (!learnedCount.value) return 'Encuadra un objeto y pulsa + para enseñárselo a AXIOM.';
-  if (rec?.conceptId && rec.stable) return 'Reconocido en el dispositivo. Toca la etiqueta para confirmar o corregir.';
-  if (rec && !rec.conceptId) return label ? 'Aún no conoce este objeto: enséñaselo con + o pregunta.' : 'No lo reconoce: enséñaselo con + o pregunta a Mistral.';
-  return 'Apunta el visor a un objeto o tócalo en la imagen.';
+  if (!rec?.conceptId && priorText(rec?.prior, null)) return 'Sugerencia visual: tócala para guardarla en tu memoria o pulsa +.';
+  if (!learnedCount.value) return 'Encuadra un objeto y pulsa + para enseñarlo.';
+  if (rec?.conceptId && rec.stable) return 'Reconocido. Toca la etiqueta para confirmar o corregir.';
+  if (rec && !rec.conceptId) return label ? 'Objeto nuevo: pulsa + para recordarlo o Preguntar.' : 'No reconocido: pulsa + para enseñarlo o pregunta a Mistral.';
+  return 'Apunta a un objeto o tócalo en pantalla.';
 }
 
 function Intro({state, onCamera, onPhoto}: {state: string; onCamera: () => void; onPhoto: () => void}) {
@@ -237,7 +250,12 @@ function Intro({state, onCamera, onPhoto}: {state: string; onCamera: () => void;
     <section class="intro">
       <Lens />
       <h1>Enséñale lo que ves.</h1>
-      <p>AXIOM aprende tus objetos con unas pocas vistas y los reconoce después en el dispositivo, sin enviar imágenes a ningún sitio.</p>
+      <p>Reconoce tus objetos al instante en tu dispositivo, sin subir fotos salvo cuando preguntes a Mistral.</p>
+      <div class="pill-row" aria-hidden="true">
+        <span class="pill">En el dispositivo</span>
+        <span class="pill">Sin conexión</span>
+        <span class="pill">Privado</span>
+      </div>
       {cameraMessage.value && <p role="alert" style={{color: 'var(--danger)'}}>{cameraMessage.value}</p>}
       <div class="actions">
         <button class="btn primary" onClick={onCamera} disabled={state === 'starting'}><IconCamera />{state === 'starting' ? 'Abriendo cámara…' : 'Abrir cámara'}</button>

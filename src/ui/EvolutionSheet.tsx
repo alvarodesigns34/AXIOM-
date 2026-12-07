@@ -71,74 +71,67 @@ export function EvolutionSheet() {
       </div>}
 
       <div class="section">
-        <h3>Uso <span class="faint">(tus respuestas; no son pruebas independientes)</span></h3>
-        <dl class="kv num">
-          <dt>Interpretaciones respondidas</dt><dd>{answered.length}</dd>
-          <dt>Correctas confirmadas</dt><dd>{count(e => e.outcome === 'hit')}</dd>
-          <dt>Corregidas (confusiones)</dt><dd>{count(e => e.outcome === 'confusion')}</dd>
-          <dt>No reconocidas siendo conocidas</dt><dd>{count(e => e.outcome === 'false-unknown')}</dd>
-          <dt>Desconocidos aceptados por error</dt><dd>{count(e => e.outcome === 'false-positive')}</dd>
-          <dt>Desconocidos rechazados bien</dt><dd>{count(e => e.outcome === 'true-reject')}</dd>
-          <dt>Casos dudosos</dt><dd>{count(e => e.outcome === 'ambiguous')}</dd>
-          <dt>Confirmaciones sin guardar (no aportaban)</dt><dd>{count(e => e.verdict === 'correct' && !e.learned.length)}</dd>
-          <dt>Ejemplos aprendidos de respuestas</dt><dd>{xs.reduce((n, e) => n + e.learned.length, 0)} de {liveExamples.value.length}</dd>
-          {claims.length >= 10 && <><dt>Aciertos al afirmar: antes → después</dt><dd>{pct(rate(claims.slice(0, half)))} → {pct(rate(claims.slice(half)))}</dd></>}
-        </dl>
-      </div>
-
-      <div class="section">
-        <h3>Evaluación independiente</h3>
-        <p class="faint">Cada sesión de captura se reconoce con lo aprendido en las demás, y cada respuesta tuya se repite con lo que sabía antes. Una de cada cuatro sesiones se reserva para auditoría y nunca decide nada.</p>
-        {lastEval && <p class="num">Última evaluación por sesiones ({new Date(lastEval.at).toLocaleDateString('es')}): {lastEval.heldOutCorrect} de {lastEval.heldOutTotal} vistas nuevas ({pct(lastEval.heldOutTotal ? lastEval.heldOutCorrect / lastEval.heldOutTotal : null)}).</p>}
-        {measure && <dl class="kv num">
-          <dt>Selección: reconoce lo conocido</dt><dd>{pct(measure.select.knownAcc)} <span class="faint">({measure.select.known})</span></dd>
-          <dt>Selección: rechaza lo ajeno</dt><dd>{pct(measure.select.unknownRej)} <span class="faint">({measure.select.unknown})</span></dd>
-          <dt>Auditoría: reconoce lo conocido</dt><dd>{pct(measure.audit.knownAcc)} <span class="faint">({measure.audit.known})</span></dd>
-          <dt>Auditoría: rechaza lo ajeno</dt><dd>{pct(measure.audit.unknownRej)} <span class="faint">({measure.audit.unknown})</span></dd>
-        </dl>}
-        <button class="btn small" onClick={runMeasure}>Medir ahora</button>
-      </div>
-
-      <div class="section">
-        <h3>Mejora controlada</h3>
-        <p>Política actual: {policyText(policy.value)}.</p>
-        <p class="faint">AXIOM solo puede ajustar estos parámetros, dentro de un rango fijo. Un cambio solo se propone si mejora en datos que no ha visto, sin olvidar conceptos ni aceptar más objetos ajenos; tú decides si se adopta, y vuelve atrás solo si los datos posteriores lo contradicen.</p>
-        {pendingProposal.value && (p => <div class="card" role="status">
-          <p><strong>Propuesta:</strong> {p.reason}.</p>
-          {p.select && <p class="faint num">Selección {pct(p.select[0])} → {pct(p.select[1])}{p.audit ? ` · auditoría ${pct(p.audit[0])} → ${pct(p.audit[1])}` : ''}</p>}
-          <p class="faint">Nueva política: {policyText(p.config)}.</p>
-          <div class="row">
-            <button class="btn primary small" onClick={() => answerProposal(p.id, true).then(() => toast('Política adoptada. Puedes volver atrás cuando quieras.', 'success'), e => toast((e as Error).message, 'error'))}>Adoptar</button>
-            <button class="btn ghost small" onClick={() => answerProposal(p.id, false).catch(e => toast((e as Error).message, 'error'))}>Descartar</button>
-          </div>
-        </div>)(pendingProposal.value)}
-        <dl class="kv num">
-          <dt>Versiones adoptadas</dt><dd>{events.filter(e => e.kind === 'adopted').length}</dd>
-          <dt>Intentos rechazados</dt><dd>{events.filter(e => e.kind === 'rejected').length}</dd>
-          <dt>Regresiones detectadas (vuelta atrás)</dt><dd>{events.filter(e => e.kind === 'rollback').length}</dd>
-        </dl>
-        {events.slice(0, 6).map(e => <details key={e.id} class="event">
-          <summary><span class={'status ' + (e.kind === 'adopted' ? 'good' : e.kind === 'rollback' ? 'weak' : '')}>{eventText[e.kind]}</span> <span class="faint num">{new Date(e.at).toLocaleString('es')}</span></summary>
-          <p>{e.reason}</p>
-          {e.select && <p class="faint num">Selección {pct(e.select[0])} → {pct(e.select[1])}{e.audit ? ` · auditoría ${pct(e.audit[0])} → ${pct(e.audit[1])}` : ''}{e.candidates !== undefined ? ` · ${e.candidates} candidatos` : ''}</p>}
-          {e.rejectedReasons?.map((r, i) => <p key={i} class="faint">{r}</p>)}
-          {e.previous && e.kind !== 'rejected' && e.kind !== 'proposed' && <button class="btn ghost small" onClick={async () => { await restorePolicy(e.previous!); toast('Política anterior restaurada.', 'success'); }}>Volver a la anterior</button>}
-        </details>)}
-        <div class="row">
-          <button class="btn small" disabled={improving.value} onClick={async () => { const r = await maybeImprove(true); toast(r ? eventText[r.kind] + ': ' + r.reason : 'Nada que evaluar todavía.', r?.kind === 'adopted' ? 'success' : 'info', 6000); }}>{improving.value ? 'Evaluando…' : 'Intentar mejorar ahora'}</button>
-          {JSON.stringify(policy.value) !== JSON.stringify(defaultConfig) && <button class="btn ghost small" onClick={() => restorePolicy(defaultConfig, 'Vuelta a la política de fábrica')}>Política de fábrica</button>}
+        <h3>Uso</h3>
+        <div class="card">
+          <dl class="kv num">
+            <dt>Interpretaciones respondidas</dt><dd>{answered.length}</dd>
+            <dt>Correctas confirmadas</dt><dd>{count(e => e.outcome === 'hit')}</dd>
+            <dt>Corregidas (confusiones)</dt><dd>{count(e => e.outcome === 'confusion')}</dd>
+            <dt>Desconocidos rechazados bien</dt><dd>{count(e => e.outcome === 'true-reject')}</dd>
+            <dt>Ejemplos aprendidos</dt><dd>{xs.reduce((n, e) => n + e.learned.length, 0)} de {liveExamples.value.length}</dd>
+            {claims.length >= 10 && <><dt>Tendencia de acierto</dt><dd>{pct(rate(claims.slice(0, half)))} → {pct(rate(claims.slice(half)))}</dd></>}
+          </dl>
         </div>
       </div>
 
       <div class="section">
-        <h3>Recursos</h3>
-        <dl class="kv num">
-          <dt>Detector / reconocimiento (media)</dt><dd>{perf.value.detectMs || '—'} ms / {perf.value.embedMs || '—'} ms</dd>
-          <dt>Reconocimiento p90</dt><dd>{timingSummary()['embed']?.p90 ?? '—'} ms</dd>
-          <dt>Gasto en Mistral</dt><dd>{status ? `${(status.member.spent_microusd / 1e6).toFixed(4)} de ${(status.member.budget_microusd / 1e6).toFixed(2)} USD` : user ? '…' : 'sin cuenta'}</dd>
-          <dt>Confirmaciones resueltas sin conexión</dt><dd>{count(e => e.outcome === 'hit')}</dd>
-        </dl>
+        <h3>Evaluación independiente</h3>
+        <div class="card">
+          <p class="faint">Prueba tus sesiones nuevas usando solo lo aprendido en las demás.</p>
+          {lastEval && <p class="num">Última medida ({new Date(lastEval.at).toLocaleDateString('es')}): {lastEval.heldOutCorrect} de {lastEval.heldOutTotal} ({pct(lastEval.heldOutTotal ? lastEval.heldOutCorrect / lastEval.heldOutTotal : null)}).</p>}
+          {measure && <dl class="kv num">
+            <dt>Selección (conocido / ajeno)</dt><dd>{pct(measure.select.knownAcc)} / {pct(measure.select.unknownRej)}</dd>
+            <dt>Auditoría (conocido / ajeno)</dt><dd>{pct(measure.audit.knownAcc)} / {pct(measure.audit.unknownRej)}</dd>
+          </dl>}
+          <button class="btn small" onClick={runMeasure}>Medir ahora</button>
+        </div>
       </div>
+
+      {pendingProposal.value && (p => <div class="card" role="status">
+        <p><strong>Propuesta de mejora:</strong> {p.reason}.</p>
+        {p.select && <p class="faint num">Selección {pct(p.select[0])} → {pct(p.select[1])}{p.audit ? ` · auditoría ${pct(p.audit[0])} → ${pct(p.audit[1])}` : ''}</p>}
+        <div class="row">
+          <button class="btn primary small" onClick={() => answerProposal(p.id, true).then(() => toast('Política adoptada. Puedes volver atrás cuando quieras.', 'success'), e => toast((e as Error).message, 'error'))}>Adoptar</button>
+          <button class="btn ghost small" onClick={() => answerProposal(p.id, false).catch(e => toast((e as Error).message, 'error'))}>Descartar</button>
+        </div>
+      </div>)(pendingProposal.value)}
+
+      <details class="panel">
+        <summary>Políticas y detalles técnicos</summary>
+        <div class="panel-body">
+          <p class="faint">Política activa: {policyText(policy.value)}.</p>
+          <dl class="kv num">
+            <dt>No reconocidas siendo conocidas</dt><dd>{count(e => e.outcome === 'false-unknown')}</dd>
+            <dt>Desconocidos aceptados por error</dt><dd>{count(e => e.outcome === 'false-positive')}</dd>
+            <dt>Casos dudosos</dt><dd>{count(e => e.outcome === 'ambiguous')}</dd>
+            <dt>Versiones adoptadas / rechazadas</dt><dd>{events.filter(e => e.kind === 'adopted').length} / {events.filter(e => e.kind === 'rejected').length}</dd>
+            <dt>Detector / vector (media)</dt><dd>{perf.value.detectMs || '—'} ms / {perf.value.embedMs || '—'} ms</dd>
+            <dt>Vector p90</dt><dd>{timingSummary()['embed']?.p90 ?? '—'} ms</dd>
+            <dt>Gasto en Mistral</dt><dd>{status ? `${(status.member.spent_microusd / 1e6).toFixed(4)} de ${(status.member.budget_microusd / 1e6).toFixed(2)} USD` : user ? '…' : 'sin cuenta'}</dd>
+          </dl>
+          {events.slice(0, 6).map(e => <details key={e.id} class="event">
+            <summary><span class={'status ' + (e.kind === 'adopted' ? 'good' : e.kind === 'rollback' ? 'weak' : '')}>{eventText[e.kind]}</span> <span class="faint num">{new Date(e.at).toLocaleString('es')}</span></summary>
+            <p>{e.reason}</p>
+            {e.select && <p class="faint num">Selección {pct(e.select[0])} → {pct(e.select[1])}{e.audit ? ` · auditoría ${pct(e.audit[0])} → ${pct(e.audit[1])}` : ''}{e.candidates !== undefined ? ` · ${e.candidates} candidatos` : ''}</p>}
+            {e.rejectedReasons?.map((r, i) => <p key={i} class="faint">{r}</p>)}
+            {e.previous && e.kind !== 'rejected' && e.kind !== 'proposed' && <button class="btn ghost small" onClick={async () => { await restorePolicy(e.previous!); toast('Política anterior restaurada.', 'success'); }}>Volver a la anterior</button>}
+          </details>)}
+          <div class="row">
+            <button class="btn small" disabled={improving.value} onClick={async () => { const r = await maybeImprove(true); toast(r ? eventText[r.kind] + ': ' + r.reason : 'Nada que evaluar todavía.', r?.kind === 'adopted' ? 'success' : 'info', 6000); }}>{improving.value ? 'Evaluando…' : 'Intentar mejorar ahora'}</button>
+            {JSON.stringify(policy.value) !== JSON.stringify(defaultConfig) && <button class="btn ghost small" onClick={() => restorePolicy(defaultConfig, 'Vuelta a la política de fábrica')}>Política de fábrica</button>}
+          </div>
+        </div>
+      </details>
     </Sheet>
   );
 }

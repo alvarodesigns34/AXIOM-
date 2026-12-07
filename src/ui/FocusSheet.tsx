@@ -64,14 +64,17 @@ export function FocusSheet() {
   const scene = recentScene();
   const evidence = why ? explain(rec, {detector: frozen.label ?? tracks.value[0]?.name ?? null, ocr: scene?.text ?? null}) : [];
 
+  const humanSummary = claimed
+    ? ((rec.score - rec.threshold > 0.12 && rec.margin > 0.08) ? 'Reconocido con seguridad' : 'Coincidencia probable')
+    : rec.bestName ? `Lo más parecido en tu memoria: ${rec.bestName}` : 'Aún no está en tu memoria';
+
   return (
     <Sheet title="Interpretación" compact>
       <div class="interp">
         {thumb ? <img class="thumb" src={thumb} alt="" /> : <span class="thumb" />}
         <div class="grow">
           <div class="answer-title">{claimed ?? (suggestion ? '¿' + suggestion + '?' : 'No lo conozco')}</div>
-          <p class="faint num">{claimed ? `similitud ${rec.score.toFixed(2)} · umbral ${rec.threshold.toFixed(2)}` : rec.bestName ? `lo más parecido: ${rec.bestName} (${rec.score.toFixed(2)})` : 'sin nada parecido en memoria'}
-            {rec.observations && rec.observations > 1 ? ` · ${rec.votes} de ${rec.observations} observaciones coinciden` : ''}</p>
+          <p class="faint">{humanSummary}</p>
         </div>
       </div>
 
@@ -97,15 +100,15 @@ export function FocusSheet() {
             onInput={e => setName((e.target as HTMLInputElement).value)} />
           <datalist id="focus-names">{liveConcepts.value.map(c => <option key={c.id} value={c.name} />)}</datalist></div>
         {!findConcept(name) && name.trim() && <div class="segmented" role="group" aria-label="Tipo">
-          <button aria-pressed={kind === 'instance'} onClick={() => setKind('instance')}>Este objeto</button>
-          <button aria-pressed={kind === 'category'} onClick={() => setKind('category')}>Su tipo</button></div>}
+          <button type="button" aria-pressed={kind === 'instance'} onClick={() => setKind('instance')}>Este objeto</button>
+          <button type="button" aria-pressed={kind === 'category'} onClick={() => setKind('category')}>Su tipo</button></div>}
         <div class="row"><button class="btn primary grow" disabled={!name.trim() || busy} onClick={() => answer('corrected', {name, kind: findConcept(name)?.kind ?? kind})}>Corregir</button>
           <button class="btn ghost" onClick={() => setMode('ask')}>Cancelar</button></div>
       </div>}
 
       {mode === 'done' && result && <div class="card" role="status">
         <p>{result.plan.explanation}</p>
-        {result.created.length > 0 && <p class="faint num">Ahora, esta misma vista: {result.after.name ? `«${result.after.name}» (${result.after.score.toFixed(2)})` : 'no la reconoce'}.</p>}
+        {result.created.length > 0 && <p class="faint num">Ahora esta vista se interpreta como: {result.after.name ? `«${result.after.name}»` : 'desconocida'}.</p>}
         {result.plan.contradictions.length > 0 && <button class="btn small" onClick={() => open('evolution')}>Revisar contradicción</button>}
         <div class="row">
           {result.truthName && <button class="btn small" onClick={() => { close(); open('teach', result.truthName); }}>Enseñar más vistas</button>}
@@ -114,12 +117,16 @@ export function FocusSheet() {
       </div>}
 
       <div class="row">
-        <button class="btn ghost small" aria-expanded={why} onClick={() => setWhy(!why)}>{why ? 'Ocultar por qué' : '¿Por qué?'}</button>
-        <button class="btn ghost small" onClick={() => open('assistant')}>Analizar a fondo</button>
+        <button class="btn ghost small" aria-expanded={why} onClick={() => setWhy(!why)}>{why ? 'Ocultar detalles' : '¿Por qué?'}</button>
+        <button class="btn ghost small" onClick={() => open('assistant')}>Preguntar a Mistral</button>
         {(rec.conceptId ?? rec.best) && <button class="btn ghost small" onClick={() => open('concept', (rec.conceptId ?? rec.best)!)}>Ver en memoria</button>}
       </div>
-      {why && <ul class="evidence">{evidence.map((e, i) => <li key={i} class={'w-' + (e.weight === 'contra' ? 'contra' : e.weight === 'débil' ? 'weak' : 'pro')}>
-        <span class="src">{sourceText[e.source]} · {weightText[e.weight]}</span>{e.text}</li>)}</ul>}
+      {why && <>
+        <p class="faint num">{claimed ? `Similitud ${rec.score.toFixed(2)} · umbral ${rec.threshold.toFixed(2)}` : rec.bestName ? `Mejor similitud: ${rec.bestName} (${rec.score.toFixed(2)})` : 'Sin coincidencias'}
+          {rec.observations && rec.observations > 1 ? ` · ${rec.votes} de ${rec.observations} vistas coinciden` : ''}</p>
+        <ul class="evidence">{evidence.map((e, i) => <li key={i} class={'w-' + (e.weight === 'contra' ? 'contra' : e.weight === 'débil' ? 'weak' : 'pro')}>
+          <span class="src">{sourceText[e.source]} · {weightText[e.weight]}</span>{e.text}</li>)}</ul>
+      </>}
     </Sheet>
   );
 }
