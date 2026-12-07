@@ -54,7 +54,7 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
       const near = normalize(map);
       if (!near) throw new Error('La imagen no tiene variación de profundidad apreciable.');
       if (canvas.current) paint(canvas.current, map, near);
-      const objects = tracks.value.map(t => ({name: t.name, box: t.box, closeness: closeness(near, map.width, map.height, t.box)}));
+      const objects = tracks.value.map(t => ({name: t.name || 'objeto', box: t.box, closeness: closeness(near, map.width, map.height, t.box)}));
       const lines = describe(objects);
       setDepth({lines, objects, ms: map.ms});
       sceneInfo.value = {...sceneInfo.value, relations: lines, text: sceneInfo.value?.text ?? '', at: Date.now()};

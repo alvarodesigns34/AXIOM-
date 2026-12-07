@@ -15,7 +15,7 @@ export async function settledTag(page: Page) {
   let last = '', same = 0;
   for (let i = 0; i < 60 && same < 3; i++) {
     await page.waitForTimeout(400);
-    const now = (await tag.textContent().catch(() => '')) ?? '';
+    const now = (await tag.textContent({timeout: 300}).catch(() => '')) ?? '';
     same = now && now === last ? same + 1 : 0;
     last = now;
   }

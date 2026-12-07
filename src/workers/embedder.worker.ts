@@ -1,15 +1,17 @@
 /// <reference lib="webworker" />
-// Extractor semántico (DINOv2-S cuantizado) con ONNX Runtime Web en un worker: la cámara nunca se bloquea.
+// Extractor semántico (DINOv2-S cuantizado) con ONNX Runtime Web en un único worker compartido:
+// reutiliza una sola instancia de ort-wasm para el extractor personal y el visual ampliado (reduce a la mitad la RAM en iOS Safari).
 import * as ort from 'onnxruntime-web/wasm';
 
-type Init = {type: 'init'; base: string; model: ArrayBuffer; threads: number};
-type Embed = {type: 'embed'; id: number; images: ImageBitmap[]; flip?: boolean};
-type Message = Init | Embed | {type: 'dispose'};
+type Init = {type: 'init'; id: number; slot: string; base: string; model: ArrayBuffer; threads: number};
+type Embed = {type: 'embed'; id: number; slot: string; images: ImageBitmap[]; flip?: boolean};
+type Dispose = {type: 'dispose'; id: number; slot?: string};
+type Message = Init | Embed | Dispose;
 
 const size = 224;
 const mean = [0.485, 0.456, 0.406];
 const std = [0.229, 0.224, 0.225];
-let session: ort.InferenceSession | undefined;
+const sessions = new Map<string, ort.InferenceSession>();
 let canvas: OffscreenCanvas | undefined;
 
 /** Redimensiona directamente a 224×224 (como el benchmark) y normaliza con la media/desviación de ImageNet.
@@ -39,12 +41,18 @@ function tensor(images: ImageBitmap[], flip: boolean) {
 self.onmessage = async ({data}: MessageEvent<Message>) => {
   try {
     if (data.type === 'init') {
-      // El WASM de ONNX Runtime lo empaqueta Vite junto al worker (nombre con hash de contenido).
       ort.env.wasm.numThreads = data.threads;
       const started = performance.now();
-      session = await ort.InferenceSession.create(new Uint8Array(data.model), {executionProviders: ['wasm'], graphOptimizationLevel: 'all'});
-      self.postMessage({type: 'ready', ms: performance.now() - started});
+      const prev = sessions.get(data.slot);
+      if (prev) { await prev.release().catch(() => {}); sessions.delete(data.slot); }
+      const session = await ort.InferenceSession.create(new Uint8Array(data.model), {
+        executionProviders: ['wasm'],
+        graphOptimizationLevel: 'all',
+      });
+      sessions.set(data.slot, session);
+      self.postMessage({type: 'ready', id: data.id, slot: data.slot, ms: performance.now() - started});
     } else if (data.type === 'embed') {
+      const session = sessions.get(data.slot);
       if (!session) throw new Error('El extractor no está preparado.');
       const started = performance.now();
       const input = tensor(data.images, Boolean(data.flip));
@@ -54,26 +62,30 @@ self.onmessage = async ({data}: MessageEvent<Message>) => {
       const values = hidden.data as Float32Array;
       const vectors: Float32Array[] = [];
       const means: Float32Array[] = [];
-      // Vector = token CLS (384): la memoria del usuario (espacio dinov2s-q8-cls-v1). En CORe50 rinde igual o mejor
-      // que CLS+media y ocupa la mitad. La media de los parches (espacio dinov2s-q8-media-v1) sale de la misma pasada
-      // y solo la usa el conocimiento previo T1 (fabrica/evaluacion/t1-f2/README.md).
       for (let b = 0; b < batch; b++) {
         const start = b * tokens * dims;
         vectors.push(values.slice(start, start + dims));
-        const mean = new Float32Array(dims);
-        for (let t = 1; t < tokens; t++) for (let k = 0; k < dims; k++) mean[k]! += values[start + t * dims + k]!;
-        for (let k = 0; k < dims; k++) mean[k]! /= tokens - 1;
-        means.push(mean);
+        const avg = new Float32Array(dims);
+        for (let t = 1; t < tokens; t++) for (let k = 0; k < dims; k++) avg[k]! += values[start + t * dims + k]!;
+        for (let k = 0; k < dims; k++) avg[k]! /= tokens - 1;
+        means.push(avg);
       }
       input.dispose();
       hidden.dispose?.();
       self.postMessage({type: 'result', id: data.id, vectors, means, ms: performance.now() - started},
         [...vectors, ...means].map(v => v.buffer));
     } else if (data.type === 'dispose') {
-      await session?.release();
-      session = undefined;
+      if (data.slot) {
+        const s = sessions.get(data.slot);
+        sessions.delete(data.slot);
+        await s?.release().catch(() => {});
+      } else {
+        for (const s of sessions.values()) await s.release().catch(() => {});
+        sessions.clear();
+      }
+      self.postMessage({type: 'disposed', id: data.id});
     }
   } catch (error) {
-    self.postMessage({type: 'error', id: (data as Embed).id, message: (error as Error).message});
+    self.postMessage({type: 'error', id: data.id, message: (error as Error).message || 'Fallo interno del extractor.'});
   }
 };

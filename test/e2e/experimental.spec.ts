@@ -32,10 +32,19 @@ test('Reconocimiento visual ampliado T4 (90 categorías) carga bajo demanda al u
   await sheet.getByRole('button', {name: 'Cerrar'}).click();
   await expect(sheet).toBeHidden();
 
-  // En modo foto sin conceptos enseñados, analiza y no guarda nada en memoria personal.
+  // En modo foto sin conceptos enseñados, ejecuta T4 y no guarda nada en memoria personal.
   await photo(page, 'core50/s2-o41.png');
-  const tag = await settledTag(page);
-  expect(tag.length).toBeGreaterThan(0);
+  if (page.context().browser()?.browserType().name() === 'chromium') {
+    const tag = await settledTag(page);
+    expect(tag).toMatch(/taza/i);
+  } else {
+    // En WebKit headless MediaPipe puede no tener WebGL; comprobamos que T4 ejecuta igualmente el pase ONNX (> 0 ms).
+    await page.getByRole('button', {name: 'Ajustes'}).click();
+    await sheet.getByText('Opciones avanzadas y diagnóstico').click();
+    await expect(sheet.locator('p.faint.num', {hasText: /vector [1-9]\d* ms/})).toBeVisible({timeout: 30_000});
+    await sheet.getByRole('button', {name: 'Cerrar'}).click();
+    await expect(sheet).toBeHidden();
+  }
 
   // La memoria del usuario sigue intacta (vacía).
   await page.getByRole('button', {name: 'Memoria'}).click();

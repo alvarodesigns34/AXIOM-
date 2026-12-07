@@ -8,7 +8,7 @@ import {record, timing} from '../core/diagnostics.ts';
 import {draw, bitmap} from '../camera/camera.ts';
 import {detect, embed, embedPrior} from './workers.ts';
 import {Tracker, iou, type Track} from './tracking.ts';
-import {spanishLabel} from './labels.ts';
+import {filterDetectionLabel, cropHasStructure} from './quality.ts';
 import {recognize, modelVersion, liveConcepts, conceptName} from '../memory/knowledge.ts';
 import {priorActive, priorFor, priorNeedsDedicatedExtractor} from './experimental.ts';
 import type {PriorSuggestion} from './prior.ts';
@@ -105,27 +105,35 @@ async function cycle(video: Source, my: number, force = false) {
   const frame = draw(video, null, 640);
   latestFrame = frame;
   const t0 = performance.now();
-  const {detections, ms} = await detect(await bitmap(frame));
-  if (my !== token) return;
-  detectAvg = detectAvg * 0.7 + ms * 0.3;
-  timing('detect', ms);
+  let detections: Awaited<ReturnType<typeof detect>>['detections'] = [];
+  try {
+    const res = await detect(await bitmap(frame), force ? 5000 : 15000);
+    if (my !== token) return;
+    detections = res.detections;
+    detectAvg = detectAvg * 0.7 + res.ms * 0.3;
+    timing('detect', res.ms);
+    perf.value = {...perf.value, detectMs: Math.round(detectAvg)};
+  } catch (error) {
+    if (my !== token) return;
+    // Si el detector auxiliar falla o agota tiempo (p. ej. en WebKit sin WebGL), la memoria personal y T4 siguen funcionando sobre el visor.
+    record('detect-fallback', {message: (error as Error).message});
+  }
   const current = tracker.update(detections, video instanceof HTMLVideoElement ? video.currentTime || t0 / 1000 : t0 / 1000);
-  tracks.value = current.map(t => ({...t, name: spanishLabel(t.label)}));
-  perf.value = {...perf.value, detectMs: Math.round(detectAvg)};
+  tracks.value = current.map(t => ({...t, name: filterDetectionLabel(t.label, t.score) ?? ''}));
   await recognizeFocus(video, current, my, force);
 }
 
 function chooseFocus(current: Track[]): {box: Box; trackId: number | null; label: string | null} {
   if (selectedTrack !== null) {
     const t = current.find(t => t.id === selectedTrack);
-    if (t) { selectedBox = t.box; return {box: t.box, trackId: t.id, label: spanishLabel(t.label)}; }
+    if (t) { selectedBox = t.box; return {box: t.box, trackId: t.id, label: filterDetectionLabel(t.label, t.score)}; }
     // El objeto tocado se perdió: se mantiene su última caja un momento.
     if (selectedBox) return {box: selectedBox, trackId: null, label: null};
   }
   if (selectedBox) return {box: selectedBox, trackId: null, label: null};
   // Por defecto: el objeto detectado que más ocupa el visor central, o el propio visor.
   const inside = current.filter(t => iou(t.box, reticle) > 0.15).sort((a, b) => iou(b.box, reticle) - iou(a.box, reticle))[0];
-  return inside ? {box: inside.box, trackId: inside.id, label: spanishLabel(inside.label)} : {box: reticle, trackId: null, label: null};
+  return inside ? {box: inside.box, trackId: inside.id, label: filterDetectionLabel(inside.label, inside.score)} : {box: reticle, trackId: null, label: null};
 }
 
 /** Estabiliza las sugerencias del conocimiento previo en vídeo en vivo votando las últimas 3 observaciones del mismo foco. */
@@ -157,7 +165,14 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
   if (!force && now - lastEmbed < Math.max(450, embedAvg * 2.2) * (saver.value ? 2 : 1)) return;
   lastEmbed = now;
   const crop = draw(video, target.box, 256, true);
+  const structured = cropHasStructure(crop);
   if (!learned) {
+    // Si es una sombra plana o una pared uniforme, se abstiene sin gastar inferencia ni emitir etiquetas absurdas.
+    if (!structured) {
+      focus.value = {...target, label: null, recognition: {conceptId: null, name: null, bestName: null, score: 0, margin: 0, threshold: 1,
+        reason: 'prior-only', stable: false, at: Date.now(), second: null, best: null, prior: null}};
+      return;
+    }
     // Solo el conocimiento previo: no hay conceptos del usuario con los que comparar.
     const res = priorNeedsDedicatedExtractor()
       ? await embedPrior([await bitmap(crop)])
@@ -171,7 +186,7 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
       reason: 'prior-only', stable: false, at: Date.now(), second: null, best: null, prior}};
     return;
   }
-  const runPriorParallel = force && priorActive() && priorNeedsDedicatedExtractor();
+  const runPriorParallel = force && structured && priorActive() && priorNeedsDedicatedExtractor();
   const mainTask = embed([await bitmap(crop)]);
   const priorTask = runPriorParallel ? embedPrior([await bitmap(crop)]).catch(() => null) : null;
   const {vectors, means, ms} = await mainTask;
@@ -192,7 +207,7 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
   const baseRec = {conceptId: shown.conceptId, name: shown.name, bestName: d.bestName, score: shown.score, margin: d.margin,
     threshold: d.threshold, reason: shown.reason, stable, at: Date.now(), second: d.second, best: d.best, votes: fused.count, observations: history.length};
   let prior: PriorSuggestion | null = null;
-  if (priorActive() && !shown.conceptId) {
+  if (structured && priorActive() && !shown.conceptId) {
     if (priorNeedsDedicatedExtractor()) {
       // Publica primero la decisión personal para que la interfaz responda al instante sin esperar al segundo worker.
       focus.value = {...target, recognition: {...baseRec, prior: null}};

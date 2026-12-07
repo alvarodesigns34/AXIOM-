@@ -156,7 +156,7 @@ export function priorDisplay(enabled: boolean, user: UserRecognition, prior: Pri
     const name = label(prior.classId);
     return {tier: 'strong', classId: prior.classId, name, text: `Parece ${name}`, confidence: prior.confidence};
   }
-  if (prior.confidence >= 0.68 && (prior.margin ?? 0) >= 0.8) {
+  if ((prior.confidence >= 0.68 && (prior.margin ?? 0) >= 0.8) || (prior.score >= -0.4 && (prior.margin ?? 0) >= 2.0)) {
     const name = label(prior.best);
     return {tier: 'soft', classId: prior.best, name, text: `¿${name}?`, confidence: prior.confidence};
   }

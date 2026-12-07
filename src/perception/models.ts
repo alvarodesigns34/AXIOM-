@@ -51,13 +51,89 @@ export async function probe(id: string) {
 
 const inflight = new Map<string, Promise<ArrayBuffer>>();
 
-/** Devuelve los bytes del modelo: desde la caché persistente o descargándolos con progreso. */
+const EDGE_MIRROR = 'https://axiom.alvarolago2000.workers.dev/';
+
+async function downloadOnce(targetUrl: string, spec: ModelSpec, id: string): Promise<Uint8Array> {
+  const response = await fetch(targetUrl, {cache: 'no-store'});
+  if (!response.ok) throw new Error('No se pudo descargar ' + spec.title + ' (HTTP ' + response.status + ').');
+  if (!response.body) {
+    const buf = new Uint8Array(await response.arrayBuffer());
+    setState(id, {status: 'downloading', progress: 0.99});
+    return buf;
+  }
+  const declared = Number(response.headers.get('content-length')) || 0;
+  const total = declared || spec.bytes;
+  const reader = response.body.getReader();
+  // Si conocemos el tamaño exacto, escribimos en un único buffer sin duplicar 24 MB en memoria (clave en Safari iOS).
+  if (declared > 0 && declared <= spec.bytes * 1.1) {
+    const bytes = new Uint8Array(declared);
+    let offset = 0;
+    let lastReport = 0;
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      if (offset + value.byteLength > bytes.byteLength) {
+        const grown = new Uint8Array(offset + value.byteLength);
+        grown.set(bytes.subarray(0, offset));
+        grown.set(value, offset);
+        offset += value.byteLength;
+        return finishOverflow(grown, reader, total, id, offset);
+      }
+      bytes.set(value, offset);
+      offset += value.byteLength;
+      if (offset - lastReport > 512 * 1024) {
+        lastReport = offset;
+        setState(id, {status: 'downloading', progress: Math.min(0.99, offset / total)});
+      }
+    }
+    return offset === bytes.byteLength ? bytes : bytes.slice(0, offset);
+  }
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  let lastReport = 0;
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.byteLength;
+    if (received - lastReport > 512 * 1024) {
+      lastReport = received;
+      setState(id, {status: 'downloading', progress: Math.min(0.99, received / total)});
+    }
+  }
+  const bytes = new Uint8Array(received);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return bytes;
+}
+
+async function finishOverflow(initial: Uint8Array, reader: ReadableStreamDefaultReader<Uint8Array>, total: number, id: string, received: number) {
+  const chunks: Uint8Array[] = [initial];
+  let lastReport = received;
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.byteLength;
+    if (received - lastReport > 512 * 1024) {
+      lastReport = received;
+      setState(id, {status: 'downloading', progress: Math.min(0.99, received / total)});
+    }
+  }
+  const bytes = new Uint8Array(received);
+  let offset = 0;
+  for (const c of chunks) { bytes.set(c, offset); offset += c.byteLength; }
+  return bytes;
+}
+
+/** Devuelve los bytes del modelo: desde la caché persistente o descargándolos con progreso, reintento y verificación SHA-256. */
 export function load(id: string): Promise<ArrayBuffer> {
   const existing = inflight.get(id);
   if (existing) return existing;
   const task = (async () => {
     const spec = models[id]!;
-    const key = url(spec) + '#' + spec.sha256;
+    const primaryUrl = url(spec);
+    const key = primaryUrl + '#' + spec.sha256;
     let cache: Cache | undefined;
     try { cache = await caches.open(cacheName); } catch { cache = undefined; }
     const hit = await cache?.match(key);
@@ -66,31 +142,34 @@ export function load(id: string): Promise<ArrayBuffer> {
       return hit.arrayBuffer();
     }
     setState(id, {status: 'downloading', progress: 0});
-    const response = await fetch(url(spec), {cache: 'no-store'});
-    if (!response.ok || !response.body) throw new Error('No se pudo descargar ' + spec.title + '.');
-    const total = Number(response.headers.get('content-length')) || spec.bytes;
-    const reader = response.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let received = 0;
-    let lastReport = 0;
-    for (;;) {
-      const {done, value} = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      received += value.byteLength;
-      if (received - lastReport > 512 * 1024) {
-        lastReport = received;
-        setState(id, {status: 'downloading', progress: Math.min(0.99, received / total)});
-      }
+    const candidates = [primaryUrl];
+    // Respaldo por el borde de Cloudflare si el origen principal falla (siempre con la misma verificación SHA-256).
+    if (!primaryUrl.startsWith('http://127.0.0.1') && !primaryUrl.startsWith('http://localhost') && !primaryUrl.startsWith(EDGE_MIRROR)) {
+      candidates.push(EDGE_MIRROR + spec.file);
     }
-    const bytes = new Uint8Array(received);
-    let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    let bytes: Uint8Array | null = null;
+    let lastError: Error | null = null;
+    for (const target of candidates) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          bytes = await downloadOnce(target, spec, id);
+          break;
+        } catch (err) {
+          lastError = err as Error;
+          if (attempt === 0) await new Promise(r => setTimeout(r, 400));
+        }
+      }
+      if (bytes) break;
+    }
+    if (!bytes) throw lastError ?? new Error('No se pudo descargar ' + spec.title + '.');
     setState(id, {status: 'checking', progress: 1});
-    if (spec.sha256 && await digest(bytes.buffer) !== spec.sha256) throw new Error('El modelo descargado no supera la verificación de integridad.');
-    await cache?.put(key, new Response(bytes.slice().buffer, {headers: {'Content-Type': 'application/octet-stream'}})).catch(() => {});
+    const buffer = bytes.buffer as ArrayBuffer;
+    if (spec.sha256 && await digest(buffer) !== spec.sha256) throw new Error('El modelo descargado no supera la verificación de integridad.');
+    // Guarda en caché antes de transferir el ArrayBuffer al worker.
+    await cache?.put(key, new Response(new Blob([bytes.buffer as ArrayBuffer], {type: 'application/octet-stream'}),
+      {headers: {'Content-Type': 'application/octet-stream'}})).catch(() => {});
     setState(id, {status: 'ready', progress: 1});
-    return bytes.buffer;
+    return buffer;
   })().catch(error => {
     setState(id, {status: 'error', progress: 0, error: (error as Error).message});
     throw error;
