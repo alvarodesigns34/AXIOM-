@@ -202,6 +202,9 @@ test('handler: origen, sesión, membresía y presupuesto antes de contactar con 
     method: 'POST', headers: {origin, authorization}, body: JSON.stringify(payload)}));
   const body = {action: 'analyze', question: '¿Qué es?', mode: 'identify', consent: true, image: picture};
   assert.equal((await call(body, 'Bearer valid', 'https://evil.example')).status, 403);
+  const cfPreflight = await handler(new Request('https://edge.example', {method: 'OPTIONS', headers: {origin: 'https://axiom.alvarolago2000.workers.dev'}}));
+  assert.equal(cfPreflight.status, 204);
+  assert.equal(cfPreflight.headers.get('access-control-allow-origin'), 'https://axiom.alvarolago2000.workers.dev');
   assert.equal((await call(body, '')).status, 401);
   assert.equal((await call(body, 'Bearer forged')).status, 401);
   assert.equal((await call({...body, consent: false})).status, 400);

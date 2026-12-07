@@ -59,8 +59,11 @@ edición más reciente; la otra se conserva en un registro exportable.
   cuando la resolución real es inferior a 200 px. Las respuestas del asistente son hipótesis: hay que
   confirmarlas mirando el objeto, no por la confianza que declaran.
 
-## Alojamiento
+## Alojamiento y Cloudflare Edge
 
-GitHub Pages sirve la app; Supabase, la API. Un origen dedicado (Cloudflare Pages) solo aportaría
-aislamiento de almacenamiento si otras apps compartieran el dominio `alvarodesigns34.github.io`; no es
-necesario mientras no sea así. Ver [validacion.md](validacion.md#alojamiento).
+- **GitHub Pages** (`https://alvarodesigns34.github.io/AXIOM-/`) publica automáticamente cada entrega verificada en `main` mediante GitHub Actions.
+- **Cloudflare Workers Edge** (`https://axiom.alvarolago2000.workers.dev/`, código reproducible en `cloudflare/axiom-edge/`) sirve la misma compilación en un **origen dedicado y aislado** (0 USD, plan gratuito) con tres mejoras reales sobre GitHub Pages:
+  1. **Aislamiento de origen** para IndexedDB, caché de modelos y Service Worker.
+  2. **Caché global en el borde (CDN)** para los pesos ONNX (incluido `depth/model.onnx` de 27,3 MB, sin el límite de 25 MiB de archivos estáticos de Pages), motores `.wasm`/`.tflite` y recursos con hash inmutable, manteniendo `no-cache` en HTML y `sw.js` para reflejar cada publicación de `main` automáticamente.
+  3. **Cabeceras de seguridad** (`Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`, `X-Frame-Options: DENY`).
+- **Supabase** (`waywemumfoperzdxzmxm`, Edge Function `axiom` v3) autoriza por CORS tanto `https://alvarodesigns34.github.io` como `https://axiom.alvarolago2000.workers.dev`. Ver también [validacion.md](validacion.md#alojamiento).

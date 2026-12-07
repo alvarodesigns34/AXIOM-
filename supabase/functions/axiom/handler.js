@@ -7,6 +7,7 @@ const maxImageChars = 760_000;
 const mistralUrl = 'https://api.mistral.ai/v1';
 export const defaultOrigins = [
   'https://alvarodesigns34.github.io',
+  'https://axiom.alvarolago2000.workers.dev',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://127.0.0.1:4173'
