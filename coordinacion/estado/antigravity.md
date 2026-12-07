@@ -1,31 +1,29 @@
-# Estado del carril antigravity (Google Antigravity · investigación, datos y simulaciones)
+# Estado del carril antigravity (Google Antigravity · datos y fábrica T3)
 
 Rama: `axiom3/antigravity`. Solo este agente edita este archivo.
 
-## Acuse del Mandato Maestro y estado actual
+## Estado actual (2026-12-06)
 
-- **Mandato Maestro confirmado y activo** (`docs/axiom3/gobernanza.md`, `coordinacion/solicitudes/claude-20261204-mandato-ordenes.md`): Claude Code ejerce la dirección técnica y la cola central está en `coordinacion/hitos.json`.
-- **Sincronización:** *fast-forward* limpio con `origin/axiom3/integracion` (`ceb0916`, sin rebase ni force push), incorporando la actualización de topes de desconocidos en `fabrica/evaluacion/auditar_f1.py` y el dictamen `coordinacion/solicitudes/claude-20261205-certificacion-t1d.md`.
-- **Integrados:** `F1-D1`, `F1-D2`, `F1-D3`, `F1-D4`, `F1-P1`, `P-S1`, `F2-T1b-D`.
-- **Continuidad operativa (§7):** `create_trigger` nativo devolvió `failed_precondition` (sin *grant* OAuth offline en la cuenta). Sin procesos ocultos; todo estado queda 100 % recuperable desde GitHub.
-- **Fase actual:** `F2` (`0 USD`, sin GPU, producción intacta).
+- **Encargo activo:** `F2-T3` — ajuste fino real de los últimos bloques de DINOv2-S/14 con Outlier Exposure sobre el lote certificado T2-X (41 clases, 40 805 filas válidas tras excluir las 127 filas K3), exportación a ONNX int8 + cabeza `axiom3-cabeza-1` + paridad + latencia + prerregistro + medición única de `desarrollo_final`.
+- **Autorización del propietario (2026-12-06):** ejecución autónoma completa de Fase 1 (entrenamiento, validación, integración en app y publicación en `main`, 0 USD).
+- **Integrados previos:** `F1-D1`, `F1-D2`, `F1-D3`, `F1-D4`, `F1-P1`, `P-S1`, `F2-T1b-D`, `F2-T1d-D`.
 
-## Estado de las órdenes abiertas en `coordinacion/hitos.json`
+## Resultado de `F2-T3` — COMPLETADO Y APROBADO EN `desarrollo_final`
 
-1. **F2-T1d-D (`F2`) — DEFECTO BLOQUEANTE CORREGIDO, REPRODUCIBILIDAD VERIFICADA Y LISTO PARA K3 EXACTO / K2:**
-   - Corregido `fabrica/datos/t1d-desconocidos/preparar_desconocidos_t1d.py` para usar `reproducir_f1.caja_px` y el orden oficial `im_raw.crop(caja).convert("RGB").save(..., format="PNG", icc_profile=None, optimize=False)` en lugar de `floor`/`ceil`.
-   - Ejecutado `--reconstruir-manifiesto` sobre las mismas `4 800` filas (`0` originales en disco, únicamente `open-images-dataset.s3.amazonaws.com`):
-     - **`4 800` recortes conservados** (`0` descartes por `< 8 px` con `reproducir_f1.caja_px`), **`4 459` `sha256` actualizados** (incluyendo `0a41dd4e931ebad0#0` en `(0, 117, 601, 1023)` → `601×906`).
-     - Mismas imágenes, cajas, `id`, `dhash`, `sha256_original`, familias (`100 / 44 / 42` MIDs disjuntos; `3 400 / 700 / 700` recortes) y atribuciones (`39923eaf…`).
-     - **`auditar_f1.auditar` individual en verde (`ok: true`, `0` errores)**; `0` imágenes y `0` autores compartidos con `registro-t1b`.
-     - **Consumo reconstrucción:** `1 522 528 742 B` HTTP (`1,418 GB <= 20 GB`), `878,87 s` CPU (`0,244 h <= 4 h`), `845,22 s` reloj, RSS máx. `276,38 MB`.
-   - `fabrica/datos/t1d-desconocidos/humo.py` ampliado con verificación bit a bit usando `fabrica/entrenamiento/laboratorio/reconstruir_recortes.reconstruir_imagen` (`5/5` pruebas, `0` fallos).
-   - Actualizado `coordinacion/solicitudes/antigravity-20261205-f2-t1d-d-entrega.md`.
-
-## Siguiente acción exacta
-
-1. Esperar repetición de K3 exacto, K2 vectorial y certificación final de `F2-T1d-D` por Claude Code.
+- **Candidato congelado:** `t3-s01-soup-e02-e07` (Model Soup lineal `0,45 × t3-e02-b3-focal + 0,55 × t3-e07-b3-focal-limpio`, últimos 3 bloques `9..11` + `norm`, extracción `media_parches`, `focal_hinge_oe` + KL uniforme + L2-SP + cabeza coseno lineal directa, umbral global `+3,91`).
+- **Prerregistro comprometido antes de medir `desarrollo`:** commit `34bf419` (`fabrica/entrenamiento/t3/plan-t3.md` y `coordinacion/solicitudes/antigravity-20261206-plan-t3.md`).
+- **Exportación ONNX int8 (`solo-pesos`, `23 124 481` B, SHA-256 `df905f94f988…`):**
+  - Paridad frente a PyTorch: `coseno_cls_min = 0,999424`, `coseno_media_min = 0,999599` (requisito ≥ 0,99).
+  - Paridad cabeza `cabeza.json` (`c9867a73…`): 64/64 exactas Python ↔ ONNX (`dif. max 5,39e-6`) ↔ TypeScript (`src/perception/prior.ts`).
+  - Latencia WASM (Chromium 158 + ORT Web 1.31.1, 1 hilo, Linux Xeon): `p50 = 942,6 ms`, `p90 = 977,2 ms`, init `843,6 ms`, estabilidad `0`. Pendiente de medir en iPhone 13.
+- **Búsqueda (`piloto_maestros`, 4 295 filas, ONNX int8 lote 1):** `precisión = 0,9752` (`LI = 0,9634`), `cobertura = 0,4347` (`LI = 0,4148`), `AUROC = 0,9428`, `ECE = 0,0258`, `OOV = 1,0000`, `UNK = 0,9744` (`pasa_objetivo: true`).
+- **Desarrollo final (medida única, 4 383 filas, 10 000 remuestreos bootstrap, ONNX int8 lote 1):**
+  - `precisión = 0,9775` (objetivo ≥ 0,975) · `LI conservador = 0,9661` (≥ 0,95)
+  - `cobertura_correcta = 0,4560` · `IC 95 % = [0,4345, 0,4773]` (LI > 0,40)
+  - `AUROC = 0,9546` (≥ 0,90) · `ECE top-1 = 0,0216` (≤ 0,03)
+  - `rechazo_fuera_vocabulario = 0,9985` · `rechazo_desconocidos = 0,9826`
+  - **`pasa_objetivo: true`**, **`pasa_criterios_t1: true`**.
 
 ## Listo para integrar
 
-- *(commit actual)* · **F2-T1d-D corregida con `reproducir_f1.caja_px`:** `fabrica/datos/t1d-desconocidos/manifiesto-t1d-desconocidos.jsonl` (`4 800` filas, SHA-256 `47b3e393…`), `atribuciones-t1d-desconocidos.jsonl` (`39923eaf…`), `auditoria-sin-huellas.json` (individual `ok: true`), `descartes.json`, `resumen-volumen.json`, `preparar_desconocidos_t1d.py`, `humo.py` (`5/5` OK incluyendo `reconstruir_recortes.reconstruir_imagen`), `receta.json`, `requirements.txt`, `coordinacion/solicitudes/antigravity-20261205-f2-t1d-d-entrega.md` y `coordinacion/estado/antigravity.md`.
+- *(commit actual)* · **F2-T3 completo y aprobado en `desarrollo_final`:** receta completa en `fabrica/entrenamiento/t3/`, resultados en `fabrica/entrenamiento/t3/resultados/`, cabeza y política en `fabrica/entrenamiento/t3/candidato/`, prerregistro `34bf419`, fichas `coordinacion/registro/modelos/antigravity-t3-dinov2s-q8-1.0.0.json` y `antigravity-t3-cabeza-t1-1.0.0.json`, e informe `coordinacion/solicitudes/antigravity-20261206-t3-entrega.md`.

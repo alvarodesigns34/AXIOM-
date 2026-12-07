@@ -1,0 +1,628 @@
+{
+  "sellado": false,
+  "particion": "desarrollo (desarrollo final, medida única)",
+  "prerregistro": "fabrica/entrenamiento/t3/plan-t3.md",
+  "extractor_onnx_sha256": "df905f94f98898ad8cf45d4b4e319869f81ac06f22257671f4bec1a59500c849",
+  "cabeza_json_sha256": "c9867a7376648558c3b07df442b5b52c45e727fafc742cdaed2232e59f6e97ff",
+  "extraccion": "media_parches",
+  "excluidas_k3": 127,
+  "mezcla": {
+    "vocabulario": 0.4476,
+    "fuera_vocabulario": 0.3914,
+    "desconocido": 0.161
+  },
+  "objetivo": {
+    "min_precision": 0.975,
+    "min_wilson_precision": 0.95,
+    "min_li_cobertura": 0.4,
+    "min_auroc": 0.9,
+    "max_ece": 0.03
+  },
+  "criterios_t1": {
+    "version": 2,
+    "fecha": "2026-12-03",
+    "fuente": "docs/axiom3/plan-f1-f2.md §3.1; definiciones en fabrica/evaluacion/t1.py",
+    "protocolos": [
+      "s2-final"
+    ],
+    "min_precision": 0.95,
+    "min_wilson_precision": 0.9,
+    "min_li_cobertura": 0.3,
+    "min_auroc": 0.85,
+    "max_ece": 0.05,
+    "contenedores_ece": 10,
+    "nota": "Sustituyen a G4 y G6 cuando se decide con --tarea t1. Prerregistrados antes de cualquier resultado real de T1.",
+    "historial": [
+      {
+        "version": 1,
+        "fecha": "2026-12-03",
+        "cambio": "Límite inferior de precisión solo por Wilson."
+      }
+    ],
+    "motivo_v2": "2026-12-03, antes de evaluar ningún candidato en s2-final: Wilson trata cada recorte como independiente. S2 v1.1 tiene 393 recortes en imágenes con varios, y en CORe50 los fotogramas de una instancia no son independientes. El límite inferior de precisión pasa a ser el mínimo de Wilson y del bootstrap por grupos. Endurece el criterio; no lo relaja.",
+    "excepciones": {
+      "t1-f2-afine@0.7.0": {
+        "min_precision": 0.947,
+        "fecha": "2026-12-05",
+        "autorizacion": "Propietario, en el chat del 2026-12-05: «Confirmo, acepto el criterio de 94,7. Vamos a hacer una excepción en las normas. La norma sigue siendo la misma.»",
+        "declaracion": "Decidida tras ver el desarrollo fresco de T1d-01 (precisión 0,9466). Fijada antes de la consulta sellada a S2. Solo para este candidato; si suspende, no se vuelve a bajar."
+      }
+    }
+  },
+  "pasa_objetivo": true,
+  "pasa_criterios_t1": true,
+  "duracion_min": 5.93,
+  "metricas": {
+    "n": 4383,
+    "grupos": 2468,
+    "n_vocabulario": 2068,
+    "n_desconocidas": 1667,
+    "grupos_desconocidos": 1667,
+    "grupos_en_vocabulario": 1200,
+    "n_conocidas_fuera_vocabulario": 648,
+    "fraccion_ejemplos_conocidos_en_vocabulario": 0.7614138438880707,
+    "n_emitidas": 979,
+    "n_correctas_emitidas": 943,
+    "n_emitidas_fuera_vocabulario": 1,
+    "tasa_emision": 0.20880736668448238,
+    "abstencion": 0.7911926333155176,
+    "rechazo_fuera_vocabulario": 0.9984567901234568,
+    "n_efectivo_emitidas": 966.9049992695676,
+    "mezcla_objetivo": {
+      "vocabulario": 0.4476,
+      "fuera_vocabulario": 0.3914,
+      "desconocido": 0.161
+    },
+    "cobertura_correcta": 0.4559961315280464,
+    "ic95_cobertura_correcta": [
+      0.43450916008431717,
+      0.477327550229189
+    ],
+    "precision": 0.9774744622892733,
+    "ic95_precision_agrupada": [
+      0.9679211389350632,
+      0.985671880402393
+    ],
+    "precision_li_conservador": 0.9660612956308431,
+    "ic95_wilson_precision": [
+      0.9660612956308431,
+      0.9851086844673379
+    ],
+    "rechazo_desconocidos": 0.9826034793041392,
+    "promedio_cobertura_rechazo": 0.7192998054160928,
+    "exactitud_equilibrada_top1_conocidas": 0.4031167994592977,
+    "exactitud_equilibrada_emitida_conocidas": 0.19896282861471717,
+    "clases_en_macro_conocidas": 95,
+    "clases_en_vocabulario": 41,
+    "cobertura_vocabulario_taxonomia_activa": null,
+    "auroc": 0.9545625691109361,
+    "ece_top1": 0.02156420526700535,
+    "ece_ponderado_por_grupo": 0.03637384205015967,
+    "vocabulario": [
+      "banco",
+      "boligrafo",
+      "bolso",
+      "botella",
+      "caja",
+      "cama",
+      "cojin",
+      "copa",
+      "cuchara",
+      "cuenco",
+      "estanteria",
+      "fregadero",
+      "gafas",
+      "guitarra",
+      "jarron",
+      "lampara",
+      "lata",
+      "libro",
+      "mesa",
+      "monitor",
+      "movil",
+      "naranja",
+      "pan",
+      "paraguas",
+      "pastel",
+      "pelota",
+      "peluche",
+      "pizza",
+      "planta",
+      "plato",
+      "portatil",
+      "reloj",
+      "silla",
+      "sofa",
+      "taza",
+      "teclado",
+      "televisor",
+      "tomate",
+      "vela",
+      "ventilador",
+      "zapato"
+    ],
+    "por_clase": {
+      "auriculares": {
+        "n": 20,
+        "grupos": 20,
+        "exactitud": 0.0
+      },
+      "banco": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.6333333333333333
+      },
+      "bate": {
+        "n": 5,
+        "grupos": 5,
+        "exactitud": 0.0
+      },
+      "batidora": {
+        "n": 4,
+        "grupos": 4,
+        "exactitud": 0.0
+      },
+      "boligrafo": {
+        "n": 29,
+        "grupos": 29,
+        "exactitud": 0.5862068965517241
+      },
+      "bolsa": {
+        "n": 19,
+        "grupos": 19,
+        "exactitud": 0.0
+      },
+      "bolso": {
+        "n": 39,
+        "grupos": 39,
+        "exactitud": 0.5384615384615384
+      },
+      "bombilla": {
+        "n": 12,
+        "grupos": 12,
+        "exactitud": 0.0
+      },
+      "botella": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.5833333333333334
+      },
+      "brocoli": {
+        "n": 5,
+        "grupos": 5,
+        "exactitud": 0.0
+      },
+      "cafetera": {
+        "n": 10,
+        "grupos": 10,
+        "exactitud": 0.0
+      },
+      "caja": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.6
+      },
+      "calculadora": {
+        "n": 7,
+        "grupos": 7,
+        "exactitud": 0.0
+      },
+      "cama": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.7166666666666667
+      },
+      "cepillo_dientes": {
+        "n": 3,
+        "grupos": 3,
+        "exactitud": 0.0
+      },
+      "cinta_adhesiva": {
+        "n": 5,
+        "grupos": 5,
+        "exactitud": 0.0
+      },
+      "cojin": {
+        "n": 52,
+        "grupos": 52,
+        "exactitud": 0.75
+      },
+      "cometa": {
+        "n": 11,
+        "grupos": 11,
+        "exactitud": 0.0
+      },
+      "copa": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.35
+      },
+      "cubo_basura": {
+        "n": 36,
+        "grupos": 36,
+        "exactitud": 0.0
+      },
+      "cuchara": {
+        "n": 31,
+        "grupos": 31,
+        "exactitud": 0.06451612903225806
+      },
+      "cuchillo_cocina": {
+        "n": 8,
+        "grupos": 8,
+        "exactitud": 0.0
+      },
+      "cuenco": {
+        "n": 36,
+        "grupos": 36,
+        "exactitud": 0.2777777777777778
+      },
+      "desconocido": {
+        "n": 1667,
+        "grupos": 1667,
+        "exactitud": 0.9826034793041392
+      },
+      "donut": {
+        "n": 5,
+        "grupos": 5,
+        "exactitud": 0.0
+      },
+      "esquis": {
+        "n": 7,
+        "grupos": 7,
+        "exactitud": 0.0
+      },
+      "estanteria": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.18333333333333332
+      },
+      "fregadero": {
+        "n": 43,
+        "grupos": 43,
+        "exactitud": 0.7441860465116279
+      },
+      "frigorifico": {
+        "n": 15,
+        "grupos": 15,
+        "exactitud": 0.0
+      },
+      "frisbi": {
+        "n": 2,
+        "grupos": 2,
+        "exactitud": 0.0
+      },
+      "gafas": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.9166666666666666
+      },
+      "grapadora": {
+        "n": 3,
+        "grupos": 3,
+        "exactitud": 0.0
+      },
+      "guante_beisbol": {
+        "n": 6,
+        "grupos": 6,
+        "exactitud": 0.0
+      },
+      "guitarra": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.5166666666666667
+      },
+      "hervidor": {
+        "n": 17,
+        "grupos": 17,
+        "exactitud": 0.0
+      },
+      "horno": {
+        "n": 21,
+        "grupos": 21,
+        "exactitud": 0.0
+      },
+      "huevo": {
+        "n": 14,
+        "grupos": 14,
+        "exactitud": 0.0
+      },
+      "inodoro": {
+        "n": 19,
+        "grupos": 19,
+        "exactitud": 0.0
+      },
+      "jarra": {
+        "n": 15,
+        "grupos": 15,
+        "exactitud": 0.0
+      },
+      "jarron": {
+        "n": 56,
+        "grupos": 56,
+        "exactitud": 0.26785714285714285
+      },
+      "lampara": {
+        "n": 59,
+        "grupos": 59,
+        "exactitud": 0.2033898305084746
+      },
+      "lata": {
+        "n": 37,
+        "grupos": 37,
+        "exactitud": 0.6486486486486487
+      },
+      "lavadora": {
+        "n": 10,
+        "grupos": 10,
+        "exactitud": 0.0
+      },
+      "libro": {
+        "n": 59,
+        "grupos": 59,
+        "exactitud": 0.3220338983050847
+      },
+      "limon": {
+        "n": 33,
+        "grupos": 33,
+        "exactitud": 0.0
+      },
+      "linterna": {
+        "n": 1,
+        "grupos": 1,
+        "exactitud": 0.0
+      },
+      "llave_inglesa": {
+        "n": 2,
+        "grupos": 2,
+        "exactitud": 0.0
+      },
+      "maleta": {
+        "n": 19,
+        "grupos": 19,
+        "exactitud": 0.0
+      },
+      "mando": {
+        "n": 7,
+        "grupos": 7,
+        "exactitud": 0.0
+      },
+      "manzana": {
+        "n": 27,
+        "grupos": 27,
+        "exactitud": 0.0
+      },
+      "martillo": {
+        "n": 1,
+        "grupos": 1,
+        "exactitud": 0.0
+      },
+      "mesa": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.016666666666666666
+      },
+      "microondas": {
+        "n": 13,
+        "grupos": 13,
+        "exactitud": 0.0
+      },
+      "mochila": {
+        "n": 18,
+        "grupos": 18,
+        "exactitud": 0.0
+      },
+      "monitor": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.016666666666666666
+      },
+      "monopatin": {
+        "n": 10,
+        "grupos": 10,
+        "exactitud": 0.0
+      },
+      "movil": {
+        "n": 49,
+        "grupos": 49,
+        "exactitud": 0.02040816326530612
+      },
+      "naranja": {
+        "n": 32,
+        "grupos": 32,
+        "exactitud": 0.03125
+      },
+      "pan": {
+        "n": 42,
+        "grupos": 42,
+        "exactitud": 0.023809523809523808
+      },
+      "papel_higienico": {
+        "n": 6,
+        "grupos": 6,
+        "exactitud": 0.0
+      },
+      "paraguas": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.9666666666666667
+      },
+      "pastel": {
+        "n": 59,
+        "grupos": 59,
+        "exactitud": 0.4067796610169492
+      },
+      "pelota": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.5333333333333333
+      },
+      "peluche": {
+        "n": 28,
+        "grupos": 28,
+        "exactitud": 0.75
+      },
+      "perrito_caliente": {
+        "n": 3,
+        "grupos": 3,
+        "exactitud": 0.0
+      },
+      "pizza": {
+        "n": 25,
+        "grupos": 25,
+        "exactitud": 0.6
+      },
+      "planta": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.5833333333333334
+      },
+      "platano": {
+        "n": 11,
+        "grupos": 11,
+        "exactitud": 0.0
+      },
+      "plato": {
+        "n": 55,
+        "grupos": 55,
+        "exactitud": 0.23636363636363636
+      },
+      "portatil": {
+        "n": 59,
+        "grupos": 59,
+        "exactitud": 0.3389830508474576
+      },
+      "raqueta": {
+        "n": 12,
+        "grupos": 12,
+        "exactitud": 0.0
+      },
+      "raton": {
+        "n": 12,
+        "grupos": 12,
+        "exactitud": 0.0
+      },
+      "regla": {
+        "n": 6,
+        "grupos": 6,
+        "exactitud": 0.0
+      },
+      "reloj": {
+        "n": 44,
+        "grupos": 44,
+        "exactitud": 0.75
+      },
+      "sandwich": {
+        "n": 27,
+        "grupos": 27,
+        "exactitud": 0.0
+      },
+      "sarten": {
+        "n": 20,
+        "grupos": 20,
+        "exactitud": 0.0
+      },
+      "silla": {
+        "n": 59,
+        "grupos": 59,
+        "exactitud": 0.1694915254237288
+      },
+      "snowboard": {
+        "n": 4,
+        "grupos": 4,
+        "exactitud": 0.0
+      },
+      "sofa": {
+        "n": 56,
+        "grupos": 56,
+        "exactitud": 0.4107142857142857
+      },
+      "tabla_cortar": {
+        "n": 9,
+        "grupos": 9,
+        "exactitud": 0.0
+      },
+      "tabla_surf": {
+        "n": 24,
+        "grupos": 24,
+        "exactitud": 0.0
+      },
+      "tableta": {
+        "n": 22,
+        "grupos": 22,
+        "exactitud": 0.0
+      },
+      "taladro": {
+        "n": 2,
+        "grupos": 2,
+        "exactitud": 0.0
+      },
+      "taza": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.5166666666666667
+      },
+      "teclado": {
+        "n": 59,
+        "grupos": 59,
+        "exactitud": 0.7288135593220338
+      },
+      "televisor": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.1
+      },
+      "tenedor": {
+        "n": 25,
+        "grupos": 25,
+        "exactitud": 0.0
+      },
+      "tetera": {
+        "n": 18,
+        "grupos": 18,
+        "exactitud": 0.0
+      },
+      "tijeras": {
+        "n": 11,
+        "grupos": 11,
+        "exactitud": 0.0
+      },
+      "toalla": {
+        "n": 9,
+        "grupos": 9,
+        "exactitud": 0.0
+      },
+      "tomate": {
+        "n": 30,
+        "grupos": 30,
+        "exactitud": 0.4
+      },
+      "tostadora": {
+        "n": 3,
+        "grupos": 3,
+        "exactitud": 0.0
+      },
+      "vela": {
+        "n": 41,
+        "grupos": 41,
+        "exactitud": 0.6829268292682927
+      },
+      "ventilador": {
+        "n": 29,
+        "grupos": 29,
+        "exactitud": 0.9655172413793104
+      },
+      "zanahoria": {
+        "n": 14,
+        "grupos": 14,
+        "exactitud": 0.0
+      },
+      "zapato": {
+        "n": 60,
+        "grupos": 60,
+        "exactitud": 0.75
+      }
+    },
+    "peor_clase": "auriculares"
+  }
+}
