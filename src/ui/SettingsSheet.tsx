@@ -79,18 +79,77 @@ export function SettingsSheet() {
       </details>
 
       <details class="panel">
-        <summary>Privacidad y versión</summary>
+        <summary>Transferir datos entre iPhone y iPad</summary>
+        <div class="panel-body">
+          <p class="muted">Exporta toda tu memoria, sesiones, reglas, tablas CSV e hipótesis a un archivo JSON portátil o impórtalo desde otro dispositivo sin borrar lo existente.</p>
+          <div class="row">
+            <button class="btn small" onClick={async () => {
+              const {exportAll} = await import('../memory/db.ts');
+              const data = await exportAll();
+              download(`axiom-copia-${new Date().toISOString().slice(0, 10)}.json`, data);
+              toast('Copia portátil descargada.', 'success');
+            }}>Exportar copia JSON</button>
+            <label class="btn small ghost" style={{cursor: 'pointer'}}>
+              Importar copia JSON
+              <input type="file" accept=".json,application/json" hidden onChange={async e => {
+                const file = (e.target as HTMLInputElement).files?.[0];
+                (e.target as HTMLInputElement).value = '';
+                if (!file) return;
+                try {
+                  const parsed = JSON.parse(await file.text());
+                  const {importBackupJson} = await import('../intelligence/store.ts');
+                  const {load} = await import('../memory/knowledge.ts');
+                  const rep = await importBackupJson(parsed);
+                  await load();
+                  toast(`Importados ${rep.imported} registros sin borrar tu memoria previa.`, 'success');
+                } catch (err) {
+                  toast((err as Error).message || 'Archivo JSON inválido.', 'error');
+                }
+              }} />
+            </label>
+          </div>
+        </div>
+      </details>
+
+      <details class="panel">
+        <summary>Privacidad, auditoría saliente y versión</summary>
         <div class="panel-body">
           <ul class="bullets">
             <li>Las imágenes de la cámara se procesan en el dispositivo y no se guardan.</li>
+            <li>En «Calle agregada» se descartan miniaturas y trayectorias individuales tanto en local como al sincronizar.</li>
             <li>A Mistral solo llega lo que envías tú, sin metadatos EXIF ni ubicación.</li>
             <li>AXIOM no reconoce caras ni personas.</li>
-            <li>La nube solo sincroniza tu memoria privada en tu cuenta.</li>
           </ul>
+          <OutboundAuditMini />
           <p class="faint num">AXIOM {import.meta.env.VITE_APP_VERSION ?? 'dev'}</p>
         </div>
       </details>
     </Sheet>
+  );
+}
+
+function OutboundAuditMini() {
+  const [entries, setEntries] = useState<{id: string; at: number; mode: string; model: string; bytesSent: number; costMicroUsd: number | null; cached: boolean}[]>([]);
+  useEffect(() => {
+    void import('../intelligence/runtime.ts').then(m => {
+      setEntries(m.outboundLog.value.slice(0, 5));
+    });
+  }, []);
+  if (!entries.length) return <p class="faint">Todavía no se ha enviado ninguna consulta externa a Mistral desde este dispositivo.</p>;
+  return (
+    <div class="section" style={{gap: '6px'}}>
+      <h3>Últimos envíos salientes a Mistral ({entries.length})</h3>
+      <div class="list">
+        {entries.map(e => (
+          <div key={e.id} class="card-row">
+            <div class="row" style={{justifyContent: 'space-between'}}>
+              <strong class="num">{e.mode} · {e.model}</strong>
+              <span class="faint num">{Math.round(e.bytesSent / 1024 * 10) / 10} KB · {e.cached ? 'caché' : e.costMicroUsd != null ? formatMicroUsd(e.costMicroUsd) : '—'}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

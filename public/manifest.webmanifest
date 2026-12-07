@@ -1,15 +1,15 @@
 {
   "id": "./",
-  "name": "AXIOM · Adaptive Visual Intelligence",
+  "name": "AXIOM · Plataforma de Inteligencia Experimental",
   "short_name": "AXIOM",
-  "description": "Memoria visual que aprende contigo, en tu dispositivo.",
+  "description": "Observa, mide, conecta fuentes e investiga sesiones en iPad y iPhone, en tu dispositivo.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0f1110",
-  "theme_color": "#0f1110",
+  "orientation": "any",
+  "background_color": "#0b0d0c",
+  "theme_color": "#0b0d0c",
   "icons": [
     {"src": "./icons/axiom-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "./icons/axiom-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}

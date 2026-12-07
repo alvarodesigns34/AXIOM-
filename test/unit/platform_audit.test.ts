@@ -248,3 +248,158 @@ test('frameShakeScore distingue sacudida global de cámara frente a un cambio lo
   for (let i = 0; i < 192; i++) shake[i] = i % 2 === 0 ? 150 : 50;
   assert.ok(frameShakeScore(prev, shake) >= 0.9, 'una sacudida global debe detectarse claramente');
 });
+
+test('auditoría 1: manifest.webmanifest permite orientación libre para iPad horizontal', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../../public/manifest.webmanifest', import.meta.url), 'utf8')) as {orientation?: string};
+  assert.equal(manifest.orientation, 'any');
+});
+
+test('auditoría 2: escena inexistente nunca devuelve otras sesiones y declara qué dato falta', () => {
+  const {streetSessions, lightCsv} = makeStreetSessions();
+  const res = investigateLocally('¿Cuándo empezó a fallar el recuento en la escena cocina?', streetSessions, [lightCsv]);
+  assert.ok(res.missingData && /cocina/i.test(res.missingData), `esperaba missingData sobre cocina, obtuvo: ${JSON.stringify(res)}`);
+  assert.equal(res.evidence.length, 0, 'nunca debe citar sesiones de otra escena');
+  assert.ok(/No existe ninguna sesión/i.test(res.answer));
+});
+
+test('auditoría 3: citas fuera de la duración real de la sesión se descartan en el agente remoto', async () => {
+  const {streetSessions, lightCsv} = makeStreetSessions();
+  const mockCaller = async () => ({
+    cost: 100,
+    model: 'ministral-14b-2512',
+    cached: false,
+    answer: {
+      action: 'final' as const,
+      tool_calls: [],
+      answer: 'Prueba de cita.',
+      confidence: 'media' as const,
+      findings: ['Hallazgo'],
+      evidence_refs: [
+        {session_id: 'pasillo-4', at_sec: '45', metric: 'objectCount', note: 'Cita válida dentro de 120 s'},
+        {session_id: 'pasillo-4', at_sec: '999', metric: 'objectCount', note: 'Cita inventada fuera de rango'},
+      ],
+      uncertainty: 'Incertidumbre base.',
+      hypotheses: [],
+      next_observation: 'Repetir.',
+      refusal: '',
+    },
+  });
+  const out = await runMistralAgent('Prueba citas', {sessions: streetSessions, sources: [lightCsv], rules: [], hypotheses: []}, {caller: mockCaller});
+  assert.equal(out.result.evidence.length, 1, 'debe descartar la cita de 999 s (duración real 120 s)');
+  assert.equal(out.result.evidence[0]!.atSec, 45);
+  assert.ok(/descart/i.test(out.result.uncertainty ?? ''), 'debe advertir en incertidumbre si descartó citas');
+});
+
+test('auditoría 4: regla de cruces mide intersecciones geométricas reales (no total de trayectorias)', async () => {
+  const {compileNaturalRule, evaluateRuleOnSession} = await import('../../src/intelligence/rules.ts');
+  const {countLineCrossings} = await import('../../src/lab/physics.ts');
+  const line = {id: 'z-l', name: 'Línea central', kind: 'line' as const, box: {x: 0.48, y: 0.1, w: 0.04, h: 0.8}};
+  const noCrossTraj = {
+    id: 'tr-nc', trackId: 1, label: 'objeto', conceptId: null, startSec: 0, endSec: 2, dwellSec: 2,
+    points: [{t: 0, x: 0.1, y: 0.5}, {t: 1, x: 0.25, y: 0.5}, {t: 2, x: 0.35, y: 0.5}],
+  };
+  const doubleCrossTraj = {
+    id: 'tr-2c', trackId: 2, label: 'objeto', conceptId: null, startSec: 3, endSec: 7, dwellSec: 4,
+    points: [{t: 3, x: 0.2, y: 0.5}, {t: 5, x: 0.8, y: 0.5}, {t: 7, x: 0.2, y: 0.5}],
+  };
+  assert.equal(countLineCrossings([noCrossTraj], line).length, 0);
+  assert.equal(countLineCrossings([doubleCrossTraj], line).length, 2);
+
+  const rule = compileNaturalRule('Cuenta cruces por la línea central y avísame si superan 1', [line]);
+  assert.equal(rule.measure, 'crossings');
+  const fullRule: WatchRule = {...rule, id: 'r-cross', createdAt: 1, updatedAt: 1};
+  const baseSession: SessionRecord = {
+    id: 's-cross', title: 'Cruce test', sceneTag: 'puerta', mode: 'observe', startedAt: 1, endedAt: 10, durationSec: 9,
+    calibrated: false, zones: [line], trajectories: [noCrossTraj], events: [],
+    summary: {objectCount: 1, eventCount: 0, anomalyCount: 0, changeScore: 0.1, headline: ''}, updatedAt: 10,
+  };
+  const h0 = evaluateRuleOnSession(fullRule, baseSession, []);
+  assert.equal(h0[0]!.value, 0);
+  assert.equal(h0[0]!.alert, false);
+  const h2 = evaluateRuleOnSession(fullRule, {...baseSession, trajectories: [noCrossTraj, doubleCrossTraj]}, []);
+  assert.equal(h2[0]!.value, 2);
+  assert.equal(h2[0]!.alert, true);
+});
+
+test('auditoría 5: modo Calle agregada omite miniaturas y trayectorias en local y al sincronizar (stripLocal)', async () => {
+  const {finalizeSessionRecord} = await import('../../src/intelligence/observer.ts');
+  const {stripLocal} = await import('../../src/memory/db.ts');
+  const line = {id: 'z-1', name: 'Paso 1', kind: 'line' as const, box: {x: 0.48, y: 0.1, w: 0.04, h: 0.8}};
+  const finalized = finalizeSessionRecord({
+    startedAt: 1000,
+    endedAt: 31000,
+    sceneTag: 'calle-norte',
+    privacyMode: 'aggregate',
+    zones: [line],
+    trajectories: [{
+      id: 't1', trackId: 1, label: 'vehiculo', conceptId: null, startSec: 2, endSec: 5, dwellSec: 3,
+      points: [{t: 2, x: 0.2, y: 0.5}, {t: 5, x: 0.8, y: 0.5}],
+    }],
+    events: [{
+      id: 'e1', atSec: 3, kind: 'zone_enter', title: 'Paso', detail: 'Detalle', severity: 'info',
+      thumb: 'data:image/jpeg;base64,AAAA', box: {x: 0.2, y: 0.2, w: 0.2, h: 0.2},
+    }],
+    maxChangeScore: 0.1,
+  });
+  assert.equal(finalized.trajectories.length, 0, 'en modo agregado nunca se guardan trayectorias individuales');
+  assert.equal(finalized.events[0]!.thumb, undefined, 'en modo agregado nunca se guardan miniaturas');
+  assert.equal(finalized.events[0]!.box, undefined);
+  assert.ok(finalized.aggregate && finalized.aggregate.lineCrossings['Paso 1'] === 1, 'debe conservar cruces agregados reales');
+
+  const synced = stripLocal(finalized) as SessionRecord;
+  assert.equal(synced.trajectories.length, 0);
+  assert.equal(synced.events[0]!.thumb, undefined);
+});
+
+test('auditoría 6: revertLearningCycle es no destructivo (revertir Ciclo A conserva el efecto de Ciclo B)', async () => {
+  _resetRuntimePolicyForTest();
+  const now = Date.now();
+  const cycA = {
+    id: 'lrn-a', createdAt: now, updatedAt: now, kind: 'hard_case_cluster' as const, scope: 'general' as const,
+    status: 'proposed' as const, title: 'Ciclo A T4', explanation: 'Sube margen suave.', source: 'local' as const,
+    casesCount: 4, beforeMetric: '0.80', afterMetric: '1.05',
+    policyPatch: {priorSoftMargin: 1.05, priorClassPenalty: {taza: -0.4}},
+    retroactiveFindings: [],
+  };
+  const cycB = {
+    id: 'lrn-b', createdAt: now + 100, updatedAt: now + 100, kind: 'tracking_stability' as const, scope: 'general' as const,
+    status: 'proposed' as const, title: 'Ciclo B Tracker', explanation: 'Amplía reenganche.', source: 'local' as const,
+    casesCount: 2, beforeMetric: '1.0 s', afterMetric: '1.6 s',
+    policyPatch: {trackMaxAgeSec: 1.6, trackDuplicateIou: 0.72},
+    retroactiveFindings: [],
+  };
+  learnings.value = [cycA, cycB];
+  await adoptLearningCycle('lrn-a');
+  await adoptLearningCycle('lrn-b');
+  assert.equal(runtimePolicy.value.priorSoftMargin, 1.05);
+  assert.equal(runtimePolicy.value.trackMaxAgeSec, 1.6);
+
+  await revertLearningCycle('lrn-a');
+  assert.equal(runtimePolicy.value.priorSoftMargin, 0.8, 'Ciclo A debe revertirse al valor base');
+  assert.equal(runtimePolicy.value.priorClassPenalty['taza'], undefined);
+  assert.equal(runtimePolicy.value.trackMaxAgeSec, 1.6, 'Ciclo B debe seguir activo sin ser destruido por revertir Ciclo A');
+  assert.equal(runtimePolicy.value.trackDuplicateIou, 0.72);
+});
+
+test('auditoría 7: pregunta causal combinada (luz vs encuadre) desenreda orden temporal e investigaciones vivas detectan cambios', async () => {
+  const {saveInvestigation, refreshSavedInvestigations, savedInvestigations} = await import('../../src/intelligence/store.ts');
+  const {streetSessions, lightCsv} = makeStreetSessions();
+  // En la sesión 4 baja la luz (430 -> 120 lux) mientras el encuadre NO se movió; en la sesión 6 añadimos camera_moved
+  const withLateShake: SessionRecord[] = streetSessions.map((s, idx) => idx === 5
+    ? {...s, events: [...s.events, {id: 'cm-6', atSec: 20, kind: 'camera_moved', title: 'Cámara movida', detail: 'Sacudida.', severity: 'notable'}]}
+    : s);
+  const res = investigateLocally('¿Empezó a caer el recuento al bajar la luz o cuando cambió el encuadre?', withLateShake, [lightCsv]);
+  assert.ok(res.toolsUsed?.some(t => t.name === 'disentangle_causes'), 'debe ejecutar disentangle_causes');
+  assert.ok(/luz/i.test(res.answer), `debe señalar la luz como cambio previo, obtuvo: ${res.answer}`);
+
+  // Investigación viva
+  sessions.value = withLateShake.slice(0, 3);
+  sources.value = [lightCsv];
+  savedInvestigations.value = [];
+  const inv = await saveInvestigation('¿Cuándo empezó a fallar el recuento?');
+  assert.equal(inv.changedSinceSave, false);
+  sessions.value = withLateShake;
+  await refreshSavedInvestigations();
+  assert.equal(savedInvestigations.value[0]!.changedSinceSave, true, 'al añadir las sesiones nuevas la investigación guardada debe marcarse como actualizada');
+});
+

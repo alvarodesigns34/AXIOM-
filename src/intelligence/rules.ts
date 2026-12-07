@@ -1,82 +1,103 @@
-// Compilador y evaluador de mediciones sin código en español natural.
-// Permite frases como «cada vez que una pieza cruce la zona A, mide cuánto tarda en llegar al final y avísame si se sale de lo habitual»
-// y ejecutarlas tanto en directo como retroactivamente sobre sesiones pasadas.
+// Reglas en español natural sin código: compilación declarativa (sin eval) y evaluación
+// con verificación geométrica real de cruces por líneas y zonas (y soporte para sesiones agregadas).
 import type {SessionEvent, SessionRecord, WatchRule, ZoneDef} from './types.ts';
-import {analyzeRamp, analyzeZones, robustAnomalyZ} from '../lab/physics.ts';
+import {analyzeRamp, analyzeZones, countLineCrossings, robustAnomalyZ} from '../lab/physics.ts';
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
-/** Compila una frase en español natural en una regla declarativa editable y segura (sin eval). */
+/**
+ * Compila una frase natural en español a una WatchRule declarativa (sin eval ni código dinámico).
+ * Ej.: «Cada vez que un coche cruce la zona A, mide cuánto tarda en llegar al final y avísame si se sale de lo habitual».
+ */
 export function compileNaturalRule(text: string, zones: ZoneDef[] = []): Omit<WatchRule, 'id' | 'createdAt' | 'updatedAt'> {
-  const raw = text.trim();
-  const q = norm(raw);
+  const clean = text.trim();
+  const q = norm(clean);
+
+  const wantsTransit = /(tarda|tiempo.*llegar|llegar al final|hasta.*zona|transito|de .* a )/.test(q);
+  const wantsDwell = /(quieto|parado|permanec|deten|espera|en la zona)/.test(q);
+  const wantsSpeed = /(velocidad|rapido|lento|m\/s|km\/h)/.test(q);
+  const wantsDrift = /(desvi|torc|recto|lateral)/.test(q);
+  const wantsCrossCount = /(cuenta|contar|cuantos|recuento|numero de).*(cruc|pas|entr|linea|zona)/.test(q) ||
+    (/(cruc|linea)/.test(q) && !wantsTransit && !wantsSpeed && !wantsDwell && !wantsDrift);
+
+  const measure: WatchRule['measure'] = wantsTransit
+    ? 'transit_time'
+    : wantsDrift
+      ? 'lateral_drift'
+      : wantsSpeed
+        ? 'speed'
+        : wantsDwell
+          ? 'dwell_time'
+          : wantsCrossCount
+            ? 'crossings'
+            : 'count';
+
+  const trigger: WatchRule['trigger'] = /linea|cruc/.test(q)
+    ? 'line_cross'
+    : /salg|salid/.test(q)
+      ? 'zone_exit'
+      : wantsDwell
+        ? 'dwell_gt'
+        : wantsSpeed
+          ? 'speed_gt'
+          : /cambi|escena|luz/.test(q)
+            ? 'scene_change'
+            : /entr|zona/.test(q)
+              ? 'zone_enter'
+              : 'object_appears';
+
   const zoneNames = zones.map(z => z.name);
+  let sourceZone: string | undefined;
+  let targetZone: string | undefined;
+  const zm = clean.match(/zona\s+([a-z0-9áéíóúñ_-]+)/i);
+  if (zm?.[1]) sourceZone = 'Zona ' + zm[1].toUpperCase();
+  else if (/linea/.test(q)) sourceZone = zones.find(z => z.kind === 'line')?.name ?? zoneNames[0] ?? 'Línea central';
+  else if (zoneNames[0] && q.includes(norm(zoneNames[0]))) sourceZone = zoneNames[0];
+  else if (wantsTransit || wantsCrossCount) sourceZone = zoneNames[0] ?? 'Zona A';
 
-  // Detectar zonas mencionadas en la frase (p. ej. "zona A", "inicio", "final", o zonas existentes).
-  const foundZones: string[] = [];
-  for (const zn of zoneNames) {
-    if (q.includes(norm(zn))) foundZones.push(zn);
-  }
-  const explicitZoneMatches = [...raw.matchAll(/(?:zona|area|regi[oó]n)\s+([A-Za-z0-9ÁÉÍÓÚáéíóúñÑ_-]+)/gi)].map(m => 'Zona ' + m[1]!.toUpperCase());
-  for (const ez of explicitZoneMatches) {
-    if (!foundZones.some(z => norm(z) === norm(ez))) foundZones.push(ez);
-  }
-  const mentionsEnd = /\b(final|meta|salida|extremo|destino)\b/.test(q);
-  const sourceZone = foundZones[0] ?? (zones[0]?.name ?? 'Zona A');
-  const targetZone = foundZones[1] ?? (mentionsEnd ? (zones.find(z => /final|meta|b/i.test(z.name))?.name ?? 'Final') : zones[1]?.name);
+  if (/final|meta|salida/.test(q)) targetZone = zoneNames.find(n => /final|meta|salida/i.test(n)) ?? 'Final';
+  else if (zoneNames[1]) targetZone = zoneNames[1];
 
-  // Detectar filtro de objeto opcional (p. ej. "coche", "pieza", "taza", "pelota").
-  const objMatch = q.match(/(?:cuando|cada vez que)\s+(?:un|una|el|la)?\s*([a-z]+)\s+(?:cruce|entre|pase|llegue|se mueva|pare|aparezca)/);
-  const generic = new Set(['algo', 'objeto', 'pieza', 'elemento', 'cualquiera', 'todo']);
-  const objectFilter = objMatch?.[1] && !generic.has(objMatch[1]) ? objMatch[1] : undefined;
-
-  // Medida solicitada
-  let measure: WatchRule['measure'] = 'count';
-  let trigger: WatchRule['trigger'] = 'zone_enter';
-  if (/cuanto tarda|tiempo.*llegar|tarde en llegar|transito|de .* a /.test(q)) {
-    measure = 'transit_time';
-    trigger = 'zone_enter';
-  } else if (/permane|parada|quieto|detien|estacion/.test(q)) {
-    measure = 'dwell_time';
-    trigger = 'dwell_gt';
-  } else if (/desvi|curva|lateral|salga del carril/.test(q)) {
-    measure = 'lateral_drift';
-    trigger = 'zone_enter';
-  } else if (/velocidad|rapido|lento|m\/s|km\/h/.test(q)) {
-    measure = 'speed';
-    trigger = 'speed_gt';
-  } else if (/cruce|pase por|atraviese/.test(q)) {
-    measure = 'count';
-    trigger = 'line_cross';
-  } else if (/cambi|anomalia|movimiento/.test(q)) {
-    measure = 'count';
-    trigger = 'scene_change';
+  let objectFilter: string | undefined;
+  const objMatch = clean.match(/(?:un|una|el|la|cada)\s+([a-záéíóúñ]{3,20})\s+(?:cruce|entre|salga|pase|se mueva|permanezca|baje)/i);
+  if (objMatch?.[1] && !['vez', 'objeto', 'pieza', 'cosa', 'elemento', 'zona'].includes(norm(objMatch[1]))) {
+    objectFilter = objMatch[1].toLowerCase();
   }
 
-  // Condición de aviso: numérica explícita o automática («se sale de lo habitual»).
   let condition: WatchRule['condition'] = 'anomaly_zscore';
   let threshold = 2.0;
-  const numGt = q.match(/(?:mas de|mayor que|supere|superior a|por encima de|>)\s*(\d+(?:[.,]\d+)?)/);
-  const numLt = q.match(/(?:menos de|menor que|inferior a|por debajo de|<)\s*(\d+(?:[.,]\d+)?)/);
-  if (numGt?.[1]) {
+  const gtMatch = q.match(/(?:mas de|super[ea]n?|exced[ea]n?|mayor(?: que)?|>)\s*(\d+(?:[.,]\d+)?)/i);
+  const ltMatch = q.match(/(?:menos de|por debajo de|bajan? de|menor(?: que)?|<)\s*(\d+(?:[.,]\d+)?)/i);
+  if (gtMatch?.[1]) {
     condition = 'gt';
-    threshold = Number(numGt[1].replace(',', '.'));
-  } else if (numLt?.[1]) {
+    threshold = Number(gtMatch[1].replace(',', '.'));
+  } else if (ltMatch?.[1]) {
     condition = 'lt';
-    threshold = Number(numLt[1].replace(',', '.'));
-  } else if (/habitual|normal|anomalia|raro|fuera de lo comun|inesperad/.test(q)) {
-    condition = 'anomaly_zscore';
-    threshold = 2.0;
+    threshold = Number(ltMatch[1].replace(',', '.'));
+  } else if (wantsDwell && !/habitual|normal|anom/.test(q)) {
+    condition = 'gt';
+    threshold = 5;
   }
 
-  const shortName = raw.length > 48 ? raw.slice(0, 45).trimEnd() + '…' : raw || 'Medición personalizada';
+  const shortName = wantsTransit
+    ? `Tránsito ${sourceZone ?? 'A'} → ${targetZone ?? 'Final'}`
+    : wantsCrossCount
+      ? `Cruces en ${sourceZone ?? 'zona'}`
+      : wantsDrift
+        ? 'Desviación lateral'
+        : wantsSpeed
+          ? 'Control de velocidad'
+          : wantsDwell
+            ? 'Tiempo de parada'
+            : 'Recuento en escena';
+
   return {
-    name: shortName,
-    naturalText: raw,
+    name: objectFilter ? `${shortName} (${objectFilter})` : shortName,
+    naturalText: clean,
     enabled: true,
     trigger,
     sourceZone,
-    targetZone: measure === 'transit_time' ? (targetZone ?? 'Final') : targetZone,
+    targetZone,
     objectFilter,
     measure,
     condition,
@@ -97,11 +118,12 @@ export interface RuleEvalHit {
   event: SessionEvent;
 }
 
-/** Evalúa una regla declarativa sobre una sesión (en vivo o retroactivamente) y devuelve las mediciones y alertas. */
+/** Evalúa una regla declarativa sobre una sesión (en vivo o retroactivamente) verificando cruces geométricos reales. */
 export function evaluateRuleOnSession(rule: WatchRule, session: SessionRecord, priorBaseline: number[] = rule.baselineValues): RuleEvalHit[] {
   const hits: RuleEvalHit[] = [];
   const baseline = [...priorBaseline];
   const filterOk = (label: string) => !rule.objectFilter || norm(label).includes(norm(rule.objectFilter));
+  const clampSec = (t: number) => Number(Math.min(session.durationSec, Math.max(0, t)).toFixed(2));
 
   const checkAlert = (val: number): {alert: boolean; z?: number} => {
     if (rule.condition === 'gt') return {alert: val > rule.threshold};
@@ -122,12 +144,13 @@ export function evaluateRuleOnSession(rule: WatchRule, session: SessionRecord, p
       if (!fromMatch || !toMatch) continue;
       const {alert, z} = checkAlert(tr.transitSec);
       const unit = 's';
+      const atSec = clampSec(tr.endSec);
       const summary = `${tr.label}: tránsito ${tr.fromZone} → ${tr.toZone} en ${tr.transitSec.toFixed(2)} s` + (alert ? ' (fuera de lo habitual)' : '');
       hits.push({
-        sessionId: session.id, sessionTitle: session.title, atSec: tr.endSec, value: tr.transitSec, unit, alert, zScore: z, summary,
+        sessionId: session.id, sessionTitle: session.title, atSec, value: tr.transitSec, unit, alert, zScore: z, summary,
         event: {
-          id: `rule-${rule.id}-${session.id}-${tr.trackId}-${Math.round(tr.endSec * 10)}`,
-          atSec: tr.endSec, kind: alert ? 'anomaly' : 'rule_trigger',
+          id: `rule-${rule.id}-${session.id}-${tr.trackId}-${Math.round(atSec * 10)}`,
+          atSec, kind: alert ? 'anomaly' : 'rule_trigger',
           title: alert ? `Alerta: ${rule.name}` : rule.name, detail: summary,
           severity: alert ? 'anomaly' : 'notable', trackId: tr.trackId, ruleId: rule.id,
           metricValue: tr.transitSec, metricUnit: unit, zScore: z,
@@ -138,6 +161,51 @@ export function evaluateRuleOnSession(rule: WatchRule, session: SessionRecord, p
     return hits;
   }
 
+  if (rule.measure === 'crossings') {
+    if (session.privacyMode === 'aggregate' && session.aggregate) {
+      const targetKey = rule.sourceZone
+        ? Object.keys(session.aggregate.lineCrossings).find(k => norm(k).includes(norm(rule.sourceZone!))) ??
+          Object.keys(session.aggregate.zoneEntries).find(k => norm(k).includes(norm(rule.sourceZone!)))
+        : undefined;
+      const totalCross = targetKey
+        ? (session.aggregate.lineCrossings[targetKey] ?? session.aggregate.zoneEntries[targetKey] ?? 0)
+        : Object.values(session.aggregate.lineCrossings).reduce((a, b) => a + b, 0);
+      const {alert, z} = checkAlert(totalCross);
+      const summary = `Cruces agregados reales (${targetKey ?? 'todas las zonas'}): ${totalCross}` + (alert ? ' (fuera de lo habitual)' : '');
+      hits.push({
+        sessionId: session.id, sessionTitle: session.title, atSec: session.durationSec, value: totalCross, unit: 'cruces', alert, zScore: z, summary,
+        event: {
+          id: `rule-${rule.id}-${session.id}-cross`,
+          atSec: session.durationSec, kind: alert ? 'anomaly' : 'line_cross',
+          title: alert ? `Alerta: ${rule.name}` : rule.name, detail: summary,
+          severity: alert ? 'anomaly' : 'notable', ruleId: rule.id,
+          metricValue: totalCross, metricUnit: 'cruces', zScore: z,
+        },
+      });
+      return hits;
+    }
+
+    const targetZone = (rule.sourceZone
+      ? session.zones.find(z => norm(z.name).includes(norm(rule.sourceZone!)))
+      : undefined) ?? session.zones[0] ?? {id: 'z-mid', name: rule.sourceZone ?? 'Línea central', kind: 'line' as const, box: {x: 0.48, y: 0.05, w: 0.04, h: 0.9}};
+    const crossings = countLineCrossings(session.trajectories.filter(t => filterOk(t.label)), targetZone);
+    const total = crossings.length;
+    const atSec = clampSec(crossings.at(-1)?.atSec ?? session.durationSec);
+    const {alert, z} = checkAlert(total);
+    const summary = `Cruces geométricos reales en ${targetZone.name}: ${total}` + (alert ? ' (fuera de lo habitual)' : '');
+    hits.push({
+      sessionId: session.id, sessionTitle: session.title, atSec, value: total, unit: 'cruces', alert, zScore: z, summary,
+      event: {
+        id: `rule-${rule.id}-${session.id}-cross`,
+        atSec, kind: alert ? 'anomaly' : 'line_cross',
+        title: alert ? `Alerta: ${rule.name}` : rule.name, detail: summary,
+        severity: alert ? 'anomaly' : 'notable', ruleId: rule.id, zoneId: targetZone.id,
+        metricValue: total, metricUnit: 'cruces', zScore: z,
+      },
+    });
+    return hits;
+  }
+
   if (rule.measure === 'speed' || rule.measure === 'lateral_drift') {
     for (const tr of session.trajectories.filter(t => filterOk(t.label))) {
       const ramp = tr.ramp ?? analyzeRamp(tr.points);
@@ -145,14 +213,15 @@ export function evaluateRuleOnSession(rule: WatchRule, session: SessionRecord, p
       const value = rule.measure === 'speed' ? ramp.speedOls : ramp.lateralEndMax;
       const unit = rule.measure === 'speed' ? (ramp.unit === 'm' ? 'm/s' : 'u/s') : ramp.unit;
       const {alert, z} = checkAlert(value);
+      const atSec = clampSec(tr.endSec);
       const summary = rule.measure === 'speed'
         ? `${tr.label}: velocidad ${value.toFixed(2)} ${unit}` + (alert ? ' (fuera de lo habitual)' : '')
         : `${tr.label}: desviación final ${value.toFixed(3)} ${unit} (${ramp.lateralDirection})` + (alert ? ' (fuera de lo habitual)' : '');
       hits.push({
-        sessionId: session.id, sessionTitle: session.title, atSec: tr.endSec, value, unit, alert, zScore: z, summary,
+        sessionId: session.id, sessionTitle: session.title, atSec, value, unit, alert, zScore: z, summary,
         event: {
           id: `rule-${rule.id}-${session.id}-${tr.trackId}`,
-          atSec: tr.endSec, kind: alert ? 'anomaly' : 'rule_trigger',
+          atSec, kind: alert ? 'anomaly' : 'rule_trigger',
           title: alert ? `Alerta: ${rule.name}` : rule.name, detail: summary,
           severity: alert ? 'anomaly' : 'notable', trackId: tr.trackId, ruleId: rule.id,
           metricValue: value, metricUnit: unit, zScore: z,
@@ -166,12 +235,13 @@ export function evaluateRuleOnSession(rule: WatchRule, session: SessionRecord, p
   if (rule.measure === 'dwell_time') {
     for (const tr of session.trajectories.filter(t => filterOk(t.label))) {
       const {alert, z} = checkAlert(tr.dwellSec);
+      const atSec = clampSec(tr.endSec);
       const summary = `${tr.label}: permanencia ${tr.dwellSec.toFixed(1)} s` + (alert ? ' (fuera de lo habitual)' : '');
       hits.push({
-        sessionId: session.id, sessionTitle: session.title, atSec: tr.endSec, value: tr.dwellSec, unit: 's', alert, zScore: z, summary,
+        sessionId: session.id, sessionTitle: session.title, atSec, value: tr.dwellSec, unit: 's', alert, zScore: z, summary,
         event: {
           id: `rule-${rule.id}-${session.id}-${tr.trackId}`,
-          atSec: tr.endSec, kind: alert ? 'anomaly' : 'rule_trigger',
+          atSec, kind: alert ? 'anomaly' : 'rule_trigger',
           title: alert ? `Alerta: ${rule.name}` : rule.name, detail: summary,
           severity: alert ? 'anomaly' : 'notable', trackId: tr.trackId, ruleId: rule.id,
           metricValue: tr.dwellSec, metricUnit: 's', zScore: z,
@@ -182,8 +252,9 @@ export function evaluateRuleOnSession(rule: WatchRule, session: SessionRecord, p
     return hits;
   }
 
-  // Recuento agregado por sesión
-  const matching = session.trajectories.filter(t => filterOk(t.label)).length;
+  const matching = session.privacyMode === 'aggregate'
+    ? session.summary.objectCount
+    : session.trajectories.filter(t => filterOk(t.label)).length;
   const {alert, z} = checkAlert(matching);
   const summary = `Recuento agregado: ${matching}` + (alert ? ' (fuera de lo habitual)' : '');
   hits.push({
@@ -192,7 +263,8 @@ export function evaluateRuleOnSession(rule: WatchRule, session: SessionRecord, p
       id: `rule-${rule.id}-${session.id}-count`,
       atSec: session.durationSec, kind: alert ? 'anomaly' : 'rule_trigger',
       title: alert ? `Alerta: ${rule.name}` : rule.name, detail: summary,
-      severity: alert ? 'anomaly' : 'notable', ruleId: rule.id, metricValue: matching, metricUnit: 'uds', zScore: z,
+      severity: alert ? 'anomaly' : 'notable', ruleId: rule.id,
+      metricValue: matching, metricUnit: 'uds', zScore: z,
     },
   });
   return hits;

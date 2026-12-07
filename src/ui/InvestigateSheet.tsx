@@ -1,36 +1,48 @@
-// Centro de investigación experimental de AXIOM:
-// 1) Explorar: gráfica de tendencia con punto de cambio, mapa espacial de trayectorias/zonas y línea de tiempo con evidencia clicable.
-// 2) Preguntar: motor de 10 herramientas locales (0 USD) + Agente multipaso Mistral con selección autónoma de herramientas e incertidumbre explícita.
-// 3) Mediciones: reglas en español natural sin código, presets de zonas editables y ejecución retroactiva.
-// 4) Datos: grafo de conocimiento y procedencia, fusión CSV (Pearson + Spearman), hipótesis/predicciones y ciclos reales sobre RuntimePolicy con rollback.
+// Mesa de trabajo de investigación experimental de AXIOM:
+// - En iPad 11" horizontal (>= 960 px): espacio completo de 3 paneles (Navegación/Sesiones | Lienzo de Evidencia | Analista).
+// - En iPhone 13 y Split View estrecho: flujo vertical limpio sin desbordamiento, conservando foco y selección al girar o abrir el teclado.
+// - Sincroniza al instante la gráfica de tendencia, el mapa/vídeo, la línea de tiempo y la tarjeta de evidencia.
 import {useEffect, useMemo, useRef, useState} from 'preact/hooks';
 import {Sheet} from './Sheets.tsx';
 import {sheetArg, toast, online} from '../app/state.ts';
 import {
   liveSessions, liveRules, liveHypotheses, liveSources, liveLearnings, hardCases,
+  savedInvestigations, investigateFocus, updateInvestigateFocus,
   addNaturalRule, toggleRule, removeRule, addCsvSource, removeSource,
   addHypothesis, updateHypothesisStatus, runPatternDiscovery,
   runLearningCycle, adoptLearningCycle, revertLearningCycle,
-  loadDemoData, clearDemoData, removeSession,
+  loadDemoData, clearDemoData, removeSession, saveSession,
+  saveInvestigation, acknowledgeSavedInvestigation, removeSavedInvestigation,
+  importBackupJson,
 } from '../intelligence/store.ts';
-import type {EvidenceRef, InvestigationResult, SessionEvent, SessionRecord, WatchRule} from '../intelligence/types.ts';
+import type {EvidenceRef, InvestigationResult, SessionEvent, SessionRecord, WatchRule, ZoneDef} from '../intelligence/types.ts';
 import {investigateLocally} from '../intelligence/query.ts';
-import {buildAgentOverview} from '../intelligence/tools.ts';
+import {buildAgentOverview, runTool} from '../intelligence/tools.ts';
 import {runMistralAgent, type AgentRunResult} from '../intelligence/agent.ts';
 import {buildKnowledgeGraph} from '../intelligence/ontology.ts';
 import {compileNaturalRule, evaluateRuleOnSession, type RuleEvalHit} from '../intelligence/rules.ts';
 import {correlateSourcesWithSessions, sessionPrimaryMetric} from '../intelligence/sources.ts';
 import {clusterHardCases} from '../intelligence/learning.ts';
 import {detectChangePoint} from '../lab/physics.ts';
-import {runtimePolicy} from '../intelligence/runtime.ts';
+import {
+  getSceneSetup, outboundLog, runtimePolicy, saveSceneSetup,
+} from '../intelligence/runtime.ts';
 import {ZONE_PRESETS, setObserverZones, type ZonePresetId} from '../intelligence/observer.ts';
+import {analyzeImportedVideo, attachSessionVideo, getSessionVideoFile, getSessionVideoUrl} from '../intelligence/video.ts';
 import {currentUser, formatMicroUsd} from '../cloud/client.ts';
-import {IconMic, IconSend} from './icons.tsx';
+import {exportAll} from '../memory/db.ts';
+import {load as loadMemory} from '../memory/knowledge.ts';
+import {download} from '../core/diagnostics.ts';
+import {ZoneCanvas} from './ZoneCanvas.tsx';
+import {
+  IconBookmark, IconCompare, IconDownload, IconEdit, IconMic, IconSend, IconShield, IconUpload, IconVideo,
+} from './icons.tsx';
 
-type Tab = 'explore' | 'ask' | 'rules' | 'data';
+type StudioTab = 'explore' | 'compare' | 'ask' | 'rules' | 'data';
 
 const QUICK_QUESTIONS = [
   '¿Se desviaba el coche antes de llegar al final?',
+  '¿Empezó a caer el recuento al bajar la luz o cuando cambió el encuadre?',
   '¿Cuándo empezó a fallar el recuento o cambió el patrón?',
   '¿Qué situaciones se repiten?',
   '¿Qué observación permitiría distinguir estas dos explicaciones?',
@@ -39,6 +51,7 @@ const QUICK_QUESTIONS = [
 
 const QUICK_RULES = [
   'Cada vez que un coche cruce la zona A, mide cuánto tarda en llegar al final y avísame si se sale de lo habitual',
+  'Cuenta cruces por la línea central y avísame si se salen de lo habitual',
   'Avísame si un objeto permanece quieto más de 5 s',
   'Mide si la velocidad supera 1,2 m/s',
 ];
@@ -53,25 +66,54 @@ export function InvestigateSheet() {
   const sources = liveSources.value;
   const learnings = liveLearnings.value;
   const cases = hardCases.value;
+  const savedInvs = savedInvestigations.value;
+  const focus = investigateFocus.value;
 
-  const [tab, setTab] = useState<Tab>('explore');
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(sheetArg.value ?? sessions[0]?.id ?? null);
-  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const tab: StudioTab = focus.tab;
+  const setTab = (next: StudioTab) => updateInvestigateFocus({tab: next});
+
   const [highlightSec, setHighlightSec] = useState<number | null>(null);
+  const [importingVideo, setImportingVideo] = useState<number | null>(null);
+  const [quickResult, setQuickResult] = useState<InvestigationResult | null>(null);
+  const [quickQuestion, setQuickQuestion] = useState('');
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const jsonInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (sheetArg.value && sessions.some(s => s.id === sheetArg.value)) {
-      setSelectedSessionId(sheetArg.value);
-      setTab('explore');
-    } else if (!selectedSessionId && sessions[0]) {
-      setSelectedSessionId(sessions[0].id);
-    } else if (selectedSessionId && !sessions.some(s => s.id === selectedSessionId)) {
-      setSelectedSessionId(sessions[0]?.id ?? null);
+      const same = sessions.find(s => s.id !== sheetArg.value && s.sceneTag === sessions.find(x => x.id === sheetArg.value)?.sceneTag) ?? sessions.find(s => s.id !== sheetArg.value);
+      updateInvestigateFocus({sessionId: sheetArg.value, compareSessionId: same?.id ?? null, tab: 'explore'});
+    } else if (!focus.sessionId && sessions[0]) {
+      const same = sessions.find(s => s.id !== sessions[0]!.id && s.sceneTag === sessions[0]!.sceneTag) ?? sessions[1];
+      updateInvestigateFocus({sessionId: sessions[0].id, compareSessionId: same?.id ?? null});
+    } else if (focus.sessionId && !sessions.some(s => s.id === focus.sessionId)) {
+      updateInvestigateFocus({sessionId: sessions[0]?.id ?? null});
     }
   }, [sessions.length, sheetArg.value]);
 
-  const activeSession = sessions.find(s => s.id === selectedSessionId) ?? sessions[0] ?? null;
+  const distinctScenes = useMemo(() => [...new Set(sessions.map(s => s.sceneTag))], [sessions]);
+  const filteredSessions = useMemo(
+    () => focus.sceneFilter === 'all' ? sessions : sessions.filter(s => s.sceneTag === focus.sceneFilter),
+    [sessions, focus.sceneFilter],
+  );
+  const activeSession = filteredSessions.find(s => s.id === focus.sessionId) ?? filteredSessions[0] ?? sessions[0] ?? null;
+  const compareSession = sessions.find(s => s.id === focus.compareSessionId && s.id !== activeSession?.id)
+    ?? sessions.find(s => s.id !== activeSession?.id) ?? null;
+  const activeEvent = activeSession?.events.find(e => e.id === focus.eventId)
+    ?? activeSession?.events.find(e => e.severity === 'anomaly')
+    ?? activeSession?.events[0] ?? null;
+  const markerSec = highlightSec ?? activeEvent?.atSec ?? null;
   const hasDemo = sessions.some(s => s.id.startsWith('demo-')) || sources.some(s => s.id.startsWith('demo-'));
+
+  function selectSession(id: string) {
+    updateInvestigateFocus({sessionId: id, eventId: null});
+    setHighlightSec(null);
+  }
+
+  function selectEvent(ev: SessionEvent) {
+    updateInvestigateFocus({eventId: ev.id});
+    setHighlightSec(ev.atSec);
+  }
 
   function jumpToEvidence(ref: EvidenceRef) {
     const target = sessions.find(s => s.id === ref.sessionId);
@@ -79,257 +121,838 @@ export function InvestigateSheet() {
       toast('Esa sesión ya no está en el historial.', 'info');
       return;
     }
-    setSelectedSessionId(target.id);
-    setHighlightSec(ref.atSec ?? null);
     const closestEvent = ref.eventId
       ? target.events.find(e => e.id === ref.eventId)
       : (ref.atSec !== undefined
         ? [...target.events].sort((a, b) => Math.abs(a.atSec - ref.atSec!) - Math.abs(b.atSec - ref.atSec!))[0]
         : target.events[0]);
-    setSelectedEventId(closestEvent?.id ?? null);
-    setTab('explore');
+    updateInvestigateFocus({
+      sessionId: target.id,
+      eventId: closestEvent?.id ?? null,
+      sceneFilter: 'all',
+      tab: 'explore',
+    });
+    setHighlightSec(ref.atSec ?? closestEvent?.atSec ?? null);
   }
 
   async function onLoadDemo() {
     const res = await loadDemoData();
-    setSelectedSessionId('demo-rampa-4');
-    setSelectedEventId('demo-rampa-4-e3');
+    updateInvestigateFocus({
+      sessionId: 'demo-rampa-4',
+      compareSessionId: 'demo-rampa-1',
+      eventId: 'demo-rampa-4-e3',
+      sceneFilter: 'all',
+      tab: 'explore',
+    });
     setHighlightSec(2.8);
     toast(`Ejemplo interactivo cargado: ${res.sessions} sesiones, ${res.sources} tabla CSV y ${res.rules} regla.`, 'success');
   }
 
   async function onClearDemo() {
     await clearDemoData();
-    setSelectedEventId(null);
+    updateInvestigateFocus({eventId: null});
     setHighlightSec(null);
     toast('Ejemplo interactivo retirado.', 'info');
   }
 
+  async function onImportVideoFile(file: File | undefined) {
+    if (!file) return;
+    setImportingVideo(0.05);
+    try {
+      const setup = getSceneSetup(runtimePolicy.value.activeSceneTag || 'video');
+      const analyzed = await analyzeImportedVideo(file, {
+        sceneTag: setup?.sceneTag ?? 'video',
+        zones: setup?.zones ?? ZONE_PRESETS.ab.zones,
+        method: setup?.privacyMode === 'aggregate' ? 'aggregate' : 'observe',
+        onProgress: p => setImportingVideo(p),
+      });
+      const saved = await saveSession(analyzed);
+      attachSessionVideo(saved.session.id, file);
+      updateInvestigateFocus({sessionId: saved.session.id, eventId: saved.session.events[0]?.id ?? null, tab: 'explore'});
+      toast(`Vídeo analizado localmente (${saved.session.durationSec.toFixed(1)} s · ${saved.session.events.length} eventos).`, 'success');
+    } catch (err) {
+      toast((err as Error).message || 'No se pudo analizar el vídeo.', 'error');
+    } finally {
+      setImportingVideo(null);
+    }
+  }
+
+  async function onExportBackup() {
+    const data = await exportAll();
+    download(`axiom-copia-${new Date().toISOString().slice(0, 10)}.json`, data);
+    toast('Copia portátil descargada (iPhone ↔ iPad).', 'success');
+  }
+
+  async function onImportBackup(file: File | undefined) {
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const rep = await importBackupJson(parsed);
+      await loadMemory();
+      toast(`Importados ${rep.imported} registros sin borrar tus datos previos.`, 'success');
+    } catch (err) {
+      toast((err as Error).message || 'El archivo JSON no es válido.', 'error');
+    }
+  }
+
+  function runRightPaneQuickAsk(q: string) {
+    const clean = q.trim();
+    if (!clean) return;
+    setQuickQuestion(clean);
+    setQuickResult(investigateLocally(clean, sessions, sources, rules, hypotheses));
+  }
+
+  async function onSaveLivingQuestion(q: string) {
+    const clean = q.trim();
+    if (!clean) return;
+    await saveInvestigation(clean);
+    toast('Investigación guardada: se actualizará al añadir nuevas sesiones.', 'success');
+  }
+
+  const headerActions = (
+    <div class="row studio-header-actions">
+      <button type="button" class="btn ghost small" onClick={() => videoInputRef.current?.click()} disabled={importingVideo !== null}>
+        <IconVideo />{importingVideo !== null ? `Analizando ${Math.round(importingVideo * 100)} %` : 'Importar vídeo'}
+      </button>
+      {hasDemo
+        ? <button type="button" class="btn ghost small" onClick={() => void onClearDemo()}>Quitar ejemplo</button>
+        : <button type="button" class="btn ghost small" onClick={() => void onLoadDemo()}>Cargar ejemplo</button>}
+    </div>
+  );
+
   return (
-    <Sheet title="Investigar">
-      <div class="segmented" role="group" aria-label="Secciones de investigación">
+    <Sheet title="Investigar" studio actions={headerActions}>
+      <input
+        ref={videoInputRef}
+        type="file"
+        accept="video/*"
+        hidden
+        onChange={e => { void onImportVideoFile((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ''; }}
+      />
+      <input
+        ref={jsonInputRef}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={e => { void onImportBackup((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ''; }}
+      />
+
+      {/* Navegación compacta para iPhone y Split View estrecho (< 960px) */}
+      <div class="segmented studio-mobile-nav" role="group" aria-label="Secciones de investigación">
         <button type="button" aria-pressed={tab === 'explore'} onClick={() => setTab('explore')}>Explorar</button>
+        <button type="button" aria-pressed={tab === 'compare'} onClick={() => setTab('compare')}>Comparar</button>
         <button type="button" aria-pressed={tab === 'ask'} onClick={() => setTab('ask')}>Preguntar</button>
         <button type="button" aria-pressed={tab === 'rules'} onClick={() => setTab('rules')}>Mediciones</button>
         <button type="button" aria-pressed={tab === 'data'} onClick={() => setTab('data')}>Datos</button>
       </div>
 
-      {tab === 'explore' && (
-        <ExploreTab
-          sessions={sessions}
-          active={activeSession}
-          selectedEventId={selectedEventId}
-          highlightSec={highlightSec}
-          hasDemo={hasDemo}
-          onSelectSession={id => { setSelectedSessionId(id); setSelectedEventId(null); setHighlightSec(null); }}
-          onSelectEvent={ev => { setSelectedEventId(ev.id); setHighlightSec(ev.atSec); }}
-          onLoadDemo={onLoadDemo}
-          onClearDemo={onClearDemo}
-          onDeleteSession={async id => { await removeSession(id); toast('Sesión eliminada.', 'info'); }}
-          onQuickAsk={() => setTab('ask')}
-        />
-      )}
+      {/* Rejilla de 3 paneles en iPad 11" horizontal (>= 960px) */}
+      <div class="studio-grid">
+        {/* PANEL IZQUIERDO: Navegación, filtro de escenas, lista de sesiones e investigaciones vivas */}
+        <aside class="studio-rail" aria-label="Navegación y sesiones">
+          <nav class="studio-nav" aria-label="Espacio de trabajo">
+            <button type="button" class="studio-nav-btn" aria-pressed={tab === 'explore'} onClick={() => setTab('explore')}>
+              <span>Explorar</span><span class="faint num">{sessions.length}</span>
+            </button>
+            <button type="button" class="studio-nav-btn" aria-pressed={tab === 'compare'} onClick={() => setTab('compare')}>
+              <span>Comparar</span><IconCompare />
+            </button>
+            <button type="button" class="studio-nav-btn" aria-pressed={tab === 'ask'} onClick={() => setTab('ask')}>
+              <span>Preguntar</span><span class="faint num">12 herr.</span>
+            </button>
+            <button type="button" class="studio-nav-btn" aria-pressed={tab === 'rules'} onClick={() => setTab('rules')}>
+              <span>Mediciones</span><span class="faint num">{rules.length}</span>
+            </button>
+            <button type="button" class="studio-nav-btn" aria-pressed={tab === 'data'} onClick={() => setTab('data')}>
+              <span>Datos</span><span class="faint num">{sources.length + hypotheses.length}</span>
+            </button>
+          </nav>
 
-      {tab === 'ask' && (
-        <AskTab
-          sessions={sessions}
-          rules={rules}
-          sources={sources}
-          hypotheses={hypotheses}
-          onJump={jumpToEvidence}
-          onLoadDemo={onLoadDemo}
-        />
-      )}
+          {distinctScenes.length > 1 && (
+            <div class="section" style={{gap: '6px'}}>
+              <h3>Escenas</h3>
+              <div class="quick-chips">
+                <button
+                  type="button"
+                  class="quick-chip"
+                  aria-pressed={focus.sceneFilter === 'all'}
+                  onClick={() => updateInvestigateFocus({sceneFilter: 'all'})}
+                >
+                  Todas ({sessions.length})
+                </button>
+                {distinctScenes.map(tag => (
+                  <button
+                    key={tag}
+                    type="button"
+                    class="quick-chip"
+                    aria-pressed={focus.sceneFilter === tag}
+                    onClick={() => updateInvestigateFocus({sceneFilter: tag})}
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
-      {tab === 'rules' && (
-        <RulesTab
-          sessions={sessions}
-          rules={rules}
-          activeSession={activeSession}
-          onJump={jumpToEvidence}
-        />
-      )}
+          <div class="section" style={{gap: '6px'}}>
+            <h3>Sesiones ({filteredSessions.length})</h3>
+            {filteredSessions.length === 0 ? (
+              <p class="faint">Sin sesiones aún. Carga el ejemplo o importa un vídeo.</p>
+            ) : (
+              <div class="rail-session-list">
+                {filteredSessions.map(s => {
+                  const isSel = activeSession?.id === s.id;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      class={'rail-session-item' + (isSel ? ' active' : '')}
+                      aria-pressed={isSel}
+                      onClick={() => { selectSession(s.id); if (tab !== 'explore' && tab !== 'compare') setTab('explore'); }}
+                    >
+                      <div class="row" style={{justifyContent: 'space-between', flexWrap: 'nowrap'}}>
+                        <strong class="rail-title">{s.title}</strong>
+                        {s.summary.anomalyCount > 0 && <span class="tl-dot anomaly" aria-label="Con anomalía" />}
+                      </div>
+                      <span class="faint num">
+                        {s.sceneTag} · {fmt(s.durationSec, 1)} s
+                        {s.privacyMode === 'aggregate' ? ' · agregado' : ''}
+                        {s.mode === 'video' ? ' · vídeo' : ''}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
-      {tab === 'data' && (
-        <DataTab
-          sessions={sessions}
-          sources={sources}
-          rules={rules}
-          hypotheses={hypotheses}
-          learnings={learnings}
-          hardCasesCount={cases.length}
-          hardCasesList={cases}
-          onJump={jumpToEvidence}
-        />
-      )}
+          {savedInvs.length > 0 && (
+            <div class="section" style={{gap: '6px'}}>
+              <h3>Investigaciones vivas ({savedInvs.length})</h3>
+              <div class="rail-session-list">
+                {savedInvs.map(inv => (
+                  <div key={inv.id} class="saved-inv-item">
+                    <button
+                      type="button"
+                      class="saved-inv-btn"
+                      onClick={() => {
+                        void acknowledgeSavedInvestigation(inv.id);
+                        runRightPaneQuickAsk(inv.question);
+                      }}
+                    >
+                      <div class="row" style={{justifyContent: 'space-between', flexWrap: 'nowrap'}}>
+                        <strong>{inv.question}</strong>
+                        {inv.changedSinceSave && <span class="status weak">actualizada</span>}
+                      </div>
+                      <span class="faint">{inv.lastAnswer.slice(0, 74)}…</span>
+                    </button>
+                    <button type="button" class="btn ghost small" aria-label="Quitar investigación guardada" onClick={() => void removeSavedInvestigation(inv.id)}>×</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div class="rail-footer">
+            <button type="button" class="btn ghost small grow" onClick={() => void onExportBackup()}>
+              <IconDownload />Exportar
+            </button>
+            <button type="button" class="btn ghost small grow" onClick={() => jsonInputRef.current?.click()}>
+              <IconUpload />Importar
+            </button>
+          </div>
+        </aside>
+
+        {/* PANEL CENTRAL: Evidencia, vídeo, mapa editable, gráfica, línea de tiempo o comparación */}
+        <main class="studio-main">
+          {tab === 'explore' && (
+            <ExploreCenter
+              sessions={filteredSessions}
+              allSessions={sessions}
+              active={activeSession}
+              activeEvent={activeEvent}
+              markerSec={markerSec}
+              hasDemo={hasDemo}
+              importingVideo={importingVideo}
+              onSelectSession={selectSession}
+              onSelectEvent={selectEvent}
+              onLoadDemo={onLoadDemo}
+              onClearDemo={onClearDemo}
+              onImportVideo={() => videoInputRef.current?.click()}
+              onDeleteSession={async id => { await removeSession(id); toast('Sesión eliminada.', 'info'); }}
+              onCompareWith={() => {
+                if (activeSession) {
+                  const other = sessions.find(s => s.id !== activeSession.id && s.sceneTag === activeSession.sceneTag)
+                    ?? sessions.find(s => s.id !== activeSession.id);
+                  updateInvestigateFocus({compareSessionId: other?.id ?? null, tab: 'compare'});
+                }
+              }}
+              onQuickAsk={() => setTab('ask')}
+            />
+          )}
+
+          {tab === 'compare' && (
+            <CompareCenter
+              sessions={sessions}
+              sessionA={activeSession}
+              sessionB={compareSession}
+              sources={sources}
+              rules={rules}
+              hypotheses={hypotheses}
+              onChangeA={id => updateInvestigateFocus({sessionId: id})}
+              onChangeB={id => updateInvestigateFocus({compareSessionId: id})}
+              onLoadDemo={onLoadDemo}
+            />
+          )}
+
+          {tab === 'ask' && (
+            <AskTab
+              sessions={sessions}
+              rules={rules}
+              sources={sources}
+              hypotheses={hypotheses}
+              onJump={jumpToEvidence}
+              onLoadDemo={onLoadDemo}
+              onSaveLiving={onSaveLivingQuestion}
+            />
+          )}
+
+          {tab === 'rules' && (
+            <RulesTab
+              sessions={sessions}
+              rules={rules}
+              activeSession={activeSession}
+              onJump={jumpToEvidence}
+            />
+          )}
+
+          {tab === 'data' && (
+            <DataTab
+              sessions={sessions}
+              sources={sources}
+              rules={rules}
+              hypotheses={hypotheses}
+              learnings={learnings}
+              hardCasesList={cases}
+              onJump={jumpToEvidence}
+            />
+          )}
+        </main>
+
+        {/* PANEL DERECHO (visible junto al lienzo en iPad 11" horizontal >= 960 px): Evidencia sincronizada + Analista rápido */}
+        <aside class="studio-inspector" aria-label="Inspector de evidencia y análisis">
+          <div class="card">
+            <div class="row" style={{justifyContent: 'space-between'}}>
+              <span class="eyebrow">Evidencia sincronizada</span>
+              {activeEvent && <span class="faint num">{fmt(activeEvent.atSec, 2)} s</span>}
+            </div>
+            {activeSession && activeEvent ? (
+              <>
+                <div class={activeEvent.thumb ? 'preview' : ''}>
+                  {activeEvent.thumb && (
+                    <img src={activeEvent.thumb} alt={'Evidencia visual en ' + fmt(activeEvent.atSec, 2) + ' s'} />
+                  )}
+                  <div class="section" style={{gap: '5px'}}>
+                    <p><strong>{activeEvent.title}</strong></p>
+                    <p class="muted">{activeEvent.detail}</p>
+                    {activeEvent.metricValue !== undefined && (
+                      <p class="faint num">
+                        Medida: {fmt(activeEvent.metricValue, 3)} {activeEvent.metricUnit ?? ''}
+                        {activeEvent.zScore !== undefined ? ` · z = ${activeEvent.zScore > 0 ? '+' : ''}${activeEvent.zScore.toFixed(1)}` : ''}
+                      </p>
+                    )}
+                    {activeSession.privacyMode === 'aggregate' && (
+                      <p class="faint"><IconShield /> Modo agregado privado: sin miniaturas ni trayectorias individuales.</p>
+                    )}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <p class="muted">Toca cualquier punto de la gráfica o evento de la línea de tiempo para inspeccionar su medida y evidencia exacta aquí.</p>
+            )}
+          </div>
+
+          <div class="card">
+            <span class="eyebrow">Pregunta rápida sobre tus datos</span>
+            <div class="row">
+              <input
+                class="input grow"
+                aria-label="Pregunta rápida en el panel de análisis"
+                value={quickQuestion}
+                placeholder="Ej.: ¿luz o encuadre? ¿desvío?"
+                onInput={e => setQuickQuestion((e.target as HTMLInputElement).value)}
+                onKeyDown={e => { if (e.key === 'Enter') runRightPaneQuickAsk(quickQuestion); }}
+              />
+              <button type="button" class="btn primary small" aria-label="Ejecutar pregunta rápida" onClick={() => runRightPaneQuickAsk(quickQuestion)}>
+                <IconSend />
+              </button>
+            </div>
+            <div class="quick-chips">
+              {[
+                {label: '¿Se desvió el coche?', full: '¿Se desviaba el coche antes de llegar al final?'},
+                {label: '¿Luz o encuadre?', full: '¿Empezó a caer el recuento al bajar la luz o cuando cambió el encuadre?'},
+                {label: '¿Cuándo cambió?', full: '¿Cuándo empezó a fallar el recuento o cambió el patrón?'},
+              ].map(item => (
+                <button key={item.label} type="button" class="quick-chip" onClick={() => runRightPaneQuickAsk(item.full)}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            {quickResult && (
+              <div class="section" style={{gap: '8px'}} aria-live="polite">
+                <p><strong>{quickResult.answer}</strong></p>
+                {quickResult.missingData && <p class="warn">{quickResult.missingData}</p>}
+                {quickResult.uncertainty && <p class="faint">{quickResult.uncertainty}</p>}
+                {quickResult.evidence.slice(0, 3).map((ev, i) => (
+                  <button key={i} type="button" class="evidence-btn" onClick={() => jumpToEvidence(ev)}>
+                    <strong>{ev.sessionTitle}{ev.atSec !== undefined ? ` · ${fmt(ev.atSec, 2)} s` : ''}</strong>
+                    <span class="faint">{ev.note}</span>
+                  </button>
+                ))}
+                <div class="row">
+                  <button type="button" class="btn ghost small grow" onClick={() => void onSaveLivingQuestion(quickResult.question)}>
+                    <IconBookmark />Guardar viva
+                  </button>
+                  <button type="button" class="btn small grow" onClick={() => setTab('ask')}>Abrir en Preguntar</button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div class="card">
+            <div class="row" style={{justifyContent: 'space-between'}}>
+              <span class="eyebrow">Estado del motor</span>
+              <span class="faint num">Política v{runtimePolicy.value.version}</span>
+            </div>
+            <p class="faint num">
+              Margen suave T4: {runtimePolicy.value.priorSoftMargin.toFixed(2)} ·
+              Reenganche: {runtimePolicy.value.trackMaxAgeSec.toFixed(1)} s ·
+              Cambio escena: {Math.round(runtimePolicy.value.sceneChangeThreshold * 100)} %
+            </p>
+            <p class="faint num">
+              Envíos salientes a Mistral registrados: {outboundLog.value.length}
+            </p>
+          </div>
+        </aside>
+      </div>
     </Sheet>
   );
 }
 
-/* ============================ 1. EXPLORAR ============================ */
+/* ============================ 1. EXPLORAR (LIENZO CENTRAL) ============================ */
 
-function ExploreTab({
-  sessions, active, selectedEventId, highlightSec, hasDemo,
-  onSelectSession, onSelectEvent, onLoadDemo, onClearDemo, onDeleteSession, onQuickAsk,
+function ExploreCenter({
+  sessions, allSessions, active, activeEvent, markerSec, hasDemo, importingVideo,
+  onSelectSession, onSelectEvent, onLoadDemo, onClearDemo, onImportVideo, onDeleteSession, onCompareWith, onQuickAsk,
 }: {
   sessions: SessionRecord[];
+  allSessions: SessionRecord[];
   active: SessionRecord | null;
-  selectedEventId: string | null;
-  highlightSec: number | null;
+  activeEvent: SessionEvent | null;
+  markerSec: number | null;
   hasDemo: boolean;
+  importingVideo: number | null;
   onSelectSession: (id: string) => void;
   onSelectEvent: (ev: SessionEvent) => void;
   onLoadDemo: () => Promise<void>;
   onClearDemo: () => Promise<void>;
+  onImportVideo: () => void;
   onDeleteSession: (id: string) => Promise<void>;
+  onCompareWith: () => void;
   onQuickAsk: () => void;
 }) {
-  if (!sessions.length) {
+  const [editingZones, setEditingZones] = useState(false);
+  const [drawKind, setDrawKind] = useState<'zone' | 'line'>('zone');
+  const [draftZones, setDraftZones] = useState<ZoneDef[]>([]);
+  const [trimStart, setTrimStart] = useState(0);
+  const [trimEnd, setTrimEnd] = useState(0);
+  const [reanalyzing, setReanalyzing] = useState(false);
+  const videoElRef = useRef<HTMLVideoElement>(null);
+
+  const videoUrl = active ? getSessionVideoUrl(active.id) : null;
+
+  useEffect(() => {
+    if (active) {
+      setDraftZones(active.zones);
+      setTrimStart(active.trimRange?.[0] ?? 0);
+      setTrimEnd(active.trimRange?.[1] ?? active.durationSec);
+    }
+    setEditingZones(false);
+  }, [active?.id]);
+
+  // Sincroniza el reproductor de vídeo local cuando se toca una anomalía o evento
+  useEffect(() => {
+    if (videoElRef.current && markerSec !== null && Number.isFinite(markerSec)) {
+      try { videoElRef.current.currentTime = Math.min(videoElRef.current.duration || markerSec, Math.max(0, markerSec)); } catch { /* noop */ }
+    }
+  }, [markerSec, videoUrl]);
+
+  if (!allSessions.length) {
     return (
       <div class="section">
         <div class="card hero-card">
-          <span class="eyebrow">Plataforma experimental</span>
-          <p class="answer-title">Tu mesa de investigación está lista</p>
+          <span class="eyebrow">Mesa de investigación experimental</span>
+          <p class="answer-title">Empieza con una escena real, un vídeo o el ejemplo interactivo</p>
           <p class="muted">
-            Deja la cámara observando una escena (botón Observar) o mide una rampa o un péndulo en Medir movimiento.
-            AXIOM guarda las trayectorias completas para que puedas explorar cambios, anomalías y hacer preguntas días después.
+            En iPad horizontal tendrás la escena, el mapa/vídeo, la gráfica de cambio y el panel de análisis sincronizados a la vez.
+            En iPhone 13 puedes capturar en un toque y revisar aquí o transferir por copia JSON.
           </p>
           <div class="row">
             <button type="button" class="btn primary grow" onClick={() => void onLoadDemo()}>Cargar ejemplo interactivo</button>
+            <button type="button" class="btn grow" onClick={onImportVideo} disabled={importingVideo !== null}>
+              <IconVideo />Importar vídeo local
+            </button>
           </div>
-          <p class="faint">Incluye 4 ensayos de rampa (con desvío lateral y un freno anómalo), 1 péndulo, una tabla CSV y una regla sin código. Puedes retirarlo en un toque.</p>
+          <p class="faint">El ejemplo incluye 4 ensayos de rampa (con desvío lateral y un freno anómalo), 1 péndulo, una tabla CSV y una regla sin código.</p>
         </div>
       </div>
     );
   }
 
   const sameSceneChrono = active
-    ? sessions.filter(s => s.sceneTag === active.sceneTag).sort((a, b) => a.startedAt - b.startedAt)
+    ? allSessions.filter(s => s.sceneTag === active.sceneTag).sort((a, b) => a.startedAt - b.startedAt)
     : [];
-  const peers = active ? sameSceneChrono.filter(s => s.id !== active.id) : [];
   const mainTraj = active?.trajectories[0] ?? null;
-  const activeEvent = active?.events.find(e => e.id === selectedEventId) ?? active?.events.find(e => e.severity === 'anomaly') ?? active?.events[0] ?? null;
-  const markerSec = highlightSec ?? activeEvent?.atSec ?? null;
+
+  async function saveEditedZones() {
+    if (!active) return;
+    await saveSceneSetup({
+      sceneTag: active.sceneTag,
+      name: `Escena ${active.sceneTag}`,
+      zones: draftZones,
+      privacyMode: active.privacyMode ?? 'personal',
+    });
+    setObserverZones(draftZones, active.sceneTag, active.privacyMode ?? 'personal');
+    setEditingZones(false);
+    toast(`Guardadas ${draftZones.length} zona(s) en la configuración reutilizable de «${active.sceneTag}».`, 'success');
+  }
+
+  async function reanalyzeTrim(nextMode: 'video' | 'ramp' | 'pendulum') {
+    if (!active) return;
+    const file = getSessionVideoFile(active.id);
+    if (!file) {
+      toast('El vídeo solo vive en memoria durante esta sesión; vuelve a importarlo para recortarlo.', 'info');
+      return;
+    }
+    setReanalyzing(true);
+    try {
+      const analyzed = await analyzeImportedVideo(file, {
+        sceneTag: active.sceneTag,
+        zones: draftZones.length ? draftZones : active.zones,
+        method: active.privacyMode === 'aggregate' ? 'aggregate' : nextMode === 'video' ? 'observe' : nextMode,
+        startSec: Math.max(0, trimStart),
+        endSec: Math.max(trimStart + 0.5, trimEnd),
+      });
+      const rec: SessionRecord = {...analyzed, mode: nextMode, title: `${active.title} (${fmt(trimStart, 1)}–${fmt(trimEnd, 1)} s)`};
+      const saved = await saveSession(rec);
+      attachSessionVideo(saved.session.id, file);
+      onSelectSession(saved.session.id);
+      toast('Tramo re-analizado y guardado como sesión nueva.', 'success');
+    } catch (err) {
+      toast((err as Error).message, 'error');
+    } finally {
+      setReanalyzing(false);
+    }
+  }
+
+  function stepVideo(deltaSec: number) {
+    const v = videoElRef.current;
+    if (!v) return;
+    v.pause();
+    v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + deltaSec));
+  }
 
   return (
     <div class="section">
-      <div class="row" style={{justifyContent: 'space-between'}}>
-        <h3>Sesiones ({sessions.length})</h3>
-        <div class="row">
-          {hasDemo
-            ? <button type="button" class="btn ghost small" onClick={() => void onClearDemo()}>Quitar ejemplo</button>
-            : <button type="button" class="btn ghost small" onClick={() => void onLoadDemo()}>Cargar ejemplo</button>}
-        </div>
-      </div>
-
-      <div class="quick-chips" role="group" aria-label="Elegir sesión">
-        {sessions.map(s => (
-          <button key={s.id} type="button" class="quick-chip" aria-pressed={active?.id === s.id} onClick={() => onSelectSession(s.id)}>
-            {s.title}
-            {s.summary.anomalyCount > 0 && <span class="chip-alert" aria-label="con anomalía"> · !</span>}
-          </button>
-        ))}
-      </div>
-
-      {active && <>
-        <div class="card">
-          <div class="row" style={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
-            <div>
-              <p class="answer-title">{active.title}</p>
-              <p class="faint num">
-                {fmtDate(active.startedAt)} · escena «{active.sceneTag}»
-                {active.sensor?.tiltDeg !== undefined ? ` · inclinación ${active.sensor.tiltDeg}°` : ''}
-                {active.privacyMode === 'aggregate' ? ' · agregado privado' : ''}
-              </p>
-            </div>
-            <span class={'status ' + (active.summary.anomalyCount > 0 ? 'bad' : 'good')}>
-              {active.summary.anomalyCount > 0 ? `${active.summary.anomalyCount} anomalía(s)` : 'normal'}
-            </span>
+      {/* Selector horizontal rápido solo visible en pantallas < 960 px (en iPad está en el rail izquierdo) */}
+      <div class="mobile-session-bar">
+        <div class="row" style={{justifyContent: 'space-between', marginBottom: '8px'}}>
+          <span class="eyebrow">Sesiones ({sessions.length})</span>
+          <div class="row">
+            <button type="button" class="btn ghost small" onClick={onImportVideo} disabled={importingVideo !== null}>
+              <IconVideo />Vídeo
+            </button>
+            {hasDemo && (
+              <button type="button" class="btn ghost small" onClick={() => void onClearDemo()}>Quitar ejemplo</button>
+            )}
           </div>
-
-          {mainTraj?.ramp?.valid ? (
-            <div class="stats">
-              <div><strong class="num">{fmt(mainTraj.ramp.speedOls, 2)}</strong><span>m/s (OLS)</span></div>
-              <div><strong class="num">{fmt(mainTraj.ramp.speedRobust, 2)}</strong><span>m/s (Theil-Sen)</span></div>
-              <div><strong class="num">{mainTraj.ramp.driftedBeforeEnd ? fmt(mainTraj.ramp.lateralEndMax * 100, 1) + ' cm' : 'recto'}</strong><span>desvío final</span></div>
-            </div>
-          ) : mainTraj?.pendulum?.valid ? (
-            <div class="stats">
-              <div><strong class="num">{fmt(mainTraj.pendulum.periodZeroCross, 3)}</strong><span>período T (s)</span></div>
-              <div><strong class="num">{fmt(mainTraj.pendulum.frequencyHz, 2)}</strong><span>frecuencia (Hz)</span></div>
-              <div><strong class="num">{mainTraj.pendulum.equivalentLengthM ? fmt(mainTraj.pendulum.equivalentLengthM * 100, 0) + ' cm' : '—'}</strong><span>L equivalente</span></div>
-            </div>
-          ) : (
-            <div class="stats">
-              <div><strong class="num">{fmt(active.durationSec, 1)} s</strong><span>duración</span></div>
-              <div><strong class="num">{active.summary.objectCount}</strong><span>elementos</span></div>
-              <div><strong class="num">{Math.round(active.summary.changeScore * 100)} %</strong><span>cambio máx.</span></div>
-            </div>
-          )}
-
-          <SpatialMap session={active} markerSec={markerSec} />
-
-          {sameSceneChrono.length >= 2 && (
-            <TrendSparkline sessions={sameSceneChrono} activeId={active.id} onSelect={onSelectSession} />
-          )}
-
-          {peers.length > 0 && (
-            <p class="muted num">
-              Comparativa con {peers.length} {peers.length === 1 ? 'otra sesión' : 'otras sesiones'} de «{active.sceneTag}»:
-              {' '}duración media {fmt(peers.reduce((a, p) => a + p.durationSec, 0) / peers.length, 2)} s frente a {fmt(active.durationSec, 2)} s en esta sesión.
-            </p>
-          )}
         </div>
-
-        <div class="section">
-          <h3>Línea de tiempo y hallazgos ({active.events.length})</h3>
-          {active.events.length === 0 ? (
-            <p class="muted">No se registraron eventos relevantes en esta sesión.</p>
-          ) : (
-            <div class="list">
-              {active.events.map(ev => (
-                <button
-                  key={ev.id}
-                  type="button"
-                  class={'timeline-item' + (activeEvent?.id === ev.id ? ' active' : '')}
-                  onClick={() => onSelectEvent(ev)}
-                >
-                  <span class={'tl-dot ' + ev.severity} aria-hidden="true" />
-                  <div>
-                    <div class="title">{ev.title}</div>
-                    <div class="sub num">{fmt(ev.atSec, 2)} s · {ev.detail}</div>
-                  </div>
-                  <span class={'status ' + (ev.severity === 'anomaly' ? 'bad' : ev.severity === 'notable' ? 'weak' : '')}>
-                    {ev.severity === 'anomaly' ? 'anomalía' : ev.severity === 'notable' ? 'destacado' : 'evento'}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
+        <div class="quick-chips" role="group" aria-label="Elegir sesión">
+          {sessions.map(s => (
+            <button key={s.id} type="button" class="quick-chip" aria-pressed={active?.id === s.id} onClick={() => onSelectSession(s.id)}>
+              {s.title}
+              {s.summary.anomalyCount > 0 && <span class="chip-alert" aria-label="con anomalía"> · !</span>}
+            </button>
+          ))}
         </div>
+      </div>
 
-        {activeEvent && (
-          <div class="card" aria-live="polite">
-            <h3>Evidencia del instante ({fmt(activeEvent.atSec, 2)} s)</h3>
-            <div class={activeEvent.thumb ? 'preview' : ''}>
-              {activeEvent.thumb && <img src={activeEvent.thumb} alt={'Evidencia visual en ' + fmt(activeEvent.atSec, 2) + ' s'} />}
-              <div class="section" style={{gap: '6px'}}>
-                <p><strong>{activeEvent.title}</strong></p>
-                <p class="muted">{activeEvent.detail}</p>
-                {activeEvent.metricValue !== undefined && (
-                  <p class="faint num">Medida: {fmt(activeEvent.metricValue, 3)} {activeEvent.metricUnit ?? ''}{activeEvent.zScore !== undefined ? ` · desviación z = ${activeEvent.zScore > 0 ? '+' : ''}${activeEvent.zScore.toFixed(1)}` : ''}</p>
+      {active && (
+        <>
+          <div class="card">
+            <div class="row" style={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
+              <div>
+                <p class="answer-title">{active.title}</p>
+                <p class="faint num">
+                  {fmtDate(active.startedAt)} · escena «{active.sceneTag}»
+                  {active.sensor?.tiltDeg !== undefined ? ` · inclinación ${active.sensor.tiltDeg}°` : ''}
+                  {active.privacyMode === 'aggregate' ? ' · agregado privado' : ''}
+                  {active.videoName ? ` · vídeo ${active.videoName}` : ''}
+                </p>
+              </div>
+              <div class="row">
+                <span class={'status ' + (active.summary.anomalyCount > 0 ? 'bad' : 'good')}>
+                  {active.summary.anomalyCount > 0 ? `${active.summary.anomalyCount} anomalía(s)` : 'normal'}
+                </span>
+                {allSessions.length >= 2 && (
+                  <button type="button" class="btn ghost small" onClick={onCompareWith}>
+                    <IconCompare />Comparar
+                  </button>
                 )}
               </div>
             </div>
-            <div class="row">
-              <button type="button" class="btn primary grow" onClick={onQuickAsk}>Investigar este hallazgo</button>
-              {!active.id.startsWith('demo-') && (
-                <button type="button" class="btn ghost small" onClick={() => void onDeleteSession(active.id)}>Borrar</button>
+
+            {mainTraj?.ramp?.valid ? (
+              <div class="stats">
+                <div><strong class="num">{fmt(mainTraj.ramp.speedOls, 2)}</strong><span>m/s (OLS)</span></div>
+                <div><strong class="num">{fmt(mainTraj.ramp.speedRobust, 2)}</strong><span>m/s (Theil-Sen)</span></div>
+                <div><strong class="num">{mainTraj.ramp.driftedBeforeEnd ? fmt(mainTraj.ramp.lateralEndMax * 100, 1) + ' cm' : 'recto'}</strong><span>desvío final</span></div>
+              </div>
+            ) : mainTraj?.pendulum?.valid ? (
+              <div class="stats">
+                <div><strong class="num">{fmt(mainTraj.pendulum.periodZeroCross, 3)}</strong><span>período T (s)</span></div>
+                <div><strong class="num">{fmt(mainTraj.pendulum.frequencyHz, 2)}</strong><span>frecuencia (Hz)</span></div>
+                <div><strong class="num">{mainTraj.pendulum.equivalentLengthM ? fmt(mainTraj.pendulum.equivalentLengthM * 100, 0) + ' cm' : '—'}</strong><span>L equivalente</span></div>
+              </div>
+            ) : active.privacyMode === 'aggregate' && active.aggregate ? (
+              <div class="stats">
+                <div><strong class="num">{fmt(active.durationSec, 1)} s</strong><span>duración</span></div>
+                <div><strong class="num">{Object.values(active.aggregate.lineCrossings).reduce((a, b) => a + b, 0)}</strong><span>cruces agregados</span></div>
+                <div><strong class="num">{fmt(active.aggregate.meanDwellSec, 1)} s</strong><span>permanencia media</span></div>
+              </div>
+            ) : (
+              <div class="stats">
+                <div><strong class="num">{fmt(active.durationSec, 1)} s</strong><span>duración</span></div>
+                <div><strong class="num">{active.summary.objectCount}</strong><span>elementos</span></div>
+                <div><strong class="num">{Math.round(active.summary.changeScore * 100)} %</strong><span>cambio máx.</span></div>
+              </div>
+            )}
+
+            {/* Reproductor sincronizado cuando la sesión procede de un vídeo local */}
+            {videoUrl && (
+              <div class="video-workspace">
+                <video ref={videoElRef} src={videoUrl} controls playsInline class="session-video" />
+                <div class="row" style={{justifyContent: 'space-between'}}>
+                  <div class="row">
+                    <button type="button" class="btn ghost small num" onClick={() => stepVideo(-0.1)}>−0,1 s</button>
+                    <button type="button" class="btn ghost small num" onClick={() => stepVideo(0.1)}>+0,1 s</button>
+                  </div>
+                  <div class="row">
+                    <label class="faint num">Tramo
+                      <input type="number" class="trim-input num" min={0} max={active.durationSec} step={0.5} value={trimStart} onInput={e => setTrimStart(Number((e.target as HTMLInputElement).value))} />–
+                      <input type="number" class="trim-input num" min={0.5} max={active.durationSec} step={0.5} value={trimEnd} onInput={e => setTrimEnd(Number((e.target as HTMLInputElement).value))} /> s
+                    </label>
+                    <button type="button" class="btn small" disabled={reanalyzing} onClick={() => void reanalyzeTrim('video')}>
+                      {reanalyzing ? 'Analizando…' : 'Re-analizar tramo'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Mapa espacial + editor táctil de zonas/líneas */}
+            <div class="section" style={{gap: '8px'}}>
+              <div class="row" style={{justifyContent: 'space-between'}}>
+                <span class="eyebrow">{editingZones ? 'Arrastra con el dedo para dibujar una zona o línea' : 'Mapa espacial y trayectorias'}</span>
+                <div class="row">
+                  {editingZones && (
+                    <>
+                      <button type="button" class="quick-chip" aria-pressed={drawKind === 'zone'} onClick={() => setDrawKind('zone')}>Zona</button>
+                      <button type="button" class="quick-chip" aria-pressed={drawKind === 'line'} onClick={() => setDrawKind('line')}>Línea</button>
+                      <button type="button" class="btn small primary" onClick={() => void saveEditedZones()}>Guardar zonas</button>
+                    </>
+                  )}
+                  <button type="button" class="btn ghost small" onClick={() => setEditingZones(!editingZones)}>
+                    <IconEdit />{editingZones ? 'Cerrar editor' : 'Editar zonas'}
+                  </button>
+                </div>
+              </div>
+
+              <ZoneCanvas
+                session={active}
+                zones={editingZones ? draftZones : active.zones}
+                markerSec={markerSec}
+                editable={editingZones}
+                drawKind={drawKind}
+                onZonesChange={setDraftZones}
+              />
+
+              {editingZones && draftZones.length > 0 && (
+                <div class="quick-chips">
+                  {draftZones.map(z => (
+                    <button
+                      key={z.id}
+                      type="button"
+                      class="quick-chip"
+                      title="Quitar zona"
+                      onClick={() => setDraftZones(draftZones.filter(x => x.id !== z.id))}
+                    >
+                      {z.name} ({z.kind === 'line' ? 'línea' : 'zona'}) ×
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
+
+            {sameSceneChrono.length >= 2 && (
+              <TrendSparkline sessions={sameSceneChrono} activeId={active.id} onSelect={onSelectSession} />
+            )}
           </div>
-        )}
-      </>}
+
+          {/* Línea de tiempo sincronizada */}
+          <div class="section">
+            <div class="row" style={{justifyContent: 'space-between'}}>
+              <h3>Línea de tiempo y hallazgos ({active.events.length})</h3>
+              {!active.id.startsWith('demo-') && (
+                <button type="button" class="btn ghost small" onClick={() => void onDeleteSession(active.id)}>Borrar sesión</button>
+              )}
+            </div>
+            {active.events.length === 0 ? (
+              <p class="muted">No se registraron eventos relevantes en esta sesión.</p>
+            ) : (
+              <div class="list">
+                {active.events.map(ev => (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    class={'timeline-item' + (activeEvent?.id === ev.id ? ' active' : '')}
+                    onClick={() => onSelectEvent(ev)}
+                  >
+                    <span class={'tl-dot ' + ev.severity} aria-hidden="true" />
+                    <div>
+                      <div class="title">{ev.title}</div>
+                      <div class="sub num">{fmt(ev.atSec, 2)} s · {ev.detail}</div>
+                    </div>
+                    <span class={'status ' + (ev.severity === 'anomaly' ? 'bad' : ev.severity === 'notable' ? 'weak' : '')}>
+                      {ev.severity === 'anomaly' ? 'anomalía' : ev.severity === 'notable' ? 'destacado' : 'evento'}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Tarjeta móvil de evidencia (en iPad horizontal ya está fija en el panel derecho) */}
+          {activeEvent && (
+            <div class="card mobile-evidence-card" aria-live="polite">
+              <h3>Evidencia del instante ({fmt(activeEvent.atSec, 2)} s)</h3>
+              <div class={activeEvent.thumb ? 'preview' : ''}>
+                {activeEvent.thumb && <img src={activeEvent.thumb} alt={'Evidencia visual en ' + fmt(activeEvent.atSec, 2) + ' s'} />}
+                <div class="section" style={{gap: '6px'}}>
+                  <p><strong>{activeEvent.title}</strong></p>
+                  <p class="muted">{activeEvent.detail}</p>
+                  {activeEvent.metricValue !== undefined && (
+                    <p class="faint num">Medida: {fmt(activeEvent.metricValue, 3)} {activeEvent.metricUnit ?? ''}{activeEvent.zScore !== undefined ? ` · z = ${activeEvent.zScore > 0 ? '+' : ''}${activeEvent.zScore.toFixed(1)}` : ''}</p>
+                  )}
+                </div>
+              </div>
+              <button type="button" class="btn primary" onClick={onQuickAsk}>Investigar este hallazgo</button>
+            </div>
+          )}
+        </>
+      )}
+      {!hasDemo && !active && <p class="faint">Carga un ejemplo o graba una sesión para comenzar.</p>}
+    </div>
+  );
+}
+
+/* ============================ 2. COMPARAR 2 SESIONES LADO A LADO ============================ */
+
+function CompareCenter({
+  sessions, sessionA, sessionB, sources, rules, hypotheses, onChangeA, onChangeB, onLoadDemo,
+}: {
+  sessions: SessionRecord[];
+  sessionA: SessionRecord | null;
+  sessionB: SessionRecord | null;
+  sources: ReturnType<typeof liveSources.peek>;
+  rules: WatchRule[];
+  hypotheses: ReturnType<typeof liveHypotheses.peek>;
+  onChangeA: (id: string) => void;
+  onChangeB: (id: string) => void;
+  onLoadDemo: () => Promise<void>;
+}) {
+  if (sessions.length < 2) {
+    return (
+      <div class="card hero-card">
+        <span class="eyebrow">Comparación sincronizada</span>
+        <p class="answer-title">Necesitas al menos dos sesiones para comparar</p>
+        <p class="muted">Graba dos ensayos, importa dos vídeos o carga el ejemplo interactivo para comparar velocidad, recuento, cambio visual e inclinación lado a lado.</p>
+        <button type="button" class="btn primary" onClick={() => void onLoadDemo()}>Cargar ejemplo interactivo</button>
+      </div>
+    );
+  }
+
+  const a = sessionA ?? sessions[0]!;
+  const b = sessionB ?? sessions.find(s => s.id !== a.id) ?? sessions[1]!;
+  const cmp = useMemo(() => runTool('compare_two_sessions', {sessionA: a.id, sessionB: b.id}, {sessions, sources, rules, hypotheses}), [a.id, b.id, sessions, sources, rules, hypotheses]);
+  const pmA = sessionPrimaryMetric(a);
+  const pmB = sessionPrimaryMetric(b);
+
+  return (
+    <div class="section">
+      <div class="card">
+        <span class="eyebrow">Comparación lado a lado</span>
+        <p class="answer-title">{cmp.summary}</p>
+        <div class="compare-selectors">
+          <div class="field">
+            <label for="cmp-a">Sesión A</label>
+            <select id="cmp-a" class="input" value={a.id} onChange={e => onChangeA((e.target as HTMLSelectElement).value)}>
+              {sessions.map(s => <option key={s.id} value={s.id}>{s.title} ({s.sceneTag})</option>)}
+            </select>
+          </div>
+          <div class="field">
+            <label for="cmp-b">Sesión B</label>
+            <select id="cmp-b" class="input" value={b.id} onChange={e => onChangeB((e.target as HTMLSelectElement).value)}>
+              {sessions.map(s => <option key={s.id} value={s.id}>{s.title} ({s.sceneTag})</option>)}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <div class="card">
+          <div class="row" style={{justifyContent: 'space-between'}}>
+            <strong>{a.title}</strong>
+            <span class="faint num">{a.sceneTag}</span>
+          </div>
+          <ZoneCanvas session={a} zones={a.zones} />
+          <dl class="kv">
+            <dt>Métrica principal</dt><dd class="num">{pmA ? `${fmt(pmA.value, 2)} ${pmA.unit}` : '—'}</dd>
+            <dt>Duración</dt><dd class="num">{fmt(a.durationSec, 2)} s</dd>
+            <dt>Elementos</dt><dd class="num">{a.summary.objectCount}</dd>
+            <dt>Cambio visual / luz</dt><dd class="num">{Math.round(a.summary.changeScore * 100)} %</dd>
+            <dt>Inclinación sensor</dt><dd class="num">{a.sensor?.tiltDeg !== undefined ? `${a.sensor.tiltDeg}°` : '—'}</dd>
+            <dt>Anomalías</dt><dd class="num">{a.summary.anomalyCount}</dd>
+          </dl>
+        </div>
+
+        <div class="card">
+          <div class="row" style={{justifyContent: 'space-between'}}>
+            <strong>{b.title}</strong>
+            <span class="faint num">{b.sceneTag}</span>
+          </div>
+          <ZoneCanvas session={b} zones={b.zones} />
+          <dl class="kv">
+            <dt>Métrica principal</dt><dd class="num">{pmB ? `${fmt(pmB.value, 2)} ${pmB.unit}` : '—'}</dd>
+            <dt>Duración</dt><dd class="num">{fmt(b.durationSec, 2)} s</dd>
+            <dt>Elementos</dt><dd class="num">{b.summary.objectCount}</dd>
+            <dt>Cambio visual / luz</dt><dd class="num">{Math.round(b.summary.changeScore * 100)} %</dd>
+            <dt>Inclinación sensor</dt><dd class="num">{b.sensor?.tiltDeg !== undefined ? `${b.sensor.tiltDeg}°` : '—'}</dd>
+            <dt>Anomalías</dt><dd class="num">{b.summary.anomalyCount}</dd>
+          </dl>
+        </div>
+      </div>
     </div>
   );
 }
@@ -345,7 +968,7 @@ function TrendSparkline({sessions, activeId, onSelect}: {sessions: SessionRecord
   const minV = Math.min(...vals);
   const maxV = Math.max(...vals);
   const span = Math.max(1e-3, maxV - minV);
-  const W = 320, H = 78, padX = 18, padY = 16;
+  const W = 420, H = 84, padX = 20, padY = 16;
   const xAt = (i: number) => pts.length === 1 ? W / 2 : padX + (i / (pts.length - 1)) * (W - padX * 2);
   const yAt = (v: number) => H - padY - ((v - minV) / span) * (H - padY * 2);
   const poly = pts.map((p, i) => `${xAt(i).toFixed(1)},${yAt(p.value).toFixed(1)}`).join(' ');
@@ -358,15 +981,15 @@ function TrendSparkline({sessions, activeId, onSelect}: {sessions: SessionRecord
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} class="spark-svg" role="img" aria-label={`Tendencia entre ${pts.length} sesiones`}>
         {cp.found && (
-          <line x1={xAt(cp.index)} y1="6" x2={xAt(cp.index)} y2={H - 6} stroke="var(--danger)" stroke-dasharray="3 3" stroke-width="1.2" />
+          <line x1={xAt(cp.index)} y1="6" x2={xAt(cp.index)} y2={H - 6} stroke="var(--danger)" stroke-dasharray="3 3" stroke-width="1.3" />
         )}
-        <polyline points={poly} fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        <polyline points={poly} fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
         {pts.map((p, i) => {
           const isAct = p.id === activeId;
           return (
             <g key={p.id} style={{cursor: 'pointer'}} onClick={() => onSelect(p.id)}>
-              {isAct && <circle cx={xAt(i)} cy={yAt(p.value)} r="7" fill="rgba(243,181,74,0.22)" />}
-              <circle cx={xAt(i)} cy={yAt(p.value)} r={isAct ? '4' : '3'} fill={p.anomaly ? 'var(--danger)' : isAct ? 'var(--ink)' : 'var(--accent)'} />
+              {isAct && <circle cx={xAt(i)} cy={yAt(p.value)} r="8" fill="rgba(243,181,74,0.24)" />}
+              <circle cx={xAt(i)} cy={yAt(p.value)} r={isAct ? '4.5' : '3.5'} fill={p.anomaly ? 'var(--danger)' : isAct ? 'var(--ink)' : 'var(--accent)'} />
               <title>{`${p.title}: ${fmt(p.value, 2)} ${p.unit}`}</title>
             </g>
           );
@@ -376,68 +999,10 @@ function TrendSparkline({sessions, activeId, onSelect}: {sessions: SessionRecord
   );
 }
 
-/** Mapa espacial interactivo (zonas, trayectorias, rumbo inicial y marcador temporal del hallazgo activo). */
-function SpatialMap({session, markerSec}: {session: SessionRecord; markerSec: number | null}) {
-  const W = 320, H = 186;
-  const pad = 12;
-  const sx = (x: number) => pad + Math.max(0, Math.min(1, x)) * (W - pad * 2);
-  const sy = (y: number) => pad + Math.max(0, Math.min(1, y)) * (H - pad * 2);
-
-  let marker: {x: number; y: number; label: string} | null = null;
-  if (markerSec !== null) {
-    let bestDist = Infinity;
-    for (const tr of session.trajectories) {
-      for (const p of tr.points) {
-        const d = Math.abs(p.t - markerSec);
-        if (d < bestDist) { bestDist = d; marker = {x: sx(p.x), y: sy(p.y), label: `${fmt(p.t, 2)} s`}; }
-      }
-    }
-  }
-
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} class="spatial-map" role="img" aria-label={`Mapa espacial de trayectorias y zonas de ${session.title}`}>
-      <rect x={pad} y={pad} width={W - pad * 2} height={H - pad * 2} rx="8" fill="none" stroke="var(--hairline-strong)" stroke-dasharray="4 4" />
-      <line x1={W / 2} y1={pad} x2={W / 2} y2={H - pad} stroke="var(--hairline)" stroke-width="0.8" />
-      <line x1={pad} y1={H / 2} x2={W - pad} y2={H / 2} stroke="var(--hairline)" stroke-width="0.8" />
-      {session.zones.map(z => (
-        <g key={z.id}>
-          <rect
-            x={sx(z.box.x)} y={sy(z.box.y)}
-            width={Math.max(8, z.box.w * (W - pad * 2))} height={Math.max(8, z.box.h * (H - pad * 2))}
-            rx="6" fill="rgba(242,178,74,0.08)" stroke="rgba(242,178,74,0.45)" stroke-width="1.2"
-          />
-          <text x={sx(z.box.x) + 6} y={sy(z.box.y) + 14} class="map-label">{z.name}</text>
-        </g>
-      ))}
-      {session.trajectories.map((tr, idx) => {
-        if (!tr.points.length) return null;
-        const poly = tr.points.map(p => `${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ');
-        const first = tr.points[0]!;
-        const last = tr.points.at(-1)!;
-        const stroke = idx === 0 ? 'var(--accent)' : 'var(--ok)';
-        return (
-          <g key={tr.id}>
-            <polyline points={poly} fill="none" stroke={stroke} stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-            <circle cx={sx(first.x)} cy={sy(first.y)} r="3.5" fill="var(--ok)" />
-            <circle cx={sx(last.x)} cy={sy(last.y)} r="3.5" fill={tr.ramp?.driftedBeforeEnd ? 'var(--danger)' : stroke} />
-          </g>
-        );
-      })}
-      {marker && (
-        <g>
-          <circle cx={marker.x} cy={marker.y} r="9" fill="rgba(242,178,74,0.2)" stroke="var(--accent)" stroke-width="1.8" />
-          <circle cx={marker.x} cy={marker.y} r="3" fill="var(--ink)" />
-          <text x={Math.min(W - 56, marker.x + 11)} y={Math.max(24, marker.y - 6)} class="map-label strong">{marker.label}</text>
-        </g>
-      )}
-    </svg>
-  );
-}
-
-/* ============================ 2. PREGUNTAR ============================ */
+/* ============================ 3. PREGUNTAR ============================ */
 
 function AskTab({
-  sessions, rules, sources, hypotheses, onJump, onLoadDemo,
+  sessions, rules, sources, hypotheses, onJump, onLoadDemo, onSaveLiving,
 }: {
   sessions: SessionRecord[];
   rules: WatchRule[];
@@ -445,6 +1010,7 @@ function AskTab({
   hypotheses: ReturnType<typeof liveHypotheses.peek>;
   onJump: (ref: EvidenceRef) => void;
   onLoadDemo: () => Promise<void>;
+  onSaveLiving: (q: string) => Promise<void>;
 }) {
   const [question, setQuestion] = useState('');
   const [localRes, setLocalRes] = useState<InvestigationResult | null>(null);
@@ -501,34 +1067,48 @@ function AskTab({
         </div>
       )}
 
-      <div class="field">
-        <label for="inv-q">Pregunta sobre tus sesiones, cambios, recuentos o tablas CSV</label>
-        <div class="row">
-          <input
-            id="inv-q"
-            class="input grow"
-            value={question}
-            placeholder="Ej.: ¿Cuándo empezó a fallar el recuento? o ¿Se desviaba el coche?"
-            onInput={e => setQuestion((e.target as HTMLInputElement).value)}
-            onKeyDown={e => { if (e.key === 'Enter') runLocal(question); }}
-          />
-          <button type="button" class="btn primary" aria-label="Investigar pregunta" onClick={() => runLocal(question)}><IconSend /></button>
+      <div class="card">
+        <div class="field">
+          <label for="inv-q">Pregunta sobre tus sesiones, causas rivales, recuentos o tablas CSV</label>
+          <div class="row">
+            <input
+              id="inv-q"
+              class="input grow"
+              value={question}
+              placeholder="Ej.: ¿Empezó a caer el recuento al bajar la luz o cuando cambió el encuadre?"
+              onInput={e => setQuestion((e.target as HTMLInputElement).value)}
+              onKeyDown={e => { if (e.key === 'Enter') runLocal(question); }}
+            />
+            <button type="button" class="btn primary" aria-label="Investigar pregunta" onClick={() => runLocal(question)}><IconSend /></button>
+          </div>
         </div>
-      </div>
 
-      <div class="quick-chips" role="group" aria-label="Preguntas rápidas">
-        {QUICK_QUESTIONS.map(q => (
-          <button key={q} type="button" class="quick-chip" onClick={() => runLocal(q)}>{q}</button>
-        ))}
+        <div class="quick-chips" role="group" aria-label="Preguntas rápidas">
+          {QUICK_QUESTIONS.map(q => (
+            <button key={q} type="button" class="quick-chip" onClick={() => runLocal(q)}>{q}</button>
+          ))}
+        </div>
       </div>
 
       {localRes && (
         <div class="card" aria-live="polite">
           <div class="row" style={{justifyContent: 'space-between'}}>
             <span class="status good">Cálculo local · 0,00 USD</span>
-            <span class="faint num">{localRes.evidence.length} cita(s)</span>
+            <div class="row">
+              <span class="faint num">{localRes.evidence.length} cita(s)</span>
+              <button type="button" class="btn ghost small" onClick={() => void onSaveLiving(localRes.question)}>
+                <IconBookmark />Guardar investigación
+              </button>
+            </div>
           </div>
           <p class="answer-title">{localRes.answer}</p>
+
+          {localRes.missingData && localRes.missingData !== localRes.answer && (
+            <div class="uncertainty-box" role="status">
+              <span class="eyebrow">Datos que faltan</span>
+              <p class="warn">{localRes.missingData}</p>
+            </div>
+          )}
 
           {localRes.toolsUsed && localRes.toolsUsed.length > 0 && (
             <div class="tool-trace" aria-label="Herramientas ejecutadas">
@@ -575,12 +1155,12 @@ function AskTab({
           {localRes.nextObservation && <p class="faint">Siguiente observación sugerida: {localRes.nextObservation}</p>}
 
           <details class="panel">
-            <summary>Investigar con Mistral Agente (elige herramientas · vista previa)</summary>
+            <summary>Investigar con Mistral Agente (12 herramientas · vista previa auditable)</summary>
             <div class="panel-body">
               <p class="muted">
-                Mistral (`ministral-14b-2512`) recibe este índice de escenas y el catálogo de 10 herramientas locales, elige cuáles ejecutar en tu dispositivo (hasta 3 pasos, sin fotos ni EXIF) y sintetiza las pruebas dentro del tope de 1,00 USD.
+                Mistral (`ministral-14b-2512`) recibe únicamente este índice de escenas y el catálogo de 12 herramientas locales (sin fotos ni EXIF), elige qué comprobar (hasta 3 pasos), valida cada cita contra la duración real y registra el envío en el registro auditable.
               </p>
-              <pre class="payload">{JSON.stringify({escenas: overview['escenas'], fuentes_csv: overview['fuentes_csv'], herramientas: 10}, null, 2)}</pre>
+              <pre class="payload">{JSON.stringify({escenas: overview['escenas'], fuentes_csv: overview['fuentes_csv'], herramientas: 12}, null, 2)}</pre>
               {agentProgress && <p class="faint num">{agentProgress}</p>}
               {remoteError && <p style={{color: 'var(--danger)'}}>{remoteError}</p>}
               <button
@@ -644,7 +1224,7 @@ function AskTab({
   );
 }
 
-/* ============================ 3. MEDICIONES SIN CÓDIGO ============================ */
+/* ============================ 4. MEDICIONES SIN CÓDIGO Y ZONAS ============================ */
 
 function RulesTab({
   sessions, rules, activeSession, onJump,
@@ -657,10 +1237,13 @@ function RulesTab({
   const [text, setText] = useState('');
   const [listening, setListening] = useState(false);
   const [selectedPreset, setSelectedPreset] = useState<ZonePresetId>('ab');
+  const [sceneName, setSceneName] = useState(runtimePolicy.value.activeSceneTag || activeSession?.sceneTag || 'escena');
+  const [privacyMode, setPrivacyMode] = useState<'personal' | 'aggregate'>('personal');
+  const [customZones, setCustomZones] = useState<ZoneDef[]>(ZONE_PRESETS.ab.zones);
+  const [drawKind, setDrawKind] = useState<'zone' | 'line'>('zone');
   const [replay, setReplay] = useState<{ruleName: string; hits: {session: SessionRecord; hit: RuleEvalHit}[]} | null>(null);
 
-  const activeZones = activeSession?.zones ?? ZONE_PRESETS[selectedPreset].zones;
-  const preview = useMemo(() => text.trim().length >= 6 ? compileNaturalRule(text, activeZones) : null, [text, activeZones]);
+  const preview = useMemo(() => text.trim().length >= 6 ? compileNaturalRule(text, customZones) : null, [text, customZones]);
   const SpeechCtor = typeof window !== 'undefined'
     ? ((window as unknown as {SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec}).SpeechRecognition
       ?? (window as unknown as {webkitSpeechRecognition?: new () => SpeechRec}).webkitSpeechRecognition)
@@ -688,15 +1271,35 @@ function RulesTab({
 
   async function saveNewRule() {
     if (!text.trim()) return;
-    const rule = await addNaturalRule(text, activeZones);
+    const rule = await addNaturalRule(text, customZones);
     setText('');
     toast(`Regla «${rule.name}» guardada.`, 'success');
   }
 
-  function applyZonePreset(id: ZonePresetId) {
+  async function applyZonePreset(id: ZonePresetId) {
     setSelectedPreset(id);
-    setObserverZones(ZONE_PRESETS[id].zones, activeSession?.sceneTag ?? 'escena');
-    toast(`Zonas activas: ${ZONE_PRESETS[id].label}`, 'info');
+    const preset = ZONE_PRESETS[id];
+    const nextPrivacy: 'personal' | 'aggregate' = id === 'street' ? 'aggregate' : 'personal';
+    setPrivacyMode(nextPrivacy);
+    setCustomZones(preset.zones);
+    const tag = sceneName.trim() || 'escena';
+    await saveSceneSetup({sceneTag: tag, name: preset.label, zones: preset.zones, privacyMode: nextPrivacy});
+    setObserverZones(preset.zones, tag, nextPrivacy);
+    toast(nextPrivacy === 'aggregate'
+      ? `Activado «${preset.label}»: solo recuentos y cruces agregados (sin miniaturas ni trayectorias individuales).`
+      : `Zonas activas para «${tag}»: ${preset.label}.`, 'info');
+  }
+
+  async function saveReusableSetup() {
+    const tag = sceneName.trim() || 'escena';
+    await saveSceneSetup({
+      sceneTag: tag,
+      name: `Escena ${tag}`,
+      zones: customZones,
+      privacyMode,
+    });
+    setObserverZones(customZones, tag, privacyMode);
+    toast(`Configuración reutilizable de «${tag}» guardada (${customZones.length} zonas · ${privacyMode === 'aggregate' ? 'agregado privado' : 'personal'}).`, 'success');
   }
 
   function runRetroactive(rule: WatchRule) {
@@ -712,6 +1315,8 @@ function RulesTab({
     }
     setReplay({ruleName: rule.name, hits});
   }
+
+  const setupsList = Object.values(runtimePolicy.value.sceneSetups);
 
   return (
     <div class="section">
@@ -753,15 +1358,68 @@ function RulesTab({
         </div>
       </div>
 
+      {/* Configuración reutilizable de escena + lienzo dibujable */}
       <div class="card">
-        <h3>Zonas de observación para cámara</h3>
-        <p class="muted">Elige la disposición de zonas que usará el observador autónomo. «Calle agregada» omite miniaturas y registra solo recuentos.</p>
+        <span class="eyebrow">Configuración reutilizable de escena y zonas</span>
+        <div class="row">
+          <input
+            class="input grow"
+            aria-label="Nombre de escena"
+            value={sceneName}
+            placeholder="p. ej. rampa-1 o calle-norte"
+            onInput={e => setSceneName((e.target as HTMLInputElement).value)}
+          />
+          <button
+            type="button"
+            class="quick-chip"
+            aria-pressed={privacyMode === 'aggregate'}
+            onClick={() => setPrivacyMode(privacyMode === 'aggregate' ? 'personal' : 'aggregate')}
+          >
+            <IconShield />{privacyMode === 'aggregate' ? 'Agregado privado activo' : 'Modo personal'}
+          </button>
+        </div>
+
         <div class="quick-chips" role="group" aria-label="Disposición de zonas">
           {(Object.entries(ZONE_PRESETS) as [ZonePresetId, typeof ZONE_PRESETS[ZonePresetId]][]).map(([id, preset]) => (
-            <button key={id} type="button" class="quick-chip" aria-pressed={selectedPreset === id} onClick={() => applyZonePreset(id)}>
+            <button key={id} type="button" class="quick-chip" aria-pressed={selectedPreset === id} onClick={() => void applyZonePreset(id)}>
               {preset.label}
             </button>
           ))}
+        </div>
+
+        <div class="row" style={{justifyContent: 'space-between'}}>
+          <span class="faint">Arrastra sobre el mapa para dibujar nuevas zonas o líneas de cruce geométrico:</span>
+          <div class="row">
+            <button type="button" class="quick-chip" aria-pressed={drawKind === 'zone'} onClick={() => setDrawKind('zone')}>Dibujar zona</button>
+            <button type="button" class="quick-chip" aria-pressed={drawKind === 'line'} onClick={() => setDrawKind('line')}>Dibujar línea</button>
+          </div>
+        </div>
+
+        <ZoneCanvas
+          session={activeSession}
+          zones={customZones}
+          editable
+          drawKind={drawKind}
+          onZonesChange={setCustomZones}
+        />
+
+        {customZones.length > 0 && (
+          <div class="quick-chips">
+            {customZones.map(z => (
+              <button key={z.id} type="button" class="quick-chip" onClick={() => setCustomZones(customZones.filter(x => x.id !== z.id))}>
+                {z.name} ({z.kind === 'line' ? 'línea' : 'zona'}) ×
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div class="row">
+          <button type="button" class="btn primary small" onClick={() => void saveReusableSetup()}>
+            Guardar escena «{sceneName.trim() || 'escena'}» para reutilizar
+          </button>
+          {setupsList.length > 0 && (
+            <span class="faint num">{setupsList.length} escena(s) guardada(s)</span>
+          )}
         </div>
       </div>
 
@@ -799,15 +1457,18 @@ function RulesTab({
             <p class="muted">No hubo coincidencias de esta regla en las sesiones guardadas.</p>
           ) : (
             <div class="evidence-list">
-              {replay.hits.map(({session, hit}, idx) => (
-                <button key={idx} type="button" class="evidence-btn" onClick={() => onJump({
-                  sessionId: session.id, sessionTitle: session.title, atSec: hit.atSec, note: hit.summary,
-                })}>
-                  <div class="row" style={{justifyContent: 'space-between', width: '100%'}}>
-                    <strong>{session.title} · {fmt(hit.atSec, 2)} s</strong>
-                    <span class={'status ' + (hit.alert ? 'bad' : 'good')}>{hit.alert ? 'alerta' : 'habitual'}</span>
+              {replay.hits.map((item, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  class="evidence-btn"
+                  onClick={() => onJump({sessionId: item.session.id, sessionTitle: item.session.title, atSec: item.hit.atSec, note: item.hit.summary})}
+                >
+                  <div class="row" style={{justifyContent: 'space-between'}}>
+                    <strong>{item.session.title} · {fmt(item.hit.atSec, 2)} s</strong>
+                    <span class={'status ' + (item.hit.alert ? 'bad' : 'good')}>{item.hit.alert ? 'fuera de lo habitual' : 'habitual'}</span>
                   </div>
-                  <span class="faint">{hit.summary}</span>
+                  <span class="faint">{item.hit.summary}</span>
                 </button>
               ))}
             </div>
@@ -818,131 +1479,128 @@ function RulesTab({
   );
 }
 
-/* ============================ 4. DATOS, GRAFO, HIPÓTESIS Y APRENDIZAJE REAL ============================ */
+/* ============================ 5. DATOS, GRAFO, AUDITORÍA Y APRENDIZAJE ============================ */
 
 function DataTab({
-  sessions, sources, rules, hypotheses, learnings, hardCasesCount, hardCasesList, onJump,
+  sessions, sources, rules, hypotheses, learnings, hardCasesList, onJump,
 }: {
   sessions: SessionRecord[];
   sources: ReturnType<typeof liveSources.peek>;
   rules: WatchRule[];
   hypotheses: ReturnType<typeof liveHypotheses.peek>;
   learnings: ReturnType<typeof liveLearnings.peek>;
-  hardCasesCount: number;
   hardCasesList: ReturnType<typeof hardCases.peek>;
   onJump: (ref: EvidenceRef) => void;
 }) {
-  const [csvName, setCsvName] = useState('medidas.csv');
+  const [csvName, setCsvName] = useState('');
   const [csvText, setCsvText] = useState('');
-  const [sceneLink, setSceneLink] = useState('');
-  const [hypTitle, setHypTitle] = useState('');
-  const [hypStmt, setHypStmt] = useState('');
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [linkedScene, setLinkedScene] = useState('');
+  const [discovering, setDiscovering] = useState(false);
+  const [learningBusy, setLearningBusy] = useState(false);
 
   const correlations = useMemo(() => correlateSourcesWithSessions(sources, sessions), [sources, sessions]);
-  const clusters = useMemo(() => clusterHardCases(hardCasesList), [hardCasesList]);
   const graph = useMemo(() => buildKnowledgeGraph(sessions, sources, rules, hypotheses), [sessions, sources, rules, hypotheses]);
+  const clusters = useMemo(() => clusterHardCases(hardCasesList), [hardCasesList]);
   const policy = runtimePolicy.value;
+  const auditEntries = outboundLog.value;
 
-  async function onImportCsv() {
+  async function importCsvText() {
     try {
-      const rec = await addCsvSource(csvName, csvText, sceneLink || undefined);
+      await addCsvSource(csvName || 'datos.csv', csvText, linkedScene || undefined);
+      setCsvName('');
       setCsvText('');
-      toast(`Tabla «${rec.name}» importada (${rec.rows.length} filas).`, 'success');
-    } catch (e) {
-      toast((e as Error).message, 'error');
+      toast('Fuente CSV importada y cruzada con las sesiones.', 'success');
+    } catch (err) {
+      toast((err as Error).message, 'error');
     }
   }
 
   async function onPickCsvFile(file: File | undefined) {
     if (!file) return;
-    const text = await file.text();
-    setCsvName(file.name);
-    setCsvText(text);
+    const content = await file.text();
+    try {
+      await addCsvSource(file.name, content, linkedScene || undefined);
+      toast(`Tabla «${file.name}» importada.`, 'success');
+    } catch (err) {
+      toast((err as Error).message, 'error');
+    }
   }
 
   async function onDiscover() {
-    const added = await runPatternDiscovery();
-    toast(added.length ? `${added.length} patrón(es) nuevo(s) propuesto(s) como hipótesis.` : 'No hay patrones nuevos pendientes con los datos actuales.', 'info');
-  }
-
-  async function onCreateHypothesis() {
-    if (!hypTitle.trim() || !hypStmt.trim()) return;
-    await addHypothesis({
-      title: hypTitle.trim(),
-      statement: hypStmt.trim(),
-      source: 'user',
-      status: 'open',
-      evidenceSessionIds: sessions.slice(0, 3).map(s => s.id),
-    });
-    setHypTitle('');
-    setHypStmt('');
-    toast('Hipótesis registrada.', 'success');
-  }
-
-  async function onProposeCycle() {
-    const cycle = await runLearningCycle();
-    if (!cycle) {
-      toast('No hay mejoras pendientes con evidencia suficiente todavía.', 'info');
-      return;
+    setDiscovering(true);
+    try {
+      const found = await runPatternDiscovery();
+      toast(found.length ? `AXIOM detectó ${found.length} patrón(es) nuevo(s).` : 'Sin patrones nuevos respecto a las hipótesis ya abiertas.', 'info');
+    } finally {
+      setDiscovering(false);
     }
-    toast(`Propuesta verificada: ${cycle.title}`, 'success');
+  }
+
+  async function onRunLearning() {
+    setLearningBusy(true);
+    try {
+      const cycle = await runLearningCycle();
+      if (cycle) toast(`Ciclo auditado listo: ${cycle.title}`, 'success');
+      else toast('No hay casos dudosos repetidos ni nuevos hallazgos retroactivos pendientes.', 'info');
+    } finally {
+      setLearningBusy(false);
+    }
   }
 
   return (
     <div class="section">
-      {/* Grafo de conocimiento y procedencia */}
-      {graph.nodes.length > 0 && (
-        <div class="card">
-          <h3>Grafo de conocimiento y procedencia</h3>
-          <div class="stats">
-            <div><strong class="num">{graph.summary.scenes}</strong><span>escenas</span></div>
-            <div><strong class="num">{graph.summary.objects}</strong><span>objetos</span></div>
-            <div><strong class="num">{graph.summary.edges}</strong><span>conexiones</span></div>
-          </div>
-          {graph.edges.filter(e => e.relation !== 'belongs_to_scene' && e.relation !== 'observed_in').slice(0, 4).map((e, idx) => (
-            <div key={idx} class="rule-preview">
-              <div class="row" style={{justifyContent: 'space-between'}}>
-                <strong>{e.relation}</strong>
-                <span class="faint num">origen: {e.provenance.derivedBy}</span>
-              </div>
-              <span class="muted">{e.summary}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Fuentes CSV y correlaciones */}
+      {/* 1. Grafo de conocimiento */}
       <div class="card">
-        <h3>Fuentes externas (CSV / hojas de cálculo)</h3>
-        <p class="muted">Cruza tus sesiones de cámara con variables externas (ángulo, masa, iluminación, temperatura). AXIOM calcula correlaciones automáticamente.</p>
-        <div class="row">
-          <input aria-label="Nombre de la tabla CSV" class="input grow" value={csvName} onInput={e => setCsvName((e.target as HTMLInputElement).value)} placeholder="nombre.csv" />
-          <button type="button" class="btn small" onClick={() => fileRef.current?.click()}>Elegir archivo</button>
-          <input ref={fileRef} type="file" accept=".csv,.tsv,.txt" hidden onChange={e => { void onPickCsvFile((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ''; }} />
+        <div class="row" style={{justifyContent: 'space-between'}}>
+          <div>
+            <span class="eyebrow">Ontología y procedencia</span>
+            <p class="answer-title">Grafo local ({graph.nodes.length} entidades · {graph.summary.edges} relaciones)</p>
+          </div>
+          <span class="faint num">{graph.summary.scenes} escena(s)</span>
         </div>
-        <textarea
-          aria-label="Contenido CSV"
-          class="input"
-          value={csvText}
-          placeholder="session_id,inclinacion_deg&#10;demo-rampa-1,10&#10;demo-rampa-2,15"
-          onInput={e => setCsvText((e.target as HTMLTextAreaElement).value)}
-        />
+        {graph.nodes.length === 0 ? (
+          <p class="muted">El grafo se construye automáticamente al grabar sesiones, importar tablas CSV o crear reglas e hipótesis.</p>
+        ) : (
+          <div class="quick-chips">
+            {graph.nodes.slice(0, 12).map(e => (
+              <span key={e.id} class="pill">
+                <strong style={{color: 'var(--accent)'}}>{e.kind}</strong> {e.label}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 2. Fuentes externas CSV */}
+      <div class="card">
+        <h3>Fuentes externas (CSV / sensores) · {sources.length}</h3>
+        <p class="muted">Sube una hoja CSV (p. ej. inclinación, luz, peso, superficie) para que AXIOM la cruce automáticamente con tus sesiones usando Pearson y Spearman.</p>
         <div class="row">
-          <input aria-label="Etiqueta de escena opcional" class="input grow" value={sceneLink} onInput={e => setSceneLink((e.target as HTMLInputElement).value)} placeholder="Etiqueta de escena (opcional)" />
-          <button type="button" class="btn primary" disabled={!csvText.trim()} onClick={() => void onImportCsv()}>Importar CSV</button>
+          <label class="btn small" style={{cursor: 'pointer'}}>
+            Elegir archivo CSV
+            <input type="file" accept=".csv,.tsv,text/csv,text/plain" hidden onChange={e => { void onPickCsvFile((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ''; }} />
+          </label>
+          <input class="input grow" placeholder="Escena vinculada (opcional)" value={linkedScene} onInput={e => setLinkedScene((e.target as HTMLInputElement).value)} />
         </div>
+        <details class="panel">
+          <summary>Pegar tabla CSV manualmente</summary>
+          <div class="panel-body">
+            <input class="input" placeholder="Nombre (p. ej. experimentos-rampa.csv)" value={csvName} onInput={e => setCsvName((e.target as HTMLInputElement).value)} />
+            <textarea class="input" placeholder="sesion,inclinacion_deg,luz_lux&#10;Rampa 1,10,400&#10;Rampa 2,14,220" value={csvText} onInput={e => setCsvText((e.target as HTMLTextAreaElement).value)} />
+            <button type="button" class="btn primary small" disabled={!csvText.trim()} onClick={() => void importCsvText()}>Importar tabla</button>
+          </div>
+        </details>
 
         {sources.length > 0 && (
           <div class="list">
-            {sources.map(src => (
-              <div key={src.id} class="card-row">
+            {sources.map(s => (
+              <div key={s.id} class="card-row">
                 <div class="row" style={{justifyContent: 'space-between'}}>
                   <div>
-                    <strong>{src.name}</strong>
-                    <div class="sub num">{src.rows.length} filas · columnas: {src.columns.join(', ')}</div>
+                    <strong>{s.name}</strong>
+                    <div class="faint num">{s.rows.length} filas · columnas: {s.columns.join(', ')}</div>
                   </div>
-                  <button type="button" class="btn ghost small" onClick={() => void removeSource(src.id)}>Borrar</button>
+                  <button type="button" class="btn ghost small" onClick={() => void removeSource(s.id)}>Borrar</button>
                 </div>
               </div>
             ))}
@@ -951,114 +1609,135 @@ function DataTab({
 
         {correlations.length > 0 && (
           <div class="section" style={{gap: '6px'}}>
-            <h3>Correlaciones detectadas ({correlations.length})</h3>
-            {correlations.map((c, i) => (
-              <div key={i} class="rule-preview">
-                <div class="row" style={{justifyContent: 'space-between'}}>
-                  <strong>{c.column} ↔ {c.metric}</strong>
-                  <span class={'status ' + (c.strength === 'fuerte' ? 'good' : 'weak')}>r = {c.r >= 0 ? '+' : ''}{c.r.toFixed(2)} ({c.strength})</span>
-                </div>
-                <span class="faint num">{c.sourceName} · {c.n} sesiones emparejadas · {c.summary}</span>
-              </div>
-            ))}
+            <h3>Relaciones detectadas automáticamente</h3>
+            <ul class="bullets">
+              {correlations.slice(0, 4).map((c, i) => <li key={i}>{c.summary}</li>)}
+            </ul>
           </div>
         )}
       </div>
 
-      {/* Hipótesis y predicciones */}
+      {/* 3. Hipótesis y predicciones */}
       <div class="card">
         <div class="row" style={{justifyContent: 'space-between'}}>
           <h3>Hipótesis y predicciones ({hypotheses.length})</h3>
-          <button type="button" class="btn small" onClick={() => void onDiscover()}>Buscar patrones</button>
+          <button type="button" class="btn small" disabled={discovering || !sessions.length} onClick={() => void onDiscover()}>
+            {discovering ? 'Buscando…' : 'Buscar patrones'}
+          </button>
         </div>
-
         {hypotheses.length === 0 ? (
-          <p class="muted">Cuando AXIOM detecte patrones entre sesiones o fuentes, aparecerán aquí como hipótesis contrastables.</p>
+          <p class="muted">Cuando acumules sesiones o cruces una tabla CSV, AXIOM propondrá patrones e hipótesis contrastables.</p>
         ) : (
           <div class="list">
             {hypotheses.map(h => (
               <div key={h.id} class="card-row">
-                <div class="section" style={{gap: '6px'}}>
+                <div class="section" style={{gap: '5px'}}>
                   <div class="row" style={{justifyContent: 'space-between'}}>
                     <strong>{h.title}</strong>
                     <span class={'status ' + (h.status === 'supported' ? 'good' : h.status === 'refuted' ? 'bad' : 'weak')}>
-                      {h.status === 'supported' ? 'apoyada' : h.status === 'refuted' ? 'refutada' : h.status === 'inconclusive' ? 'dudosa' : 'abierta'}
+                      {h.status === 'supported' ? 'confirmada' : h.status === 'refuted' ? 'refutada' : h.status === 'inconclusive' ? 'sin concluir' : 'abierta'}
                     </span>
                   </div>
                   <p class="muted">{h.statement}</p>
                   {h.prediction && (
                     <p class="faint num">
-                      Predicción: {h.prediction.metric} en [{h.prediction.expectedRange[0]}, {h.prediction.expectedRange[1]}] {h.prediction.unit}
-                      {h.prediction.actualValue !== undefined && ` · Medido: ${fmt(h.prediction.actualValue, 2)} ${h.prediction.unit} (${h.prediction.matched ? 'coincide' : 'no coincide'})`}
+                      Predicción: {h.prediction.metric} en [{fmt(h.prediction.expectedRange[0], 2)}, {fmt(h.prediction.expectedRange[1], 2)}] {h.prediction.unit}
+                      {h.prediction.actualValue !== undefined ? ` → medido ${fmt(h.prediction.actualValue, 2)} ${h.prediction.unit}` : ' (pendiente de próxima sesión)'}
                     </p>
                   )}
                   <div class="row">
-                    <button type="button" class="btn ghost small" onClick={() => void updateHypothesisStatus(h.id, 'supported')}>Apoyar</button>
-                    <button type="button" class="btn ghost small" onClick={() => void updateHypothesisStatus(h.id, 'refuted')}>Refutar</button>
+                    {h.status !== 'supported' && <button type="button" class="btn ghost small" onClick={() => void updateHypothesisStatus(h.id, 'supported')}>Confirmar</button>}
+                    {h.status !== 'refuted' && <button type="button" class="btn ghost small" onClick={() => void updateHypothesisStatus(h.id, 'refuted')}>Descartar</button>}
                   </div>
                 </div>
               </div>
             ))}
           </div>
         )}
-
-        <details class="panel">
-          <summary>Añadir hipótesis manual</summary>
-          <div class="panel-body">
-            <input aria-label="Título de la hipótesis" class="input" value={hypTitle} onInput={e => setHypTitle((e.target as HTMLInputElement).value)} placeholder="Título breve" />
-            <textarea aria-label="Enunciado de la hipótesis" class="input" value={hypStmt} onInput={e => setHypStmt((e.target as HTMLTextAreaElement).value)} placeholder="¿Qué esperas comprobar en las próximas sesiones?" />
-            <button type="button" class="btn primary" disabled={!hypTitle.trim() || !hypStmt.trim()} onClick={() => void onCreateHypothesis()}>Guardar hipótesis</button>
-          </div>
-        </details>
       </div>
 
-      {/* Aprendizaje recurrente con efecto real sobre RuntimePolicy, reglas y sesiones */}
+      {/* 4. Auditoría saliente de Mistral */}
       <div class="card">
         <div class="row" style={{justifyContent: 'space-between'}}>
-          <h3>Aprendizaje recurrente real</h3>
-          <span class="faint num">{hardCasesCount} caso(s) dudoso(s)</span>
+          <h3>Auditoría de envíos a Mistral ({auditEntries.length})</h3>
+          <span class="faint">Solo metadatos y texto autorizado</span>
+        </div>
+        {auditEntries.length === 0 ? (
+          <p class="muted">Cero consultas salientes enviadas a Mistral. Todo lo que ves se ha calculado localmente a 0,00 USD.</p>
+        ) : (
+          <div class="list">
+            {auditEntries.slice(0, 8).map(e => (
+              <div key={e.id} class="card-row">
+                <div class="row" style={{justifyContent: 'space-between'}}>
+                  <strong class="num">{e.mode} · {e.model}</strong>
+                  <span class="faint num">{fmtDate(e.at)} · {(e.bytesSent / 1024).toFixed(1)} KB · {e.cached ? 'caché' : e.costMicroUsd != null ? formatMicroUsd(e.costMicroUsd) : '—'}</span>
+                </div>
+                <p class="faint">{e.summary}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 5. Aprendizaje auditado con rollback no destructivo */}
+      <div class="card">
+        <div class="row" style={{justifyContent: 'space-between'}}>
+          <div>
+            <h3>Aprendizaje auditado y vuelta atrás</h3>
+            <p class="faint num">
+              Política v{policy.version} · margen suave T4 {policy.priorSoftMargin.toFixed(2)} · reenganche {policy.trackMaxAgeSec.toFixed(1)} s · {policy.activeCycleIds.length} ciclo(s) activos
+            </p>
+          </div>
+          <button type="button" class="btn small primary" disabled={learningBusy} onClick={() => void onRunLearning()}>
+            {learningBusy ? 'Evaluando…' : 'Evaluar mejora'}
+          </button>
         </div>
         <p class="muted">
-          Separa mejoras de <strong>capacidad general</strong> (política activa de T4, seguimiento y ruido) de <strong>conocimiento de escena</strong> (líneas base y hallazgos retroactivos). Adoptar modifica el comportamiento real; volver atrás lo restaura exactamente.
+          Adoptar un ciclo modifica el comportamiento real de AXIOM. Revertir un ciclo recalcula la política desde cero preservando el resto de mejoras que sigan adoptadas.
         </p>
 
-        <div class="policy-strip num">
-          <span>Margen T4: <strong>{policy.priorSoftMargin.toFixed(2)}</strong></span>
-          <span>Oclusión Tracker: <strong>{policy.trackMaxAgeSec.toFixed(1)} s</strong></span>
-          <span>Umbral cambio: <strong>{Math.round(policy.sceneChangeThreshold * 100)} %</strong></span>
-          <span>Ajustes clase: <strong>{Object.keys(policy.priorClassPenalty).length}</strong></span>
-        </div>
-
         {clusters.length > 0 && (
-          <p class="faint">Familias ambiguas detectadas: {clusters.slice(0, 3).map(c => `${c.label} (${c.count})`).join(', ')}.</p>
+          <div class="section" style={{gap: '6px'}}>
+            <h3>Dudas agrupadas ({clusters.length})</h3>
+            <div class="quick-chips">
+              {clusters.slice(0, 4).map(c => (
+                <span key={c.key} class="pill num">«{c.label}» · {c.count}× (margen {c.meanMargin.toFixed(2)})</span>
+              ))}
+            </div>
+          </div>
         )}
-        <button type="button" class="btn primary" onClick={() => void onProposeCycle()}>Analizar y re-escanear sesiones</button>
 
         {learnings.length > 0 && (
           <div class="list">
-            {learnings.map(c => (
-              <div key={c.id} class="card-row">
+            {learnings.map(l => (
+              <div key={l.id} class="card-row">
                 <div class="section" style={{gap: '6px'}}>
-                  <div class="row" style={{justifyContent: 'space-between', flexWrap: 'wrap'}}>
-                    <strong>{c.title}</strong>
-                    <div class="row" style={{gap: '6px'}}>
-                      <span class="status">{c.scope === 'general' ? 'capacidad general' : 'escena'}</span>
-                      <span class={'status ' + (c.status === 'adopted' ? 'good' : c.status === 'reverted' ? 'bad' : 'weak')}>
-                        {c.status === 'adopted' ? 'adoptada' : c.status === 'reverted' ? 'revertida' : 'propuesta'}
+                  <div class="row" style={{justifyContent: 'space-between'}}>
+                    <strong>{l.title}</strong>
+                    <div class="row">
+                      <span class="status">{l.scope === 'general' ? 'capacidad general' : 'escena'}</span>
+                      <span class={'status ' + (l.status === 'adopted' ? 'good' : l.status === 'reverted' ? 'bad' : 'weak')}>
+                        {l.status === 'adopted' ? 'adoptado' : l.status === 'reverted' ? 'revertido' : 'propuesto'}
                       </span>
                     </div>
                   </div>
-                  <p class="muted">{c.explanation}</p>
-                  <p class="faint num">Antes: {c.beforeMetric} · Después: {c.afterMetric}</p>
-                  {c.validationReport && (
-                    <p class="faint num">Verificación ({c.validationReport.evaluatedOn}): {c.validationReport.beforeScore} → {c.validationReport.afterScore} · regresión: {c.validationReport.regressionCheck}</p>
+                  <p class="muted">{l.explanation}</p>
+                  <p class="faint num">Antes: {l.beforeMetric} → Después: {l.afterMetric}</p>
+                  {l.validationReport && (
+                    <div class="uncertainty-box">
+                      <span class="eyebrow">
+                        {l.validationReport.kind === 'measured_holdout' ? 'Prueba medida en hold-out' : 'Proyección local (sin hold-out distinto)'}
+                      </span>
+                      <p class="faint num">
+                        {l.validationReport.evaluatedOn}: {l.validationReport.beforeScore} → {l.validationReport.afterScore} · regresión: {l.validationReport.regressionCheck}
+                      </p>
+                      {l.validationReport.tradeoff && <p class="faint">Compromiso: {l.validationReport.tradeoff}</p>}
+                    </div>
                   )}
-                  {c.retroactiveFindings.length > 0 && (
+                  {l.retroactiveFindings.length > 0 && (
                     <div class="evidence-list">
-                      {c.retroactiveFindings.slice(0, 3).map((rf, idx) => (
-                        <button key={idx} type="button" class="evidence-btn" onClick={() => onJump({
-                          sessionId: rf.sessionId, sessionTitle: rf.sessionTitle, atSec: rf.atSec, note: rf.note,
-                        })}>
+                      {l.retroactiveFindings.slice(0, 3).map((rf, i) => (
+                        <button key={i} type="button" class="evidence-btn" onClick={() => onJump({sessionId: rf.sessionId, sessionTitle: rf.sessionTitle, atSec: rf.atSec, note: rf.note})}>
                           <strong>{rf.sessionTitle} · {fmt(rf.atSec, 2)} s</strong>
                           <span class="faint">{rf.note}</span>
                         </button>
@@ -1066,11 +1745,29 @@ function DataTab({
                     </div>
                   )}
                   <div class="row">
-                    {c.status !== 'adopted' && (
-                      <button type="button" class="btn primary small" onClick={() => void adoptLearningCycle(c.id).then(() => toast('Mejora aplicada al sistema activo.', 'success'))}>Adoptar mejora</button>
+                    {l.status !== 'adopted' && (
+                      <button
+                        type="button"
+                        class="btn small primary"
+                        onClick={async () => {
+                          await adoptLearningCycle(l.id);
+                          toast('Mejora adoptada en el motor en vivo.', 'success');
+                        }}
+                      >
+                        Adoptar mejora
+                      </button>
                     )}
-                    {c.status === 'adopted' && (
-                      <button type="button" class="btn ghost small" onClick={() => void revertLearningCycle(c.id).then(() => toast('Estado anterior restaurado exactamente.', 'info'))}>Volver atrás</button>
+                    {l.status === 'adopted' && (
+                      <button
+                        type="button"
+                        class="btn ghost small"
+                        onClick={async () => {
+                          await revertLearningCycle(l.id);
+                          toast('Mejora revertida preservando los demás ciclos adoptados.', 'info');
+                        }}
+                      >
+                        Revertir
+                      </button>
                     )}
                   </div>
                 </div>
@@ -1087,8 +1784,8 @@ interface SpeechRec {
   lang: string;
   interimResults: boolean;
   maxAlternatives: number;
-  onresult: ((ev: {results?: ArrayLike<ArrayLike<{transcript?: string}>>}) => void) | null;
+  onresult: ((ev: {results?: {0?: {0?: {transcript?: string}}}}) => void) | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
-  start: () => void;
+  start(): void;
 }

@@ -90,6 +90,8 @@ export type SessionEventKind =
   | 'zone_exit'
   | 'line_cross'
   | 'scene_change'
+  | 'camera_moved'
+  | 'session_gap'
   | 'rule_trigger'
   | 'anomaly'
   | 'measurement';
@@ -114,14 +116,61 @@ export interface SessionEvent {
   addedByCycleId?: string;
 }
 
+export interface AggregateMetrics {
+  /** Recuento agregado por intervalo de tiempo (p. ej. bloques de 10 s). */
+  bins: {tSec: number; count: number}[];
+  /** Entradas agregadas por zona sin identificar trayectorias individuales. */
+  zoneEntries: Record<string, number>;
+  /** Cruces agregados por línea o zona. */
+  lineCrossings: Record<string, number>;
+  /** Permanencia media agregada en segundos. */
+  meanDwellSec: number;
+}
+
+export interface SceneSetup {
+  sceneTag: string;
+  name: string;
+  zones: ZoneDef[];
+  privacyMode: 'personal' | 'aggregate';
+  calibrationRef?: {width: number; height: number};
+  updatedAt: number;
+}
+
+export interface SavedInvestigation {
+  id: string;
+  question: string;
+  lastAnswer: string;
+  lastSessionCount: number;
+  lastUpdatedAt: number;
+  changedSinceSave: boolean;
+}
+
+export interface OutboundAuditEntry {
+  id: string;
+  at: number;
+  mode: string;
+  model: string;
+  bytesSent: number;
+  summary: string;
+  toolsIncluded?: string[];
+  costMicroUsd: number | null;
+  cached: boolean;
+}
+
 export interface SessionRecord {
   id: string;
   title: string;
   /** Etiqueta de escena/experimento para comparar sesiones entre sí (p. ej. "rampa-1", "pendulo", "mesa"). */
   sceneTag: string;
-  mode: 'observe' | 'ramp' | 'pendulum' | 'zones' | 'demo';
-  /** Modo de privacidad: 'aggregate' omite miniaturas y conserva solo métricas agregadas para escenas públicas. */
+  mode: 'observe' | 'ramp' | 'pendulum' | 'zones' | 'demo' | 'video';
+  /** Modo de privacidad: 'aggregate' omite miniaturas y trayectorias individuales, conservando solo métricas agregadas. */
   privacyMode?: 'personal' | 'aggregate';
+  /** Métricas estrictamente agregadas cuando privacyMode === 'aggregate'. */
+  aggregate?: AggregateMetrics;
+  /** Referencia opcional al nombre del vídeo local importado (el archivo permanece solo en el dispositivo). */
+  videoName?: string;
+  /** Tramo analizado cuando procede de un vídeo importado o re-análisis parcial. */
+  trimRange?: [number, number];
   startedAt: number;
   endedAt: number;
   durationSec: number;
@@ -152,7 +201,7 @@ export interface WatchRule {
   sourceZone?: string;
   targetZone?: string;
   objectFilter?: string;
-  measure: 'transit_time' | 'dwell_time' | 'speed' | 'count' | 'lateral_drift';
+  measure: 'transit_time' | 'dwell_time' | 'speed' | 'count' | 'lateral_drift' | 'crossings';
   condition: 'anomaly_zscore' | 'gt' | 'lt';
   threshold: number;
   /** Histórico medido para aprender automáticamente «lo habitual». */
@@ -225,11 +274,13 @@ export interface LearningCycleRecord {
   policyPatch?: Record<string, unknown>;
   /** Actualizaciones reales de línea base sobre reglas existentes al adoptar. */
   ruleBaselineUpdates?: Record<string, number[]>;
-  /** Informe de evaluación previa (comprobación de regresión y beneficio medido). */
+  /** Informe de evaluación previa diferenciando prueba real en holdout frente a proyección. */
   validationReport?: {
+    kind?: 'measured_holdout' | 'projection';
     evaluatedOn: string;
     beforeScore: string;
     afterScore: string;
+    tradeoff?: string;
     regressionCheck: 'ok' | 'aviso';
     passed: boolean;
   };
@@ -255,6 +306,8 @@ export interface InvestigationResult {
   evidence: EvidenceRef[];
   /** Declaración explícita de lo que sigue siendo incierto o requiere más observaciones. */
   uncertainty?: string;
+  /** Si faltaba la escena o una medida concreta solicitada. */
+  missingData?: string;
   /** Traza transparente de las herramientas ejecutadas para sostener la respuesta. */
   toolsUsed?: {name: string; summary: string}[];
   suggestedHypothesis?: {title: string; statement: string; prediction?: HypothesisRecord['prediction']};

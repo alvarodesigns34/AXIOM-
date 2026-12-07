@@ -1,21 +1,49 @@
-// Investigador retroactivo local (0 USD) basado en el catálogo de herramientas componibles (tools.ts).
+// Investigador retroactivo local (0 USD) basado en el catálogo de 12 herramientas componibles (tools.ts).
 // Planifica dinámicamente qué herramientas ejecutar para preguntas previstas e imprevistas,
-// sintetiza hallazgos con citas clicables y declara explícitamente qué sigue siendo incierto.
+// detecta escenas inexistentes sin inventar respuestas, contrasta causas rivales y declara la incertidumbre.
 import type {DataSourceRecord, EvidenceRef, HypothesisRecord, InvestigationResult, SessionRecord, WatchRule} from './types.ts';
 import {analyzeRamp} from '../lab/physics.ts';
 import {sessionPrimaryMetric} from './sources.ts';
-import {runTool, type MetricKey, type ToolContext, type ToolName, type ToolOutput} from './tools.ts';
+import {runTool, verifyEvidenceRef, type MetricKey, type ToolContext, type ToolName, type ToolOutput} from './tools.ts';
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
-/** Deduce si la pregunta apunta a una etiqueta de escena concreta presente en las sesiones. */
-function detectSceneTag(q: string, sessions: SessionRecord[]): string | undefined {
+const SCENE_STOPWORDS = new Set([
+  'esta', 'este', 'esa', 'ese', 'otra', 'otro', 'misma', 'mismo', 'ultima', 'ultimo',
+  'actual', 'general', 'todas', 'todos', 'cualquier', 'una', 'uno', 'las', 'los', 'del',
+  'de', 'la', 'el', 'con', 'sin', 'por', 'para', 'que', 'donde', 'cuando', 'como', 'mas',
+  'menos', 'sesion', 'sesiones', 'escena', 'escenas', 'cambio', 'cambios', 'recuento',
+  'luz', 'encuadre', 'inclinacion', 'velocidad', 'final', 'inicio', 'tramo', 'datos',
+]);
+
+/**
+ * Deduce si la pregunta apunta a una etiqueta de escena concreta.
+ * Primero busca coincidencias con escenas existentes; si no coincide pero el usuario nombra
+ * explícitamente una escena («en la escena cocina», «escena garaje», «en el laboratorio-b»),
+ * devuelve ese nombre literal para que las herramientas reporten `missingData` en lugar de
+ * sustituirlo en silencio por sesiones de otra escena.
+ */
+export function detectSceneTag(q: string, sessions: SessionRecord[]): string | undefined {
   const tags = [...new Set(sessions.filter(s => !s.deleted).map(s => s.sceneTag))];
   for (const t of tags) {
     const nt = norm(t);
     if (nt.length >= 3 && q.includes(nt)) return t;
     const base = nt.split('-')[0];
     if (base && base.length >= 4 && q.includes(base)) return t;
+  }
+
+  // Patrones explícitos de escena nombrada (incluso si aún no existe en la memoria)
+  const explicitPatterns = [
+    /(?:escena|zona de|entorno)\s+[«"']?([a-z0-9][a-z0-9_-]{2,32})[»"']?/,
+    /(?:en la escena|de la escena|sobre la escena)\s+[«"']?([a-z0-9][a-z0-9_-]{2,32})[»"']?/,
+    /(?:en el|en la)\s+(cocina|garaje|salon|jardin|taller|patio|entrada|pasillo|oficina|almacen|trastero|calle-[a-z0-9_-]+|laboratorio-[a-z0-9_-]+)/,
+  ];
+  for (const re of explicitPatterns) {
+    const m = q.match(re);
+    const candidate = m?.[1]?.trim();
+    if (candidate && candidate.length >= 3 && !SCENE_STOPWORDS.has(candidate)) {
+      return candidate;
+    }
   }
   return undefined;
 }
@@ -42,9 +70,22 @@ export function planLocalTools(question: string, ctx: ToolContext): {name: ToolN
     if (!plan.some(p => p.name === name)) plan.push({name, args});
   };
 
+  // 0. Preguntas causales combinadas: ¿luz o encuadre? ¿inclinación o luz? ¿qué cambió primero?
+  if (/(luz|ilumin|brillo|sombra).*(encuadre|camara|movi|sacud|angulo|inclin)|(encuadre|camara|movi|sacud).*(luz|ilumin|brillo|recuento)|desenred|causa.*rival|o cuando cambio el encuadre|al bajar la luz/.test(q)) {
+    push('disentangle_causes', {sceneTag, metric: metric ?? 'objectCount'});
+    push('detect_change_point', {sceneTag, metric: metric ?? 'objectCount'});
+    push('correlate_sources', {sceneTag});
+  }
+
+  // 0b. Comparación directa entre dos sesiones
+  if (/compara.*dos sesiones|comparar sesiones|diferencia entre.*sesion|lado a lado|primera.*ultima sesion/.test(q)) {
+    push('compare_two_sessions', {sceneTag});
+  }
+
   // 1. Preguntas de cambio de régimen / fallo de recuento / qué explica un cambio
-  if (/cuando.*empez|explica.*cambio|por que.*cambi|falla.*recuento|recuento|cambio de regimen|empezo a fallar|bajo el|subio el/.test(q)) {
+  if (/cuando.*empez|explica.*cambio|por que.*cambi|falla.*recuento|recuento|cambio de regimen|empezo a fallar|bajo el|subio el|caer el/.test(q)) {
     push('detect_change_point', {sceneTag, metric});
+    push('disentangle_causes', {sceneTag, metric: metric ?? 'objectCount'});
     push('compare_periods', {sceneTag, metric: metric ?? 'objectCount'});
     push('correlate_sources', {sceneTag});
   }
@@ -56,8 +97,8 @@ export function planLocalTools(question: string, ctx: ToolContext): {name: ToolN
     push('detect_change_point', {sceneTag, metric});
   }
 
-  // 3. Situaciones que se repiten / patrones recurrentes
-  if (/repite|repeti|frecuente|patron|habitual|siempre pasa|suele/.test(q)) {
+  // 3. Situaciones que se repiten / patrones recurrentes / secuencias
+  if (/repite|repeti|frecuente|patron|habitual|siempre pasa|suele|secuencia/.test(q)) {
     push('find_recurring_situations', {sceneTag});
     push('query_knowledge_graph', {query: question});
   }
@@ -72,7 +113,7 @@ export function planLocalTools(question: string, ctx: ToolContext): {name: ToolN
     push('correlate_sources', {sceneTag});
   }
 
-  // 6. Reglas / alertas / tránsitos
+  // 6. Reglas / alertas / tránsitos / cruces
   if (/regla|alerta|cruce|zona|tarda|salga de lo habitual/.test(q)) {
     push('evaluate_rule_retroactive', {sceneTag});
   }
@@ -80,7 +121,7 @@ export function planLocalTools(question: string, ctx: ToolContext): {name: ToolN
   // 7. Orden cronológico / qué pasó / anomalías
   if (/orden|paso|ocurri|evento|anomal|raro|que cambio/.test(q)) {
     push('list_sessions', {sceneTag, limit: 8});
-    if (ctx.sessions.some(s => !s.deleted)) {
+    if (!sceneTag && ctx.sessions.some(s => !s.deleted)) {
       const target = ctx.sessions.filter(s => !s.deleted).sort((a, b) => b.summary.anomalyCount - a.summary.anomalyCount || b.startedAt - a.startedAt)[0];
       if (target) push('inspect_session', {sessionId: target.id});
     }
@@ -111,12 +152,13 @@ export function investigateLocally(
   if (!active.length) {
     return {
       question,
-      answer: 'Todavía no hay sesiones grabadas para investigar. Empieza observando una escena, mide una rampa/péndulo o carga el ejemplo interactivo.',
+      answer: 'Todavía no hay sesiones grabadas para investigar. Empieza observando una escena, importa un vídeo, mide una rampa/péndulo o carga el ejemplo interactivo.',
       findings: [],
       evidence: [],
       uncertainty: 'Sin sesiones registradas no hay evidencia local que contrastar.',
+      missingData: 'No hay ninguna sesión grabada en la memoria.',
       toolsUsed: [],
-      nextObservation: 'Graba al menos dos sesiones de la misma escena para detectar cambios y patrones.',
+      nextObservation: 'Graba al menos dos sesiones de la misma escena (o importa un vídeo corto) para detectar cambios y patrones.',
       source: 'local',
     };
   }
@@ -126,11 +168,32 @@ export function investigateLocally(
   const outputs: ToolOutput[] = plan.map(step => runTool(step.name, step.args, ctx));
   const toolsUsed = outputs.map(o => ({name: o.tool, summary: o.summary}));
 
-  // Recoger evidencias deduplicadas
+  // Si todas o la herramienta principal indican que la escena solicitada no existe, lo declaramos sin inventar
+  const missingOut = outputs.find(o => !o.ok && o.missingData);
+  if (missingOut && outputs.every(o => !o.ok || o.evidence.length === 0)) {
+    const missingScene = String(missingOut.data['missingScene'] ?? '');
+    return {
+      question,
+      answer: missingOut.summary,
+      findings: [],
+      evidence: [],
+      uncertainty: missingOut.uncertainty ?? 'No se encontraron sesiones que coincidan con la escena consultada.',
+      missingData: missingOut.missingData,
+      toolsUsed,
+      nextObservation: missingScene
+        ? `Crea una configuración de escena «${missingScene}» y graba al menos dos sesiones (o importa un vídeo) antes de investigar esa escena.`
+        : 'Graba o importa una sesión etiquetada con la escena que quieres consultar.',
+      source: 'local',
+    };
+  }
+
+  // Recoger evidencias deduplicadas y verificadas estrictamente contra la duración real
   const seenEv = new Set<string>();
   const evidence: EvidenceRef[] = [];
   for (const out of outputs) {
-    for (const ev of out.evidence) {
+    for (const rawEv of out.evidence) {
+      const ev = verifyEvidenceRef(rawEv, active);
+      if (!ev) continue;
       const key = `${ev.sessionId}|${ev.atSec ?? ''}|${ev.note.slice(0, 40)}`;
       if (seenEv.has(key)) continue;
       seenEv.add(key);
@@ -140,20 +203,41 @@ export function investigateLocally(
 
   const findings: string[] = [];
   const uncertainties: string[] = [];
+  const missingList: string[] = [];
   for (const out of outputs) {
     if (out.ok && out.summary) findings.push(out.summary);
     if (out.uncertainty) uncertainties.push(out.uncertainty);
+    if (out.missingData) missingList.push(out.missingData);
   }
 
-  // Síntesis precisa orientada al núcleo de la pregunta
   const byTool = new Map<ToolName, ToolOutput>(outputs.map(o => [o.tool, o]));
   let answer = '';
   let nextObservation = 'Profundiza con Mistral Agente si quieres cruzar hipótesis más complejas o graba una sesión nueva controlando una sola variable.';
   let suggestedHypothesis: InvestigationResult['suggestedHypothesis'];
 
+  // Caso 0: desenredo de causas rivales (luz vs encuadre vs inclinación)
+  const disOut = byTool.get('disentangle_causes');
+  if (disOut && disOut.ok && /(luz|ilumin|brillo|sombra|encuadre|camara|sacud|o cuando cambio|al bajar la luz|desenred)/.test(q)) {
+    answer = disOut.summary;
+    const winner = disOut.data['winner'] as string | null | undefined;
+    if (winner && winner !== 'confounded') {
+      suggestedHypothesis = {
+        title: `Factor dominante en el cambio: ${winner}`,
+        statement: disOut.summary,
+      };
+    }
+    nextObservation = 'Graba una sesión de control dejando fija la cámara y variando solo la iluminación (o al revés) para aislar de forma definitiva ambas causas.';
+  }
+
+  // Caso 0b: comparación lado a lado de dos sesiones
+  const cmp2Out = byTool.get('compare_two_sessions');
+  if (!answer && cmp2Out && cmp2Out.ok) {
+    answer = cmp2Out.summary;
+  }
+
   // Caso A: desvío lateral antes del final (mantiene respuesta directa «Sí:» / «No:»)
   const trajOut = byTool.get('analyze_trajectories');
-  if (trajOut && /desvi|lateral|torc|recto|final/.test(q)) {
+  if (!answer && trajOut && /desvi|lateral|torc|recto|final/.test(q)) {
     const ramps = (trajOut.data['ramps'] as {driftedBeforeEnd: boolean; direction: string; lateralEnd: number; unit: string}[] | undefined) ?? [];
     const drifted = ramps.filter(r => r.driftedBeforeEnd);
     if (ramps.length) {
@@ -173,7 +257,7 @@ export function investigateLocally(
 
   // Caso B: punto de cambio / qué explica el cambio / cuándo empezó a fallar el recuento
   const cpOut = byTool.get('detect_change_point');
-  if (!answer && cpOut && /cuando.*empez|explica.*cambio|por que.*cambi|falla.*recuento|recuento|empezo a fallar|cambio/.test(q)) {
+  if (!answer && cpOut && /cuando.*empez|explica.*cambio|por que.*cambi|falla.*recuento|recuento|empezo a fallar|cambio|caer el/.test(q)) {
     if (cpOut.data['found'] === true) {
       const cofactors = (cpOut.data['cofactors'] as string[] | undefined) ?? [];
       const pivotTitle = String(cpOut.data['pivotSessionTitle']);
@@ -181,6 +265,7 @@ export function investigateLocally(
       const deltaPct = Number(cpOut.data['deltaPct']);
       answer = `El cambio en «${metric}» comenzó en ${pivotTitle} (${deltaPct >= 0 ? '+' : ''}${deltaPct.toFixed(0)} % respecto a las sesiones previas).` +
         (cofactors.length ? ` Coincide en ese mismo corte con: ${cofactors.join('; ')}.` : ' No se registró ningún co-factor de sensor o CSV en ese corte.');
+      if (disOut?.ok) answer += ` ${disOut.summary}`;
       if (cofactors.length) {
         suggestedHypothesis = {
           title: `Cambio de «${metric}» asociado a ${pivotTitle}`,
@@ -203,7 +288,7 @@ export function investigateLocally(
 
   // Caso D: situaciones que se repiten
   const recOut = byTool.get('find_recurring_situations');
-  if (!answer && recOut && /repite|repeti|frecuente|patron|habitual/.test(q)) {
+  if (!answer && recOut && /repite|repeti|frecuente|patron|habitual|secuencia/.test(q)) {
     answer = recOut.summary;
     const list = (recOut.data['recurring'] as {pattern: string; detail: string; sessionCount: number}[] | undefined) ?? [];
     if (list[0]) {
@@ -257,6 +342,7 @@ export function investigateLocally(
     findings: findings.slice(0, 6),
     evidence: evidence.slice(0, 6),
     uncertainty,
+    missingData: missingList[0],
     toolsUsed,
     suggestedHypothesis,
     nextObservation,
@@ -264,7 +350,7 @@ export function investigateLocally(
   };
 }
 
-/** Construye un dossier compacto (< 3500 caracteres) con la evidencia local relevante para Mistral Investigador. */
+/** Construye un dossier compacto (< 3800 caracteres) con la evidencia local relevante para Mistral Investigador. */
 export function buildInvestigationDigest(
   question: string,
   sessions: SessionRecord[],
@@ -291,6 +377,7 @@ export function buildInvestigationDigest(
       id: s.id,
       titulo: s.title,
       escena: s.sceneTag,
+      privacidad: s.privacyMode,
       duracion_s: s.durationSec,
       inclinacion_deg: s.sensor?.tiltDeg ?? null,
       metrica: m ? `${m.value.toFixed(2)} ${m.unit}` : null,
@@ -301,7 +388,13 @@ export function buildInvestigationDigest(
   });
   return JSON.stringify({
     pregunta: question,
-    analisis_local: {respuesta: local.answer, hallazgos: local.findings.slice(0, 4), incertidumbre: local.uncertainty, herramientas: local.toolsUsed},
+    analisis_local: {
+      respuesta: local.answer,
+      hallazgos: local.findings.slice(0, 4),
+      incertidumbre: local.uncertainty,
+      datos_faltantes: local.missingData ?? null,
+      herramientas: local.toolsUsed,
+    },
     sesiones: compactSessions,
     fuentes_csv: sources.filter(s => !s.deleted).slice(0, 3).map(s => ({nombre: s.name, columnas: s.columns, filas: s.rows.length})),
     hipotesis_abiertas: hypotheses.filter(h => !h.deleted).slice(0, 4).map(h => ({titulo: h.title, estado: h.status})),

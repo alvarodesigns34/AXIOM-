@@ -1,7 +1,7 @@
 import {defineConfig, devices} from '@playwright/test';
 
-// Chromium es obligatorio; WebKit solo si está instalado (en CI sí). La compatibilidad con iOS real
-// se verifica en un iPhone físico: WebKit de escritorio no la demuestra.
+// Chromium es obligatorio; WebKit solo si está instalado (en CI sí). La compatibilidad con iOS/iPadOS real
+// se verifica en dispositivos físicos: WebKit de escritorio y Chromium emulado no la sustituyen.
 const origin = process.env.AXIOM_E2E_URL ?? 'http://127.0.0.1:3101';
 const chromium = {executablePath: process.env.AXIOM_CHROMIUM || undefined};
 const webkit = process.env.AXIOM_WEBKIT !== '0';
@@ -19,6 +19,18 @@ export default defineConfig({
   },
   projects: [
     {name: 'chromium-iphone', use: {...devices['iPhone 13'], browserName: 'chromium', launchOptions: chromium}},
+    {
+      name: 'chromium-ipad-landscape',
+      testMatch: /(interface|accessibility|investigate)\.spec\.ts/,
+      use: {
+        browserName: 'chromium',
+        viewport: {width: 1180, height: 820},
+        hasTouch: true,
+        isMobile: false,
+        deviceScaleFactor: 2,
+        launchOptions: chromium,
+      },
+    },
     {name: 'chromium-desktop', testMatch: /(interface|accessibility|investigate)\.spec\.ts/, use: {...devices['Desktop Chrome'], launchOptions: chromium}},
     ...(webkit ? [{name: 'webkit-iphone', testMatch: /(interface|accessibility|experimental|investigate)\.spec\.ts/, use: {...devices['iPhone 13']}}] : []),
   ],

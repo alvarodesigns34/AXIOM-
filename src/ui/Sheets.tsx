@@ -12,7 +12,7 @@ import {FocusSheet} from './FocusSheet.tsx';
 import {EvolutionSheet} from './EvolutionSheet.tsx';
 import {InvestigateSheet} from './InvestigateSheet.tsx';
 
-export function Sheet({title, children, actions, onClose = close, compact = false}: {title: string; children: ComponentChildren; actions?: ComponentChildren; onClose?: () => void; compact?: boolean}) {
+export function Sheet({title, children, actions, onClose = close, compact = false, studio = false}: {title: string; children: ComponentChildren; actions?: ComponentChildren; onClose?: () => void; compact?: boolean; studio?: boolean}) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     // El foco entra en la hoja al abrirla y vuelve a donde estaba al cerrarla (teclado y VoiceOver).
@@ -24,7 +24,7 @@ export function Sheet({title, children, actions, onClose = close, compact = fals
   }, []);
   return <>
     {!compact && <div class="sheet-scrim" onClick={onClose} />}
-    <section ref={ref} tabIndex={-1} class={'sheet' + (compact ? ' compact' : '')} role="dialog" aria-modal={!compact} aria-label={title}>
+    <section ref={ref} tabIndex={-1} class={'sheet' + (compact ? ' compact' : '') + (studio ? ' studio' : '')} role="dialog" aria-modal={!compact} aria-label={title}>
       <header><h2>{title}</h2><div class="row">{actions}<button class="icon-btn" aria-label="Cerrar" onClick={onClose}><IconClose /></button></div></header>
       <div class="body">{children}</div>
     </section>
