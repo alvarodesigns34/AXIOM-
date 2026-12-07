@@ -57,8 +57,8 @@ const vision = new WorkerClient(() => new Worker(new URL('workers/vision-worker.
 
 export interface Detection {label: string; score: number; box: Box}
 
-export async function detect(frame: ImageBitmap) {
-  const {result, ms} = await vision.call<{result: Detection[]; ms: number}>({task: 'detect', frame}, [frame]);
+export async function detect(frame: ImageBitmap, timeout = 15000) {
+  const {result, ms} = await vision.call<{result: Detection[]; ms: number}>({task: 'detect', frame}, [frame], timeout);
   return {detections: result, ms};
 }
 
@@ -73,83 +73,97 @@ export async function embedLegacy(frame: ImageBitmap) {
 
 export function releaseVision() { vision.release(); }
 
-// ---------------- extractores semánticos ----------------
+// ---------------- extractores semánticos (worker ONNX compartido) ----------------
 
 type EmbedResult = {vectors: Float32Array[]; means: Float32Array[]; ms: number};
 
-class EmbedderPool {
+/** Un único worker ONNX Runtime Web aloja las sesiones 'main' y 'prior' para evitar duplicar ~150 MB de WASM en Safari iOS. */
+class SharedEmbedderHost {
   private worker: Worker | undefined;
-  private ready: Promise<void> | undefined;
   private nextId = 1;
-  private waiting = new Map<number, {resolve: (v: EmbedResult) => void; reject: (e: Error) => void}>();
-  private readonly modelId: string;
-  private readonly eventName: string;
-  constructor(modelId: string, eventName: string) { this.modelId = modelId; this.eventName = eventName; }
+  private pending = new Map<number, {resolve: (v: any) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout>}>();
+  private ready = new Map<string, Promise<void>>();
 
-  prepare(): Promise<void> {
-    this.ready ??= (async () => {
-      const model = await load(this.modelId);
-      const worker = new Worker(new URL('../workers/embedder.worker.ts', import.meta.url), {type: 'module'});
-      this.worker = worker;
-      worker.onmessage = ({data}) => {
-        if (data.type === 'ready') return;
-        const entry = this.waiting.get(data.id);
-        if (!entry) return;
-        this.waiting.delete(data.id);
-        if (data.type === 'error') entry.reject(new Error(data.message)); else entry.resolve(data);
-      };
-      await new Promise<void>((resolve, reject) => {
-        const listener = ({data}: MessageEvent) => {
-          if (data.type === 'ready') { record(this.eventName, {ms: Math.round(data.ms)}); resolve(); }
-          else if (data.type === 'error') reject(new Error(data.message));
-          worker.removeEventListener('message', listener);
-        };
-        worker.addEventListener('message', listener);
-        worker.onerror = event => reject(new Error(event.message || 'El extractor no arrancó.'));
-        worker.postMessage({type: 'init', base: document.baseURI, model, threads: 1}, [model]);
-      });
-    })().catch(error => {
-      this.ready = undefined;
-      this.worker?.terminate();
-      this.worker = undefined;
-      throw error;
-    });
-    return this.ready;
+  private ensure(): Worker {
+    if (this.worker) return this.worker;
+    const worker = new Worker(new URL('../workers/embedder.worker.ts', import.meta.url), {type: 'module'});
+    worker.onmessage = ({data}) => {
+      const entry = this.pending.get(data.id);
+      if (!entry) return;
+      this.pending.delete(data.id);
+      clearTimeout(entry.timer);
+      if (data.type === 'error') entry.reject(new Error(data.message || 'Fallo del extractor.'));
+      else entry.resolve(data);
+    };
+    worker.onerror = event => this.crash(new Error(event.message || 'El extractor se detuvo (posible falta de memoria en el navegador).'));
+    this.worker = worker;
+    return worker;
   }
 
-  async embed(images: ImageBitmap[], flip = false): Promise<EmbedResult> {
-    await this.prepare();
-    const id = this.nextId++;
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { this.waiting.delete(id); reject(new Error('El extractor no respondió.')); }, 30000);
-      this.waiting.set(id, {resolve: value => { clearTimeout(timer); resolve(value); }, reject: error => { clearTimeout(timer); reject(error); }});
-      this.worker!.postMessage({type: 'embed', id, images, flip}, images);
-    });
-  }
-
-  release() {
-    for (const entry of this.waiting.values()) entry.reject(new Error('Liberado.'));
-    this.waiting.clear();
-    this.worker?.postMessage({type: 'dispose'});
+  private crash(error: Error) {
+    for (const entry of this.pending.values()) { clearTimeout(entry.timer); entry.reject(error); }
+    this.pending.clear();
+    this.ready.clear();
     this.worker?.terminate();
     this.worker = undefined;
-    this.ready = undefined;
+    record('worker-error', {worker: 'embedder', message: error.message});
+  }
+
+  private call<T>(message: Record<string, unknown>, transfer: Transferable[] = [], timeout = 45000): Promise<T> {
+    const worker = this.ensure();
+    const id = this.nextId++;
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error('El extractor tardó demasiado en responder.'));
+      }, timeout);
+      this.pending.set(id, {resolve, reject, timer});
+      worker.postMessage({...message, id}, transfer);
+    });
+  }
+
+  prepare(slot: 'main' | 'prior', modelId: string, eventName: string): Promise<void> {
+    let task = this.ready.get(slot);
+    if (task) return task;
+    task = (async () => {
+      const model = await load(modelId);
+      const res = await this.call<{ms: number}>({type: 'init', slot, base: document.baseURI, model, threads: 1}, [model], 45000);
+      record(eventName, {ms: Math.round(res.ms)});
+    })().catch(error => {
+      this.ready.delete(slot);
+      throw error;
+    });
+    this.ready.set(slot, task);
+    return task;
+  }
+
+  async embed(slot: 'main' | 'prior', modelId: string, eventName: string, images: ImageBitmap[], flip = false): Promise<EmbedResult> {
+    await this.prepare(slot, modelId, eventName);
+    return this.call<EmbedResult>({type: 'embed', slot, images, flip}, images, 30000);
+  }
+
+  release(slot?: 'main' | 'prior') {
+    if (!slot) {
+      this.crash(new Error('Liberado.'));
+      return;
+    }
+    this.ready.delete(slot);
+    if (this.worker) void this.call({type: 'dispose', slot}, [], 5000).catch(() => {});
   }
 }
 
-const mainEmbedder = new EmbedderPool('dinov2s', 'extractor-ready');
-const priorEmbedder = new EmbedderPool('dinov2sT3', 'prior-extractor-ready');
+const host = new SharedEmbedderHost();
 
 export const extractorId = 'dinov2s-q8-cls-v1';
 export const extractorDimension = 384;
 
-export const prepareExtractor = () => mainEmbedder.prepare();
+export const prepareExtractor = () => host.prepare('main', 'dinov2s', 'extractor-ready');
 /** Vectores de una o varias imágenes (ya recortadas). Con flip devuelve [imagen, espejo] por cada una. */
-/** `means`: media de los parches por vista (espacio dinov2s-q8-media-v1), solo para el conocimiento previo T1. */
-export const embed = (images: ImageBitmap[], flip = false) => mainEmbedder.embed(images, flip);
-export const releaseExtractor = () => mainEmbedder.release();
+/** `means`: media de los parches por vista (espacio dinov2s-q8-media-v1). */
+export const embed = (images: ImageBitmap[], flip = false) => host.embed('main', 'dinov2s', 'extractor-ready', images, flip);
+export const releaseExtractor = () => host.release('main');
 
-/** Extractor experimental T3 (espacio t3-dinov2s-q8-media-v1), descargado y activo solo bajo «Modelos experimentales». */
-export const preparePriorExtractor = () => priorEmbedder.prepare();
-export const embedPrior = (images: ImageBitmap[]) => priorEmbedder.embed(images, false);
-export const releasePriorExtractor = () => priorEmbedder.release();
+/** Extractor visual ampliado (espacio t3-dinov2s-q8-media-v1) alojado en el mismo worker ONNX compartido. */
+export const preparePriorExtractor = () => host.prepare('prior', 'dinov2sT3', 'prior-extractor-ready');
+export const embedPrior = (images: ImageBitmap[]) => host.embed('prior', 'dinov2sT3', 'prior-extractor-ready', images, false);
+export const releasePriorExtractor = () => host.release('prior');

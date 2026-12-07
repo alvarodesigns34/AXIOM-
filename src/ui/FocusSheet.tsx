@@ -64,7 +64,7 @@ export function FocusSheet() {
   }
 
   const scene = recentScene();
-  const evidence = why ? explain(rec, {detector: frozen.label ?? tracks.value[0]?.name ?? null, ocr: scene?.text ?? null}) : [];
+  const evidence = why ? explain(rec, {detector: frozen.label ?? (tracks.value[0]?.name || null), ocr: scene?.text ?? null}) : [];
 
   const humanSummary = claimed
     ? ((rec.score - rec.threshold > 0.12 && rec.margin > 0.08) ? 'Reconocido con seguridad' : 'Coincidencia probable')

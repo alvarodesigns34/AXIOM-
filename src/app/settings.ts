@@ -17,17 +17,24 @@ export interface Settings {
   autoPolicy: boolean;
   /** Reconocimiento visual ampliado de categorías cotidianas (AXIOM 3.0). Activado por defecto con carga perezosa al abrir cámara o foto. */
   experimentalModels: boolean;
+  /** Versión de migración de preferencias locales. */
+  settingsVersion?: number;
 }
 
-const defaults: Settings = {saveThumbs: true, shareMemoryContext: true, saver: false, showPerf: false, autoSync: true, autoPolicy: false, experimentalModels: true};
+const defaults: Settings = {saveThumbs: true, shareMemoryContext: true, saver: false, showPerf: false, autoSync: true, autoPolicy: false, experimentalModels: true, settingsVersion: 2};
 export const settings = signal<Settings>(defaults);
 let ready = false;
 let lastExperimental = defaults.experimentalModels;
 
 export async function loadSettings() {
-  settings.value = {...defaults, ...(await getMeta<Partial<Settings>>('settings').catch(() => undefined))};
+  const saved = await getMeta<Partial<Settings>>('settings').catch(() => undefined);
+  const migrated = saved && (saved.settingsVersion ?? 1) < 2
+    ? {...defaults, ...saved, experimentalModels: true, settingsVersion: 2}
+    : {...defaults, ...saved};
+  settings.value = migrated;
   lastExperimental = settings.value.experimentalModels;
   ready = true;
+  if (saved && (saved.settingsVersion ?? 1) < 2) void setMeta('settings', migrated).catch(() => {});
 }
 
 export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {

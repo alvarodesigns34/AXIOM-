@@ -69,7 +69,7 @@ export function App() {
 
   function ensurePriorReady() {
     if (settings.value.experimentalModels && !priorActive()) {
-      void setPriorEnabled(true).then(() => { if (still.value) void live.refreshStill(); });
+      void setPriorEnabled(true).then(() => { if (still.value) void live.refreshStill().catch(() => {}); });
     }
   }
 
@@ -156,7 +156,7 @@ export function App() {
           {live.tracks.value.filter(t => t.id !== focus?.trackId).map(t => {
             const b = map.toScreen(t.box);
             return <g key={t.id}><rect class="box" x={b.x} y={b.y} width={b.w} height={b.h} rx="10" />
-              <text class="box-label" x={b.x + 8} y={b.y + 18}>{t.name}</text></g>;
+              {t.name && <text class="box-label" x={b.x + 8} y={b.y + 18}>{t.name}</text>}</g>;
           })}
           {sheet.value === 'lab' && lab.value.marks.map((m, i) => {
             const p = map.toScreen({x: m.x, y: m.y, w: 0, h: 0});

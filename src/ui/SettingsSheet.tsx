@@ -3,7 +3,7 @@ import {useEffect, useState} from 'preact/hooks';
 import {Sheet} from './Sheets.tsx';
 import {toast} from '../app/state.ts';
 import {settings, setSetting, type Settings} from '../app/settings.ts';
-import {priorState} from '../perception/experimental.ts';
+import {priorState, setPriorEnabled} from '../perception/experimental.ts';
 import {cloudConfigured, currentUser, signIn, enroll, signOut, assistantStatus, formatMicroUsd, effectiveRemainingMicroUsd, mistralAvailability, type AssistantStatus} from '../cloud/client.ts';
 import {syncState, runSync, refreshPending} from './sync.ts';
 import {models, modelStates, load, remove, probe} from '../perception/models.ts';
@@ -43,7 +43,10 @@ export function SettingsSheet() {
         <h3>Reconocimiento</h3>
         <div class="card">
           <Toggle k="experimentalModels" label="Reconocimiento visual ampliado" hint="Sugiere 90 categorías cotidianas en tu dispositivo sin tocar lo que has enseñado." />
-          {settings.value.experimentalModels && priorState.value.message && <p class="faint num">{priorState.value.message}</p>}
+          {settings.value.experimentalModels && priorState.value.message && <div class="row">
+            <p class={priorState.value.state === 'error' ? 'warn grow' : 'faint num grow'}>{priorState.value.message}</p>
+            {priorState.value.state === 'error' && <button class="btn small" onClick={() => { void setPriorEnabled(false).then(() => setPriorEnabled(true)); }}>Reintentar</button>}
+          </div>}
           <Toggle k="saver" label="Ahorro de batería" hint="Analiza con menos frecuencia en cámara." />
         </div>
       </div>
