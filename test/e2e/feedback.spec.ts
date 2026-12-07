@@ -46,13 +46,17 @@ test('confirmar, rechazar y corregir cambian lo que AXIOM decide después', asyn
   expect(await settledTag(page)).toContain('Adaptador');
 
   // 3. Un rotulador: si AXIOM lo afirma como algo aprendido, «Incorrecto» lo convierte en ejemplo difícil;
-  //    si no, «No es nada que conozca» cuenta como rechazo correcto. En ambos casos después no lo afirma.
+  //    si no (abstención o hipótesis visual previa), «No es nada que conozca» cuenta como rechazo correcto.
+  //    En ambos casos después no lo afirma como ningún concepto enseñado.
   await photo(page, 'core50/s3-o36.png');
   const tag = await settledTag(page);
-  if (/No lo conozco/.test(tag)) await answer(page, /No es nada que conozca|^No, es otra cosa/);
-  else await answer(page, /^Incorrecto$/);
+  const claimedLearned = /^(¿?(Mi taza|Adaptador)\??)(\s|$)/.test(tag);
+  if (claimedLearned) await answer(page, /^Incorrecto$/);
+  else await answer(page, /^No es nada que conozca$/);
   await photo(page, 'core50/s3-o36.png');
-  expect(await settledTag(page)).toMatch(/No lo conozco|No es /);
+  const after = await settledTag(page);
+  expect(after).toMatch(/No lo conozco|No es |Parece |¿/);
+  expect(after).not.toMatch(/^(¿?(Mi taza|Adaptador)\??)(\s|$)/);
 
   // 4. Evolución refleja las respuestas, separadas de la evaluación independiente.
   await page.getByRole('button', {name: 'Evolución'}).click();

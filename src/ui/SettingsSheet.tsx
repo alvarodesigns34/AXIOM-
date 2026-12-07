@@ -42,7 +42,7 @@ export function SettingsSheet() {
       <div class="section">
         <h3>Reconocimiento</h3>
         <div class="card">
-          <Toggle k="experimentalModels" label="Modelos experimentales" hint="Sugiere categorías cotidianas sin modificar lo que has enseñado." />
+          <Toggle k="experimentalModels" label="Reconocimiento visual ampliado" hint="Sugiere 90 categorías cotidianas en tu dispositivo sin tocar lo que has enseñado." />
           {settings.value.experimentalModels && priorState.value.message && <p class="faint num">{priorState.value.message}</p>}
           <Toggle k="saver" label="Ahorro de batería" hint="Analiza con menos frecuencia en cámara." />
         </div>

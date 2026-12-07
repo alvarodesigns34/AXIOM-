@@ -6,14 +6,14 @@
 // - lo enseñado gana siempre;
 // - no guarda nada en la memoria.
 import {signal} from '@preact/signals';
-import {loadHead, suggest, priorHint, type HeadFile, type PriorHead, type PriorSuggestion} from './prior.ts';
+import {loadHead, suggest, priorHint, priorDisplay, type HeadFile, type PriorHead, type PriorSuggestion, type PriorDisplay} from './prior.ts';
 import {preparePriorExtractor, releasePriorExtractor} from './workers.ts';
 
-/** Cabeza T3 publicada en `public/models/cabezas/` junto con su extractor dedicado `dinov2s-t3-q8.onnx`. */
+/** Cabeza T4 v2 (90 categorías cotidianas) publicada junto con su extractor dedicado `dinov2s-t3-q8.onnx`. */
 export const PUBLISHED: {url: string; names: string; id: string} | null = {
-  url: 'models/cabezas/t3-cabeza-t1-1.0.0.json',
-  names: 'models/t3-clases-es.json',
-  id: 't3-cabeza-t1@1.0.0',
+  url: 'models/cabezas/t4-cabeza-v2-2.0.0.json',
+  names: 'models/t4-clases-es.json',
+  id: 't4-cabeza-v2@2.0.0',
 };
 const TAXONOMY = '1.0.0';
 /** Espacios que la app sabe calcular: CLS y media de parches del extractor base, y media de parches del extractor T3. */
@@ -27,7 +27,7 @@ let names: Record<string, string> = {};
 let loading: Promise<void> | null = null;
 let generation = 0;
 
-/** Activa o desactiva el conocimiento previo. La descarga ocurre solo al activarlo. */
+/** Activa o desactiva el conocimiento previo. La descarga ocurre solo al activarlo o al entrar al visor. */
 export function setPriorEnabled(
   enabled: boolean,
   published = PUBLISHED,
@@ -45,7 +45,7 @@ export function setPriorEnabled(
   if (!published) { priorState.value = {state: 'no_disponible', message: 'Todavía no hay ningún modelo experimental aprobado.'}; return Promise.resolve(); }
   if (head) return Promise.resolve();
   const myGen = ++generation;
-  priorState.value = {state: 'cargando', message: 'Descargando modelo experimental…'};
+  priorState.value = {state: 'cargando', message: 'Descargando reconocimiento visual…'};
   loading ??= (async () => {
     try {
       const [file, labels] = await Promise.all([
@@ -87,6 +87,11 @@ export const priorName = (classId: string) => names[classId] ?? classId;
 /** Texto de la hipótesis («parece «taza»»), o null: lo enseñado gana y sin el ajuste no se muestra nada. */
 export function priorText(prior: PriorSuggestion | null | undefined, userConcept: string | null) {
   return priorHint(head !== null, {conceptId: userConcept}, prior ?? null, id => '«' + priorName(id) + '»');
+}
+
+/** Presentación en dos niveles (fuerte o sugerencia posible), siempre respetando la prioridad de lo enseñado. */
+export function priorVisual(prior: PriorSuggestion | null | undefined, userConcept: string | null): PriorDisplay | null {
+  return priorDisplay(head !== null, {conceptId: userConcept}, prior ?? null, priorName);
 }
 
 /** Solo para pruebas: carga una cabeza ya validada sin pasar por la red. */

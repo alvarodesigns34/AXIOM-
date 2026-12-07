@@ -13,7 +13,7 @@ import {syncState} from './sync.ts';
 import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconRuler, IconCube, IconPulse, Lens} from './icons.tsx';
 import {Sheets} from './Sheets.tsx';
 import {lab, tap as labTap} from '../lab/lab.ts';
-import {priorText} from '../perception/experimental.ts';
+import {priorVisual, setPriorEnabled, priorActive} from '../perception/experimental.ts';
 
 /** Geometría de "object-fit: cover": convierte entre coordenadas normalizadas del fotograma y píxeles de pantalla. */
 export function coverMap(W: number, H: number, vw: number, vh: number) {
@@ -67,12 +67,19 @@ export function App() {
   const defaultScreen = {x: (size.W - side) / 2, y: size.H * 0.43 - side / 2, w: side, h: side};
   useEffect(() => { live.setReticle(clampBox(map.toFrame(defaultScreen))); }, [size.W, size.H, vw, vh]);
 
+  function ensurePriorReady() {
+    if (settings.value.experimentalModels && !priorActive()) {
+      void setPriorEnabled(true).then(() => { if (still.value) void live.refreshStill(); });
+    }
+  }
+
   async function startCamera() {
     const video = videoRef.current!;
     cameraState.value = 'starting';
     cameraMessage.value = '';
     still.value = null;
     live.clearStill();
+    ensurePriorReady();
     try {
       const stream = await openCamera(video);
       stream.getVideoTracks()[0]?.addEventListener('ended', () => {
@@ -100,6 +107,7 @@ export function App() {
     if (!file) return;
     try {
       if (cameraState.value === 'on') stopCamera();
+      ensurePriorReady();
       const canvas = await loadImageFile(file);
       still.value = canvas;
       newCaptureGroup();
@@ -137,6 +145,7 @@ export function App() {
   const user = currentUser();
   const sync = syncState.value;
   const model = modelStates.value['dinov2s'];
+  const priorModel = modelStates.value['dinov2sT3'];
 
   return (
     <div class="app">
@@ -171,6 +180,7 @@ export function App() {
         <div class="chips">
           {!online.value && <span class="chip"><span class="dot warn" />Sin conexión</span>}
           {model?.status === 'downloading' && <span class="chip num">Motor {Math.round(model.progress * 100)} %</span>}
+          {priorModel?.status === 'downloading' && <span class="chip num">Visual {Math.round(priorModel.progress * 100)} %</span>}
           {user && sync.pending > 0 && <span class="chip"><span class="dot warn" />{sync.pending}</span>}
           <div class="tool-pill">
             {active && <button class="icon-btn" title="Escena" aria-label="Escena" onClick={() => open('scene')}><IconCube /></button>}
@@ -220,12 +230,17 @@ function Tag({rec, label}: {rec: live.Recognition | null; label: string | null})
   const interactive = (main: string, hint: string | null, action: string) => <button class="tag" aria-label={[main, hint].filter(Boolean).join(' ') + ', ' + action}
     onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); open('focus'); }}>{main}{hint && <> <small>{hint}</small></>}</button>;
   if (rec?.conceptId) return interactive(rec.stable ? rec.name! : '¿' + rec.name + '?', confidenceWord(rec), 'confirmar o corregir');
-  // Hipótesis del modelo visual previo: estilo discreto de sugerencia; tocarla permite enseñarla en un toque.
-  const hint = priorText(rec?.prior, null);
-  if (hint && rec?.prior?.classId) {
-    const cleanName = hint.replace(/^parece\s+«|»$/g, '');
-    return <button class="tag hypothesis" aria-label={hint + ', enseñar'} onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); open('teach', cleanName); }}>
-      {hint} <small>sugerencia</small>
+  // Hipótesis del conocimiento previo visual (90 categorías): si ya hay memoria personal abre Interpretación; si está vacía enseña en un toque.
+  const visual = priorVisual(rec?.prior, null);
+  if (visual) {
+    const tagSmall = visual.tier === 'strong' ? 'sugerencia' : 'posible';
+    if (rec?.reason === 'prior-only') {
+      return <button class="tag hypothesis" aria-label={visual.text + ' ' + tagSmall + ', enseñar'} onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); open('teach', visual.name); }}>
+        {visual.text} <small>{tagSmall}</small>
+      </button>;
+    }
+    return <button class="tag hypothesis" aria-label={visual.text + ' ' + tagSmall + ', confirmar o corregir'} onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); open('focus'); }}>
+      {visual.text} <small>{tagSmall}</small>
     </button>;
   }
   if (rec?.reason === 'prior-only') return label ? <span class="tag">{label}</span> : null;
@@ -238,7 +253,8 @@ function Tag({rec, label}: {rec: live.Recognition | null; label: string | null})
 
 function captionFor(active: boolean, rec: live.Recognition | null, label: string | null) {
   if (!active) return '';
-  if (!rec?.conceptId && priorText(rec?.prior, null)) return 'Sugerencia visual: tócala para guardarla en tu memoria o pulsa +.';
+  const visual = !rec?.conceptId ? priorVisual(rec?.prior, null) : null;
+  if (visual) return visual.tier === 'strong' ? 'Sugerencia visual: tócala para guardarla en tu memoria o corregir.' : 'Posible coincidencia visual: tócala para confirmar o pregunta a Mistral.';
   if (!learnedCount.value) return 'Encuadra un objeto y pulsa + para enseñarlo.';
   if (rec?.conceptId && rec.stable) return 'Reconocido. Toca la etiqueta para confirmar o corregir.';
   if (rec && !rec.conceptId) return label ? 'Objeto nuevo: pulsa + para recordarlo o Preguntar.' : 'No reconocido: pulsa + para enseñarlo o pregunta a Mistral.';

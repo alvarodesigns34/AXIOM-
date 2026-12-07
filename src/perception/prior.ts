@@ -49,6 +49,8 @@ export interface PriorSuggestion {
   score: number;
   /** Probabilidad calibrada de que la clase máxima sea correcta (sigmoide de desarrollo, no una garantía). */
   confidence: number;
+  /** Margen entre la mejor puntuación y la segunda mejor clase. */
+  margin?: number;
 }
 
 function decodeLE(text: string): Float32Array {
@@ -99,21 +101,23 @@ function l2(v: ArrayLike<number>): Float64Array {
   return out;
 }
 
-/** Puntúa un CLS crudo. Se abstiene si no hay umbral o la mejor puntuación no lo alcanza. */
+/** Puntúa un vector crudo. Se abstiene en classId si no hay umbral o la mejor puntuación no lo alcanza. */
 export function suggest(head: PriorHead, cls: ArrayLike<number>): PriorSuggestion {
   if (cls.length !== head.dimension) throw new Error('Dimensión del vector distinta de la de la cabeza.');
   let x = l2(cls);
   if (head.center) x = l2(x.map((v, i) => v - head.center![i]!));
-  let best = 0, bestScore = -Infinity;
+  let best = 0, bestScore = -Infinity, secondScore = -Infinity;
   for (let c = 0; c < head.classes.length; c++) {
     let s = head.bias[c]!;
     const row = c * head.dimension;
     for (let i = 0; i < head.dimension; i++) s += head.weights[row + i]! * x[i]!;
-    if (s > bestScore) { bestScore = s; best = c; } // la primera clase gana en un empate, como numpy.argmax
+    if (s > bestScore) { secondScore = bestScore; bestScore = s; best = c; } // la primera clase gana en un empate, como numpy.argmax
+    else if (s > secondScore) { secondScore = s; }
   }
   const z = Math.max(-40, Math.min(40, head.a + head.b * bestScore));
   const abstain = head.threshold === null || bestScore < head.threshold;
-  return {classId: abstain ? null : head.classes[best]!, best: head.classes[best]!, score: bestScore, confidence: 1 / (1 + Math.exp(-z))};
+  const margin = Number.isFinite(secondScore) ? bestScore - secondScore : 0;
+  return {classId: abstain ? null : head.classes[best]!, best: head.classes[best]!, score: bestScore, confidence: 1 / (1 + Math.exp(-z)), margin};
 }
 
 export interface UserRecognition {
@@ -123,10 +127,38 @@ export interface UserRecognition {
 
 /**
  * Decide si se muestra la hipótesis del conocimiento previo. Lo enseñado por el usuario siempre gana, y sin el
- * ajuste experimental no se muestra nada. Devuelve el texto de la hipótesis o null.
+ * ajuste activo no se muestra nada. Devuelve el texto de la hipótesis o null.
  */
 export function priorHint(enabled: boolean, user: UserRecognition, prior: PriorSuggestion | null,
   label: (classId: string) => string): string | null {
   if (!enabled || !prior || prior.classId === null || user.conceptId !== null) return null;
   return `parece ${label(prior.classId)}`;
+}
+
+export interface PriorDisplay {
+  tier: 'strong' | 'soft';
+  classId: string;
+  name: string;
+  text: string;
+  confidence: number;
+}
+
+/**
+ * Presentación en dos niveles honestos:
+ * - strong: supera el umbral estricto calibrado (precisión alta).
+ * - soft: por debajo del umbral estricto, pero con probabilidad calibrada >= 0,68 y margen claro (>= 0,8).
+ * Lo enseñado por el usuario siempre tiene prioridad absoluta.
+ */
+export function priorDisplay(enabled: boolean, user: UserRecognition, prior: PriorSuggestion | null,
+  label: (classId: string) => string): PriorDisplay | null {
+  if (!enabled || !prior || user.conceptId !== null) return null;
+  if (prior.classId !== null) {
+    const name = label(prior.classId);
+    return {tier: 'strong', classId: prior.classId, name, text: `Parece ${name}`, confidence: prior.confidence};
+  }
+  if (prior.confidence >= 0.68 && (prior.margin ?? 0) >= 0.8) {
+    const name = label(prior.best);
+    return {tier: 'soft', classId: prior.best, name, text: `¿${name}?`, confidence: prior.confidence};
+  }
+  return null;
 }

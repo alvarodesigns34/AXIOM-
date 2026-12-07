@@ -1,0 +1,5 @@
+numpy==2.2.6
+pillow==11.2.1
+onnxruntime==1.21.1
+scipy==1.15.2
+jsonschema==4.23.0

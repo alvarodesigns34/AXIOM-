@@ -47,14 +47,15 @@ let selectedBox: Box | null = null;
 let lastEmbed = 0;
 let detectAvg = 150, embedAvg = 250;
 let history: {key: string; conceptId: string | null; score: number}[] = [];
+let priorHistory: {key: string; suggestion: PriorSuggestion}[] = [];
 let quietSince = 0;
 
 export function select(trackId: number | null, box: Box | null = null) {
-  selectedTrack = trackId; selectedBox = box; history = []; lastEmbed = 0;
+  selectedTrack = trackId; selectedBox = box; history = []; priorHistory = []; lastEmbed = 0;
 }
 
 /** Recalcula el foco cuando cambia la memoria (enseñar, borrar...). */
-modelVersion.subscribe(() => { history = []; lastEmbed = 0; });
+modelVersion.subscribe(() => { history = []; priorHistory = []; lastEmbed = 0; });
 
 export function start(video: HTMLVideoElement) {
   if (running) return;
@@ -94,12 +95,13 @@ export function stop() {
   running = false;
   token++;
   tracker.reset();
+  priorHistory = [];
   tracks.value = [];
   focus.value = null;
   perf.value = {...perf.value, mode: 'parado'};
 }
 
-async function cycle(video: Source, my: number) {
+async function cycle(video: Source, my: number, force = false) {
   const frame = draw(video, null, 640);
   latestFrame = frame;
   const t0 = performance.now();
@@ -110,7 +112,7 @@ async function cycle(video: Source, my: number) {
   const current = tracker.update(detections, video instanceof HTMLVideoElement ? video.currentTime || t0 / 1000 : t0 / 1000);
   tracks.value = current.map(t => ({...t, name: spanishLabel(t.label)}));
   perf.value = {...perf.value, detectMs: Math.round(detectAvg)};
-  await recognizeFocus(video, current, my);
+  await recognizeFocus(video, current, my, force);
 }
 
 function chooseFocus(current: Track[]): {box: Box; trackId: number | null; label: string | null} {
@@ -124,6 +126,24 @@ function chooseFocus(current: Track[]): {box: Box; trackId: number | null; label
   // Por defecto: el objeto detectado que más ocupa el visor central, o el propio visor.
   const inside = current.filter(t => iou(t.box, reticle) > 0.15).sort((a, b) => iou(b.box, reticle) - iou(a.box, reticle))[0];
   return inside ? {box: inside.box, trackId: inside.id, label: spanishLabel(inside.label)} : {box: reticle, trackId: null, label: null};
+}
+
+/** Estabiliza las sugerencias del conocimiento previo en vídeo en vivo votando las últimas 3 observaciones del mismo foco. */
+function stabilizePrior(key: string, current: PriorSuggestion | null, singleShot: boolean): PriorSuggestion | null {
+  if (!current) return null;
+  if (singleShot) { priorHistory = []; return current; }
+  priorHistory = [...priorHistory.filter(h => h.key === key), {key, suggestion: current}].slice(-3);
+  if (priorHistory.length === 1) return current;
+  const counts = new Map<string, {n: number; best: PriorSuggestion}>();
+  for (const h of priorHistory) {
+    const id = h.suggestion.classId ?? (h.suggestion.confidence >= 0.68 ? '~' + h.suggestion.best : '');
+    const entry = counts.get(id) ?? {n: 0, best: h.suggestion};
+    entry.n++;
+    if (h.suggestion.score >= entry.best.score) entry.best = h.suggestion;
+    counts.set(id, entry);
+  }
+  const winner = [...counts.entries()].sort((a, b) => b[1].n - a[1].n)[0];
+  return winner ? winner[1].best : current;
 }
 
 async function recognizeFocus(video: Source, current: Track[], my: number, force = false) {
@@ -146,12 +166,15 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
     embedAvg = embedAvg * 0.7 + res.ms * 0.3;
     timing('embed', res.ms);
     perf.value = {...perf.value, embedMs: Math.round(embedAvg)};
-    const prior = priorFor(res.vectors[0]!, res.means?.[0]);
+    const prior = stabilizePrior(key, priorFor(res.vectors[0]!, res.means?.[0]), force);
     focus.value = {...target, recognition: {conceptId: null, name: null, bestName: null, score: 0, margin: 0, threshold: 1,
       reason: 'prior-only', stable: false, at: Date.now(), second: null, best: null, prior}};
     return;
   }
-  const {vectors, means, ms} = await embed([await bitmap(crop)]);
+  const runPriorParallel = force && priorActive() && priorNeedsDedicatedExtractor();
+  const mainTask = embed([await bitmap(crop)]);
+  const priorTask = runPriorParallel ? embedPrior([await bitmap(crop)]).catch(() => null) : null;
+  const {vectors, means, ms} = await mainTask;
   if (my !== token) return;
   embedAvg = embedAvg * 0.7 + ms * 0.3;
   timing('embed', ms);
@@ -166,18 +189,21 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
   const stable = fused.count >= 2 && fused.count * 2 > history.length;
   const shown = fused.conceptId === d.conceptId ? d : {...d, conceptId: fused.conceptId, reason: fused.conceptId ? 'accepted' as const : d.reason,
     score: fused.score, name: fused.conceptId ? conceptName(fused.conceptId) : null};
+  const baseRec = {conceptId: shown.conceptId, name: shown.name, bestName: d.bestName, score: shown.score, margin: d.margin,
+    threshold: d.threshold, reason: shown.reason, stable, at: Date.now(), second: d.second, best: d.best, votes: fused.count, observations: history.length};
   let prior: PriorSuggestion | null = null;
   if (priorActive() && !shown.conceptId) {
     if (priorNeedsDedicatedExtractor()) {
-      const resT3 = await embedPrior([await bitmap(crop)]);
+      // Publica primero la decisión personal para que la interfaz responda al instante sin esperar al segundo worker.
+      focus.value = {...target, recognition: {...baseRec, prior: null}};
+      const resT3 = priorTask ? await priorTask : await embedPrior([await bitmap(crop)]).catch(() => null);
       if (my !== token) return;
-      prior = priorFor(resT3.vectors[0]!, resT3.means?.[0]);
+      if (resT3) prior = stabilizePrior(key, priorFor(resT3.vectors[0]!, resT3.means?.[0]), force);
     } else {
-      prior = priorFor(vectors[0]!, means?.[0]);
+      prior = stabilizePrior(key, priorFor(vectors[0]!, means?.[0]), force);
     }
   }
-  focus.value = {...target, recognition: {conceptId: shown.conceptId, name: shown.name, bestName: d.bestName, score: shown.score, margin: d.margin,
-    threshold: d.threshold, reason: shown.reason, stable, at: Date.now(), second: d.second, best: d.best, votes: fused.count, observations: history.length, prior}};
+  focus.value = {...target, recognition: {...baseRec, prior}};
 }
 
 /** Mayoría entre observaciones (null también vota: «no lo conozco»). Empate: la más reciente. */
@@ -195,8 +221,7 @@ export async function analyzeStill(canvas: HTMLCanvasElement) {
   stillSource = canvas;
   const my = ++token;
   tracker.reset();
-  await cycle(canvas, my);
-  await recognizeFocus(canvas, tracker.tracks, my, true);
+  await cycle(canvas, my, true);
 }
 export async function refreshStill() {
   if (!stillSource || running) return;

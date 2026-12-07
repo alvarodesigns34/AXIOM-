@@ -15,19 +15,19 @@ export interface Settings {
   autoSync: boolean;
   /** Adoptar sin preguntar las políticas que superen la evaluación (por defecto, solo se proponen). */
   autoPolicy: boolean;
-  /** Modelos en pruebas de AXIOM 3.0 (T1: conocimiento previo de categorías). Desactivado por defecto. */
+  /** Reconocimiento visual ampliado de categorías cotidianas (AXIOM 3.0). Activado por defecto con carga perezosa al abrir cámara o foto. */
   experimentalModels: boolean;
 }
 
-const defaults: Settings = {saveThumbs: true, shareMemoryContext: true, saver: false, showPerf: false, autoSync: true, autoPolicy: false, experimentalModels: false};
+const defaults: Settings = {saveThumbs: true, shareMemoryContext: true, saver: false, showPerf: false, autoSync: true, autoPolicy: false, experimentalModels: true};
 export const settings = signal<Settings>(defaults);
 let ready = false;
+let lastExperimental = defaults.experimentalModels;
 
 export async function loadSettings() {
   settings.value = {...defaults, ...(await getMeta<Partial<Settings>>('settings').catch(() => undefined))};
+  lastExperimental = settings.value.experimentalModels;
   ready = true;
-  // Si el usuario ya lo tenía activado, la cabeza se carga después del arranque, sin retrasarlo.
-  if (settings.value.experimentalModels) setTimeout(() => void setPriorEnabled(true), 2000);
 }
 
 export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
@@ -38,6 +38,11 @@ effect(() => {
   const value = settings.value;
   saver.value = value.saver;
   setAutoAdoptPolicy(value.autoPolicy);
-  if (ready) void setPriorEnabled(value.experimentalModels);
-  if (ready) void setMeta('settings', value).catch(() => {});
+  if (ready) {
+    if (value.experimentalModels !== lastExperimental) {
+      lastExperimental = value.experimentalModels;
+      void setPriorEnabled(value.experimentalModels);
+    }
+    void setMeta('settings', value).catch(() => {});
+  }
 });

@@ -11,6 +11,7 @@ import {embed} from '../perception/workers.ts';
 import {recentScene} from '../perception/depth.ts';
 import {giveFeedback, recognize, liveConcepts, findConcept, conceptName, concepts, type FeedbackResult} from '../memory/knowledge.ts';
 import {explain, type Evidence} from '../memory/explain.ts';
+import {priorVisual} from '../perception/experimental.ts';
 import type {ConceptKind, FeedbackVerdict} from '../core/types.ts';
 import {IconCheck} from './icons.tsx';
 
@@ -41,6 +42,7 @@ export function FocusSheet() {
 
   const claimed = rec.conceptId ? rec.name : null;
   const suggestion = !rec.conceptId && rec.bestName && rec.score > rec.threshold - 0.1 ? rec.bestName : null;
+  const visual = !claimed ? priorVisual(rec.prior, null) : null;
   const parentId = rec.conceptId ? concepts.value.find(c => c.id === rec.conceptId)?.parentId ?? null : null;
   const parentName = conceptName(parentId);
 
@@ -66,14 +68,14 @@ export function FocusSheet() {
 
   const humanSummary = claimed
     ? ((rec.score - rec.threshold > 0.12 && rec.margin > 0.08) ? 'Reconocido con seguridad' : 'Coincidencia probable')
-    : rec.bestName ? `Lo más parecido en tu memoria: ${rec.bestName}` : 'Aún no está en tu memoria';
+    : visual ? `Sugerencia visual: ${visual.name}` : rec.bestName ? `Lo más parecido en tu memoria: ${rec.bestName}` : 'Aún no está en tu memoria';
 
   return (
     <Sheet title="Interpretación" compact>
       <div class="interp">
         {thumb ? <img class="thumb" src={thumb} alt="" /> : <span class="thumb" />}
         <div class="grow">
-          <div class="answer-title">{claimed ?? (suggestion ? '¿' + suggestion + '?' : 'No lo conozco')}</div>
+          <div class="answer-title">{claimed ?? (suggestion ? '¿' + suggestion + '?' : visual ? visual.text : 'No lo conozco')}</div>
           <p class="faint">{humanSummary}</p>
         </div>
       </div>
@@ -88,7 +90,8 @@ export function FocusSheet() {
         </div>}
         {!claimed && <div class="choices">
           {suggestion && <button class="btn primary" disabled={busy} onClick={() => answer('corrected', {name: suggestion, kind: findConcept(suggestion)?.kind ?? 'instance'})}><IconCheck />Sí, es {suggestion}</button>}
-          <button class="btn" disabled={busy} onClick={() => setMode('other')}>{suggestion ? 'No, es otra cosa…' : 'Es…'}</button>
+          {!suggestion && visual && <button class="btn primary" disabled={busy} onClick={() => answer('corrected', {name: visual.name, kind: findConcept(visual.name)?.kind ?? 'category'})}><IconCheck />Guardar como «{visual.name}»</button>}
+          <button class="btn" disabled={busy} onClick={() => setMode('other')}>{suggestion || visual ? 'No, es otra cosa…' : 'Es…'}</button>
           <button class="btn" disabled={busy} onClick={() => answer('unknown-ok')}>No es nada que conozca</button>
           <button class="btn ghost" disabled={busy} onClick={() => answer('unsure')}>No estoy seguro</button>
         </div>}
