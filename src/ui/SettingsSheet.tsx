@@ -81,7 +81,11 @@ export function SettingsSheet() {
       <details class="panel">
         <summary>Transferir datos entre iPhone y iPad</summary>
         <div class="panel-body">
-          <p class="muted">Exporta toda tu memoria, sesiones, reglas, tablas CSV e hipótesis a un archivo JSON portátil o impórtalo desde otro dispositivo sin borrar lo existente.</p>
+          <p class="muted">
+            La copia JSON incluye memoria, sesiones, trayectorias, eventos, zonas, reglas, tablas CSV, hipótesis y aprendizaje.
+            Los archivos de vídeo pesados se quedan solo en el dispositivo de origen y se pueden volver a vincular en Explorar.
+          </p>
+          <LocalMediaSummary />
           <div class="row">
             <button class="btn small" onClick={async () => {
               const {exportAll} = await import('../memory/db.ts');
@@ -101,7 +105,8 @@ export function SettingsSheet() {
                   const {load} = await import('../memory/knowledge.ts');
                   const rep = await importBackupJson(parsed);
                   await load();
-                  toast(`Importados ${rep.imported} registros sin borrar tu memoria previa.`, 'success');
+                  const extra = rep.excludedVideos > 0 ? ` (${rep.excludedVideos} vídeo(s) siguen en el otro dispositivo).` : '.';
+                  toast(`Importados ${rep.imported} registros sin borrar tu memoria previa${extra}`, 'success', 6000);
                 } catch (err) {
                   toast((err as Error).message || 'Archivo JSON inválido.', 'error');
                 }
@@ -125,6 +130,21 @@ export function SettingsSheet() {
         </div>
       </details>
     </Sheet>
+  );
+}
+
+function LocalMediaSummary() {
+  const [info, setInfo] = useState<{count: number; totalBytes: number} | null>(null);
+  useEffect(() => {
+    void import('../memory/db.ts').then(m => m.mediaStats()).then(setInfo).catch(() => {});
+  }, []);
+  if (!info) return null;
+  return (
+    <p class="faint num">
+      {info.count === 0
+        ? 'Vídeos guardados en este dispositivo: 0 (0,0 MB).'
+        : `Vídeos guardados solo en este dispositivo: ${info.count} (${mb(info.totalBytes)}).`}
+    </p>
   );
 }
 

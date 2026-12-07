@@ -334,13 +334,31 @@ export function countLineCrossings(trajectories: TrajectoryRecord[], zone: ZoneD
   for (const tr of trajectories) {
     if (tr.points.length < 2) continue;
     let wasInside = pointInBox(tr.points[0]!.x, tr.points[0]!.y, b);
+    const sideOfLine = (px: number, py: number) => (lx2 - lx1) * (py - ly1) - (ly2 - ly1) * (px - lx1);
+    const inSpan = (px: number, py: number) =>
+      px >= Math.min(lx1, lx2) - 0.02 && px <= Math.max(lx1, lx2) + 0.02 &&
+      py >= Math.min(ly1, ly2) - 0.02 && py <= Math.max(ly1, ly2) + 0.02;
+    let prevNonZeroSide = Math.abs(sideOfLine(tr.points[0]!.x, tr.points[0]!.y)) > 1e-6
+      ? sideOfLine(tr.points[0]!.x, tr.points[0]!.y) : 0;
+    let passedThroughLine = false;
+
     for (let i = 1; i < tr.points.length; i++) {
       const p0 = tr.points[i - 1]!;
       const p1 = tr.points[i]!;
       if (zone.kind === 'line') {
+        const s1 = sideOfLine(p1.x, p1.y);
         if (segmentsIntersect(p0.x, p0.y, p1.x, p1.y, lx1, ly1, lx2, ly2)) {
           hits.push({trackId: tr.trackId, label: tr.label, zoneId: zone.id, zoneName: zone.name, atSec: p1.t});
+          passedThroughLine = false;
+        } else if (Math.abs(s1) <= 1e-6 && inSpan(p1.x, p1.y)) {
+          passedThroughLine = true;
+        } else if (passedThroughLine && prevNonZeroSide !== 0 && ((prevNonZeroSide < 0 && s1 > 0) || (prevNonZeroSide > 0 && s1 < 0))) {
+          hits.push({trackId: tr.trackId, label: tr.label, zoneId: zone.id, zoneName: zone.name, atSec: p0.t});
+          passedThroughLine = false;
+        } else {
+          passedThroughLine = false;
         }
+        if (Math.abs(s1) > 1e-6) prevNonZeroSide = s1;
       } else {
         const nowInside = pointInBox(p1.x, p1.y, b);
         // También cuenta si el segmento atraviesa la caja entre dos muestras rápidas

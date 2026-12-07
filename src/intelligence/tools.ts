@@ -253,14 +253,47 @@ export function runTool(
       }
       const camMovedB = b.events.filter(e => e.kind === 'camera_moved').length;
       if (camMovedB > 0) diffs.push(`sacudidas de cámara en segunda sesión: ${camMovedB}`);
+      if (a.captureQuality?.grade && b.captureQuality?.grade && a.captureQuality.grade !== b.captureQuality.grade) {
+        diffs.push(`calidad de captura: ${a.captureQuality.grade} → ${b.captureQuality.grade}`);
+      }
+
+      // Sincronización por evento común (p. ej. entrada en Zona A, cruce de línea, anomalía o cambio visual)
+      const sharedKinds: ('zone_enter' | 'line_cross' | 'anomaly' | 'scene_change')[] = ['zone_enter', 'line_cross', 'anomaly', 'scene_change'];
+      let syncEvent: {
+        kind: string;
+        label: string;
+        atSecA: number;
+        atSecB: number;
+        offsetSec: number;
+        alignedA: {relSec: number; title: string; severity: string}[];
+        alignedB: {relSec: number; title: string; severity: string}[];
+      } | null = null;
+      for (const k of sharedKinds) {
+        const evA = a.events.find(e => e.kind === k);
+        const evB = b.events.find(e => e.kind === k);
+        if (evA && evB) {
+          syncEvent = {
+            kind: k,
+            label: evA.title,
+            atSecA: evA.atSec,
+            atSecB: evB.atSec,
+            offsetSec: Number((evB.atSec - evA.atSec).toFixed(2)),
+            alignedA: a.events.slice(0, 6).map(e => ({relSec: Number((e.atSec - evA.atSec).toFixed(2)), title: e.title, severity: e.severity})),
+            alignedB: b.events.slice(0, 6).map(e => ({relSec: Number((e.atSec - evB.atSec).toFixed(2)), title: e.title, severity: e.severity})),
+          };
+          break;
+        }
+      }
+
       return finalize({
         tool: name,
         ok: true,
         summary: `Comparativa ${a.title} vs ${b.title}: ${diffs.length ? diffs.join(' · ') : 'comportamiento muy similar'}.`,
         data: {
-          sessionA: {id: a.id, title: a.title, durationSec: a.durationSec, objects: a.summary.objectCount, anomalies: a.summary.anomalyCount, changeScore: a.summary.changeScore, tiltDeg: a.sensor?.tiltDeg ?? null},
-          sessionB: {id: b.id, title: b.title, durationSec: b.durationSec, objects: b.summary.objectCount, anomalies: b.summary.anomalyCount, changeScore: b.summary.changeScore, tiltDeg: b.sensor?.tiltDeg ?? null},
+          sessionA: {id: a.id, title: a.title, durationSec: a.durationSec, objects: a.summary.objectCount, anomalies: a.summary.anomalyCount, changeScore: a.summary.changeScore, tiltDeg: a.sensor?.tiltDeg ?? null, captureQuality: a.captureQuality ?? null},
+          sessionB: {id: b.id, title: b.title, durationSec: b.durationSec, objects: b.summary.objectCount, anomalies: b.summary.anomalyCount, changeScore: b.summary.changeScore, tiltDeg: b.sensor?.tiltDeg ?? null, captureQuality: b.captureQuality ?? null},
           diffs,
+          syncEvent,
         },
         evidence: [
           {sessionId: a.id, sessionTitle: a.title, atSec: a.durationSec, note: `Referencia A: ${a.summary.headline}`},
@@ -564,6 +597,54 @@ export function runTool(
         }
       }
 
+      // Factor 3: Calidad de captura / referencia no fiable (captureQuality)
+      const lowQualSeries = list.map(s => s.captureQuality?.grade === 'baja' ? 2 : s.captureQuality?.grade === 'media' ? 1 : 0);
+      if (lowQualSeries.some(v => v > 0)) {
+        const firstLowIdx = lowQualSeries.findIndex(v => v > 0);
+        const qP = pearson(lowQualSeries, targetSeries);
+        const qRho = spearman(lowQualSeries, targetSeries);
+        candidates.push({
+          name: 'caída de calidad de captura',
+          kind: 'framing',
+          cpIndex: firstLowIdx,
+          cpSessionId: firstLowIdx >= 0 ? list[firstLowIdx]!.id : undefined,
+          cpSessionTitle: firstLowIdx >= 0 ? list[firstLowIdx]!.title : undefined,
+          r: qP?.r ?? 0,
+          rho: qRho ?? 0,
+          matchesOnset: targetCp.found && firstLowIdx === targetCp.index,
+          detail: `degradación desde #${firstLowIdx + 1} (${list[firstLowIdx]!.captureQuality?.note ?? 'calidad reducida'}), r = ${(qP?.r ?? 0).toFixed(2)}`,
+        });
+      }
+
+      // Factor 4: Inclinación registrada por el sensor del dispositivo
+      const tiltVals = list.map(s => s.sensor?.tiltDeg);
+      if (tiltVals.filter((v): v is number => typeof v === 'number').length >= 4) {
+        const cleanTilts = tiltVals.map(v => typeof v === 'number' ? v : 0);
+        const tCp = detectChangePoint(cleanTilts);
+        const tP = pearson(cleanTilts, targetSeries);
+        const tRho = spearman(cleanTilts, targetSeries);
+        candidates.push({
+          name: 'inclinación del dispositivo (sensor)',
+          kind: 'sensor',
+          cpIndex: tCp.index,
+          cpSessionId: tCp.found ? list[tCp.index]!.id : undefined,
+          cpSessionTitle: tCp.found ? list[tCp.index]!.title : undefined,
+          r: tP?.r ?? 0,
+          rho: tRho ?? 0,
+          matchesOnset: targetCp.found && tCp.found && tCp.index === targetCp.index,
+          detail: tCp.found
+            ? `cambio en #${tCp.index + 1} (${tCp.beforeMean.toFixed(1)}° → ${tCp.afterMean.toFixed(1)}°), r = ${(tP?.r ?? 0).toFixed(2)}`
+            : `sin cambio brusco de inclinación (r = ${(tP?.r ?? 0).toFixed(2)})`,
+        });
+      }
+
+      // Comprobación de comparabilidad entre sesiones (escenas mezcladas o baja calidad)
+      const sceneSet = new Set(list.map(s => s.sceneTag));
+      const lowQualityCount = list.filter(s => s.captureQuality?.grade === 'baja' || s.captureQuality?.referenceReliable === false).length;
+      const qualityCaveats: string[] = [];
+      if (sceneSet.size > 1) qualityCaveats.push(`se mezclan ${sceneSet.size} escenas distintas (${[...sceneSet].join(', ')})`);
+      if (lowQualityCount > 0) qualityCaveats.push(`${lowQualityCount}/${list.length} sesión(es) tienen calidad de captura baja o referencia desplazada`);
+
       // Ordenar por coincidencia exacta de inicio + fuerza de correlación
       candidates.sort((a, b) => Number(b.matchesOnset) - Number(a.matchesOnset) || Math.abs(b.r) - Math.abs(a.r));
       const winner = candidates[0];
@@ -594,6 +675,10 @@ export function runTool(
         }
       }
 
+      const baseUncertainty = tieOnset
+        ? `Confusión temporal: ${winner!.name} y ${runnerUp!.name} cambiaron en la misma sesión. Hace falta variar solo uno de los dos.`
+        : 'Un desfase temporal descarta el factor tardío como causa inicial, pero no prueba causalidad directa sin intervención controlada.';
+
       return finalize({
         tool: name,
         ok: true,
@@ -603,12 +688,13 @@ export function runTool(
           targetChangePointIndex: targetCp.index,
           targetPivotTitle: targetCp.found ? list[targetCp.index]!.title : null,
           confounded: tieOnset,
+          winner: tieOnset ? 'confounded' : (winner?.matchesOnset ? winner.name : null),
+          comparableScenesCount: sceneSet.size,
+          lowQualitySessions: lowQualityCount,
           candidates,
         },
         evidence,
-        uncertainty: tieOnset
-          ? `Confusión temporal: ${winner!.name} y ${runnerUp!.name} cambiaron en la misma sesión. Hace falta variar solo uno de los dos.`
-          : 'Un desfase temporal descarta el factor tardío como causa inicial, pero no prueba causalidad directa sin intervención controlada.',
+        uncertainty: qualityCaveats.length ? `${baseUncertainty} Atención: ${qualityCaveats.join('; ')}.` : baseUncertainty,
       });
     }
 

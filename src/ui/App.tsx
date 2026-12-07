@@ -384,7 +384,12 @@ function Intro({
           <div class="recovery-banner" role="alert">
             <div>
               <strong>Sesión interrumpida recuperable ({draftSec.toFixed(0)} s)</strong>
-              <p class="faint">La observación se detuvo inesperadamente. Puedes guardarla anotando el hueco.</p>
+              <p class="faint">
+                La observación se detuvo inesperadamente
+                {interruptedDraft.value?.objectCount ? ` con ${interruptedDraft.value.objectCount} elemento(s)` : ''}
+                {interruptedDraft.value?.privacyMode === 'aggregate' ? ' en modo agregado (sin trayectorias individuales)' : ''}.
+                Puedes guardarla anotando el hueco.
+              </p>
             </div>
             <div class="row">
               <button type="button" class="btn small primary" onClick={onRecover}>Recuperar</button>

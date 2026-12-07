@@ -124,11 +124,13 @@ test('ciclo de aprendizaje REAL (capacidad general T4): adoptar cambia priorVisu
   assert.equal(proposal.validationReport?.passed, true);
 
   await adoptLearningCycle(proposal.id);
-  assert.ok(runtimePolicy.value.priorSoftMargin >= 0.95, 'adoptar debe modificar realmente runtimePolicy');
-  assert.equal(priorVisual(borderline, null), null, 'tras adoptar, la sugerencia inestable deja de mostrarse');
+  assert.ok((runtimePolicy.value.priorClassPenalty['raton'] ?? 0) <= -0.3, 'adoptar debe aplicar penalización quirúrgica por clase en runtimePolicy');
+  assert.equal(runtimePolicy.value.priorSoftMargin, 0.8, 'con una sola clase ambigua no debe subir el margen global y dañar otras clases');
+  assert.equal(priorVisual(borderline, null), null, 'tras adoptar, la sugerencia inestable de raton deja de mostrarse');
 
   await revertLearningCycle(proposal.id);
-  assert.equal(runtimePolicy.value.priorSoftMargin, 0.8, 'revertir debe restaurar el umbral exacto anterior');
+  assert.equal(runtimePolicy.value.priorClassPenalty['raton'], undefined, 'revertir debe limpiar la penalización por clase');
+  assert.equal(runtimePolicy.value.priorSoftMargin, 0.8, 'revertir debe conservar el umbral base exacto');
   assert.equal(priorVisual(borderline, null)?.tier, 'soft', 'tras revertir, el comportamiento original vuelve exactamente');
 
   await _setHeadForTest(null);
@@ -402,4 +404,158 @@ test('auditoría 7: pregunta causal combinada (luz vs encuadre) desenreda orden 
   await refreshSavedInvestigations();
   assert.equal(savedInvestigations.value[0]!.changedSinceSave, true, 'al añadir las sesiones nuevas la investigación guardada debe marcarse como actualizada');
 });
+
+test('auditoría 8 (fallo reproducido #2): recuperación en modo Calle agregada conserva 2 elementos, 0 trayectorias, marca session_gap y evita duplicados', async () => {
+  const {interruptedDraft, recoverInterruptedObservation} = await import('../../src/intelligence/observer.ts');
+  sessions.value = [];
+  const startedAt = Date.now() - 25_000;
+  const lastSavedAt = Date.now() - 8_000;
+  interruptedDraft.value = {
+    draftId: 'ses:agg-recover-test',
+    startedAt,
+    lastSavedAt,
+    sceneTag: 'calle-agregada',
+    privacyMode: 'aggregate',
+    zones: [{id: 'z-1', name: 'Paso central', kind: 'line', box: {x: 0.48, y: 0.1, w: 0.04, h: 0.8}}],
+    events: [{id: 'ev-1', atSec: 4.5, kind: 'line_cross', title: 'Cruce en Paso central', detail: 'Paso agregado.', severity: 'info'}],
+    trajectories: [],
+    objectCount: 2,
+    aggregate: {
+      bins: [{tSec: 0, count: 2}],
+      lineCrossings: {'Paso central': 2},
+      zoneEntries: {},
+      meanDwellSec: 3.4,
+    },
+    maxChangeScore: 0.18,
+    cameraMovedCount: 0,
+    referenceReliable: true,
+  };
+
+  // Disparamos dos llamadas simultáneas para verificar lock + idempotencia ante doble toque
+  const [first, second] = await Promise.all([recoverInterruptedObservation(), recoverInterruptedObservation()]);
+  assert.ok(first, 'debe recuperar la sesión agregada');
+  assert.equal(first.id, 'ses:agg-recover-test');
+  assert.equal(second?.id, first.id, 'doble toque concurrente debe devolver la misma sesión sin duplicar');
+  assert.equal(first.summary.objectCount, 2, 'debe conservar el recuento real de 2 elementos');
+  assert.equal(first.trajectories.length, 0, 'en modo agregado no debe almacenar trayectorias individuales');
+  assert.equal(first.aggregate?.lineCrossings['Paso central'], 2, 'debe restaurar los cruces agregados');
+  assert.ok(first.events.some(e => e.kind === 'session_gap'), 'debe marcar el hueco con un evento session_gap');
+  assert.equal(sessions.value.filter(s => s.id === 'ses:agg-recover-test').length, 1, 'no debe haber duplicados');
+
+  // Reintentar con el mismo borrador reinyectado tampoco debe duplicar
+  interruptedDraft.value = {
+    draftId: 'ses:agg-recover-test',
+    startedAt, lastSavedAt, sceneTag: 'calle-agregada', privacyMode: 'aggregate',
+    zones: [], events: [], trajectories: [], objectCount: 2, maxChangeScore: 0.18,
+  };
+  const retry = await recoverInterruptedObservation();
+  assert.equal(retry?.id, 'ses:agg-recover-test');
+  assert.equal(sessions.value.filter(s => s.id === 'ses:agg-recover-test').length, 1, 'reintentar tras fallo al limpiar borrador no duplica la sesión');
+});
+
+test('auditoría 9: extractMotionBlobs separa 2 objetos simultáneos y rechaza reflejos débiles y cambio global de luz', async () => {
+  const {extractMotionBlobs} = await import('../../src/intelligence/video.ts');
+  const w = 32, h = 24;
+  const base = new Float32Array(w * h).fill(100);
+
+  // Caso 1: 2 objetos distintos con contraste sólido (+85 y -75) + cambio global de iluminación (+25)
+  const twoObjects = new Float32Array(w * h).fill(125);
+  for (let y = 4; y <= 8; y++) for (let x = 3; x <= 7; x++) twoObjects[y * w + x] = 210;
+  for (let y = 14; y <= 18; y++) for (let x = 22; x <= 26; x++) twoObjects[y * w + x] = 50;
+  const blobs = extractMotionBlobs(base, twoObjects, w, h);
+  assert.equal(blobs.length, 2, `debe detectar exactamente 2 objetos independientes compensando luz global, detectó ${blobs.length}`);
+
+  // Caso 2: reflejo/sombra difusa débil (+25 en parche pequeño, debajo del pico mínimo de 32)
+  const glare = new Float32Array(base);
+  for (let y = 5; y <= 9; y++) for (let x = 5; x <= 9; x++) glare[y * w + x] = 126;
+  assert.equal(extractMotionBlobs(base, glare, w, h).length, 0, 'un reflejo/sombra débil no debe producir falsos objetos');
+
+  // Caso 3: cambio uniforme global de luz (+60 en toda la imagen)
+  const globalShift = new Float32Array(w * h).fill(160);
+  assert.equal(extractMotionBlobs(base, globalShift, w, h).length, 0, 'un cambio uniforme de luz en toda la escena debe compensarse completamente');
+
+  // Caso 4: fondo adaptativo conserva el contraste de un objeto estacionario sin absorberlo mientras compensa luz global
+  const {updateAdaptiveBackground} = await import('../../src/intelligence/video.ts');
+  const nextBg = updateAdaptiveBackground(base, twoObjects);
+  assert.equal(extractMotionBlobs(nextBg, twoObjects, w, h).length, 2, 'tras actualizar el fondo adaptativo, ambos objetos siguen detectándose aunque se muevan despacio');
+});
+
+test('auditoría 10: reanalyzeSessionTrajectories aplica nuevas zonas y líneas sobre una grabación ya guardada', async () => {
+  const {reanalyzeSessionTrajectories} = await import('../../src/intelligence/video.ts');
+  const baseSession: SessionRecord = {
+    id: 'ses-old-vid', title: 'Rampa · Vídeo antiguo', sceneTag: 'rampa', mode: 'video',
+    startedAt: 1000, endedAt: 11000, durationSec: 10, calibrated: false,
+    zones: [],
+    trajectories: [{
+      id: 'tr-1', trackId: 1, label: 'objeto en movimiento', conceptId: null, startSec: 0, endSec: 5, dwellSec: 5,
+      points: [{t: 0, x: 0.1, y: 0.5}, {t: 2.5, x: 0.5, y: 0.5}, {t: 5, x: 0.9, y: 0.5}],
+    }],
+    events: [],
+    summary: {objectCount: 1, eventCount: 0, anomalyCount: 0, changeScore: 0.1, headline: 'Sin zonas'},
+    updatedAt: 11000,
+  };
+  const newZones = [
+    {id: 'z-mid', name: 'Meta intermedia', kind: 'line' as const, box: {x: 0.48, y: 0.1, w: 0.04, h: 0.8}},
+    {id: 'z-end', name: 'Zona final', kind: 'zone' as const, box: {x: 0.75, y: 0.2, w: 0.2, h: 0.6}},
+  ];
+  const updated = reanalyzeSessionTrajectories(baseSession, newZones);
+  assert.equal(updated.zones.length, 2);
+  assert.ok(updated.events.some(e => e.kind === 'line_cross' && e.title.includes('Meta intermedia')), 'debe detectar el nuevo cruce al re-analizar');
+  assert.ok(updated.events.some(e => e.kind === 'zone_enter' && e.title.includes('Zona final')), 'debe detectar la entrada en la nueva zona');
+});
+
+test('auditoría 11: compare_two_sessions sincroniza por evento común (syncEvent) y disentangle_causes revisa calidad y comparabilidad', async () => {
+  const {runTool} = await import('../../src/intelligence/tools.ts');
+  const {streetSessions, lightCsv} = makeStreetSessions();
+  // Sesión A entra en Paso en t=10 s; Sesión B (desfasada) entra en Paso en t=16,5 s -> desfase +6,5 s
+  const sesA = streetSessions[0]!;
+  const sesB: SessionRecord = {
+    ...streetSessions[3]!,
+    captureQuality: {fps: 3.1, shakeEvents: 2, lightShifts: 3, referenceReliable: false, grade: 'baja', note: 'encuadre inestable'},
+    events: [
+      {id: 'b-e1', atSec: 16.5, kind: 'zone_enter', title: 'Entrada en Paso', detail: 'Paso detectado.', severity: 'info'},
+      {id: 'b-e2', atSec: 21.5, kind: 'anomaly', title: 'Caída brusca', detail: 'Solo 5 elementos.', severity: 'anomaly'},
+    ],
+  };
+
+  const cmp = runTool('compare_two_sessions', {sessionA: sesA.id, sessionB: sesB.id}, {sessions: [sesA, sesB], sources: [], rules: [], hypotheses: []});
+  assert.equal(cmp.ok, true);
+  const cmpData = cmp.data as {syncEvent?: {offsetSec: number; atSecA: number; atSecB: number; alignedB: {relSec: number}[]}};
+  assert.ok(cmpData.syncEvent, 'debe calcular sincronización por evento común');
+  assert.equal(cmpData.syncEvent.offsetSec, 6.5);
+  assert.equal(cmpData.syncEvent.atSecA, 10);
+  assert.equal(cmpData.syncEvent.atSecB, 16.5);
+  assert.equal(cmpData.syncEvent.alignedB[0]!.relSec, 0, 'el evento ancla debe alinearse a t=0 s');
+
+  // disentangle_causes con sesiones mezcladas de distinta escena y baja calidad
+  const mixed = [
+    ...streetSessions.slice(0, 3),
+    sesB,
+    {...streetSessions[4]!, sceneTag: 'otra-escena'},
+    streetSessions[5]!,
+  ];
+  const dis = runTool('disentangle_causes', {}, {sessions: mixed, sources: [lightCsv], rules: [], hypotheses: []});
+  assert.equal(dis.ok, true);
+  const disData = dis.data as {lowQualitySessions?: number; comparableScenesCount?: number};
+  assert.equal(disData.lowQualitySessions, 1);
+  assert.equal(disData.comparableScenesCount, 2);
+  assert.ok(/escenas distintas|calidad baja/i.test(dis.uncertainty ?? ''), `debe advertir en incertidumbre sobre escenas distintas y calidad baja: ${dis.uncertainty}`);
+});
+
+test('auditoría 12: stripLocal marca videoMeta.persistedLocally = false al salir del dispositivo', async () => {
+  const {stripLocal} = await import('../../src/memory/db.ts');
+  const session: SessionRecord = {
+    id: 'ses-vid-sync', title: 'Vídeo local', sceneTag: 'mesa', mode: 'video',
+    startedAt: 1000, endedAt: 5000, durationSec: 4, calibrated: false,
+    zones: [], trajectories: [], events: [],
+    videoName: 'clip.webm',
+    videoMeta: {sizeBytes: 2_500_000, mimeType: 'video/webm', totalDurationSec: 4, persistedLocally: true},
+    summary: {objectCount: 1, eventCount: 0, anomalyCount: 0, changeScore: 0.1, headline: 'ok'},
+    updatedAt: 5000,
+  };
+  const remote = stripLocal(session) as SessionRecord;
+  assert.equal(remote.videoMeta?.persistedLocally, false, 'al sincronizar no debe afirmar que el vídeo está guardado en el otro dispositivo');
+  assert.equal(remote.videoMeta?.sizeBytes, 2_500_000, 'debe conservar metadatos de tamaño para transparencia');
+});
+
 
