@@ -15,6 +15,8 @@ export interface ModelSpec {
 export const models: Record<string, ModelSpec> = {
   dinov2s: {id: 'dinov2s', title: 'Reconocimiento semántico (DINOv2-S)', file: 'models/dinov2s-q8.onnx', bytes: 24446700,
     sha256: 'c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb', license: 'Apache-2.0', essential: true},
+  dinov2sT3: {id: 'dinov2sT3', title: 'Conocimiento previo experimental (DINOv2-S T3)', file: 'models/dinov2s-t3-q8.onnx', bytes: 23124481,
+    sha256: 'df905f94f98898ad8cf45d4b4e319869f81ac06f22257671f4bec1a59500c849', license: 'Apache-2.0 / CC-BY-4.0', essential: false},
   depth: {id: 'depth', title: 'Profundidad relativa (Depth Anything V2 Small)', file: 'depth/model.onnx', bytes: 27258801,
     sha256: 'fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d', license: 'Apache-2.0', essential: false}
 };

@@ -6,11 +6,11 @@ import {signal} from '@preact/signals';
 import type {Box} from '../core/types.ts';
 import {record, timing} from '../core/diagnostics.ts';
 import {draw, bitmap} from '../camera/camera.ts';
-import {detect, embed} from './workers.ts';
+import {detect, embed, embedPrior} from './workers.ts';
 import {Tracker, iou, type Track} from './tracking.ts';
 import {spanishLabel} from './labels.ts';
 import {recognize, modelVersion, liveConcepts, conceptName} from '../memory/knowledge.ts';
-import {priorActive, priorFor} from './experimental.ts';
+import {priorActive, priorFor, priorNeedsDedicatedExtractor} from './experimental.ts';
 import type {PriorSuggestion} from './prior.ts';
 
 export interface Recognition {
@@ -137,19 +137,26 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
   if (!force && now - lastEmbed < Math.max(450, embedAvg * 2.2) * (saver.value ? 2 : 1)) return;
   lastEmbed = now;
   const crop = draw(video, target.box, 256, true);
+  if (!learned) {
+    // Solo el conocimiento previo: no hay conceptos del usuario con los que comparar.
+    const res = priorNeedsDedicatedExtractor()
+      ? await embedPrior([await bitmap(crop)])
+      : await embed([await bitmap(crop)]);
+    if (my !== token) return;
+    embedAvg = embedAvg * 0.7 + res.ms * 0.3;
+    timing('embed', res.ms);
+    perf.value = {...perf.value, embedMs: Math.round(embedAvg)};
+    const prior = priorFor(res.vectors[0]!, res.means?.[0]);
+    focus.value = {...target, recognition: {conceptId: null, name: null, bestName: null, score: 0, margin: 0, threshold: 1,
+      reason: 'prior-only', stable: false, at: Date.now(), second: null, best: null, prior}};
+    return;
+  }
   const {vectors, means, ms} = await embed([await bitmap(crop)]);
   if (my !== token) return;
   embedAvg = embedAvg * 0.7 + ms * 0.3;
   timing('embed', ms);
   perf.value = {...perf.value, embedMs: Math.round(embedAvg)};
-  const prior = priorFor(vectors[0]!, means?.[0]);
   lastObserved = {vector: vectors[0]!, crop, at: Date.now()};
-  if (!learned) {
-    // Solo el conocimiento previo: no hay conceptos del usuario con los que comparar.
-    focus.value = {...target, recognition: {conceptId: null, name: null, bestName: null, score: 0, margin: 0, threshold: 1,
-      reason: 'prior-only', stable: false, at: Date.now(), second: null, best: null, prior}};
-    return;
-  }
   const d = recognize(vectors[0]!);
   history = [...history.filter(h => h.key === key), {key, conceptId: d.conceptId, score: d.score}].slice(-5);
   // Fusión temporal por voto: la interpretación mostrada es la mayoritaria en las últimas 5 observaciones del mismo
@@ -159,6 +166,16 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
   const stable = fused.count >= 2 && fused.count * 2 > history.length;
   const shown = fused.conceptId === d.conceptId ? d : {...d, conceptId: fused.conceptId, reason: fused.conceptId ? 'accepted' as const : d.reason,
     score: fused.score, name: fused.conceptId ? conceptName(fused.conceptId) : null};
+  let prior: PriorSuggestion | null = null;
+  if (priorActive() && !shown.conceptId) {
+    if (priorNeedsDedicatedExtractor()) {
+      const resT3 = await embedPrior([await bitmap(crop)]);
+      if (my !== token) return;
+      prior = priorFor(resT3.vectors[0]!, resT3.means?.[0]);
+    } else {
+      prior = priorFor(vectors[0]!, means?.[0]);
+    }
+  }
   focus.value = {...target, recognition: {conceptId: shown.conceptId, name: shown.name, bestName: d.bestName, score: shown.score, margin: d.margin,
     threshold: d.threshold, reason: shown.reason, stable, at: Date.now(), second: d.second, best: d.best, votes: fused.count, observations: history.length, prior}};
 }

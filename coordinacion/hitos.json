@@ -1106,7 +1106,7 @@
       "fase": "F2",
       "tipo": "entrega",
       "titulo": "T3: ajuste fino real del extractor (DINOv2-S parcial + outlier exposure) sobre el lote T2-X certificado, búsqueda libre y desarrollo final único",
-      "estado": "pendiente",
+      "estado": "integrada",
       "depende_de": [
         "F2-T2"
       ],
@@ -1119,8 +1119,18 @@
       "prioridad": 1,
       "rama": "axiom3/antigravity",
       "limites": "Ampliación T2 (presupuesto.json F2): hosts declarados, sin tope de horas, 0 USD; sin conjuntos sellados",
-      "autorizacion": "Propietario 2026-12-06 («va a hacer literalmente todo anti-gravity, incluido un entrenamiento masivo»)",
-      "siguiente_accion": "antigravity ejecuta el encargo T3."
+      "autorizacion": "Propietario 2026-12-06 («va a hacer literalmente todo anti-gravity, incluido un entrenamiento masivo»; publicación en main autorizada 2026-12-06)",
+      "siguiente_accion": "Integrado en main detrás de «Modelos experimentales» (t3-s01-soup-e02-e07: desarrollo final precisión 0,9775, LI 0,9661, cobertura 0,4560, LI 0,4345, AUROC 0,9546, ECE 0,0216). Pendiente medir latencia real en iPhone 13.",
+      "auditoria": "coordinacion/solicitudes/antigravity-20261206-t3-entrega.md",
+      "commits": {
+        "publicado": [
+          "34bf4191576726241c65d057ad934aed2d73ce82",
+          "f664f9398b0055da3d1a331354e535aaeb285aec"
+        ],
+        "integrado": [
+          "f664f9398b0055da3d1a331354e535aaeb285aec"
+        ]
+      }
     }
   ]
 }
