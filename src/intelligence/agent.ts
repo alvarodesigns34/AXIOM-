@@ -147,16 +147,22 @@ export async function runMistralAgent(
       if (verified) pushEv(verified);
     }
 
+    // Priorizar citas con instante exacto `atSec` para saltar directamente al fotograma/evento correcto
+    const sortBySpecificity = (a: EvidenceRef, b: EvidenceRef) =>
+      Number(b.atSec !== undefined) - Number(a.atSec !== undefined);
+    const uniqueSummaries = [...new Set(toolsUsed.map(t => t.summary).filter(Boolean))];
+    const orderedEvidence = [...mergedEvidence].sort(sortBySpecificity).slice(0, 6);
+
     const extraUnc = discardedCitations > 0
       ? ` Se descartaron ${discardedCitations} cita(s) remota(s) fuera de la duración real de la sesión.`
       : '';
-    const finalAnswer = ans.answer.trim() || toolsUsed.map(t => t.summary).join(' ') || 'Sin hallazgos concluyentes.';
+    const finalAnswer = ans.answer.trim() || uniqueSummaries.join(' ') || 'Sin hallazgos concluyentes.';
     return {
       result: {
         question,
         answer: finalAnswer,
-        findings: ans.findings.length ? ans.findings : toolsUsed.map(t => t.summary).slice(0, 5),
-        evidence: mergedEvidence.slice(0, 6),
+        findings: ans.findings.length ? ans.findings : uniqueSummaries.slice(0, 5),
+        evidence: orderedEvidence,
         uncertainty: (ans.uncertainty || 'Las conclusiones de Mistral son hipótesis contrastables; verifica las sesiones citadas.') + extraUnc,
         toolsUsed,
         nextObservation: ans.next_observation || undefined,
@@ -173,13 +179,26 @@ export async function runMistralAgent(
     };
   }
 
+  const uniqueFallback = [...new Set(toolsUsed.map(t => t.summary).filter(Boolean))];
+  const dedupEv: EvidenceRef[] = [];
+  const seenFallback = new Set<string>();
+  for (const ev of localEvidence) {
+    const v = verifyEvidenceRef(ev, ctx.sessions);
+    if (!v) continue;
+    const k = `${v.sessionId}|${v.atSec ?? ''}|${v.note.slice(0, 36)}`;
+    if (seenFallback.has(k)) continue;
+    seenFallback.add(k);
+    dedupEv.push(v);
+  }
+  dedupEv.sort((a, b) => Number(b.atSec !== undefined) - Number(a.atSec !== undefined));
+
   return {
     result: {
       question,
-      answer: toolsUsed.length ? toolsUsed.map(t => t.summary).join(' ') : 'No se pudo completar la síntesis remota.',
-      findings: toolsUsed.map(t => t.summary).slice(0, 5),
-      evidence: localEvidence.slice(0, 6),
-      uncertainty: 'El agente alcanzó el máximo de pasos antes de emitir conclusión final; se muestran los cálculos locales ejecutados.',
+      answer: uniqueFallback.length ? uniqueFallback.join(' ') : 'No se pudo completar la síntesis remota.',
+      findings: uniqueFallback.slice(0, 5),
+      evidence: dedupEv.slice(0, 6),
+      uncertainty: 'El agente alcanzó el máximo de pasos antes de emitir conclusión final; se muestran los cálculos locales ejecutados y verificados.',
       toolsUsed,
       source: 'mistral',
       costMicroUsd: totalCost,

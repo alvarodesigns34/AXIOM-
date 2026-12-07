@@ -11,6 +11,8 @@ public/vendor/
 experiments/__pycache__/
 __pycache__/
 # AXIOM 3.0: datos, pesos y vectores locales de la fábrica (nunca en git; se registran por SHA-256)
+local/
+salida/
 fabrica/**/local/
 fabrica/**/salida/
 *.onnx.data

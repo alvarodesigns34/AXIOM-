@@ -1,0 +1,77 @@
+{
+  "fecha": "2026-12-07",
+  "motor": "onnxruntime-web 1.31.1 WASM 1 hilo (mismo entorno que la PWA)",
+  "nota_honesta": "Medición en navegadores emulados en VM Linux (2 vCPU). Los tiempos y memoria reales en iPad A16 11\" y iPhone 13 físicos deben validarse en hardware físico.",
+  "resultados": {
+    "chromium_ipad_11_horizontal_emulado": {
+      "dinov2s-t3-q8": {
+        "ok": true,
+        "bytes": 23124481,
+        "mb": 23.12,
+        "fetchMs": 444,
+        "initMs": 2789,
+        "warmupMs": 1464,
+        "p50Ms": 947,
+        "p90Ms": 972,
+        "outDims": [
+          1,
+          257,
+          384
+        ],
+        "jsHeapMbBefore": 2,
+        "jsHeapMbAfter": 30
+      },
+      "siglip2-b16-q4": {
+        "ok": true,
+        "bytes": 63211872,
+        "mb": 63.21,
+        "fetchMs": 535,
+        "initMs": 1430,
+        "warmupMs": 2967,
+        "p50Ms": 2723,
+        "p90Ms": 2727,
+        "outDims": [
+          1,
+          768
+        ],
+        "jsHeapMbBefore": 2,
+        "jsHeapMbAfter": 68
+      }
+    },
+    "webkit_iphone_13_emulado": {
+      "dinov2s-t3-q8": {
+        "ok": true,
+        "bytes": 23124481,
+        "mb": 23.12,
+        "fetchMs": 245,
+        "initMs": 2160,
+        "warmupMs": 1135,
+        "p50Ms": 873,
+        "p90Ms": 884,
+        "outDims": [
+          1,
+          257,
+          384
+        ],
+        "jsHeapMbBefore": null,
+        "jsHeapMbAfter": null
+      },
+      "siglip2-b16-q4": {
+        "ok": true,
+        "bytes": 63211872,
+        "mb": 63.21,
+        "fetchMs": 533,
+        "initMs": 1482,
+        "warmupMs": 2667,
+        "p50Ms": 2482,
+        "p90Ms": 2497,
+        "outDims": [
+          1,
+          768
+        ],
+        "jsHeapMbBefore": null,
+        "jsHeapMbAfter": null
+      }
+    }
+  }
+}

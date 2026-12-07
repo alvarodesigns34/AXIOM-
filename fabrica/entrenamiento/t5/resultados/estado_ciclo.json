@@ -1,0 +1,59 @@
+{
+  "version_activa": "t4-cabeza-v3@3.0.0",
+  "historial": [
+    {
+      "accion": "aplicar",
+      "en": "2026-12-07T23:05:59Z",
+      "version": "t4-cabeza-v3@3.0.0",
+      "variante": "1C_t4_v3_destilado_siglip2_mistral",
+      "sha256": "f9f5241a9fc07e5465aaf19ff542217e47c40e39ff4d071f661529120fa65a67",
+      "paridad_ts": {
+        "total": 64,
+        "exactos": 64,
+        "maxDiff": 8.234e-07
+      },
+      "ganancia_cobertura_reservado": 0.0807
+    },
+    {
+      "accion": "revertir",
+      "en": "2026-12-07T23:05:59Z",
+      "restaurada": "t4-cabeza-v2@2.0.0",
+      "sha256": "6c4970c6213e6dffffe2e4678842f03a5b3e580f51c260b974e3f0f321730809"
+    },
+    {
+      "accion": "aplicar",
+      "en": "2026-12-07T23:05:59Z",
+      "version": "t4-cabeza-v3@3.0.0",
+      "variante": "1C_t4_v3_destilado_siglip2_mistral",
+      "sha256": "f9f5241a9fc07e5465aaf19ff542217e47c40e39ff4d071f661529120fa65a67",
+      "paridad_ts": {
+        "total": 64,
+        "exactos": 64,
+        "maxDiff": 8.234e-07
+      },
+      "ganancia_cobertura_reservado": 0.0807
+    },
+    {
+      "accion": "aplicar",
+      "en": "2026-12-07T23:08:01Z",
+      "version": "t4-cabeza-v3@3.0.0",
+      "variante": "1C_t4_v3_destilado_siglip2_mistral",
+      "sha256": "f9f5241a9fc07e5465aaf19ff542217e47c40e39ff4d071f661529120fa65a67",
+      "paridad_ts": {
+        "total": 64,
+        "exactos": 64,
+        "maxDiff": 8.234e-07
+      },
+      "ganancia_cobertura_reservado": 0.0807
+    }
+  ],
+  "respaldo": {
+    "timestamp": "2026-12-07T23:08:01Z",
+    "prev_head_ruta": "public/models/cabezas/t4-cabeza-v2-2.0.0.json",
+    "prev_head_sha256": "6c4970c6213e6dffffe2e4678842f03a5b3e580f51c260b974e3f0f321730809",
+    "prev_modelo_id": "t4-cabeza-v2",
+    "prev_version": "2.0.0",
+    "prev_archivo": "t4-cabeza-v2-2.0.0.json",
+    "prev_activa": null
+  }
+}

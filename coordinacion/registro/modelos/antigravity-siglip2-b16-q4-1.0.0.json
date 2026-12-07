@@ -1,0 +1,113 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "siglip2-b16-q4",
+  "version": "1.0.0",
+  "carril": "antigravity",
+  "tarea": "extractor",
+  "estado": "experimento",
+  "fecha": "2026-12-07",
+  "arquitectura": "Torre visual de SigLIP 2 ViT-B/16 (224×224, salida pooler 768D) cuantizada a pesos 4 bits (MatMul4BitsQuantizer, bloque 32) en ONNX, junto con cabeza híbrida WiSE-FT de 90 categorías (t5-siglip2-cabeza@1.0.0).",
+  "parametros": 92900000,
+  "origen": {
+    "padre": "siglip2-base-patch16-224@1.0.0",
+    "url": "https://huggingface.co/google/siglip2-base-patch16-224",
+    "receta": "fabrica/entrenamiento/t5/exportar_siglip2.py",
+    "commit": "122edc8",
+    "semillas": [
+      42
+    ]
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "Apache-2.0",
+      "url": "https://huggingface.co/google/siglip2-base-patch16-224/raw/main/README.md",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-07",
+      "uso_comercial": true,
+      "restricciones": "Derivado por exportación ONNX y cuantización Q4 de google/siglip2-base-patch16-224 (revisión 75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2, Apache-2.0)."
+    },
+    "codigo": {
+      "nombre": "Apache-2.0",
+      "url": "https://github.com/google-research/big_vision/blob/main/LICENSE",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-07",
+      "uso_comercial": true
+    },
+    "datos": [
+      "openimages-v7",
+      "wikimedia-objetos-2026"
+    ]
+  },
+  "artefactos": [
+    {
+      "ruta": "local/siglip2/siglip2-b16-vision-q4.onnx",
+      "formato": "onnx",
+      "precision": "q4",
+      "bytes": 63211872,
+      "sha256": "b934082b2b7e5c8fb20188012f6878d38fa35746c66ff4fe9ed4e95d9ae652a0"
+    },
+    {
+      "ruta": "local/t5/t5-siglip2-cabeza-1.0.0.json",
+      "formato": "json",
+      "precision": "fp32",
+      "bytes": 370690,
+      "sha256": "24295fabf75f7ef958daa64620098ab95ae4d4c2cceeafc49c3bd9f9c907dfa7"
+    }
+  ],
+  "interfaz": {
+    "espacio": "siglip2-b16-q4-pooler-v1",
+    "clases": "1.0.0",
+    "entrada": {
+      "nombre": "pixel_values",
+      "tipo": "float32",
+      "forma": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "preprocesado": {
+        "tamano": 224,
+        "canales": "RGB",
+        "escala": "1/255",
+        "media": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "desviacion": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "redimensionado": "Bilineal a 224×224"
+      }
+    },
+    "salida": {
+      "nombre": "pooler_output",
+      "tipo": "float32",
+      "forma": [
+        1,
+        768
+      ],
+      "dimension": 768,
+      "normalizada_l2": false,
+      "extraccion": "pooler"
+    }
+  },
+  "compatibilidad": {
+    "opset": 17,
+    "ort_web": "1.31.1",
+    "wasm_un_hilo": true,
+    "probado_safari_ios": false,
+    "probado_iphone13": false
+  },
+  "coste": {
+    "latencia_ms_p50": 2482,
+    "latencia_ms_p90": 2497,
+    "entorno_latencia": "ONNX Runtime Web 1.31.1 WASM 1 hilo (63,21 MB): 2482 ms p50 / 2497 ms p90 en WebKit emulado iPhone 13 y 2723 ms p50 / 2727 ms p90 (+66 MB heap JS) en Chromium emulado iPad 11 horizontal (VM Linux 2 vCPU). Pendiente de medir en hardware físico iPad A16 / iPhone 13."
+  },
+  "notas": "Paridad fp32→q4 en imagen real: coseno 0,9687 (frente a 0,8828 en Q8 dinámico por outliers). Salto masivo en escenas reales reservadas Wikimedia (133 título verificado): top-1 87,4%–88,3%, cobertura fuerte 76,6%–79,3% (3× T4 v2), precisión fuerte 93,6%–94,4%, ECE 0,0357–0,0562, 77 casos concretos resueltos. No se sube a git por superar 20 MB (regla AGENTS.md §3.6); se regenera con exportar_siglip2.py o puede alojarse externamente (GitHub Release / R2) como modo opcional de alta precisión."
+}

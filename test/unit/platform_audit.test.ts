@@ -558,4 +558,90 @@ test('auditoría 12: stripLocal marca videoMeta.persistedLocally = false al sali
   assert.equal(remote.videoMeta?.sizeBytes, 2_500_000, 'debe conservar metadatos de tamaño para transparencia');
 });
 
+test('auditoría 13: extractMotionBlobs rechaza reflejos gaussianos intensos (+46) y sombras difusas (-42) manteniendo objetos nítidos', async () => {
+  const {extractMotionBlobs, updateAdaptiveBackground} = await import('../../src/intelligence/video.ts');
+  const w = 32, h = 24;
+  const base = new Float32Array(w * h).fill(115);
+
+  // Escena con objeto real nítido + reflejo gaussiano ancho (+46) + sombra difusa (-42)
+  const frame = new Float32Array(base);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = y * w + x;
+      // Reflejo solar gaussiano suave en (24, 6), sigma ~ 3.2, pico +46
+      const dGlare = Math.hypot(x - 24, y - 6);
+      if (dGlare <= 9) frame[idx] = frame[idx]! + 46 * Math.exp(-(dGlare * dGlare) / 10);
+      // Sombra difusa en (8, 17), sigma ~ 3.2, pico -42
+      const dShadow = Math.hypot(x - 8, y - 17);
+      if (dShadow <= 9) frame[idx] = frame[idx]! - 42 * Math.exp(-(dShadow * dShadow) / 10);
+    }
+  }
+  // Objeto real compacto con borde definido en (10..13, 6..9)
+  for (let y = 6; y <= 9; y++) for (let x = 10; x <= 13; x++) frame[y * w + x] = 205;
+
+  const blobs = extractMotionBlobs(base, frame, w, h);
+  assert.equal(blobs.length, 1, `debe detectar solo el objeto nítido y descartar el reflejo gaussiano +46 y la sombra -42 (detectó ${blobs.length})`);
+  const cx = blobs[0]!.box.x + blobs[0]!.box.w / 2;
+  assert.ok(cx > 0.25 && cx < 0.5, 'el blob detectado debe corresponder al objeto real y no al reflejo ni a la sombra');
+
+  // Fondo adaptativo guiado por máscara: protege la caja del objeto y absorbe lentamente el fondo/reflejo
+  const nextBg = updateAdaptiveBackground(base, frame, 0.08, blobs.map(b => b.box));
+  assert.equal(extractMotionBlobs(nextBg, frame, w, h).length, 1, 'el objeto protegido por máscara debe seguir intacto tras actualizar el fondo');
+});
+
+test('auditoría 14: cabeza T4 v3 publicada cumple formato axiom3-cabeza-1, integridad SHA-256 y coincide con cabeza-activa.json', async () => {
+  const {readFileSync} = await import('node:fs');
+  const {createHash} = await import('node:crypto');
+  const {loadHead, suggest} = await import('../../src/perception/prior.ts');
+  const headPath = 'public/models/cabezas/t4-cabeza-v3-3.0.0.json';
+  const raw = readFileSync(headPath);
+  const headFile = JSON.parse(raw.toString('utf8'));
+  const activa = JSON.parse(readFileSync('public/models/cabeza-activa.json', 'utf8'));
+  assert.equal(createHash('sha256').update(raw).digest('hex'), activa.sha256, 'el SHA-256 de t4-cabeza-v3 debe coincidir con cabeza-activa.json');
+  const loaded = await loadHead(headFile, {espacio: 't3-dinov2s-q8-media-v1', taxonomia: '1.0.0'});
+  assert.equal(loaded.id, 't4-cabeza-v3');
+  assert.equal(loaded.version, '3.0.0');
+  assert.equal(loaded.classes.length, 90);
+  // Verifica que con un vector unitario sintético devuelve una puntuación finita válida
+  const v = new Float32Array(384).fill(1 / Math.sqrt(384));
+  const s = suggest(loaded, v);
+  assert.ok(Number.isFinite(s.score) && s.confidence >= 0 && s.confidence <= 1);
+});
+
+test('auditoría 15: agente Mistral prioriza citas con marca temporal exacta y evita hallazgos duplicados al cerrar por tope de pasos', async () => {
+  const {streetSessions, lightCsv} = makeStreetSessions();
+  let calls = 0;
+  const mockCaller = async () => {
+    calls++;
+    return {
+      cost: 50,
+      model: 'ministral-14b-2512',
+      cached: false,
+      answer: {
+        action: 'call_tools' as const,
+        tool_calls: [{name: 'inspect_session', args_json: JSON.stringify({sessionId: 'pasillo-4'}), reason: 'Inspeccionar eventos con marca temporal'}],
+        answer: '',
+        confidence: 'media' as const,
+        findings: [],
+        evidence_refs: [],
+        uncertainty: '',
+        hypotheses: [],
+        next_observation: '',
+        refusal: '',
+      },
+    };
+  };
+  const out = await runMistralAgent('¿En qué segundo exacto pasó el evento de pasillo-4?', {
+    sessions: streetSessions,
+    sources: [lightCsv],
+    rules: [],
+    hypotheses: [],
+  }, {caller: mockCaller, maxSteps: 2});
+  assert.equal(calls, 2);
+  const uniqueFindings = new Set(out.result.findings);
+  assert.equal(out.result.findings.length, uniqueFindings.size, 'los hallazgos de respaldo nunca deben repetirse al llamar dos veces la misma herramienta');
+  assert.ok(out.result.evidence.length > 0 && out.result.evidence[0]!.atSec !== undefined, 'la primera cita de respaldo debe priorizar el evento con atSec exacto');
+});
+
+
 

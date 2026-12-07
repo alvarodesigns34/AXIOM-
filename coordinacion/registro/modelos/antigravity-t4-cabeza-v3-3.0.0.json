@@ -1,0 +1,92 @@
+{
+  "$schema": "../../contratos/modelo.schema.json",
+  "id": "t4-cabeza-v3",
+  "version": "3.0.0",
+  "carril": "antigravity",
+  "tarea": "clasificador",
+  "estado": "experimento",
+  "fecha": "2026-12-07",
+  "arquitectura": "Cabeza lineal coseno de 90 categorías (axiom3-cabeza-1) acoplada al extractor t3-dinov2s-q8@1.0.0 (media de parches, 384D). Entrenada con 5 477 recortes certificados de Open Images V7 T2-X train + pool real Wikimedia Commons curado con Mistral (contraste contra fuentes independientes Commons + SigLIP 2) y destilación por consenso SigLIP 2 (variante 1C_t4_v3_destilado_siglip2_mistral). Cero bytes y cero ms adicionales respecto a T4 v2.",
+  "parametros": 34650,
+  "origen": {
+    "padre": "t3-dinov2s-q8@1.0.0",
+    "receta": "fabrica/entrenamiento/t5/receta.json",
+    "commit": "122edc8",
+    "semillas": [
+      42
+    ]
+  },
+  "licencias": {
+    "pesos": {
+      "nombre": "CC-BY-4.0",
+      "url": "https://storage.googleapis.com/openimages/web/factsfigures_v7.html#licenses",
+      "verificada": true,
+      "por": "antigravity",
+      "fecha": "2026-12-07",
+      "uso_comercial": true,
+      "restricciones": "Derivada de Open Images V7 (CC BY 2.0/4.0, lote T2-X certificado) y fotografías abiertas de Wikimedia Commons (CC0, dominio público, CC BY y CC BY-SA verificadas por archivo en fuente primaria)."
+    },
+    "datos": [
+      "openimages-v7",
+      "wikimedia-objetos-2026"
+    ]
+  },
+  "artefactos": [
+    {
+      "ruta": "public/models/cabezas/t4-cabeza-v3-3.0.0.json",
+      "formato": "json",
+      "precision": "fp32",
+      "bytes": 186361,
+      "sha256": "f9f5241a9fc07e5465aaf19ff542217e47c40e39ff4d071f661529120fa65a67"
+    }
+  ],
+  "interfaz": {
+    "espacio": "t3-dinov2s-q8-media-v1",
+    "clases": "1.0.0",
+    "entrada": {
+      "nombre": "media",
+      "tipo": "float32",
+      "forma": [
+        1,
+        384
+      ],
+      "preprocesado": {
+        "tamano": 224,
+        "canales": "RGB",
+        "escala": "1/255",
+        "media": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "desviacion": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "redimensionado": "Media de parches 1..256 de t3-dinov2s-q8@1.0.0 normalizada L2 en la cabeza"
+      }
+    },
+    "salida": {
+      "nombre": "logits",
+      "tipo": "float32",
+      "forma": [
+        1,
+        90
+      ]
+    }
+  },
+  "compatibilidad": {
+    "opset": 17,
+    "ort_web": "1.31.1",
+    "wasm_un_hilo": true,
+    "probado_safari_ios": false,
+    "probado_iphone13": false
+  },
+  "coste": {
+    "latencia_ms_p50": 873,
+    "latencia_ms_p90": 884,
+    "entorno_latencia": "Extractor t3-dinov2s-q8@1.0.0 (23,12 MB) + cabeza lineal JS (<0,1 ms): 873 ms p50 / 884 ms p90 en WebKit emulado iPhone 13 y 947 ms p50 / 972 ms p90 (+28 MB heap JS) en Chromium emulado iPad 11 horizontal (VM Linux 2 vCPU). Pendiente de medir en hardware físico iPad A16 / iPhone 13."
+  },
+  "notas": "Paridad exacta Python ↔ TypeScript src/perception/prior.ts: 64/64 exactos, dif. max 8,234e-7. En escenas reales reservadas Wikimedia (208 fotos, 0 fuga): top-1 46,8%→54,3% (+7,5 pts), cobertura fuerte 19,9%→28,0% (+8,1 pts), precisión fuerte 77,1%→80,0%, rechazo OOV 100%, ECE 0,1357→0,0934. En subconjunto de título verificado (133 fotos): top-1 59,5%→66,7%, cobertura fuerte 26,1%→37,8% (+11,7 pts), precisión 82,9%→85,7%, ECE 0,1196→0,0650. En Open Images desarrollo_final (917): top-1 88,6%, cobertura fuerte 70,9% (+1,6 pts), precisión 88,9%, ECE 0,0297. Aplicable y reversible con fabrica/entrenamiento/t5/ciclo_autonomo.py."
+}

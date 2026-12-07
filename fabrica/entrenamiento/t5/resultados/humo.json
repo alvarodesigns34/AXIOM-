@@ -1,0 +1,8 @@
+{
+  "metricas": {
+    "paridad_ts_exactos": 64,
+    "fuga_pool_reservado": 0,
+    "cobertura_reservado_t4v3": 0.2796,
+    "cobertura_reservado_siglip2": 0.6022
+  }
+}

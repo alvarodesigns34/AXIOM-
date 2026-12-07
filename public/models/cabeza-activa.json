@@ -1,0 +1,46 @@
+{
+  "modelo_id": "t4-cabeza-v3",
+  "version": "3.0.0",
+  "variante": "1C_t4_v3_destilado_siglip2_mistral",
+  "archivo": "t4-cabeza-v3-3.0.0.json",
+  "sha256": "f9f5241a9fc07e5465aaf19ff542217e47c40e39ff4d071f661529120fa65a67",
+  "espacio": "t3-dinov2s-q8-media-v1",
+  "aplicada_en": "2026-12-07T23:08:01Z",
+  "paridad_ts": {
+    "total": 64,
+    "exactos": 64,
+    "maxDiff": 8.234e-07
+  },
+  "metricas_reservado": {
+    "n": 208,
+    "n_en_voc": 186,
+    "n_desconocido": 22,
+    "exactitud_top1_voc": 0.543,
+    "cobertura_fuerte": 0.2796,
+    "precision_fuerte": 0.8,
+    "falsos_avisos_fuerte": 13,
+    "rechazo_desconocidos_fuerte": 1.0,
+    "cobertura_con_suave": 0.2957,
+    "precision_con_suave": 0.7971,
+    "falsos_avisos_con_suave": 14,
+    "rechazo_desconocidos_con_suave": 1.0,
+    "auroc": 0.7808,
+    "ece": 0.0934
+  },
+  "metricas_desarrollo": {
+    "n": 917,
+    "n_en_voc": 667,
+    "n_desconocido": 250,
+    "exactitud_top1_voc": 0.8861,
+    "cobertura_fuerte": 0.7091,
+    "precision_fuerte": 0.8891,
+    "falsos_avisos_fuerte": 59,
+    "rechazo_desconocidos_fuerte": 0.92,
+    "cobertura_con_suave": 0.7346,
+    "precision_con_suave": 0.8861,
+    "falsos_avisos_con_suave": 63,
+    "rechazo_desconocidos_con_suave": 0.912,
+    "auroc": 0.9058,
+    "ece": 0.0297
+  }
+}
