@@ -73,6 +73,9 @@ export function SettingsSheet() {
             <p class={priorState.value.state === 'error' ? 'warn grow' : 'faint num grow'}>{priorState.value.message}</p>
             {priorState.value.state === 'error' && <button class="btn small" onClick={() => { void setPriorEnabled(false).then(() => setPriorEnabled(true)); }}>Reintentar</button>}
           </div>}
+          <label class="check"><input type="checkbox" checked={settings.value.lowLight !== 'off'} onChange={e => setSetting('lowLight', (e.target as HTMLInputElement).checked ? 'auto' : 'off')} />
+            <span>Realce con poca luz<br /><span class="faint">De noche o con farolas, aclara y equilibra el color antes de detectar y reconocer. Solo actúa cuando la escena es oscura.</span></span></label>
+          <Toggle k="recordVideo" label="Guardar el vídeo al grabar" hint="Solo en modo personal y solo en este dispositivo, para revisar cada evento. En Calle agregada nunca se guarda vídeo." />
           <Toggle k="saver" label="Ahorro de batería" hint="Analiza con menos frecuencia en cámara." />
         </div>
       </div>

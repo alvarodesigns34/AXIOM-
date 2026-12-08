@@ -12,6 +12,7 @@ import {filterDetectionLabel, cropHasStructure} from './quality.ts';
 import {recognize, modelVersion, liveConcepts, conceptName} from '../memory/knowledge.ts';
 import {priorActive, priorFor, priorNeedsDedicatedExtractor} from './experimental.ts';
 import type {PriorSuggestion} from './prior.ts';
+import {LowLightStabilizer, applyEnhancement, measureLuma, type EnhancePlan} from './lowlight.ts';
 import {recordHardCase} from '../intelligence/store.ts';
 
 export interface Recognition {
@@ -31,6 +32,55 @@ export const tracks = signal<(Track & {name: string})[]>([]);
 export const focus = signal<FocusState | null>(null);
 export const perf = signal({detectMs: 0, embedMs: 0, interval: 0, mode: 'parado' as 'activo' | 'reposo' | 'ahorro' | 'parado', error: ''});
 export const saver = signal(false);
+/** Realce con poca luz: 'auto' lo activa solo cuando la escena es oscura (noche, farolas). */
+export const lowLightMode = signal<'auto' | 'off'>('auto');
+/** Estado visible del realce nocturno (para el aviso del visor y el diagnóstico). */
+export const lowLight = signal({active: false, darkness: 0, gain: 1});
+const lowLightStabilizer = new LowLightStabilizer(0.3);
+let lowLightPlan: EnhancePlan | null = null;
+
+/** Realza en el sitio un lienzo con el plan nocturno vigente (fotograma completo o recorte). */
+function enhanceCanvas(canvas: HTMLCanvasElement, plan: EnhancePlan | null, denoise: boolean) {
+  if (!plan?.active) return;
+  const ctx = canvas.getContext('2d', {willReadFrequently: true});
+  if (!ctx) return;
+  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  applyEnhancement(img.data, canvas.width, canvas.height, {...plan, denoise: denoise && plan.denoise});
+  ctx.putImageData(img, 0, 0);
+}
+
+/** Mide la luz del fotograma y actualiza el plan estable; devuelve el plan a aplicar (o null de día). */
+function updateLowLight(frame: HTMLCanvasElement, singleShot: boolean): EnhancePlan | null {
+  if (lowLightMode.value === 'off') {
+    if (lowLight.value.active) lowLight.value = {active: false, darkness: 0, gain: 1};
+    lowLightPlan = null;
+    return null;
+  }
+  const ctx = frame.getContext('2d', {willReadFrequently: true});
+  if (!ctx) return null;
+  const stats = measureLuma(ctx.getImageData(0, 0, frame.width, frame.height).data, frame.width, frame.height, 4);
+  if (singleShot) lowLightStabilizer.reset();
+  const plan = lowLightStabilizer.update(stats);
+  lowLightPlan = plan.active ? plan : null;
+  const next = {active: plan.active, darkness: Number(plan.darkness.toFixed(2)), gain: Number(plan.gain.toFixed(2))};
+  const prev = lowLight.value;
+  if (prev.active !== next.active || Math.abs(prev.darkness - next.darkness) > 0.05) lowLight.value = next;
+  return lowLightPlan;
+}
+
+/** Realza un lienzo cualquiera (Preguntar, Escena, OCR) con el plan nocturno vigente; no hace nada de día. */
+export function enhanceForNight(canvas: HTMLCanvasElement): boolean {
+  if (!lowLightPlan?.active) return false;
+  enhanceCanvas(canvas, lowLightPlan, true);
+  return true;
+}
+
+/** Recorte del foco con el mismo realce que el fotograma (si hay poca luz). */
+function focusCrop(source: Source, box: Box) {
+  const crop = draw(source, box, 256, true);
+  enhanceCanvas(crop, lowLightPlan, true);
+  return crop;
+}
 /** El laboratorio necesita más frecuencia de muestreo mientras registra. */
 export const boost = signal(false);
 /** Último fotograma analizado (para comprobar que las marcas del laboratorio no se han movido). */
@@ -97,6 +147,9 @@ export function stop() {
   token++;
   tracker.reset();
   priorHistory = [];
+  lowLightStabilizer.reset();
+  lowLightPlan = null;
+  lowLight.value = {active: false, darkness: 0, gain: 1};
   tracks.value = [];
   focus.value = null;
   perf.value = {...perf.value, mode: 'parado'};
@@ -104,6 +157,8 @@ export function stop() {
 
 async function cycle(video: Source, my: number, force = false) {
   const frame = draw(video, null, 640);
+  // De noche el detector y el observador ven el fotograma realzado (ganancia, gamma y balance de farola).
+  enhanceCanvas(frame, updateLowLight(frame, force), false);
   latestFrame = frame;
   const t0 = performance.now();
   let detections: Awaited<ReturnType<typeof detect>>['detections'] = [];
@@ -141,7 +196,8 @@ function chooseFocus(current: Track[]): {box: Box; trackId: number | null; label
 function stabilizePrior(key: string, current: PriorSuggestion | null, singleShot: boolean): PriorSuggestion | null {
   if (!current) return null;
   if (singleShot) { priorHistory = []; return current; }
-  priorHistory = [...priorHistory.filter(h => h.key === key), {key, suggestion: current}].slice(-3);
+  // De noche hay más ruido entre fotogramas: se vota sobre más observaciones (5 en vez de 3) para una etiqueta estable.
+  priorHistory = [...priorHistory.filter(h => h.key === key), {key, suggestion: current}].slice(lowLightPlan?.active ? -5 : -3);
   if (priorHistory.length === 1) return current;
   const counts = new Map<string, {n: number; best: PriorSuggestion}>();
   for (const h of priorHistory) {
@@ -165,7 +221,7 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
   const now = performance.now();
   if (!force && now - lastEmbed < Math.max(450, embedAvg * 2.2) * (saver.value ? 2 : 1)) return;
   lastEmbed = now;
-  const crop = draw(video, target.box, 256, true);
+  const crop = focusCrop(video, target.box);
   const structured = cropHasStructure(crop);
   if (!learned) {
     // Si es una sombra plana o una pared uniforme, se abstiene sin gastar inferencia ni emitir etiquetas absurdas.
@@ -256,7 +312,7 @@ export function clearStill() { stillSource = null; }
 
 /** Vector del foco actual (o de una región) para enseñar: varias vistas con su espejo. */
 export async function embedRegion(source: HTMLVideoElement | HTMLCanvasElement, box: Box, flip = true) {
-  const crop = draw(source, box, 256, true);
+  const crop = focusCrop(source, box);
   const {vectors} = await embed([await bitmap(crop)], flip);
   return {vector: vectors[0]!, flipped: vectors[1], crop};
 }

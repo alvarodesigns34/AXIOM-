@@ -11,7 +11,7 @@ import {liveConcepts} from '../memory/knowledge.ts';
 import {modelStates, probe} from '../perception/models.ts';
 import {currentUser} from '../cloud/client.ts';
 import {syncState} from './sync.ts';
-import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconCube, IconPulse, IconRadar, IconShield, AxiomMark, Lens} from './icons.tsx';
+import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconCube, IconPulse, IconRadar, IconShield, IconMoon, AxiomMark, Lens} from './icons.tsx';
 import {Sheets} from './Sheets.tsx';
 import {lab, tap as labTap} from '../lab/lab.ts';
 import {priorVisual, setPriorEnabled, priorActive} from '../perception/experimental.ts';
@@ -45,6 +45,7 @@ function sourceSize(video: HTMLVideoElement | null) {
 
 export function App() {
   const stageRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const stillRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -122,8 +123,8 @@ export function App() {
       if (!stored.persisted && stored.reason) toast(stored.reason, 'info', 6000);
     }
     if (openAfter) {
-      toast(`Grabación guardada: ${session.summary.headline}`, 'success');
-      open('investigate', session.id);
+      toast(`Grabación analizada: ${session.summary.headline}`, 'success');
+      open('investigate', session.id + '|briefing');
     }
   }
 
@@ -215,7 +216,8 @@ export function App() {
   return (
     <div class="app">
       <div class="stage" ref={stageRef} onPointerUp={onTap}>
-        <video ref={videoRef} playsInline muted hidden={state !== 'on'} aria-label="Vista de la cámara" />
+        <video ref={videoRef} playsInline muted hidden={state !== 'on'} aria-label="Vista de la cámara"
+          style={live.lowLight.value.active ? {filter: `brightness(${(1 + live.lowLight.value.darkness * 1.6).toFixed(2)}) contrast(1.06) saturate(0.92)`} : undefined} />
         <div ref={stillRef} hidden={!still.value} />
         {active && <svg class="overlay" width={size.W} height={size.H} aria-hidden="true">
           {obs.active && obs.zones.map(z => {
@@ -240,7 +242,7 @@ export function App() {
           {sheet.value === 'lab' && lab.value.marks.length >= 4 && <polygon points={lab.value.marks.slice(0, 4).map(m => { const p = map.toScreen({x: m.x, y: m.y, w: 0, h: 0}); return p.x + ',' + p.y; }).join(' ')}
             fill="rgba(10,132,255,.10)" stroke="#0a84ff" stroke-width="1.6" />}
         </svg>}
-        {active && sheet.value !== 'lab' && !(mode === 'record' && state === 'on') && <div class={'reticle' + (locked ? ' locked' : '')} style={{left: focusScreen.x + 'px', top: focusScreen.y + 'px', width: focusScreen.w + 'px', height: focusScreen.h + 'px'}}>
+        {active && sheet.value !== 'lab' && !(mode === 'record' && state === 'on') && <div class={'reticle' + (locked ? ' locked' : '') + ' tag-' + tagPlacement(focusScreen, dockRef.current?.offsetTop ?? size.H - 240)} style={{left: focusScreen.x + 'px', top: focusScreen.y + 'px', width: focusScreen.w + 'px', height: focusScreen.h + 'px'}}>
           <i /><i /><i /><i />
           <Tag rec={rec} label={focus?.label ?? null} />
         </div>}
@@ -264,6 +266,7 @@ export function App() {
         <div class={'wordmark' + (active ? ' compact' : '')}><AxiomMark /><span>AXIOM</span></div>
         <div class="chips">
           {!online.value && <span class="chip"><span class="dot warn" />Sin conexión</span>}
+          {active && live.lowLight.value.active && <span class="chip night" title="Realce nocturno activo"><IconMoon />Poca luz</span>}
           {model?.status === 'downloading' && <span class="chip num">Motor {Math.round(model.progress * 100)} %</span>}
           {priorModel?.status === 'downloading' && <span class="chip num">Visual {Math.round(priorModel.progress * 100)} %</span>}
           {user && sync.pending > 0 && <span class="chip"><span class="dot warn" />{sync.pending}</span>}
@@ -291,7 +294,7 @@ export function App() {
 
       {settings.value.showPerf && active && <Perf />}
 
-      {active && sheet.value !== 'lab' && <div class={'dock' + (mode === 'record' ? ' is-record' : '') + (obs.active ? ' is-recording' : '')}>
+      {active && sheet.value !== 'lab' && <div ref={dockRef} class={'dock' + (mode === 'record' ? ' is-record' : '') + (obs.active ? ' is-recording' : '')}>
         <p class="dock-caption" role="status" aria-live="polite">{caption}</p>
         {!obs.active && (
           <div class="mode-switch" role="group" aria-label="Modo de captura">
@@ -328,6 +331,16 @@ export function App() {
       {cameraState.value === 'on' && <VisibilityGuard onHidden={stopCamera} />}
     </div>
   );
+}
+
+/**
+ * Dónde va la etiqueta del visor para que nunca quede bajo la barra inferior ni bajo la barra superior:
+ * debajo del recuadro si cabe, si no encima, y si tampoco, dentro (abajo).
+ */
+export function tagPlacement(box: {y: number; h: number}, dockTop: number, topBarBottom = 128, tagSpace = 56): 'below' | 'above' | 'inside' {
+  if (box.y + box.h + tagSpace <= dockTop - 8) return 'below';
+  if (box.y - tagSpace >= topBarBottom) return 'above';
+  return 'inside';
 }
 
 function clampBox(b: Box): Box {

@@ -30,6 +30,7 @@ export const IconUpload = () => base([<path d="M12 15.5v-10" />, <path d="m8 9 4
 export const IconEdit = () => base([<path d="M4 20h4l10.5-10.5a2 2 0 0 0-2.8-2.8L5 17.2V20Z" />, <path d="m13.5 6.5 4 4" />]);
 export const IconShield = () => base(<path d="M12 3.5 5.5 6v5.8c0 4.2 2.8 7.6 6.5 8.7 3.7-1.1 6.5-4.5 6.5-8.7V6L12 3.5Z" />);
 export const IconReport = () => base([<path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z" />, <path d="M14 3.5V8h4M8.5 12h7M8.5 15.5h5" />]);
+export const IconMoon = () => base(<path d="M19.5 14.6A7.6 7.6 0 0 1 9.4 4.5a7.6 7.6 0 1 0 10.1 10.1Z" />);
 export const IconGraph = () => base([<circle cx="6" cy="12" r="2.2" />, <circle cx="18" cy="6.5" r="2.2" />, <circle cx="18" cy="17.5" r="2.2" />, <path d="m8 11 8-3.6M8 13l8 3.6" />]);
 
 /** Logotipo óptico minimalista de AXIOM (prisma A + núcleo focal azul Apple). */

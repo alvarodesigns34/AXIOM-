@@ -790,3 +790,26 @@ p.warn { color: var(--accent); font-size: 13px; line-height: 1.45; margin: 4px 0
   .wordmark.compact { padding: 5px; }
   .wordmark.compact span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+
+/* iPhone: las herramientas quedan en la primera fila y los avisos de estado (poca luz, descargas) pasan a una segunda */
+@media (max-width: 480px) {
+  .topbar { align-items: flex-start; }
+  .chips { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
+  .chips .tool-pill { order: -1; }
+}
+
+/* Verificación local de cifras y citas de la IA */
+.verify-line {
+  display: flex; gap: 8px; align-items: flex-start; padding: 9px 12px; border-radius: var(--r-md);
+  font-size: 13px; line-height: 1.4; background: var(--surface); border: 1px solid var(--hairline); color: var(--ink-muted);
+}
+.verify-line svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+.verify-line strong { color: var(--ink); }
+.verify-line.good svg { color: var(--ok); }
+.verify-line.weak svg { color: var(--accent); }
+.verify-line.bad { background: var(--danger-quiet); }
+.verify-line.bad svg { color: var(--danger); }
+
+/* La etiqueta del visor nunca queda bajo la barra inferior: encima del recuadro o dentro si no cabe debajo */
+.reticle.tag-above .tag { top: auto; bottom: calc(100% + 12px); }
+.reticle.tag-inside .tag { top: auto; bottom: 12px; }

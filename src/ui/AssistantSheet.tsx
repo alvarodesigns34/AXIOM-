@@ -4,7 +4,7 @@ import {useEffect, useMemo, useState} from 'preact/hooks';
 import {Sheet, type VideoRef} from './Sheets.tsx';
 import {still, open, toast, captureGroup, online} from '../app/state.ts';
 import {settings} from '../app/settings.ts';
-import {focus, tracks, embedRegion} from '../perception/live.ts';
+import {focus, tracks, embedRegion, enhanceForNight} from '../perception/live.ts';
 import {draw, dataUrl} from '../camera/camera.ts';
 import {recentScene} from '../perception/depth.ts';
 import {stripJpeg, buildContext, conversation, busy, send, resetConversation} from '../cloud/assistant.ts';
@@ -37,6 +37,8 @@ export function AssistantSheet({videoRef}: {videoRef: VideoRef}) {
     if (!source || (source instanceof HTMLVideoElement && !source.videoWidth)) { setImage(null); return; }
     // Para Mistral, más contexto alrededor del objeto (1,6×) que para el extractor local: ayuda a interpretarlo.
     const crop = scope === 'object' && f ? draw(source, f.box, 512, true, 1.6) : draw(source, null, 768);
+    // De noche Mistral recibe la imagen realzada (la misma que ve el modelo local), no la casi negra de la cámara.
+    enhanceForNight(crop);
     // draw() nunca amplía: el lado del recorte es la resolución real disponible. Los modelos de visión leen mal
     // imágenes diminutas, así que se amplían hasta 336 px (no añade detalle) y se avisa de la baja resolución.
     const native = Math.max(crop.width, crop.height);

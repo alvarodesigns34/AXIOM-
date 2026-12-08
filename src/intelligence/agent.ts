@@ -2,10 +2,15 @@
 // - Permite elegir entre las 14 herramientas deterministas, comprobar resultados y cambiar de rumbo si hay contradicción.
 // - Valida TODA cita de Mistral contra las sesiones reales y su duración exacta [0, durationSec] (descarta citas fuera de rango).
 // - Registra cada envío saliente en el diario auditable (recordOutboundAudit) para saber exactamente qué salió del dispositivo.
+// - Antes de la primera llamada ejecuta gratis las herramientas que el planificador local considera pertinentes, para que
+//   Mistral razone sobre datos reales desde el primer paso (menos pasos y menos coste).
+// - Verifica cada cifra de la respuesta contra los datos locales; si alguna no tiene respaldo, pide una corrección (1 paso).
 import type {EvidenceRef, InvestigationResult} from './types.ts';
 import {buildAgentOverview, runTool, TOOL_CATALOG, verifyEvidenceRef, type ToolContext, type ToolName, type ToolOutput} from './tools.ts';
 import type {AgentStepResponse} from '../cloud/client.ts';
 import {recordOutboundAudit} from './runtime.ts';
+import {planLocalTools} from './query.ts';
+import {auditNumbers, buildVerificationReport, collectKnownNumbers} from './verify.ts';
 
 export type AgentCaller = (question: string, context: unknown) => Promise<AgentStepResponse>;
 
@@ -40,7 +45,7 @@ export async function runMistralAgent(
     onProgress?: (msg: string) => void;
   },
 ): Promise<AgentRunResult> {
-  const maxSteps = Math.min(3, Math.max(1, options?.maxSteps ?? 3));
+  const maxSteps = Math.min(4, Math.max(1, options?.maxSteps ?? 4));
   const caller: AgentCaller = options?.caller ?? (await import('../cloud/client.ts')).agentStepRemote;
   const overview = buildAgentOverview(ctx);
   const trace: {paso: number; herramienta: string; razon: string; ok: boolean; resumen: string; datos: Record<string, unknown>; incertidumbre?: string}[] = [];
@@ -51,13 +56,23 @@ export async function runMistralAgent(
   let discardedCitations = 0;
   let lastModel = 'mistral-large-4-0';
   let stepsDone = 0;
+  let correctionRequested = false;
+  let forceFinal = false;
+
+  // Evidencia local previa (0 USD): las herramientas que el planificador local elegiría para esta pregunta.
+  for (const planned of planLocalTools(question, ctx).slice(0, 3)) {
+    const out: ToolOutput = runTool(planned.name, planned.args, ctx);
+    toolsUsed.push({name: out.tool, summary: out.summary});
+    trace.push({paso: 0, herramienta: out.tool, razon: 'Evidencia local previa (0 USD)', ok: out.ok, resumen: out.summary, datos: out.data, incertidumbre: out.uncertainty});
+    for (const ev of out.evidence) localEvidence.push(ev);
+  }
 
   for (let step = 1; step <= maxSteps; step++) {
     stepsDone = step;
     options?.onProgress?.(step === 1 ? 'Mistral está eligiendo qué herramientas ejecutar…' : `Paso ${step}/${maxSteps}: contrastando evidencia…`);
     const contextPayload = {
       paso: step,
-      es_ultimo_paso: step === maxSteps,
+      es_ultimo_paso: step === maxSteps || forceFinal,
       resumen_datos: overview,
       traza_herramientas: trace.slice(-6),
     };
@@ -100,7 +115,7 @@ export async function runMistralAgent(
       };
     }
 
-    if (ans.action === 'call_tools' && ans.tool_calls.length > 0 && step < maxSteps) {
+    if (ans.action === 'call_tools' && ans.tool_calls.length > 0 && step < maxSteps && !forceFinal) {
       for (const tc of ans.tool_calls.slice(0, 3)) {
         if (!VALID_TOOLS.has(tc.name)) continue;
         options?.onProgress?.(`Ejecutando ${tc.name} localmente…`);
@@ -117,6 +132,24 @@ export async function runMistralAgent(
         });
         for (const ev of out.evidence) localEvidence.push(ev);
       }
+      continue;
+    }
+
+    // Verificación de cifras: cada número de la respuesta debe aparecer en los datos locales enviados o calculados.
+    const known = collectKnownNumbers(overview, trace.filter(t => t.herramienta !== 'verificador_local').map(t => ({resumen: t.resumen, datos: t.datos})), localEvidence.map(e => e.note + ' ' + (e.metric ?? '')));
+    const audit = auditNumbers([ans.answer, ...ans.findings], known, question);
+    if (audit.unsupported.length && !correctionRequested && step < maxSteps) {
+      correctionRequested = true;
+      forceFinal = true;
+      trace.push({
+        paso: step,
+        herramienta: 'verificador_local',
+        razon: 'Comprobación automática de cifras (0 USD)',
+        ok: false,
+        resumen: `Estas cifras de tu respuesta no aparecen en ningún dato local: ${audit.unsupported.join(', ')}. Corrígelas con valores de la traza o elimínalas; no inventes cifras.`,
+        datos: {cifras_sin_respaldo: audit.unsupported, borrador: ans.answer.slice(0, 600)},
+      });
+      options?.onProgress?.('Verificando cifras: se pide a Mistral que corrija las no respaldadas…');
       continue;
     }
 
@@ -157,18 +190,21 @@ export async function runMistralAgent(
       ? ` Se descartaron ${discardedCitations} cita(s) remota(s) fuera de la duración real de la sesión.`
       : '';
     const finalAnswer = ans.answer.trim() || uniqueSummaries.join(' ') || 'Sin hallazgos concluyentes.';
+    const report = buildVerificationReport(audit, ans.evidence_refs.length - discardedCitations, discardedCitations);
+    const unsupportedNote = audit.unsupported.length ? ` Cifras sin respaldo en tus datos: ${audit.unsupported.join(', ')} (tómalas con cautela).` : '';
     return {
       result: {
         question,
         answer: finalAnswer,
         findings: ans.findings.length ? ans.findings : uniqueSummaries.slice(0, 5),
         evidence: orderedEvidence,
-        uncertainty: (ans.uncertainty || 'Las conclusiones de Mistral son hipótesis contrastables; verifica las sesiones citadas.') + extraUnc,
+        uncertainty: (ans.uncertainty || 'Las conclusiones de Mistral son hipótesis contrastables; verifica las sesiones citadas.') + extraUnc + unsupportedNote,
         toolsUsed,
         nextObservation: ans.next_observation || undefined,
         source: 'mistral',
         costMicroUsd: totalCost,
         steps: stepsDone,
+        verification: {score: report.score, label: report.label, unsupported: report.unsupported, corrected: correctionRequested},
       },
       model: lastModel,
       hypotheses: ans.hypotheses,

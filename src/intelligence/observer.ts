@@ -6,7 +6,7 @@
 // - Calcula `captureQuality` para que la investigación pondere la calidad real de la captura.
 import {signal} from '@preact/signals';
 import type {Box} from '../core/types.ts';
-import {tracks, latestFrame} from '../perception/live.ts';
+import {tracks, latestFrame, lowLight} from '../perception/live.ts';
 import {getMeta, setMeta} from '../memory/db.ts';
 import type {AggregateMetrics, SessionEvent, SessionRecord, TrajectoryPoint, TrajectoryRecord, ZoneDef} from './types.ts';
 import {analyzePendulum, analyzeRamp, analyzeZones, countLineCrossings, frameChangeScore, frameShakeScore, pointInBox, robustAnomalyZ} from '../lab/physics.ts';
@@ -141,6 +141,7 @@ let referenceReliable = true;
 let lastSensor: {tiltDeg?: number; pitchDeg?: number; rollDeg?: number} | undefined;
 let thumbCount = 0;
 let tickCount = 0;
+let lowLightTicks = 0;
 let recoveringLock: Promise<SessionRecord | null> | null = null;
 
 /** Calcula un resumen objetivo de calidad de captura para ponderar conclusiones e incertidumbre. */
@@ -149,6 +150,8 @@ export function assessCaptureQuality(input: {
   shakeEvents: number;
   lightShifts: number;
   referenceReliable: boolean;
+  /** Fracción del tiempo con realce nocturno activo (0–1). */
+  lowLightFraction?: number;
 }): NonNullable<SessionRecord['captureQuality']> {
   let grade: 'alta' | 'media' | 'baja' = 'alta';
   const notes: string[] = [];
@@ -164,6 +167,11 @@ export function assessCaptureQuality(input: {
     notes.push(`${input.lightShifts} cambios bruscos de iluminación`);
   } else if (input.lightShifts >= 1) {
     notes.push(`${input.lightShifts} variación(es) de luz compensada(s)`);
+  }
+  if ((input.lowLightFraction ?? 0) >= 0.25) {
+    const pct = Math.round((input.lowLightFraction ?? 0) * 100);
+    if ((input.lowLightFraction ?? 0) >= 0.6 && grade === 'alta') grade = 'media';
+    notes.push(`poca luz: realce nocturno en el ${pct} % de la captura`);
   }
   if (input.fps !== undefined && input.fps < 4) {
     grade = grade === 'alta' ? 'media' : 'baja';
@@ -548,6 +556,7 @@ export function startObserving(
   lastSensor = undefined;
   thumbCount = 0;
   tickCount = 0;
+  lowLightTicks = 0;
 
   void readDeviceTilt().then(s => { if (s) lastSensor = s; });
   const nav = navigator as Navigator & {wakeLock?: {request: (t: string) => Promise<{release: () => Promise<void>}>}};
@@ -698,6 +707,7 @@ export function startObserving(
   ticker = setInterval(() => {
     if (!observerState.value.active) return;
     tickCount++;
+    if (lowLight.value.active) lowLightTicks++;
     const elapsedSec = Number(((Date.now() - startedAt) / 1000).toFixed(1));
     let score = observerState.value.changeScore;
     if (latestFrame) {
@@ -830,6 +840,7 @@ export async function stopObserving(): Promise<SessionRecord | null> {
       shakeEvents: cameraMovedCount,
       lightShifts: lightShiftCount,
       referenceReliable,
+      lowLightFraction: tickCount ? lowLightTicks / tickCount : 0,
     }),
   });
 

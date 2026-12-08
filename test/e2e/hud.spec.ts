@@ -3,7 +3,7 @@
 // y falla si algún control queda fuera de pantalla, tapado, recortado o con scroll horizontal interno indebido.
 import {test, expect, type Page} from '@playwright/test';
 import {auditHud, type HudReport} from './hud.ts';
-import {photo} from './helpers.ts';
+import {photo, settledTag} from './helpers.ts';
 
 test.use({serviceWorkers: 'block'});
 
@@ -16,6 +16,8 @@ async function fakeCamera(page: Page) {
     let t = 0;
     setInterval(() => {
       t += 1;
+      // Con window.__noche la escena se oscurece y se tiñe de naranja, como bajo una farola de sodio.
+      ctx.filter = (window as unknown as {__noche?: boolean}).__noche ? 'brightness(0.16) sepia(0.6)' : 'none';
       ctx.fillStyle = '#5a6470'; ctx.fillRect(0, 0, 640, 480);
       ctx.fillStyle = '#e4e7ea'; ctx.fillRect(80 + (t * 6) % 420, 180, 120, 90);
       ctx.fillStyle = '#20252b'; ctx.fillRect(400, 300 - (t * 3) % 160, 70, 70);
@@ -66,11 +68,22 @@ test('HUD sin fallos en portada, cámara, grabación, foto, hojas e Investigar',
   await expect(page.getByRole('heading', {level: 1})).toBeVisible();
   await check('portada');
 
+  // Cámara simulada: requiere canvas.captureStream (WebKit de Playwright en Windows no lo tiene; Chromium cubre la cámara).
+  const canFakeCamera = await page.evaluate(() => 'captureStream' in HTMLCanvasElement.prototype);
+  if (!canFakeCamera) info.annotations.push({type: 'omitido', description: 'cámara simulada no disponible en este navegador'});
+  if (canFakeCamera) {
   // Cámara en vivo con la barra de modos, el visor y la barra inferior.
   await page.getByRole('button', {name: 'Abrir cámara'}).click();
   await expect(page.locator('.dock')).toBeVisible();
   await page.waitForTimeout(800);
   await check('cámara en vivo');
+
+  // De noche aparece el aviso «Poca luz» y la barra superior no se desborda.
+  await page.evaluate(() => { (window as unknown as {__noche: boolean}).__noche = true; });
+  await expect(page.getByText('Poca luz')).toBeVisible({timeout: 15_000});
+  await check('cámara de noche');
+  await page.evaluate(() => { (window as unknown as {__noche: boolean}).__noche = false; });
+  await expect(page.getByText('Poca luz')).toBeHidden({timeout: 20_000});
 
   // Grabación en curso.
   await page.locator('.mode-switch').getByRole('button', {name: 'Grabar', exact: true}).click();
@@ -83,14 +96,36 @@ test('HUD sin fallos en portada, cámara, grabación, foto, hojas e Investigar',
     const inv = page.getByRole('dialog', {name: 'Investigar'});
     await expect(inv).toBeVisible({timeout: 30_000});
     await inv.evaluate(el => Promise.all(el.getAnimations({subtree: true}).map(a => a.finished.catch(() => {}))));
-    await check('sesión recién grabada');
+    await check('informe de la grabación');
+    // Al terminar se abre el informe de la grabación (modo personal: con su vídeo local enlazado).
+    await expect(inv.getByText(/Informe de inteligencia/).first()).toBeVisible();
     await closeSheet(page, 'Investigar');
+
+    // Calle agregada: se registran recuentos, pero nunca se guarda vídeo.
+    await page.getByRole('button', {name: 'Personal'}).click();
+    await expect(page.getByRole('button', {name: 'Agregado'})).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', {name: 'Iniciar grabación'}).click();
+    await expect(page.locator('.rec-meta')).toContainText('sin vídeo');
+    await page.waitForTimeout(1200);
+    await page.getByRole('button', {name: 'Detener grabación y analizar'}).click();
+    await expect(inv).toBeVisible({timeout: 30_000});
+    await openTab(page, 'Explorar');
+    await expect(inv.locator('video.session-video')).toHaveCount(0);
+    await closeSheet(page, 'Investigar');
+    await page.getByRole('button', {name: 'Agregado'}).click();
     await page.locator('.mode-switch').getByRole('button', {name: 'Identificar', exact: true}).click();
+  }
   }
 
   // Foto en el visor y cada hoja.
   await photo(page, 'core50/s1-o41.png');
+  await settledTag(page);
   await check('foto en el visor');
+  // Objeto grande y bajo en el encuadre: la etiqueta del visor no puede quedar bajo la barra inferior.
+  await page.locator('.reticle').waitFor();
+  await page.mouse.click(page.viewportSize()!.width / 2, page.viewportSize()!.height * 0.62);
+  await settledTag(page);
+  await check('foco bajo en el visor');
   for (const [button, title] of [
     ['Memoria', 'Memoria'], ['Ajustes', 'Ajustes'], ['Preguntar', 'Preguntar'],
     ['Escena', 'Escena'], ['Evolución', 'Evolución'], ['Enseñar lo que hay en el visor', 'Enseñar'],

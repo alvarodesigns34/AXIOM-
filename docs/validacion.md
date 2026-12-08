@@ -18,6 +18,7 @@
   - flujos completos de producto: vídeo importado persistente en IndexedDB v4 tras recarga, re-análisis de zonas/tramos, comparación sincronizada, liberación y revinculación del vídeo original;
   - fallo #2 `Calle agregada` tras interrupción + transferencia JSON portátil iPhone ↔ iPad;
   - accesibilidad **WCAG 2.2 AA (`@axe-core/playwright`) con 0 infracciones** en estética Apple claro;
+  - **auditoría de HUD** ([`test/e2e/hud.spec.ts`](../test/e2e/hud.spec.ts) + [`hud.ts`](../test/e2e/hud.ts)) en iPhone 13, iPad 11" horizontal y WebKit: recorre portada, cámara (simulada), cámara de noche, modo Grabar, grabación en curso, informe de la grabación, Calle agregada sin vídeo, foto, cada hoja y cada pestaña de Investigar, y falla si algún control queda fuera de pantalla, tapado por otra capa, aplastado, con texto recortado, con scroll horizontal interno indebido o con objetivo táctil < 24 px (avisa por debajo de 44 px);
   - arranque y uso sin conexión mediante Service Worker.
 - **Verificación real en vivo adicional (`experiments/verificar_salto_frontier.mjs`, ejecutada el 2026-12-08):**
   - descarga en vivo e inferencia real de **SigLIP 2 Q4 (63 MB)** desde Cloudflare Edge con verificación SHA-256 (`girasol · seguro`);
@@ -42,3 +43,7 @@ Anota versión de iOS/iPadOS, si se ejecuta en Safari o añadida a la pantalla d
 | 7 | Probar **Medir (Laboratorio)**: calibración con folio A4 y péndulo/coche real + cronómetro | Comparar la medida reportada (±2σ) frente a cronómetro/regla reales para calibrar el primer estudio físico externo. |
 | 8 | Probar **Transferir datos** iPhone → iPad con copia JSON y revinculación | La copia JSON importa sesiones/reglas/CSV sin duplicados y avisa con claridad de los vídeos locales pendientes de revincular. |
 | 9 | Exportar diagnóstico tras 10 min de cámara + SigLIP 2 | Guardar p50/p95 de detector, `T4 v3` y `SigLIP 2 Q4` en iPhone 13 e iPad A16 reales. |
+| 10 | **Noche real** (calle con farolas o habitación con una lámpara tenue): cámara en Identificar | Aparece «Poca luz», el visor se aclara sin parpadeo y una taza, una botella o una silla se reconocen (o se abstiene con honestidad); anotar cuántos de 10 objetos se reconocen con y sin «Realce con poca luz» (Ajustes). |
+| 11 | **Grabar** 1–2 min en modo Personal y detener | Se abre el Informe de la grabación; el vídeo se reproduce y tocar un hito salta al segundo exacto; tamaño del vídeo coherente (~12 MB/min). |
+| 12 | **Grabar** en Calle agregada | El contador indica «sin vídeo»; la sesión no tiene vídeo ni miniaturas; solo recuentos agregados. |
+| 13 | Informe IA de una grabación (con sesión iniciada) | Mistral recibe 2 fotogramas del vídeo (realzados si era de noche) y el informe muestra «Verificado en tus datos: N %». |

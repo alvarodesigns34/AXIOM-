@@ -1,11 +1,20 @@
 # Estado del trabajo (relevo técnico · 2026-12-08)
 
 > **Documento de entrada para cualquier sesión nueva (sin contexto previo).**  
-> **Rama principal y única fuente de producción:** `main` (último bloque funcional publicado en `b670012`, más esta actualización documental).  
+> **Rama principal y única fuente de producción:** `main` (Etapa 16 por Claude Code sobre `28bd775`).  
 > **App publicada:** `https://alvarodesigns34.github.io/AXIOM-/`  
 > **Borde Cloudflare en vivo:** `https://axiom.alvarolago2000.workers.dev/`
 
 ---
+
+## 0. Etapa 16 (Claude Code, 2026-12-08): estética, HUD, Grabar, noche e inteligencia verificada
+
+- **Visor estilo Cámara de iOS:** selector **Identificar · Grabar · Medir**, disparador contextual, contador de grabación e interruptor Personal/Agregado; tipografía del sistema, paleta agrupada de iOS y controles de 44 px.
+- **Modo Grabar:** graba el vídeo real (solo modo personal, solo en el dispositivo), lo enlaza a la sesión y al detener abre el Informe de esa grabación. En Calle agregada nunca se guarda vídeo.
+- **Poca luz:** realce nocturno automático (`src/perception/lowlight.ts`) en detector, reconocimiento, enseñanza, Preguntar, Escena/OCR, análisis de vídeo y fotogramas de informes; aviso «Poca luz» y ajuste para desactivarlo. Resultado de la simulación en [`experiments/resultados/poca-luz-v1.json`](../experiments/resultados/poca-luz-v1.json) (pendiente de medir en hardware real).
+- **Inteligencia verificada:** el agente Mistral parte de evidencia local previa (0 USD), verifica cada cifra y cita y corrige en 1 paso si hace falta; los informes IA retiran métricas inventadas, descartan citas a sesiones inexistentes y usan fotogramas nítidos del vídeo grabado.
+- **Auditoría de HUD** (`test/e2e/hud.spec.ts`): detectó y se corrigieron 6 fallos reales (portada desplazable en iPhone, pestañas de Investigar aplastadas, barra inferior bajo Medir, carril de iPad desbordado, avisos sobre títulos, Investigar inaccesible desde la cámara).
+- **Sin cambios de servidor:** la Edge Function `axiom` v10, la base de datos y Cloudflare siguen igual; 0 USD gastados en esta etapa.
 
 ## 1. Dónde estamos hoy (Etapas 1–15 completadas)
 

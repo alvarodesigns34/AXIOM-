@@ -1,11 +1,12 @@
-# Arquitectura actual de AXIOM (Etapa 15 · 2026-12-08)
+# Arquitectura actual de AXIOM (Etapa 16 · 2026-12-08)
 
 ## Visión general
 
 AXIOM combina tres planos integrados en una única PWA offline-first (Preact + TypeScript estricto + Vite + IndexedDB v4 + Web Workers + ONNX Runtime Web + MediaPipe + Tesseract), apoyados por nube privada opcional (Supabase) y borde CDN (Cloudflare Workers):
 
 ```text
-cámara / foto / vídeo importado
+cámara / foto / vídeo importado / grabación propia (modo Grabar)
+   ├─► realce con poca luz (lowlight.ts: niveles, gamma, balance de farola, ruido) si la escena es oscura
    ├─► detector + seguimiento multiobjeto (EfficientDet-Lite0 + Tracker IoU + fondo adaptativo antimarcas/reflejos)
    │      └─► observación continua + laboratorio físico (rampa OLS/Theil-Sen, péndulo, zonas/líneas en ZoneCanvas)
    ├─► motor visual local dual (worker único SharedEmbedderHost, SHA-256 verificado):
@@ -35,6 +36,7 @@ cámara / foto / vídeo importado
 - **Filtro de calidad y reflejos (`quality.ts`, `video.ts`, `tracking.ts`):**
   - Detección de movimiento multiobjeto con fondo adaptativo enmascarado (`updateAdaptiveBackground`) y filtro de contraste de bordes (`extractMotionBlobs`) que elimina reflejos especulares, sombras difusas y sacudidas globales de cámara (`frameShakeScore`), alcanzando `MOTA 97,0 %` y `0 FP` en el benchmark sintético controlado de reflejos/sombras.
   - `Tracker` con NMS de cajas solapadas y reenganche en ventana `trackMaxAgeSec` ajustable por `RuntimePolicy`.
+- **Poca luz (`lowlight.ts`):** mide la luminancia del fotograma (histograma submuestreado) y, solo si la escena es oscura, aplica una LUT por canal: balance de blancos «mundo gris» parcial (compensa el naranja de las farolas de sodio), estiramiento robusto de niveles por percentiles con ganancia limitada (≤ 4,5×) y gamma adaptativa; después reduce el ruido con una media 3×3 que preserva bordes y cuya tolerancia se adapta al ruido medido. Un estabilizador exponencial evita parpadeos entre fotogramas. Lo usan el detector, el reconocimiento del foco, lo que se enseña, Preguntar (Mistral), Escena/OCR y los fotogramas clave de los informes; el análisis de vídeo normaliza su rejilla de movimiento nocturna (`normalizeLumaGrid`). La calidad de captura declara el porcentaje de tiempo con realce.
 - **Escena (`depth.ts`, `explore.ts`, `ocr.ts`):** profundidad relativa con `Depth Anything V2 Small` en worker propio (`public/depth/model.onnx`), búsqueda multicrop en todo el encuadre y OCR local con `Tesseract.js 7` (`eng` + `spa`).
 
 ---
@@ -49,6 +51,8 @@ cámara / foto / vídeo importado
 - **Informes de inteligencia (`briefing.ts`) y Grafo Ontológico (`ontology.ts`, `OntologyGraph.tsx`):**
   - Calculan flujo por minuto, dirección dominante, índice de ráfagas (CV), picos temporales, anomalías y explicaciones rivales.
   - Permiten elevar cualquier vídeo o escena a informe ejecutivo con **`mistral-large-4-0`** (`mode: 'briefing'`) con limpieza binaria de segmentos JPEG (`cleanJpegSegments`: elimina APP1–APP15 y COM), validar marcas temporales contra `[0, durationSec]`, saltar al segundo exacto del vídeo al tocar cualquier cita y exportar en **HTML/PDF** o **Markdown**.
+- **Modo Grabar (`recorder.ts` + `observer.ts`):** en modo personal graba el mismo flujo de la cámara con MediaRecorder (MP4/H.264 en Safari, WebM en Chromium; ~1,6 Mbit/s, tope ~114 MB), lo guarda solo en IndexedDB `media` y lo enlaza a la sesión; al detener abre el Informe de esa grabación. En Calle agregada nunca se graba vídeo.
+- **Verificador de IA (`verify.ts`, 0 USD):** el agente parte de la evidencia local previa (herramientas elegidas por `planLocalTools`), y cada cifra de las respuestas de Mistral (agente e informes) se contrasta con los datos locales; si alguna no tiene respaldo, el agente pide una corrección (1 paso) y los informes retiran las métricas inventadas. Las citas a sesiones inexistentes se descartan. La interfaz muestra «Verificado en tus datos: N %».
 - **Aprendizaje real reversible (`learning.ts`, `runtime.ts`):** agrupa casos difíciles y errores reales de seguimiento/umbral, genera propuestas validadas en datos no usados y modifica realmente `RuntimePolicy` (`priorSoftMargin`, `priorClassPenalty`, `trackMaxAgeSec`, `sceneChangeThreshold`) al adoptar, revirtiendo de forma quirúrgica y no destructiva.
 - **Laboratorio de física (`src/lab/`):** homografía con presets de referencia (A4, A5, tarjeta, baldosa, mesa), suavizado Kalman + RTS, regresión OLS y Theil-Sen e intervalo de incertidumbre honesto con abstención cuando faltan muestras o referencia.
 
@@ -60,7 +64,8 @@ cámara / foto / vídeo importado
 - **Identidad visual propia (`public/icons/`):** nuevo logotipo de prisma óptico y núcleo azul (`axiom.svg`, `axiom-192.png`, `axiom-512.png`, `apple-touch-icon.png` y `<AxiomMark />` en `icons.tsx`).
 - **Adaptación iPad 11" horizontal e iPhone 13:**
   - En **iPad horizontal (`≥ 960 px`):** mesa de trabajo **Investigar** a pantalla completa con 3 paneles sincronizados (carril izquierdo de navegación/sesiones/investigaciones vivas | lienzo central de vídeo, mapa interactivo `ZoneCanvas`, gráfica de tendencia, informes IA y grafo | inspector derecho de evidencia sincronizada y analista rápido).
-  - En **iPhone 13 (`390×844`):** cámara a pantalla completa con barra flotante inferior, botones etiquetados de acción rápida (`Medir`, `Observar`, `Investigar`) y hojas modales sin desbordamiento horizontal.
+  - En **iPhone 13 (`390×844`):** cámara a pantalla completa con barra inferior al estilo de la Cámara de iOS: selector de modos **Identificar · Grabar · Medir**, disparador contextual (enseñar / grabar en rojo), contador de grabación, aviso «Poca luz» y hojas modales sin desbordamiento horizontal.
+  - **Auditoría de HUD automática** (`test/e2e/hud.spec.ts`) en cada publicación.
 
 ---
 

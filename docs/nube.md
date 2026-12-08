@@ -21,6 +21,7 @@ Proyecto Supabase dedicado `waywemumfoperzdxzmxm` (`axiom`, plan gratuito). La a
   - **`identify` / `scene`:** recorte JPEG sin EXIF + contexto mínimo tras confirmar vista previa.
   - **`chat`:** continuación textual sobre la hipótesis actual.
   - **`investigate` / `agent_step`:** agente investigador multipaso con el índice de escenas y el catálogo de **14 herramientas locales** (sin imágenes); valida toda marca temporal contra `[0, durationSec]`.
+  - **Verificación en el cliente (Etapa 16, sin cambios en la Edge Function):** antes del primer `agent_step` la app ejecuta gratis las herramientas locales pertinentes y se las envía a Mistral; después contrasta cada cifra y cada cita de `agent_step` y `briefing` con los datos locales. Si una cifra no tiene respaldo, el agente gasta como mucho 1 paso más para corregirla (tope 4 pasos); los informes retiran las métricas inventadas y descartan citas a sesiones inexistentes. De noche, `identify`/`scene` reciben la imagen realzada y los informes de una grabación personal, 2 fotogramas del propio vídeo (≤ 640 px, sin EXIF).
   - **`briefing`:** nuevo modo de informes ejecutivos de vídeo/sesión (`src/intelligence/briefing.ts`); recibe la síntesis local + métricas de flujo + opcionalmente hasta **2 fotogramas JPEG limpios** (nunca en modo `Calle agregada`). En BD usa `dbMode = 'investigate'` para respetar `axiom_usage_mode_check`.
 - **Presupuesto acumulado y gasto real medido (2026-12-08):**
   - Tope global autorizado por el propietario: **1,00 USD** (`1 000 000` micro-USD).

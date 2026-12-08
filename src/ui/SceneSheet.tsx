@@ -2,7 +2,7 @@
 import {useEffect, useRef, useState} from 'preact/hooks';
 import {Sheet, type VideoRef} from './Sheets.tsx';
 import {still, toast, open} from '../app/state.ts';
-import {tracks, focus, reticle} from '../perception/live.ts';
+import {tracks, focus, reticle, enhanceForNight} from '../perception/live.ts';
 import {liveConcepts} from '../memory/knowledge.ts';
 import {estimateDepth, normalize, paint, closeness, describe, sceneInfo, type SceneObject} from '../perception/depth.ts';
 import {readText} from '../perception/ocr.ts';
@@ -49,6 +49,7 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
     setBusy('depth');
     try {
       const frame = draw(src, null, 640);
+      enhanceForNight(frame);
       const map = await estimateDepth(await bitmap(frame));
       timing('depth', map.ms);
       const near = normalize(map);
@@ -108,6 +109,7 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
     setOcrProgress(0);
     try {
       const crop = draw(src, box, 1600);
+      enhanceForNight(crop);
       const result = await readText(crop, p => setOcrProgress(p));
       timing('ocr', result.ms);
       setText(result);

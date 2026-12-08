@@ -1,7 +1,7 @@
 // Preferencias del usuario, guardadas en la memoria local (no se sincronizan).
 import {signal, effect} from '@preact/signals';
 import {getMeta, setMeta} from '../memory/db.ts';
-import {saver} from '../perception/live.ts';
+import {saver, lowLightMode} from '../perception/live.ts';
 import {setAutoAdoptPolicy} from '../memory/knowledge.ts';
 import {setPriorEnabled, setPriorEngine, type VisionEngine} from '../perception/experimental.ts';
 
@@ -52,6 +52,7 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
 effect(() => {
   const value = settings.value;
   saver.value = value.saver;
+  lowLightMode.value = value.lowLight ?? 'auto';
   setAutoAdoptPolicy(value.autoPolicy);
   if (ready) {
     if (value.visionEngine !== lastEngine) {

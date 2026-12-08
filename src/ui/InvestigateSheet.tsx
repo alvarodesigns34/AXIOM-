@@ -39,7 +39,7 @@ import {download} from '../core/diagnostics.ts';
 import {ZoneCanvas} from './ZoneCanvas.tsx';
 import {BriefingPanel} from './BriefingPanel.tsx';
 import {
-  IconBookmark, IconCompare, IconDownload, IconEdit, IconMic, IconReport, IconSend, IconShield, IconUpload, IconVideo,
+  IconBookmark, IconCheck, IconCompare, IconDownload, IconEdit, IconMic, IconReport, IconSend, IconShield, IconUpload, IconVideo,
 } from './icons.tsx';
 
 type StudioTab = 'explore' | 'briefing' | 'compare' | 'ask' | 'rules' | 'data';
@@ -87,9 +87,11 @@ export function InvestigateSheet() {
   const jsonInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (sheetArg.value && sessions.some(s => s.id === sheetArg.value)) {
-      const same = sessions.find(s => s.id !== sheetArg.value && s.sceneTag === sessions.find(x => x.id === sheetArg.value)?.sceneTag) ?? sessions.find(s => s.id !== sheetArg.value);
-      updateInvestigateFocus({sessionId: sheetArg.value, compareSessionId: same?.id ?? null, tab: 'explore'});
+    // El argumento puede llevar la pestaña inicial: «id|briefing» abre directamente el informe (p. ej. tras grabar).
+    const [argId, argTab] = (sheetArg.value ?? '').split('|');
+    if (argId && sessions.some(s => s.id === argId)) {
+      const same = sessions.find(s => s.id !== argId && s.sceneTag === sessions.find(x => x.id === argId)?.sceneTag) ?? sessions.find(s => s.id !== argId);
+      updateInvestigateFocus({sessionId: argId, compareSessionId: same?.id ?? null, tab: argTab === 'briefing' ? 'briefing' : 'explore'});
     } else if (!focus.sessionId && sessions[0]) {
       const same = sessions.find(s => s.id !== sessions[0]!.id && s.sceneTag === sessions[0]!.sceneTag) ?? sessions[1];
       updateInvestigateFocus({sessionId: sessions[0].id, compareSessionId: same?.id ?? null});
@@ -1345,7 +1347,7 @@ function AskTab({
             <summary>Investigar con Mistral Large 4 (14 herramientas · vista previa auditable)</summary>
             <div class="panel-body">
               <p class="muted">
-                Mistral Large 4 (`mistral-large-4-0`) recibe únicamente este índice de escenas y el catálogo de 14 herramientas locales (sin fotos ni EXIF), elige qué comprobar (hasta 3 pasos), valida cada cita contra la duración real y registra el envío en el registro auditable.
+                Mistral Large 4 (`mistral-large-4-0`) recibe únicamente este índice de escenas y el catálogo de 14 herramientas locales (sin fotos ni EXIF), parte de la evidencia que AXIOM ya calculó gratis en el dispositivo, elige qué más comprobar (hasta 4 pasos), y AXIOM verifica cada cifra y cada cita contra tus datos antes de mostrarla. Cada envío queda en el registro auditable.
               </p>
               <pre class="payload">{JSON.stringify({escenas: overview['escenas'], fuentes_csv: overview['fuentes_csv'], herramientas: 14}, null, 2)}</pre>
               {agentProgress && <p class="faint num">{agentProgress}</p>}
@@ -1373,6 +1375,12 @@ function AskTab({
             <p class="warn">{agentRes.refusal}</p>
           ) : <>
             <p class="answer-title">{agentRes.result.answer}</p>
+            {agentRes.result.verification && (
+              <p class={'verify-line ' + (agentRes.result.verification.score >= 0.85 ? 'good' : agentRes.result.verification.score >= 0.6 ? 'weak' : 'bad')}>
+                <IconCheck />
+                <span><strong>Verificado en tus datos: {Math.round(agentRes.result.verification.score * 100)} %</strong> · {agentRes.result.verification.label}{agentRes.result.verification.corrected ? ' · corregido tras la comprobación' : ''}</span>
+              </p>
+            )}
             {agentRes.result.toolsUsed && agentRes.result.toolsUsed.length > 0 && (
               <div class="tool-trace">
                 {agentRes.result.toolsUsed.map((t, i) => <span key={i} class="tool-pill-sm num">{t.name}</span>)}
