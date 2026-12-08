@@ -14,7 +14,8 @@
 - **Poca luz:** realce nocturno automático (`src/perception/lowlight.ts`) en detector, reconocimiento, enseñanza, Preguntar, Escena/OCR, análisis de vídeo y fotogramas de informes; aviso «Poca luz» y ajuste para desactivarlo. Resultado de la simulación en [`experiments/resultados/poca-luz-v1.json`](../experiments/resultados/poca-luz-v1.json) (pendiente de medir en hardware real).
 - **Inteligencia verificada:** el agente Mistral parte de evidencia local previa (0 USD), verifica cada cifra y cita y corrige en 1 paso si hace falta; los informes IA retiran métricas inventadas, descartan citas a sesiones inexistentes y usan fotogramas nítidos del vídeo grabado.
 - **Auditoría de HUD** (`test/e2e/hud.spec.ts`): detectó y se corrigieron 6 fallos reales (portada desplazable en iPhone, pestañas de Investigar aplastadas, barra inferior bajo Medir, carril de iPad desbordado, avisos sobre títulos, Investigar inaccesible desde la cámara).
-- **Sin cambios de servidor:** la Edge Function `axiom` v10, la base de datos y Cloudflare siguen igual; 0 USD gastados en esta etapa.
+- **Servidor:** Edge Function `axiom` **v11** (`axiom-edge-3`) desplegada el 2026-12-08 con instrucciones de Mistral mejoradas (poca luz, evidencia previa, cifras literales y corrección del verificador) y los mismos esquemas JSON; verificada en vivo (CORS 204, sin sesión 401, origen ajeno 403). Base de datos y Cloudflare sin cambios; 0 USD gastados en esta etapa.
+- **Hallazgo de seguridad pendiente:** el único usuario de Supabase es la cuenta temporal `axiom-pruebas@axiom-test.local`, que **sigue con acceso a Mistral** (`external_enabled = true`, tope propio 0,25 USD, 0,0806 USD gastados), en contra de lo documentado antes. La cuenta del propietario no existe todavía. Deshabilitarla y dar de alta al propietario requiere su confirmación.
 
 ## 1. Dónde estamos hoy (Etapas 1–15 completadas)
 
@@ -42,7 +43,7 @@ Entre el 2026-12-03 y el 2026-12-08, AXIOM evolucionó desde AXIOM 2.0 + fábric
    - Detector de movimiento resistente a reflejos especulares, sombras y sacudidas (`updateAdaptiveBackground` + `extractMotionBlobs` + `frameShakeScore`, `MOTA 97,0 %` y `0 FP` en benchmark controlado).
 
 4. **Infraestructura nube en vivo (Supabase + Cloudflare + Mistral Large 4):**
-   - **Supabase (`waywemumfoperzdxzmxm`):** migración `20261208000001_axiom_v4_frontier_models.sql` aplicada y Edge Function **`axiom` v10** (`supabase/functions/axiom/handler.js`, `verify_jwt: false`) desplegada. Enruta **todos los modos** (`identify`, `scene`, `chat`, `investigate`, `agent_step`, `briefing`) a **`mistral-large-4-0`** con `reasoning_effort` (`low`/`medium`) y esquema JSON estricto.
+   - **Supabase (`waywemumfoperzdxzmxm`):** migración `20261208000001_axiom_v4_frontier_models.sql` aplicada y Edge Function **`axiom` v11** (`supabase/functions/axiom/handler.js`, `axiom-edge-3`, `verify_jwt: false`) desplegada. Enruta **todos los modos** (`identify`, `scene`, `chat`, `investigate`, `agent_step`, `briefing`) a **`mistral-large-4-0`** con `reasoning_effort` (`low`/`medium`) y esquema JSON estricto.
    - **Cloudflare Workers (`axiom`):** [`cloudflare/axiom-edge/worker.js`](../cloudflare/axiom-edge/worker.js) desplegado en `https://axiom.alvarolago2000.workers.dev/`. Cachea la app, los ONNX locales y las partes de `SigLIP 2 Q4`.
 
 ---
@@ -50,7 +51,7 @@ Entre el 2026-12-03 y el 2026-12-08, AXIOM evolucionó desde AXIOM 2.0 + fábric
 ## 2. Presupuesto, verificación y seguridad al día de hoy
 
 - **Presupuesto Mistral:** tope acumulado autorizado de **1,00 USD** (`1 000 000` micro-USD en Supabase y `coordinacion/presupuesto.json`). Gasto acumulado real verificado el 2026-12-08: **`0,0806 USD` (`80 630` micro-USD)**; saldo disponible: **`0,9194 USD`**. Resto de servicios estrictamente a **0,00 USD**.
-- **Seguridad / limpieza:** la cuenta temporal de evaluación `axiom-pruebas@axiom-test.local` quedó deshabilitada (`external_enabled = false`, contraseña rotada aleatoriamente) y sin archivos temporales de credenciales en el entorno.
+- **Seguridad / limpieza:** lo que se documentó como hecho (cuenta temporal `axiom-pruebas@axiom-test.local` deshabilitada) **no se cumple** según la base de datos a 2026-12-08: sigue con `external_enabled = true`. Ver la sección 0.
 - **Pruebas automatizadas en verde:**
   - `node scripts/axiom3/validar.mjs` ✓
   - `npm run typecheck` ✓

@@ -17,7 +17,7 @@ cámara / foto / vídeo importado / grabación propia (modo Grabar)
    │      ├─ sesiones, reglas sin código, hipótesis rivales, fuentes CSV, aprendizaje real (RuntimePolicy + rollback)
    │      ├─ 14 herramientas componibles + grafo ontológico interactivo (OntologyGraph.tsx)
    │      └─ informes ejecutivos de vídeo/sesión (briefing.ts + BriefingPanel.tsx, HTML/PDF + Markdown)
-   └─► nube frontera bajo petición explícita (Supabase Edge v10 ─► Mistral Large 4 `mistral-large-4-0`):
+   └─► nube frontera bajo petición explícita (Supabase Edge v11 ─► Mistral Large 4 `mistral-large-4-0`):
           ├─ identify / scene / chat (con vista previa exacta y JPEG sin EXIF)
           ├─ agent_step (agente investigador multipaso sobre índice textual + 14 herramientas)
           └─ briefing (informe ejecutivo IA sobre vídeo/dossier + hasta 2 fotogramas limpios si no es Calle agregada)
