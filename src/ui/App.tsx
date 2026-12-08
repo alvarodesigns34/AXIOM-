@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState} from 'preact/hooks';
 import {computed} from '@preact/signals';
 import type {Box} from '../core/types.ts';
-import {cameraState, cameraMessage, still, sheet, open, toast, online, newCaptureGroup, toasts} from '../app/state.ts';
+import {cameraState, cameraMessage, still, sheet, open, toast, online, newCaptureGroup, toasts, captureMode} from '../app/state.ts';
 import {settings} from '../app/settings.ts';
 import {openCamera, closeCamera, loadImageFile} from '../camera/camera.ts';
 import * as live from '../perception/live.ts';
@@ -11,15 +11,17 @@ import {liveConcepts} from '../memory/knowledge.ts';
 import {modelStates, probe} from '../perception/models.ts';
 import {currentUser} from '../cloud/client.ts';
 import {syncState} from './sync.ts';
-import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconRuler, IconCube, IconPulse, IconRadar, IconRecord, IconShield, AxiomMark, Lens} from './icons.tsx';
+import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconCube, IconPulse, IconRadar, IconShield, AxiomMark, Lens} from './icons.tsx';
 import {Sheets} from './Sheets.tsx';
 import {lab, tap as labTap} from '../lab/lab.ts';
 import {priorVisual, setPriorEnabled, priorActive} from '../perception/experimental.ts';
 import {
   discardInterruptedObservation, interruptedDraft, observerState,
-  recoverInterruptedObservation, startObserving, stopObserving,
+  recoverInterruptedObservation, setObserverZones, startObserving, stopObserving,
 } from '../intelligence/observer.ts';
-import {liveSessions, savedInvestigations} from '../intelligence/store.ts';
+import {extensionFor, recordingState, startRecording, stopRecording} from '../intelligence/recorder.ts';
+import {persistSessionVideo} from '../intelligence/video.ts';
+import {liveSessions, savedInvestigations, updateSessionRecord} from '../intelligence/store.ts';
 import {runtimePolicy} from '../intelligence/runtime.ts';
 
 /** Geometría de "object-fit: cover": convierte entre coordenadas normalizadas del fotograma y píxeles de pantalla. */
@@ -104,22 +106,50 @@ export function App() {
     }
   }
 
-  async function toggleObserve() {
-    if (observerState.value.active) {
-      const saved = await stopObserving();
-      if (saved) {
-        toast(`Sesión guardada: ${saved.summary.headline}`, 'success');
-        open('investigate', saved.id);
-      }
-      return;
+  /** Cierra la grabación: guarda la sesión, enlaza el vídeo local (modo personal) y abre el análisis. */
+  async function finishRecording(openAfter: boolean) {
+    const video = await stopRecording();
+    const saved = await stopObserving();
+    if (!saved) return;
+    let session = saved;
+    if (video && saved.privacyMode !== 'aggregate' && video.blob.size > 0) {
+      const stamp = new Date(saved.startedAt).toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      const name = `grabacion-${stamp}.${extensionFor(video.mimeType)}`;
+      const stored = await persistSessionVideo(saved.id, video.blob, name);
+      session = {...saved, videoName: name, updatedAt: Date.now(), videoMeta: {
+        sizeBytes: video.blob.size, mimeType: video.mimeType, totalDurationSec: saved.durationSec, persistedLocally: stored.persisted}};
+      await updateSessionRecord(session);
+      if (!stored.persisted && stored.reason) toast(stored.reason, 'info', 6000);
     }
+    if (openAfter) {
+      toast(`Grabación guardada: ${session.summary.headline}`, 'success');
+      open('investigate', session.id);
+    }
+  }
+
+  async function toggleRecord() {
+    if (observerState.value.active) { await finishRecording(true); return; }
     const tag = runtimePolicy.value.activeSceneTag || 'escena';
     startObserving(tag);
     const agg = observerState.value.privacyMode === 'aggregate';
+    const stream = videoRef.current?.srcObject as MediaStream | null;
+    const recording = !agg && settings.value.recordVideo && stream ? startRecording(stream) : false;
     toast(agg
-      ? `Observando «${tag}» en modo agregado privado (sin miniaturas ni trayectorias individuales).`
-      : `Observando «${tag}». Toca Detener y explorar para revisar hallazgos.`, 'info');
+      ? 'Grabando en Calle agregada: solo recuentos, sin vídeo, miniaturas ni trayectorias individuales.'
+      : recording ? 'Grabando. Al detener, AXIOM analiza la grabación y te lleva a los hallazgos.'
+        : 'Grabando hallazgos (este navegador no permite guardar el vídeo).', 'info');
   }
+
+  function togglePrivacy() {
+    const next = observerState.value.privacyMode === 'aggregate' ? 'personal' : 'aggregate';
+    setObserverZones(observerState.value.zones, runtimePolicy.value.activeSceneTag || 'escena', next);
+    toast(next === 'aggregate'
+      ? 'Calle agregada: solo recuentos agregados, nunca vídeo, miniaturas ni trayectorias individuales.'
+      : 'Modo personal: se guarda el vídeo en este dispositivo para revisar cada evento.', 'info');
+  }
+
+  const mode = captureMode.value;
+  const recState = recordingState.value;
 
   async function onRecoverDraft() {
     const recovered = await recoverInterruptedObservation();
@@ -130,7 +160,7 @@ export function App() {
   }
 
   function stopCamera() {
-    if (observerState.value.active) void stopObserving();
+    if (observerState.value.active) void finishRecording(false);
     live.stop();
     closeCamera(videoRef.current!);
     cameraState.value = 'off';
@@ -210,7 +240,7 @@ export function App() {
           {sheet.value === 'lab' && lab.value.marks.length >= 4 && <polygon points={lab.value.marks.slice(0, 4).map(m => { const p = map.toScreen({x: m.x, y: m.y, w: 0, h: 0}); return p.x + ',' + p.y; }).join(' ')}
             fill="rgba(10,132,255,.10)" stroke="#0a84ff" stroke-width="1.6" />}
         </svg>}
-        {active && sheet.value !== 'lab' && <div class={'reticle' + (locked ? ' locked' : '')} style={{left: focusScreen.x + 'px', top: focusScreen.y + 'px', width: focusScreen.w + 'px', height: focusScreen.h + 'px'}}>
+        {active && sheet.value !== 'lab' && !(mode === 'record' && state === 'on') && <div class={'reticle' + (locked ? ' locked' : '')} style={{left: focusScreen.x + 'px', top: focusScreen.y + 'px', width: focusScreen.w + 'px', height: focusScreen.h + 'px'}}>
           <i /><i /><i /><i />
           <Tag rec={rec} label={focus?.label ?? null} />
         </div>}
@@ -231,14 +261,14 @@ export function App() {
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => { void pickPhoto((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ''; }} />
 
       <div class="topbar">
-        <div class="wordmark"><AxiomMark /><span>AXIOM</span></div>
+        <div class={'wordmark' + (active ? ' compact' : '')}><AxiomMark /><span>AXIOM</span></div>
         <div class="chips">
           {!online.value && <span class="chip"><span class="dot warn" />Sin conexión</span>}
           {model?.status === 'downloading' && <span class="chip num">Motor {Math.round(model.progress * 100)} %</span>}
           {priorModel?.status === 'downloading' && <span class="chip num">Visual {Math.round(priorModel.progress * 100)} %</span>}
           {user && sync.pending > 0 && <span class="chip"><span class="dot warn" />{sync.pending}</span>}
           <div class="tool-pill">
-            {!active && <button class="icon-btn" title="Investigar" aria-label="Investigar" onClick={() => open('investigate')}><IconRadar /></button>}
+            <button class="icon-btn" title="Investigar" aria-label="Investigar" onClick={() => open('investigate')}><IconRadar /></button>
             {active && <button class="icon-btn" title="Escena" aria-label="Escena" onClick={() => open('scene')}><IconCube /></button>}
             <button class="icon-btn" title="Evolución" aria-label="Evolución" onClick={() => open('evolution')}><IconPulse /></button>
             {active && <button class="icon-btn" title={still.value ? 'Abrir cámara' : 'Elegir una foto'} aria-label={still.value ? 'Abrir cámara' : 'Elegir una foto'} onClick={() => still.value ? void startCamera() : fileRef.current?.click()}>{still.value ? <IconCamera /> : <IconImage />}</button>}
@@ -247,55 +277,50 @@ export function App() {
         </div>
       </div>
 
-      {/* Franja superior de acciones etiquetadas (Observar, Medir movimiento, Investigar) o estado de grabación activo */}
-      {active && !obs.active && (
-        <div class="quick-mode-bar" role="group" aria-label="Acciones rápidas de captura">
-          {state === 'on' && (
-            <button type="button" class="mode-pill" onClick={() => void toggleObserve()}>
-              <IconRecord /><span>Observar</span>
-            </button>
-          )}
-          <button type="button" class="mode-pill" onClick={() => open('lab')}>
-            <IconRuler /><span>Medir movimiento</span>
-          </button>
-          <button type="button" class="mode-pill" onClick={() => open('investigate')}>
-            <IconRadar /><span>Investigar</span>
-          </button>
-        </div>
-      )}
-
+      {/* Estado de grabación en curso, como el contador de la Cámara de iOS */}
       {active && obs.active && (
-        <div class="live-obs-banner" role="status" aria-live="polite">
-          <div class="live-obs-meta">
-            <span class="dot live" aria-hidden="true" />
-            <div>
-              <strong class="num">Observando «{obs.sceneTag}» · {obs.elapsedSec.toFixed(0)} s</strong>
-              <span class="faint num">
-                {obs.eventCount} evento(s)
-                {obs.privacyMode === 'aggregate' ? ' · agregado privado' : ''}
-                {!obs.referenceReliable ? ' · cámara movida' : ''}
-              </span>
-            </div>
-          </div>
-          <button type="button" class="btn small primary" onClick={() => void toggleObserve()}>
-            Detener y explorar
-          </button>
+        <div class="rec-status" role="status" aria-live="polite">
+          <span class="rec-pill num"><span class="dot live" aria-hidden="true" />{formatClock(obs.elapsedSec)}</span>
+          <span class="rec-meta">
+            {obs.eventCount} {obs.eventCount === 1 ? 'evento' : 'eventos'}
+            {obs.privacyMode === 'aggregate' ? ' · sin vídeo' : recState.active ? ' · vídeo local' : recState.capped ? ' · vídeo al tope' : ''}
+            {!obs.referenceReliable ? ' · cámara movida' : ''}
+          </span>
         </div>
       )}
 
       {settings.value.showPerf && active && <Perf />}
 
-      {active && <div class="dock">
+      {active && sheet.value !== 'lab' && <div class={'dock' + (mode === 'record' ? ' is-record' : '') + (obs.active ? ' is-recording' : '')}>
         <p class="dock-caption" role="status" aria-live="polite">{caption}</p>
-        <button class="side" onClick={() => open('memory')}>
-          <span class="glyph"><IconMemory />{learnedCount.value > 0 && <span class="badge" aria-hidden="true">{learnedCount.value}</span>}</span>
-          Memoria
-        </button>
-        <button class="shutter" aria-label="Enseñar lo que hay en el visor" onClick={() => open('teach')}><span><IconTeach /></span></button>
-        <button class="side" onClick={() => open('assistant')}>
-          <span class="glyph"><IconAsk />{user && online.value && <span class="badge ok" aria-hidden="true" />}</span>
-          Preguntar
-        </button>
+        {!obs.active && (
+          <div class="mode-switch" role="group" aria-label="Modo de captura">
+            <button type="button" aria-pressed={mode === 'identify'} onClick={() => { captureMode.value = 'identify'; }}>Identificar</button>
+            {state === 'on' && <button type="button" aria-pressed={mode === 'record'} onClick={() => { captureMode.value = 'record'; }}>Grabar</button>}
+            <button type="button" aria-label="Medir movimiento" aria-pressed={false} onClick={() => open('lab')}>Medir</button>
+          </div>
+        )}
+        {mode === 'record' && state === 'on' ? <>
+          <button class="side" disabled={obs.active} aria-pressed={obs.privacyMode === 'aggregate'} onClick={togglePrivacy}>
+            <span class="glyph"><IconShield /></span>
+            {obs.privacyMode === 'aggregate' ? 'Agregado' : 'Personal'}
+          </button>
+          <button class={'shutter record' + (obs.active ? ' on' : '')} aria-label={obs.active ? 'Detener grabación y analizar' : 'Iniciar grabación'} onClick={() => void toggleRecord()}><span /></button>
+          <button class="side" disabled={obs.active} onClick={() => open('investigate')}>
+            <span class="glyph"><IconRadar /></span>
+            Investigar
+          </button>
+        </> : <>
+          <button class="side" onClick={() => open('memory')}>
+            <span class="glyph"><IconMemory />{learnedCount.value > 0 && <span class="badge" aria-hidden="true">{learnedCount.value}</span>}</span>
+            Memoria
+          </button>
+          <button class="shutter" aria-label="Enseñar lo que hay en el visor" onClick={() => open('teach')}><span><IconTeach /></span></button>
+          <button class="side" onClick={() => open('assistant')}>
+            <span class="glyph"><IconAsk />{user && online.value && <span class="badge ok" aria-hidden="true" />}</span>
+            Preguntar
+          </button>
+        </>}
       </div>}
 
       {sheet.value && <Sheets videoRef={videoRef} />}
@@ -339,19 +364,30 @@ function Tag({rec, label}: {rec: live.Recognition | null; label: string | null})
   return null;
 }
 
+/** Reloj mm:ss de la grabación. */
+export function formatClock(sec: number) {
+  const s = Math.max(0, Math.floor(sec));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+
 function captionFor(active: boolean, rec: live.Recognition | null, label: string | null) {
   if (!active) return '';
   if (observerState.value.active) {
     return observerState.value.referenceReliable
-      ? 'Observando la escena: pulsa «Detener y explorar» para revisar hallazgos.'
+      ? 'Mantén el teléfono quieto. Pulsa el botón rojo para detener y analizar.'
       : 'Cámara movida: la referencia de zonas puede haberse desplazado.';
+  }
+  if (captureMode.value === 'record' && cameraState.value === 'on') {
+    return observerState.value.privacyMode === 'aggregate'
+      ? 'Calle agregada: cuenta pasos sin guardar vídeo ni personas individuales.'
+      : 'Apoya el teléfono y pulsa Grabar: AXIOM registra y analiza cada evento.';
   }
   const visual = !rec?.conceptId ? priorVisual(rec?.prior, null) : null;
   if (visual) return visual.tier === 'strong' ? 'Sugerencia visual: tócala para guardarla en tu memoria o corregir.' : 'Posible coincidencia visual: tócala para confirmar o pregunta a Mistral.';
-  if (!learnedCount.value) return 'Encuadra un objeto y pulsa + para enseñarlo, o elige Observar / Medir.';
+  if (!learnedCount.value) return 'Encuadra un objeto y pulsa + para enseñarlo, o elige Grabar o Medir.';
   if (rec?.conceptId && rec.stable) return 'Reconocido. Toca la etiqueta para confirmar o corregir.';
   if (rec && !rec.conceptId) return label ? 'Objeto nuevo: pulsa + para recordarlo o Preguntar.' : 'No reconocido: pulsa + para enseñarlo o pregunta a Mistral.';
-  return 'Apunta a un objeto, inicia Observar o abre Medir.';
+  return 'Apunta a un objeto, o elige Grabar o Medir.';
 }
 
 function Intro({

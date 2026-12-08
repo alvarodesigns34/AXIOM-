@@ -5,6 +5,9 @@ export type Sheet = null | 'teach' | 'assistant' | 'memory' | 'settings' | 'lab'
 export const sheet = signal<Sheet>(null);
 export const sheetArg = signal<string | null>(null);
 export const cameraState = signal<'off' | 'starting' | 'on' | 'error'>('off');
+/** Modo del visor, como en la Cámara de iOS: identificar objetos, grabar y analizar, o medir movimiento. */
+export type CaptureMode = 'identify' | 'record' | 'measure';
+export const captureMode = signal<CaptureMode>('identify');
 export const cameraMessage = signal('');
 /** Imagen fija (foto elegida o fotograma congelado) en lugar del vídeo. */
 export const still = signal<HTMLCanvasElement | null>(null);
