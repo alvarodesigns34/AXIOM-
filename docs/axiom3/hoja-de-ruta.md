@@ -40,9 +40,10 @@ A largo plazo, AXIOM debe combinar la potencia técnica de una plataforma de int
 - la vigilancia masiva;
 - cualquier uso peligroso.
 
-## Reglas de prioridad vigentes (2026-12-07)
+## Reglas de prioridad vigentes (2026-12-08)
 
-1. Seguir el relevo de Fase 2 (`docs/axiom3/relevo-fase2.md`) empezando por conectar Mistral (Supabase) y el rediseño minimalista + salto de reconocimiento.
-2. Publicar por fases en `main` con todas las pruebas y CI en verde en cada entrega.
-3. No afirmar cifras de iPhone 13 sin medirlas en dispositivo físico ni tocar conjuntos sellados (`S1`, `S2`, `S3`, `fabrica/evaluacion/local/`).
-4. Respetar el tope máximo de **1,00 USD** en Mistral y mantener 0 USD en cualquier otro servicio de pago.
+1. El estado operativo completo para continuar en cualquier sesión nueva está en [`docs/ESTADO-CLAUDE.md`](../ESTADO-CLAUDE.md) y [`docs/nube.md`](../nube.md).
+2. Publicar por bloques verificados en `main` pasando siempre `validar.mjs`, `typecheck`, `npm test`, `legacy/v03/test/*.test.js`, `npm run build` y `npm run test:e2e`.
+3. No afirmar cifras de **iPad A16 11"** ni **iPhone 13** sin medirlas en hardware físico (`docs/validacion.md`) ni tocar los conjuntos sellados (`S1`, `S2`, `S3`, `fabrica/evaluacion/local/`).
+4. Respetar el tope máximo acumulado de **1,00 USD** en Mistral (`0,0806 USD` gastados a 2026-12-08; **0,9194 USD** disponibles) y mantener **0,00 USD** en cualquier otro servicio de pago.
+

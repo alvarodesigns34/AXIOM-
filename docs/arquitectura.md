@@ -1,85 +1,69 @@
-# Arquitectura de AXIOM 1.0
+# Arquitectura actual de AXIOM (Etapa 15 · 2026-12-08)
 
-## Bucle de inteligencia
+## Visión general
 
+AXIOM combina tres planos integrados en una única PWA offline-first (Preact + TypeScript estricto + Vite + IndexedDB v4 + Web Workers + ONNX Runtime Web + MediaPipe + Tesseract), apoyados por nube privada opcional (Supabase) y borde CDN (Cloudflare Workers):
+
+```text
+cámara / foto / vídeo importado
+   ├─► detector + seguimiento multiobjeto (EfficientDet-Lite0 + Tracker IoU + fondo adaptativo antimarcas/reflejos)
+   │      └─► observación continua + laboratorio físico (rampa OLS/Theil-Sen, péndulo, zonas/líneas en ZoneCanvas)
+   ├─► motor visual local dual (worker único SharedEmbedderHost, SHA-256 verificado):
+   │      ├─ Rápido: DINOv2-S T3 q8 (23,1 MB) ──► cabeza t4-cabeza-v3 (90 categorías, 384D)
+   │      └─ Alta precisión: SigLIP 2 ViT-B/16 Q4 (63,2 MB, Cloudflare Edge) ──► t5-siglip2-cabeza (90 cat., 768D)
+   ├─► memoria personal (DINOv2-S CLS, prototipos con validación cruzada + negativos + episodios + versiones)
+   ├─► inteligencia experimental (src/intelligence/):
+   │      ├─ sesiones, reglas sin código, hipótesis rivales, fuentes CSV, aprendizaje real (RuntimePolicy + rollback)
+   │      ├─ 14 herramientas componibles + grafo ontológico interactivo (OntologyGraph.tsx)
+   │      └─ informes ejecutivos de vídeo/sesión (briefing.ts + BriefingPanel.tsx, HTML/PDF + Markdown)
+   └─► nube frontera bajo petición explícita (Supabase Edge v10 ─► Mistral Large 4 `mistral-large-4-0`):
+          ├─ identify / scene / chat (con vista previa exacta y JPEG sin EXIF)
+          ├─ agent_step (agente investigador multipaso sobre índice textual + 14 herramientas)
+          └─ briefing (informe ejecutivo IA sobre vídeo/dossier + hasta 2 fotogramas limpios si no es Calle agregada)
 ```
-cámara ─► detector (EfficientDet-Lite0, worker) ─► seguimiento IoU ─► foco (objeto tocado, el del visor o el visor)
-                                                                         │
-                                       recorte cuadrado ─► DINOv2-S CLS (ONNX Runtime Web, worker)
-                                                                         │
-                         memoria local (IndexedDB) ─► motor de prototipos ─► reconoce │ se abstiene
-                                                                         │
-                         ¿no lo sabe? ─► vista previa exacta ─► Mistral (servidor, con presupuesto) ─► hipótesis
-                                                                         │
-                         el usuario confirma / corrige / descarta ─► aprende la vista (y hechos como hipótesis)
-                                                                         │
-                         cola local ─► sincronización con la cuenta privada ─► otros dispositivos
-```
 
-Reconocer nunca necesita red. Mistral solo interviene a petición del usuario y su respuesta nunca entra
-sola en la memoria.
+---
 
-## Percepción (`src/perception/`)
+## 1. Percepción en el dispositivo (`src/perception/` y `src/workers/`)
 
-- **Detector y segmentación**: MediaPipe Tasks en un worker clásico (`public/workers/vision-worker.js`).
-  Las personas se descartan antes de llegar al seguimiento.
-- **Extractor**: DINOv2-S cuantizado (24 MB) en un worker de módulo con ONNX Runtime Web (WASM). Se
-  descarga la primera vez que se enseña o reconoce, se verifica con SHA-256 y se guarda en una caché propia
-  (`axiom-models-v1`) que no se borra al actualizar la app. Cada vista enseñada se codifica también en
-  espejo, el aumento con el que se midió el método.
-- **Planificador adaptativo** (`live.ts`): el intervalo entre análisis se ajusta a la latencia medida del
-  detector, se duplica cuando la escena lleva 3 s quieta, se multiplica en modo ahorro y se acelera durante
-  una medición. El reconocimiento del foco tiene su propio ritmo (≥ 450 ms o 2,2× la latencia del
-  extractor) y no se ejecuta si no hay nada aprendido. La cámara se cierra al ocultar la app.
-- **Escena**: profundidad relativa con Depth Anything V2 Small (worker propio, bajo demanda) y lectura de
-  texto con Tesseract. Las frases espaciales solo se afirman con diferencias claras.
+- **Detector y segmentación (`public/workers/vision-worker.js`):** MediaPipe Tasks Vision (`EfficientDet-Lite0` + `MagicTouch` interactivo bajo demanda). Las detecciones de personas se descartan antes de llegar al seguimiento.
+- **Motor visual dual con carga perezosa (`models.ts`, `workers.ts`, `embedder.worker.ts`, `experimental.ts`):**
+  - Un único worker compartido (`SharedEmbedderHost`) para no duplicar memoria WASM en iOS/WebKit, con cambio en caliente desde Ajustes:
+    - **Rápido (`visionEngine: 'fast'`):** `public/models/dinov2s-t3-q8.onnx` (`23,1 MB`) con preprocesado ImageNet y `t4-cabeza-v3@3.0.0` (384D, 90 categorías en español, umbral de abstracción + calidad).
+    - **Alta precisión (`visionEngine: 'precision'`):** `siglip2-b16-vision-q4.onnx` (`63,21 MB`, Apache-2.0) alojado fuera de git en 2 fragmentos inmutables (`part0` + `part1`) en Supabase Storage y servido con caché global de 1 año por **Cloudflare Edge** (`https://axiom.alvarolago2000.workers.dev/models/siglip2-b16-vision-q4.onnx.part{0,1}`), ensamblado en un único `Uint8Array`, verificado por SHA-256 (`b934082b2b7e5c8fb20188012f6878d38fa35746c66ff4fe9ed4e95d9ae652a0`), preprocesado `siglip2` (`media=0,5 / desv=0,5`) y cabeza `t5-siglip2-cabeza-1.0.0.json` (768D, `siglip2-b16-q4-pooler-v1`).
+  - La memoria personal enseñada por el usuario conserva su propio extractor y espacio vectorial (`dinov2s-q8-cls-v1` + 150 vectores de centrado `background-dinov2s-cls.bin`). Los espacios nunca se mezclan.
+- **Filtro de calidad y reflejos (`quality.ts`, `video.ts`, `tracking.ts`):**
+  - Detección de movimiento multiobjeto con fondo adaptativo enmascarado (`updateAdaptiveBackground`) y filtro de contraste de bordes (`extractMotionBlobs`) que elimina reflejos especulares, sombras difusas y sacudidas globales de cámara (`frameShakeScore`), alcanzando `MOTA 97,0 %` y `0 FP` en el benchmark sintético controlado de reflejos/sombras.
+  - `Tracker` con NMS de cajas solapadas y reenganche en ventana `trackMaxAgeSec` ajustable por `RuntimePolicy`.
+- **Escena (`depth.ts`, `explore.ts`, `ocr.ts`):** profundidad relativa con `Depth Anything V2 Small` en worker propio (`public/depth/model.onnx`), búsqueda multicrop en todo el encuadre y OCR local con `Tesseract.js 7` (`eng` + `spa`).
 
-## Aprendizaje (`src/learning/engine.ts`, `src/memory/knowledge.ts`)
+---
 
-- **Representación**: vectores CLS normalizados, centrados en la media de lo enseñado más 150 vectores de
-  fondo de CORe50 distribuidos con la app (solo para centrar, nunca como clases).
-- **Decisión**: prototipo por concepto; umbral por concepto = cuantil de las puntuaciones de sus vistas
-  cuando se deja fuera cada grupo de captura (validación cruzada), con aceptación objetivo del 70 % para
-  tipos y del 50 % para objetos concretos, más estricta porque los gemelos se parecen mucho. Los ejemplos
-  «no es» rechazan cuando están más cerca que el prototipo. Sin suficientes grupos, umbral prudente 0,3.
-- **Guía**: vistas redundantes (coseno > 0,93) no se añaden; cobertura y consejos por concepto; aviso de
-  confusiones con otros conceptos; evaluación con los datos del usuario.
-- **Hechos**: relaciones con procedencia (usuario o asistente) y estado (hipótesis o confirmado).
-- **Versiones**: instantánea automática cada 5 cambios (se conservan 20) y restauración.
-- **Migración**: la memoria de 0.3 se importa; sus vistas, con el extractor antiguo, se reprocesan a partir
-  de las miniaturas guardadas (Memoria › Actualizar), sin volver a enseñar.
-- El motor TypeScript reproduce numéricamente al evaluador de Python (`test/unit/engine.test.ts`).
+## 2. Inteligencia experimental y análisis (`src/intelligence/` y `src/lab/`)
 
-## Datos y sincronización (`src/memory/db.ts`, `src/cloud/client.ts`)
+- **Persistencia local e IndexedDB v4 (`src/memory/db.ts`, `src/intelligence/store.ts`, `src/intelligence/video.ts`):**
+  - Almacenes sincronizables (`concept`, `example`, `fact`, `evaluation`, `version`, `setting`, `experience`, `policy`, `session`, `rule`, `hypothesis`, `source`, `learning`) con revisión compare-and-swap y copia JSON portátil.
+  - Almacén **`media`** estrictamente local (hasta 120 MB) para conservar los vídeos importados tras recargar, hidratarlos al instante, permitir liberarlos conservando trayectorias/eventos/zonas y revincular el archivo original en otro dispositivo.
+- **Privacidad `Calle agregada`:** descarta miniaturas de eventos y trayectorias individuales tanto en local como al sincronizar (`stripLocal`), bloquea recuperación duplicada (`session_gap` idempotente) y prohíbe enviar fotogramas a Mistral.
+- **14 herramientas componibles (`tools.ts`):** listado e inspección de sesiones, análisis de trayectorias (rampa y péndulo), **dinámica de flujo y congestión (`analyze_flow_dynamics`)**, comparación temporal y sincronizada por evento común (`compare_two_sessions`), cambio de régimen (`CUSUM`), desenredo causal (`disentangle_causes` con calidad/iluminación/encuadre), recurrencias, correlación CSV, evaluación retroactiva de reglas, consulta al grafo, diseño de experimento discriminante y **síntesis de informe (`generate_intelligence_briefing`)**.
+- **Informes de inteligencia (`briefing.ts`) y Grafo Ontológico (`ontology.ts`, `OntologyGraph.tsx`):**
+  - Calculan flujo por minuto, dirección dominante, índice de ráfagas (CV), picos temporales, anomalías y explicaciones rivales.
+  - Permiten elevar cualquier vídeo o escena a informe ejecutivo con **`mistral-large-4-0`** (`mode: 'briefing'`) con limpieza binaria de segmentos JPEG (`cleanJpegSegments`: elimina APP1–APP15 y COM), validar marcas temporales contra `[0, durationSec]`, saltar al segundo exacto del vídeo al tocar cualquier cita y exportar en **HTML/PDF** o **Markdown**.
+- **Aprendizaje real reversible (`learning.ts`, `runtime.ts`):** agrupa casos difíciles y errores reales de seguimiento/umbral, genera propuestas validadas en datos no usados y modifica realmente `RuntimePolicy` (`priorSoftMargin`, `priorClassPenalty`, `trackMaxAgeSec`, `sceneChangeThreshold`) al adoptar, revirtiendo de forma quirúrgica y no destructiva.
+- **Laboratorio de física (`src/lab/`):** homografía con presets de referencia (A4, A5, tarjeta, baldosa, mesa), suavizado Kalman + RTS, regresión OLS y Theil-Sen e intervalo de incertidumbre honesto con abstención cuando faltan muestras o referencia.
 
-IndexedDB con una cola de salida. Cada cambio se replica al volver la conexión (o a mano); el servidor
-aplica compare-and-swap por registro bajo un bloqueo por cuenta e ignora operaciones ya aplicadas. En un
-conflicto gana la edición más reciente y la otra se conserva en un registro exportable. Las versiones
-grandes se quedan solo en local.
+---
 
-## Servidor (`supabase/`)
+## 3. Interfaz minimalista Apple claro (`src/ui/`)
 
-Una Edge Function (`axiom`) y PostgreSQL con RLS. Detalles de seguridad y presupuesto en [nube.md](nube.md).
+- **Estética Apple Light HIG (`styles.css`):** superficie base `#f5f5f7`, tarjetas elevadas `#ffffff`, controles segmentados tipo iOS/iPadOS, barras translúcidas (`backdrop-filter: blur(22px) saturate(180%)`), acento azul óptico `#0066cc` / `--accent-text: #004ea2` y contraste verificado WCAG 2.2 AA (**0 infracciones `axe-core`**).
+- **Identidad visual propia (`public/icons/`):** nuevo logotipo de prisma óptico y núcleo azul (`axiom.svg`, `axiom-192.png`, `axiom-512.png`, `apple-touch-icon.png` y `<AxiomMark />` en `icons.tsx`).
+- **Adaptación iPad 11" horizontal e iPhone 13:**
+  - En **iPad horizontal (`≥ 960 px`):** mesa de trabajo **Investigar** a pantalla completa con 3 paneles sincronizados (carril izquierdo de navegación/sesiones/investigaciones vivas | lienzo central de vídeo, mapa interactivo `ZoneCanvas`, gráfica de tendencia, informes IA y grafo | inspector derecho de evidencia sincronizada y analista rápido).
+  - En **iPhone 13 (`390×844`):** cámara a pantalla completa con barra flotante inferior, botones etiquetados de acción rápida (`Medir`, `Observar`, `Investigar`) y hojas modales sin desbordamiento horizontal.
 
-## Interfaz (`src/ui/`)
+---
 
-Preact con señales. Cámara a pantalla completa; una retícula con esquinas que se fija en ámbar y nombra lo
-que reconoce; hojas inferiores (laterales en pantallas anchas) para enseñar, preguntar, memoria, escena,
-medida y ajustes. Paleta casi negra cálida, un único acento ámbar, tipografía del sistema. Las hojas
-gestionan el foco y se cierran con Escape; axe (WCAG 2.2 AA) pasa sin infracciones.
+## 4. Service Worker (`scripts/finalize-build.mjs`)
 
-## Laboratorio (`src/lab/`)
-
-Homografía con las 4 esquinas de un rectángulo conocido y una marca central de control (su error se
-muestra). Se sigue el punto de apoyo del objeto, se suaviza con Kalman + RTS por eje y la velocidad media se
-estima por mínimos cuadrados con una incertidumbre que suma la dispersión y el error de calibración. Se
-abstiene con pocas muestras, huecos, demasiados atípicos, incertidumbre alta o si la cámara o el
-rectángulo se mueven (comparación de parches de las esquinas). En simulación, el intervalo ±2σ contiene el
-valor real entre el 90 % y el 99,5 % de las veces (`test/unit/motion.test.ts`). **No está validado con una
-referencia física real.**
-
-## Service worker
-
-Generado en el build (`scripts/finalize-build.mjs`): precarga la interfaz (≈0,6 MB), guarda bajo demanda
-los motores (MediaPipe, WASM, OCR) y deja los modelos ONNX a su gestor con verificación. Navegación con
-red primero y copia local sin conexión (probado en e2e).
+Precarga el shell de la app tras `npm run build`, cachea bajo demanda los runtimes WASM/MediaPipe/OCR y delega los pesos ONNX al gestor verificador (`models.ts`, caché persistente `axiom-models-v1` + verificación SHA-256).

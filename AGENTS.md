@@ -1,116 +1,88 @@
 # Instrucciones para agentes · AXIOM
 
-Este repositorio contiene **AXIOM 2.0**, una PWA en producción (rama `main`, publicada en GitHub Pages), y la
-**fábrica de modelos de AXIOM 3.0**, que desarrollan en paralelo tres agentes. Léelo entero antes de tocar
-nada. La especificación completa está en `docs/axiom3/especificacion.md`. Escribe siempre en **español**:
-código, comentarios, documentos y mensajes de commit.
+> **Aviso de estado vigente (actualizado a 2026-12-08):**
+> Este archivo recoge tanto las reglas originales de la fábrica multiagente AXIOM 3.0 como las actualizaciones posteriores aprobadas por el propietario.
+> 1. **Fases 1 y 2 integradas en `main` (Etapas 1–15):** AXIOM ya incluye la plataforma experimental completa (`src/intelligence/`, `InvestigateSheet`, informes IA con `mistral-large-4-0`, grafo ontológico, motor visual dual `T4 v3` + `SigLIP 2 Q4` vía Cloudflare Edge y estética Apple claro) publicada en `main` (`https://alvarodesigns34.github.io/AXIOM-/`). Ver [docs/ESTADO-CLAUDE.md](docs/ESTADO-CLAUDE.md) y [docs/axiom3/hoja-de-ruta.md](docs/axiom3/hoja-de-ruta.md).
+> 2. **Gobierno actual:** Tras trabajar en Fase 2 de forma autónoma con Antigravity (el 2026-12-06/07/08, por mandato del propietario), el proyecto vuelve a quedar listo para que **Claude Code** (o el agente que designe el propietario en un chat nuevo sobre `main`) asuma la continuidad según indique el propietario.
+> 3. **Presupuesto vigente:** El tope acumulado de Mistral autorizado por el propietario es **1,00 USD** (`coordinacion/presupuesto.json`, **0,0806 USD** gastados a 2026-12-08, **0,9194 USD** restantes). Cualquier otro servicio sigue estrictamente a **0,00 USD**.
+> 4. **Reglas de carril en CI:** El workflow `.github/workflows/axiom3.yml` solo restringe rutas en ramas `axiom3/*`, `codex/*` o `antigravity/*`. En `main` o ramas `claude/*`, `.github/workflows/axiom.yml` exige `typecheck`, `npm test`, `legacy/v03/test/*.test.js` y `npm run test:e2e`, además de `node scripts/axiom3/validar.mjs`.
 
-## 1. Identifícate y quédate en tu carril
+Escribe siempre en **español**: código, comentarios, interfaz, documentación y mensajes de commit (salvo citas literales de licencias o IDs técnicos externos).
 
-| Agente | Rama | Rol | Puede escribir solo en |
-| --- | --- | --- | --- |
-| Claude Code | `axiom3/claude`, `axiom3/integracion` | Arquitecto, integrador y evaluador | Todo, salvo las rutas exclusivas de los otros dos carriles |
-| Google Antigravity | `axiom3/antigravity` | Fábrica de datos | `fabrica/datos/`, `coordinacion/registro/datos/antigravity-*`, `coordinacion/registro/modelos/antigravity-*` (solo maestros), `coordinacion/estado/antigravity.md`, `coordinacion/solicitudes/antigravity-*` |
-| ChatGPT Codex | `axiom3/codex` | Fábrica de modelos | `fabrica/entrenamiento/`, `coordinacion/registro/modelos/codex-*`, `coordinacion/estado/codex.md`, `coordinacion/solicitudes/codex-*` |
+---
 
-La fuente ejecutable es `coordinacion/carriles.json`. La CI rechaza cualquier cambio fuera de tus rutas.
+## 1. Contexto de ramas y arquitectura de coordinación
 
-- **Nunca** empujes a `main` ni a `axiom3/integracion`, y nunca abras PR hacia ellas. Solo integra Claude Code.
-- **Nunca** modifiques `src/`, `public/`, `supabase/`, `.github/`, `legacy/`, `package.json`,
-  `package-lock.json`, `coordinacion/contratos/`, `coordinacion/taxonomia/`, `coordinacion/carriles.json` ni
-  `coordinacion/presupuesto.json`. Si necesitas un cambio en ellos, escribe una solicitud (§4).
-- Para trabajos paralelos usa ramas `axiom3/<agente>-<tema>`, con guion y no con barra. Si tu herramienta crea
-  sus propias ramas y abre una PR, la base de esa PR debe ser **tu rama de carril**.
-- Sin `git push --force` y sin `rebase` de ramas publicadas.
+El repositorio conserva la infraestructura de coordinación de AXIOM 3.0 en `coordinacion/` (esquemas JSON, taxonomía `objetos.json`, registro de modelos/datos y presupuesto) y la batería de validación `node scripts/axiom3/validar.mjs`, que sigue verificándose antes de cualquier push.
+
+- Si trabajas como **integrador / agente único en `main`** (o en rama `claude/<tema>` para PR hacia `main`): puedes modificar código de app (`src/`), pruebas (`test/`), servidor (`supabase/`), borde (`cloudflare/`), documentación (`docs/`) y fábrica (`fabrica/`), manteniendo siempre en verde toda la batería de CI.
+- Si trabajas en una **rama de carril histórico** (`axiom3/antigravity`, `axiom3/codex`), `coordinacion/carriles.json` limita tus escrituras a tu carril y prohíbe `git push --force` o `rebase` de historia publicada.
+
+---
 
 ## 2. Al empezar cada sesión
 
 ```sh
 git fetch origin
-git checkout axiom3/<tu-agente>            # antigravity o codex
-git merge --no-edit origin/axiom3/integracion   # recibe contratos y taxonomía nuevos
+git status
 node scripts/axiom3/validar.mjs             # debe decir «válida»
 ```
 
-Después lee:
+Después lee siempre:
 
-1. `coordinacion/estado/<tu-agente>.md`, con tus encargos;
-2. `coordinacion/estado/claude.md`, con las decisiones del integrador;
-3. las solicitudes nuevas de `coordinacion/solicitudes/`.
+1. [`docs/ESTADO-CLAUDE.md`](docs/ESTADO-CLAUDE.md) — estado real completo del repositorio, infraestructura en vivo y qué falta;
+2. [`docs/axiom3/hoja-de-ruta.md`](docs/axiom3/hoja-de-ruta.md) — historial de etapas 1 a 15;
+3. [`docs/nube.md`](docs/nube.md) y [`coordinacion/presupuesto.json`](coordinacion/presupuesto.json) — despliegue Supabase/Cloudflare/Mistral y topes vigentes;
+4. [`docs/validacion.md`](docs/validacion.md) — qué está cubierto por CI y qué pruebas físicas en iPad/iPhone quedan abiertas.
+
+---
 
 ## 3. Reglas que no se negocian
 
-1. **Producción intacta.** No toques AXIOM 2.0, Supabase, la función `axiom`, sus secretos ni GitHub Pages.
-2. **Cero gasto.** No compres cómputo ni actives planes, suscripciones, recargas o APIs de pago. No llames a
-   Mistral ni a otros servicios de pago. No crees cuentas para eludir condiciones de uso. Si una tarea agotaría
-   tu cuota incluida, para y avisa en tu archivo de estado.
-3. **Fase autorizada.** Solo puedes trabajar dentro de la fase marcada como autorizada en
-   `coordinacion/presupuesto.json`; hoy es **F0, preparación**. Eso significa:
-   - sin entrenamientos largos;
-   - sin GPU;
-   - como máximo 0,25 h de CPU y 2 GB de datos por trabajo.
-4. **Licencias primero.** No descargues ni uses un conjunto o un modelo sin su ficha en
-   `coordinacion/registro/` con la licencia leída en la **fuente primaria** (web oficial o LICENSE del
-   repositorio oficial) y el uso permitido. Los espejos y los resúmenes no cuentan. En Python, comprueba con
-   `fabrica/comun/axiom3.exigir_uso(conjunto, uso)`. Las licencias no comerciales (NC) quedan excluidas salvo
-   que el propietario decida otra cosa.
-5. **Solo objetos no personales.** Prohibido:
+1. **Producción segura.** No rompas AXIOM publicado en GitHub Pages, Supabase (`waywemumfoperzdxzmxm`) ni Cloudflare Edge (`axiom.alvarolago2000.workers.dev`), ni expongas credenciales o secretos. Nunca dejes cuentas temporales de prueba activas tras experimentar.
+2. **Presupuesto estricto.** Cero gasto en servicios externos o cómputo. En Mistral, respeta escrupulosamente el tope global acumulado de **1,00 USD** (`global_budget_microusd = 1_000_000`) configurado en Supabase y `coordinacion/presupuesto.json` (quedan **0,9194 USD**).
+3. **Licencias primero.** No descargues ni uses ningún conjunto de datos ni modelo sin comprobar la licencia en su **fuente primaria** (web oficial o `LICENSE` oficial) y registrarlo en `coordinacion/registro/`. Las licencias no comerciales (`NC`) quedan excluidas de distribución salvo decisión expresa del propietario.
+4. **Solo objetos no personales (uso civil).** Prohibido:
    - personas, rostros o biometría;
-   - matrículas o vehículos en circulación;
-   - documentos o tarjetas;
+   - matrículas o vehículos en circulación individualizados;
+   - documentos de identidad o tarjetas bancarias;
    - armas, puntería o vigilancia;
-   - perfiles de personas y localizaciones.
-   Descarta los recortes que solapen con personas (≥ 0,1). Usa solo las clases de
-   `coordinacion/taxonomia/objetos.json`.
-6. **Sin binarios en git.** Imágenes, pesos (`.onnx`, `.pt`, `.safetensors`…), vectores (`.npy`) y archivos de
-   más de 20 MB se quedan fuera. Se identifican por SHA-256 en el registro y se regeneran con su receta. Usa las
-   carpetas `local/` o `salida/`, que están ignoradas.
-7. **Sin secretos.** Nunca escribas claves, tokens ni contraseñas en el repositorio, en registros o en
-   mensajes.
-8. **Conjuntos sellados.** Nunca uses para entrenar, calibrar o elegir las imágenes de
-   `fabrica/evaluacion/sellado/`, ni sus duplicados. Las sesiones 3, 7, 10 y 11 de CORe50 tampoco: son la
-   prueba de regresión. Con CORe50 solo se entrena con las sesiones 1, 2, 4, 5, 6, 8 y 9. La partición test de Open Images V7
-   está reservada para S2: nunca se descarga para entrenar.
-9. **Honestidad.** No inventes métricas, licencias, cifras de iPhone ni resultados. Lo que no hayas medido o
-   leído se marca como pendiente.
-10. **Reproducibilidad.** Cada receta debe cumplir:
-    - versiones fijadas;
-    - semillas declaradas;
-    - commit y entorno registrados;
-    - una prueba de humo de menos de 15 minutos de CPU;
-    - un `receta.json` válido según `coordinacion/contratos/receta.schema.json`.
+   - perfiles de personas o recogida de localizaciones.
+   En modo `Calle agregada`, está terminantemente prohibido guardar miniaturas/trayectorias individuales o enviar fotogramas a la nube.
+5. **Sin binarios grandes ni secretos en git.** Pesos ONNX pesados (> 20 MB), vídeos de prueba pesados y vectores masivos van fuera de git (`local/`, `salida/` o alojamiento inmutable verificado por SHA-256 como Supabase Storage + Cloudflare Edge para `siglip2-b16-vision-q4.onnx`). Nunca escribas API keys, tokens ni contraseñas en código, documentación o commits.
+6. **Conjuntos sellados.** Nunca uses para entrenar, calibrar ni seleccionar modelos las imágenes de `fabrica/evaluacion/sellado/`, `fabrica/evaluacion/local/`, las sesiones 3, 7, 10 y 11 de CORe50 ni la partición `test` de Open Images V7 (`S2`).
+7. **Honestidad.** No inventes métricas, licencias, cifras de iPhone/iPad ni resultados. Lo que no se haya medido en hardware físico (iPhone 13 / iPad A16 11") se declara explícitamente como pendiente.
+8. **Calidad y accesibilidad antes de publicar.** Ejecuta siempre antes de cada push a `main`:
+   ```sh
+   node scripts/axiom3/validar.mjs
+   npm run typecheck
+   npm test
+   node --test legacy/v03/test/*.test.js
+   npm run build
+   AXIOM_CHROMIUM=/usr/bin/google-chrome npm run test:e2e
+   ```
+   Cero infracciones WCAG 2.2 AA (`axe-core`) y cero desbordamiento horizontal en iPad 11" horizontal e iPhone 13.
 
-## 4. Comunicación entre agentes
+---
 
-- Tu progreso va en tu archivo `coordinacion/estado/<tu-agente>.md`:
-  - marca los encargos hechos;
-  - anota los bloqueos;
-  - cuando tengas una entrega, añade bajo «Listo para integrar» el commit y una línea con lo que contiene.
-- Para pedir algo a otro carril o al integrador, crea un archivo **nuevo**
-  `coordinacion/solicitudes/<tu-agente>-AAAAMMDD-<tema>.md` con «Para», «Qué», «Por qué» y «Bloquea».
-- No edites archivos de otros carriles, aunque veas un error: avísalo con una solicitud.
-
-## 5. Contratos (resumen; detalle en la especificación)
+## 4. Contratos principales
 
 | Qué | Contrato | Dónde |
 | --- | --- | --- |
 | Ficha de conjunto | `coordinacion/contratos/conjunto.schema.json` | `coordinacion/registro/datos/` |
 | Ficha de modelo | `coordinacion/contratos/modelo.schema.json` | `coordinacion/registro/modelos/` |
-| Etiquetas (JSONL gzip) | `coordinacion/contratos/etiqueta.schema.json` | Paquetes de `fabrica/datos/` (fuera de git si son grandes) |
-| Vectores (`.npy` + `.jsonl` + `.json`) | `coordinacion/contratos/vectores.schema.json` | `fabrica/comun/axiom3.py` los escribe y los lee |
-| Resultados y decisiones | `resultado.schema.json` y `decision.schema.json` | Solo el evaluador publica resultados sellados y decisiones |
+| Cabeza de conocimiento previo | `coordinacion/contratos/cabeza.schema.json` | `public/models/cabezas/` |
+| Etiquetas (JSONL gzip) | `coordinacion/contratos/etiqueta.schema.json` | `fabrica/datos/` (fuera de git si pesan > 20 MB) |
+| Vectores (`.npy` + `.jsonl` + `.json`) | `coordinacion/contratos/vectores.schema.json` | `fabrica/comun/axiom3.py` |
+| Resultados y decisiones | `resultado.schema.json` / `decision.schema.json` | `coordinacion/registro/{resultados,decisiones}/` |
 
-Reglas de los modelos:
+Reglas de los modelos en navegador:
 
-- Se entregan en **ONNX**, compatibles con ONNX Runtime Web 1.31.1 en WASM con un hilo.
-- Cada cuantización (fp32, pesos fp16, q8, q4) se mide en su versión exacta.
-- Un cambio de pesos o de preprocesado crea un **espacio vectorial nuevo**, y los espacios distintos nunca se
-  mezclan.
-- Ninguna ficha se marca como aprobada a sí misma: la aprobación la da una decisión del integrador.
+- Compatibles con **ONNX Runtime Web 1.31.1** en WASM (un hilo cuando corresponde) y verificados por **SHA-256** antes de cargarlos.
+- Todo cambio de pesos o preprocesado crea un **espacio vectorial nuevo** (`dinov2s-q8-cls-v1`, `t3-dinov2s-q8-media-v1`, `siglip2-b16-q4-pooler-v1`), y los espacios distintos nunca se mezclan.
 
-Antes de cada push ejecuta `node scripts/axiom3/validar.mjs` y tus pruebas.
+---
 
-## 6. Commits
+## 5. Commits
 
-Escribe mensajes en español, en imperativo y con qué y por qué. Un commit por cambio lógico. No reescribas la
-historia publicada.
+Escribe mensajes en **español**, en imperativo y explicando qué y por qué. Un commit por cambio lógico. No reescribas la historia publicada.

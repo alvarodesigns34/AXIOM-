@@ -1,8 +1,10 @@
 # Estado del carril claude (Claude Code · arquitecto, integrador y evaluador)
 
-Ramas: `axiom3/claude` (trabajo) y `axiom3/integracion` (integración). Solo este agente edita este archivo.
+Ramas históricas de coordinación: `axiom3/claude` y `axiom3/integracion` · Rama publicada en producción: `main`.
 
-## Estado
+> **Aviso de relevo (2026-12-08):** Los puntos de control de abajo corresponden al cierre histórico de F1 (2026-12-05). Desde entonces se completaron las Etapas 4–15 en `main` (`b670012`). Lee **`docs/ESTADO-CLAUDE.md`**, **`docs/axiom3/hoja-de-ruta.md`** y **`docs/nube.md`** para ver el estado real actual del producto, nube y pruebas antes de actuar.
+
+## Estado histórico de F1 (archivo)
 
 F1 en curso (activada el 2026-12-04). F0 cerrada.
 

@@ -120,3 +120,17 @@ python3 -I experiments/weights16.py modelo.onnx modelo-pesos-fp16.onnx
 ```
 
 Resultados en `experiments/resultados/core50-v2.0-*.json`.
+
+---
+
+## Actualización AXIOM 3.0 (2026-12-08 · Etapas 14–15 en producción)
+
+En Fase 2 se evaluaron y desplegaron en `main` los dos extractores principales Apache-2.0 del modo de conocimiento previo (con la memoria personal de 2.0 intacta en `dinov2s-q8-cls-v1`):
+
+| Motor en la app | Extractor y cabeza | Tamaño | Precisión fuerte (`reservado` / `dev`) | Cobertura fuerte (`reservado` / `dev`) | Estado |
+| --- | --- | --- | --- | --- | --- |
+| **Rápido (por defecto)** | `dinov2s-t3-q8.onnx` + `t4-cabeza-v3@3.0.0` (90 clases, 384D) | 23,1 MB + 186 KB | **80,0 %** / 88,9 % | 28,0 % / **70,9 %** | En `public/models/` y activo al inicio |
+| **Alta precisión** | **`SigLIP 2 ViT-B/16 Q4`** + `t5-siglip2-cabeza@1.0.0` (90 clases, 768D) | 63,21 MB + 371 KB | **93,6 %** | **79,3 %** (3× `T4 v2` en escenas reales, top-1 **88,3 %**) | Alojado en Cloudflare Edge / Supabase Storage (**0 bytes en git**, SHA-256 verificado); `2,48–2,72 s` p50 en Chromium |
+
+> Las mediciones físicas de latencia y memoria de `T4 v3` y `SigLIP 2 ViT-B/16 Q4` en Safari iOS (iPhone 13 e iPad A16 11") siguen pendientes de validación física en dispositivo (`docs/validacion.md`).
+

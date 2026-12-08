@@ -1,40 +1,26 @@
-# Estado del carril antigravity (Google Antigravity · ejecución autónoma AXIOM)
+# Estado del carril antigravity (Google Antigravity · Fase 1 y Fase 2 AXIOM)
 
-Rama de fábrica: `axiom3/antigravity` · Publicación autorizada: `main`.
+Rama histórica de carril: `axiom3/antigravity` · Publicación en producción: `main`.
 
-## Estado actual (2026-12-07)
+## Estado actual (2026-12-08 · Etapa 15 completada y publicada)
 
-- **Fase 1 (`F2-T3`) COMPLETADA, INTEGRADA Y PUBLICADA EN `main` (GitHub Pages):**
-  - App en vivo: `https://alvarodesigns34.github.io/AXIOM-/` (CI `AXIOM` run `47726930153`: `verify` ✓ y `publish` ✓).
-  - Prerregistro congelado (`axiom3/antigravity`): `34bf4191576726241c65d057ad934aed2d73ce82` (`docs/axiom3/plan-t3.md`).
-  - Entrega F2-T3 (`axiom3/antigravity`): `f664f9398b0055da3d1a331354e535aaeb285aec` (`coordinacion/solicitudes/antigravity-20261206-t3-entrega.md`).
-  - Integración y publicación en `main`: `af36f1f20dd634b59fb7a5f057e8f866946a3873` y `0056a4c4f36d3d7c2d0171f95b06d5ec1ddc11d1`.
-- **Integrados previos:** `F1-D1`, `F1-D2`, `F1-D3`, `F1-D4`, `F1-P1`, `P-S1`, `F2-T1b-D`, `F2-T1d-D`.
-- **Relevo a Fase 2 (nuevo chat con GitHub + Supabase + Cloudflare):** ver [`docs/axiom3/relevo-fase2.md`](../../docs/axiom3/relevo-fase2.md).
+- **Fase 2 (Etapas 4–15) COMPLETADA Y PUBLICADA EN `main`:**
+  - App en vivo: `https://alvarodesigns34.github.io/AXIOM-/` (commit `b670012`, CI `AXIOM` run `48064433466`: `verify` ✓ y `publish` ✓).
+  - Borde Cloudflare en vivo: `https://axiom.alvarolago2000.workers.dev/` (`worker.js` con caché inmutable para ONNX, incluido `SigLIP 2 Q4` en 2 fragmentos).
+  - Backend Supabase en vivo: proyecto `waywemumfoperzdxzmxm`, migración `20261208000001_axiom_v4_frontier_models.sql`, Edge Function `axiom` v10 enrutada a **`mistral-large-4-0`** en los 6 modos (`identify`, `scene`, `chat`, `investigate`, `agent_step`, `briefing`) y bucket `models` público de solo lectura.
+- **Resumen del salto de las Etapas 14 y 15:**
+  - **Modelos visuales locales:** `t4-cabeza-v3@3.0.0` sobre `dinov2s-t3-q8.onnx` (23,1 MB, activo por defecto, 90 categorías) + **`SigLIP 2 ViT-B/16 Q4`** (`63,21 MB`, Apache-2.0, 0 bytes en git, SHA-256 verificado, servido vía Cloudflare Edge + `t5-siglip2-cabeza-1.0.0.json` 768D; **79,3 %** cobertura fuerte y **93,6 %** precisión en escenas reales).
+  - **Reflejos y seguimiento multiobjeto:** filtro de bordes y fondo adaptativo enmascarado (`MOTA 97,0 %`, `0 FP` en benchmark controlado; −87,5 % falsas pistas en vídeo real de sombras).
+  - **Plataforma de inteligencia (`Investigar`):** mesa de 3 paneles en iPad 11" horizontal e iPhone 13 sin desbordamiento; vídeo local persistente en IndexedDB v4 (`media`); privacidad `Calle agregada`; 14 herramientas componibles (incluidas `analyze_flow_dynamics` y `generate_intelligence_briefing`); Informes IA de vídeo locales y frontera con `mistral-large-4-0` + citas tocables al segundo exacto + exportación HTML/PDF y Markdown; Grafo Ontológico interactivo (`OntologyGraph.tsx`); ciclo de aprendizaje reversible (`RuntimePolicy` + `ciclo_autonomo.py`).
+  - **Estética Apple claro minimalista + nuevo logo:** lienzo `#f5f5f7`, tarjetas `#ffffff`, azul óptico `#0066cc`, nuevo icono prisma óptico (`axiom.svg`/`axiom-512.png`/`apple-touch-icon.png`) y 0 infracciones WCAG 2.2 AA (`axe-core`).
+- **Presupuesto y pruebas:** gasto acumulado Mistral verificado de **`0,0806 USD`** sobre tope de `1,00 USD` (`0,9194 USD` disponibles; `0,00 USD` en otros servicios). Cuenta de pruebas desactivada y credenciales temporales eliminadas. Suite verde: `validar.mjs`, `typecheck`, `107/107` unitarias, `12/12` legacy y `50/50` E2E.
+- **Relevo de continuidad:** todo el detalle actualizado para continuar en un chat nuevo sin contexto está en [`docs/ESTADO-CLAUDE.md`](../../docs/ESTADO-CLAUDE.md).
 
-## Resultado publicado de `F2-T3`
+---
 
-- **Candidato congelado:** `t3-s01-soup-e02-e07` (Model Soup lineal `0,45 × t3-e02-b3-focal + 0,55 × t3-e07-b3-focal-limpio`, últimos 3 bloques `9..11` + `norm`, extracción `media_parches`, `focal_hinge_oe` + KL uniforme + L2-SP + cabeza coseno lineal directa, umbral global `+3,91`).
-- **Artefactos publicados en producción (`public/models/`):**
-  - `public/models/dinov2s-t3-q8.onnx` (`23 124 481` B, SHA-256 `df905f94f98898ad8cf45d4b4e319869f81ac06f22257671f4bec1a59500c849`).
-  - `public/models/cabezas/t3-cabeza-t1-1.0.0.json` (`85 515` B, SHA-256 `c9867a7376648558c3b07df442b5b52c45e727fafc742cdaed2232e59f6e97ff`).
-  - `public/models/t3-clases-es.json` (41 categorías en español).
-- **Paridad y latencia:**
-  - PyTorch ↔ ONNX int8: `coseno_cls_min = 0,999424`, `coseno_media_min = 0,999599` (≥ 0,99).
-  - Cabeza Python ↔ ONNX (`dif. max 5,39e-6`) ↔ TypeScript (`src/perception/prior.ts`): `64/64` exactas.
-  - Latencia WASM (Chromium 158 + ORT Web 1.31.1, 1 hilo, Linux Xeon): init `843,6 ms`, `p50 = 942,6 ms`, `p90 = 977,2 ms`, estabilidad `0`. **Latencia en iPhone 13: pendiente.**
-- **Desarrollo final (medida única, 4 383 filas, 10 000 remuestreos bootstrap, ONNX int8 lote 1):**
-  - `precisión = 0,9775` (objetivo ≥ 0,975) · `LI conservador = 0,9661` (≥ 0,95)
-  - `cobertura_correcta = 0,4560` · `IC 95 % = [0,4345, 0,4773]` (LI > 0,40)
-  - `AUROC = 0,9546` (≥ 0,90) · `ECE top-1 = 0,0216` (≤ 0,03)
-  - `rechazo_fuera_vocabulario = 0,9985` · `rechazo_desconocidos = 0,9826`
-  - **`pasa_objetivo: true`**, **`pasa_criterios_t1: true`**, gasto: **0 USD**.
+## Resultado base de Fase 1 (`F2-T3`, `t3-s01-soup-e02-e07`)
 
-## Siguiente sesión (Fase 2)
-
-Se inicia en un nuevo chat con los conectores de **GitHub**, **Supabase** y **Cloudflare** disponibles siguiendo `docs/axiom3/relevo-fase2.md`:
-1. Conectar Mistral en Supabase + App (tope ampliado a 1,00 USD autorizado por el propietario).
-2. Rediseño UX/UI minimalista e intuitivo.
-3. Nueva iteración del modelo de reconocimiento (mayor cobertura, más clases y apoyo de Mistral dentro del tope de 1,00 USD).
-4. Mejora del cálculo de velocidad y resto de funciones de la app.
-5. Evaluación/uso de Cloudflare donde aporte ventaja real.
+- **Qué es:** Model Soup lineal (`0,45 × t3-e02-b3-focal + 0,55 × t3-e07-b3-focal-limpio`) de los últimos 3 bloques de DINOv2-S/14 (`media_parches`, Apache-2.0).
+- **Artefacto ONNX:** `public/models/dinov2s-t3-q8.onnx` (`23 124 481` B, SHA-256 `df905f94f98898ad8cf45d4b4e319869f81ac06f22257671f4bec1a59500c849`).
+- **Desarrollo final (`F2-T3`, 4 383 filas, ONNX int8 lote 1):** precisión **0,9775** (LI **0,9661**), cobertura **0,4560** (IC 95 % `[0,4345, 0,4773]`), AUROC **0,9546**, ECE **0,0216**.
+- **Pendiente compartido con Etapa 15:** medición física real en **iPad A16 11"** e **iPhone 13** (ver `docs/validacion.md`).

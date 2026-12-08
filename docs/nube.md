@@ -1,69 +1,49 @@
-# Nube de AXIOM: Supabase, Mistral, seguridad y presupuesto
+# Nube de AXIOM: Supabase, Mistral Large 4, Cloudflare Edge y presupuesto
 
-Proyecto Supabase dedicado `axiom` (plan gratuito). La app solo conoce la URL y la clave publicable
-(`src/cloud-config.json`); ninguna otra clave existe en el cliente ni en el repositorio.
+Proyecto Supabase dedicado `waywemumfoperzdxzmxm` (`axiom`, plan gratuito). La app solo conoce la URL y la clave publicable ([`src/cloud-config.json`](../src/cloud-config.json)); ninguna clave secreta existe en el cliente ni en el repositorio.
 
-## Acceso
+---
 
-- **Sin registro público.** El alta del propietario usa un código de un solo uso (solo se guarda su hash)
-  que la función `axiom` canjea una vez; un disparador inscribe al primer usuario como miembro. Cualquier
-  otra cuenta recibe 403. Recomendado además: en Authentication › Sign In / Providers, desactivar
-  «Allow new users to sign up».
-- **RLS** en todas las tablas públicas: cada usuario solo lee sus registros, su uso y su ficha; las
-  escrituras pasan por funciones `security definer` con validación. La configuración y los precios viven en
-  un esquema privado sin acceso para `anon` ni `authenticated`.
-- La función comprueba el origen (GitHub Pages y orígenes de `AXIOM_ALLOWED_ORIGINS`), el tamaño de la
-  petición y el JWT contra Auth antes de nada.
+## 1. Acceso y seguridad
 
-## Mistral
+- **Sin registro público.** El alta del propietario usa un código de un solo uso (solo se almacena su hash) que la función `axiom` canjea una vez; un disparador inscribe al primer usuario como miembro. Cualquier otra cuenta recibe `403`. Recomendado comprobar en Supabase Auth › Providers que «Allow new users to sign up» esté desactivado.
+- **RLS estricto** en todas las tablas públicas (`axiom_members`, `axiom_records`, `axiom_usage`): cada usuario solo lee sus propios datos y las escrituras pasan por funciones `security definer` validadas (`axiom_push`, `axiom_reserve`, `axiom_finish`, `axiom_service_status`).
+- **Control de origen y validación previa:** [`supabase/functions/axiom/handler.js`](../supabase/functions/axiom/handler.js) (`axiom-edge-2`, desplegada como **Edge Function `axiom` v10**, `verify_jwt: false` porque valida el JWT manualmente vía `/auth/v1/user`) comprueba el origen (`https://alvarodesigns34.github.io`, `https://axiom.alvarolago2000.workers.dev` y localhost de desarrollo), el tamaño del cuerpo (`maxBody = 1 650 000`) y el token de usuario antes de reservar saldo o contactar con Mistral.
+- **Seguridad de imágenes JPEG:** `jpegInfo()` rechaza imágenes fuera de `[32, 1024]` px o que contengan segmentos de metadatos (`APP1–APP15` EXIF/XMP/ICC o comentarios `0xfe`). En cliente, `stripJpeg` y `cleanJpegSegments` eliminan esos segmentos antes de enviar nada.
 
-- La clave está solo en **Edge Functions › Secrets** como `MISTRAL_API_KEY`.
-- Modelos: `mistral-large-2512` para preguntas con imagen y `ministral-14b-2512` para seguir la
-  conversación sin imagen. Coste medido en las pruebas: ≈ 0,001 USD por pregunta con imagen.
-- **Enrutado (2.0).** La consulta de contraste de Evolución («¿Cómo distinguirlos?») solo lleva texto, así
-  que va a Ministral 14B, el modelo más barato. Las preguntas con imagen siguen yendo a Large porque las
-  pruebas reales mostraron errores de identificación con recortes pequeños incluso en Large. No se ha
-  medido si Ministral 14B identifica imágenes igual de bien. Medirlo exige gastar crédito: unas 30
-  consultas ≈ 0,03 USD de los 0,50 autorizados. Se hará solo si el propietario lo pide; hasta entonces el
-  enrutado no cambia.
-- **Presupuesto en micro-USD por cuenta y tope global de servidor (1,00 USD = 1 000 000 micro-USD):** antes de llamar se reserva el coste máximo posible (tokens de entrada estimados + máximo de salida al precio del modelo) comprobando tanto el saldo de la cuenta como el tope global (`global_budget_microusd`); al terminar se liquida con el uso real que devuelve Mistral. Si se supera cualquiera de los dos topes, la función responde sin llamar. Una reserva huérfana se libera a los 3 minutos.
-- **Límites**: como máximo 2 consultas en curso y 8 por minuto por cuenta.
-- **Idempotencia y caché**: la misma consulta (hash de imagen, pregunta y contexto) reutiliza la respuesta sin coste.
-- **Interruptor general y estado**: `mistral_enabled` en la configuración privada y `external_enabled` por cuenta, expuestos mediante la RPC privada de servidor `axiom_service_status` y verificables sin coste desde Ajustes («Comprobar Mistral»).
-- **Contra inyecciones**: las instrucciones del sistema declaran la imagen, el texto visible, el contexto
-  local y el historial como datos no confiables; la respuesta se pide con esquema JSON estricto, que el
-  servidor vuelve a validar y recortar antes de devolverla. Una respuesta
-  malformada se descarta. Nunca se envía vídeo: una sola imagen JPEG recodificada sin metadatos, de tamaño
-  limitado, solo tras confirmar la vista previa.
-- Lo que propone Mistral es una **hipótesis**: solo se aprende la vista si el usuario confirma o corrige el
-  nombre, y las relaciones quedan como hipótesis hasta que las confirme.
+---
 
-## Sincronización
+## 2. Mistral (`mistral-large-4-0` · frontera en todos los modos)
 
-Tabla `axiom_records` (colección, id, revisión, datos JSON validados). `axiom_push` aplica cada operación
-con compare-and-swap bajo un bloqueo por cuenta y registra los identificadores de operación para que un
-reenvío no duplique cambios. La app guarda un cursor de revisión y trae solo lo nuevo. Conflictos: gana la
-edición más reciente; la otra se conserva en un registro exportable.
+- La clave `MISTRAL_API_KEY` reside únicamente en **Edge Functions › Secrets** de Supabase.
+- **Migración v4 aplicada ([`20261208000001_axiom_v4_frontier_models.sql`](../supabase/migrations/20261208000001_axiom_v4_frontier_models.sql)):** registra `mistral-large-4-0` (tarifa conservadora `1.36 / 4.18` micro-USD/token, `max_input_tokens = 14000`, `max_output_tokens = 4000`), `mistral-medium-3-5` y `mistral-small-2603` en `axiom_private.models`.
+- **Enrutado frontera actual (`chooseModel` en `handler.js`):** **todos los modos** de la aplicación usan **`mistral-large-4-0`** con `reasoning_effort` explícito (`'low'` para `identify`, `scene`, `chat`; `'medium'` para `investigate`, `agent_step` y `briefing`) y `response_format: json_schema` estricto:
+  - **`identify` / `scene`:** recorte JPEG sin EXIF + contexto mínimo tras confirmar vista previa.
+  - **`chat`:** continuación textual sobre la hipótesis actual.
+  - **`investigate` / `agent_step`:** agente investigador multipaso con el índice de escenas y el catálogo de **14 herramientas locales** (sin imágenes); valida toda marca temporal contra `[0, durationSec]`.
+  - **`briefing`:** nuevo modo de informes ejecutivos de vídeo/sesión (`src/intelligence/briefing.ts`); recibe la síntesis local + métricas de flujo + opcionalmente hasta **2 fotogramas JPEG limpios** (nunca en modo `Calle agregada`). En BD usa `dbMode = 'investigate'` para respetar `axiom_usage_mode_check`.
+- **Presupuesto acumulado y gasto real medido (2026-12-08):**
+  - Tope global autorizado por el propietario: **1,00 USD** (`1 000 000` micro-USD).
+  - Reserva conservadora previa a cada llamada + liquidación real posterior en micro-USD (`axiom_reserve` / `axiom_finish`) + caché idempotente por hash sin coste en repeticiones. Límites de concurrencia: 2 peticiones simultáneas y 8/minuto.
+  - **Gasto acumulado real verificado en Supabase (2026-12-08):** **`80 630` micro-USD (`0,0806 USD`)**, quedando **`919 370` micro-USD (`0,9194 USD`)** disponibles.
+  - La cuenta temporal de pruebas (`axiom-pruebas@axiom-test.local`) utilizada durante la verificación en vivo quedó bloqueada (contraseña rotada aleatoriamente y credenciales locales borradas).
 
-## Pruebas
+---
 
-- `test/backend.test.js` ejecuta la migración real en PostgreSQL embebido (PGlite) y la función con
-  Mistral simulado: RLS, alta, presupuesto, reservas, límites, caché, validación de JPEG y de respuestas.
-- `test/e2e/assistant.spec.ts` prueba la app contra un servidor simulado.
-- Con el servidor real se hicieron consultas de prueba con una cuenta temporal dentro del presupuesto de
-  pruebas autorizado (0,50 USD; gasto total de la cuenta de pruebas ≈ 0,007 USD, unas 0,0013 USD por
-  pregunta con imagen y 8–11 s de respuesta).
-- **Hallazgo:** con fotos de CORe50 de 128 px, Mistral Large identificó mal una taza (vaso, tijera,
-  colgante), a veces con «confianza alta». Con una foto de 320 px acertó. Por eso la app envía al asistente
-  más contexto alrededor del objeto (1,6×), amplía a 336 px los recortes pequeños y avisa en la vista previa
-  cuando la resolución real es inferior a 200 px. Las respuestas del asistente son hipótesis: hay que
-  confirmarlas mirando el objeto, no por la confianza que declaran.
+## 3. Sincronización
 
-## Alojamiento y Cloudflare Edge
+`axiom_records` almacena las colecciones v1/v2/v3 (`example`, `concept`, `fact`, `evaluation`, `version`, `setting`, `experience`, `policy`, `session`, `rule`, `hypothesis`, `source`, `learning`) con control de conflictos compare-and-swap vía `axiom_push`.
 
-- **GitHub Pages** (`https://alvarodesigns34.github.io/AXIOM-/`) publica automáticamente cada entrega verificada en `main` mediante GitHub Actions.
-- **Cloudflare Workers Edge** (`https://axiom.alvarolago2000.workers.dev/`, código reproducible en `cloudflare/axiom-edge/`) sirve la misma compilación en un **origen dedicado y aislado** (0 USD, plan gratuito) con tres mejoras reales sobre GitHub Pages:
-  1. **Aislamiento de origen** para IndexedDB, caché de modelos y Service Worker.
-  2. **Caché global en el borde (CDN)** para los pesos ONNX (incluido `depth/model.onnx` de 27,3 MB, sin el límite de 25 MiB de archivos estáticos de Pages), motores `.wasm`/`.tflite` y recursos con hash inmutable, manteniendo `no-cache` en HTML y `sw.js` para reflejar cada publicación de `main` automáticamente.
-  3. **Cabeceras de seguridad** (`Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`, `X-Frame-Options: DENY`).
-- **Supabase** (`waywemumfoperzdxzmxm`, Edge Function `axiom` v7) autoriza por CORS tanto `https://alvarodesigns34.github.io` como `https://axiom.alvarolago2000.workers.dev`, soporta `mode: 'investigate'` y el agente multipaso `mode: 'agent_step'` sobre `ministral-14b-2512` con 12 herramientas componibles (incluidas `disentangle_causes` con criterio de calidad de captura/encuadre/comparabilidad y `compare_two_sessions` con sincronización por evento común `syncEvent`, validando toda cita contra la duración real y registrando cada envío en el registro auditable local, bajo el mismo tope global de 1,00 USD) y replica las colecciones v3 (`session`, `rule`, `hypothesis`, `source`, `learning`) mediante `axiom_push` con migración `axiom_v3_intelligence` y saneamiento estricto `stripLocal` (cero miniaturas ni trayectorias individuales en modo `Calle agregada`, y `videoMeta.persistedLocally = false` al salir del dispositivo: el almacén IndexedDB v4 `media` de vídeos importados nunca se sube a la nube ni entra en el JSON portátil). Ver también [validacion.md](validacion.md#alojamiento).
+- En `Calle agregada`, `stripLocal` elimina miniaturas y trayectorias individuales antes de replicar.
+- El almacén IndexedDB v4 **`media`** (vídeos originales importados, hasta 120 MB) nunca sale del dispositivo ni se incluye en el JSON portátil; `videoMeta.persistedLocally` pasa a `false` al salir del dispositivo.
+
+---
+
+## 4. Alojamiento, Cloudflare Workers Edge y SigLIP 2 Q4 (`0 USD`)
+
+- **GitHub Pages** (`https://alvarodesigns34.github.io/AXIOM-/`) publica automáticamente cada commit en `main` tras pasar todas las pruebas de `.github/workflows/axiom.yml`.
+- **Cloudflare Workers Edge** (`https://axiom.alvarolago2000.workers.dev/`, código en [`cloudflare/axiom-edge/worker.js`](../cloudflare/axiom-edge/worker.js)):
+  1. Sirve la app desde un origen aislado con cabeceras de seguridad (`HSTS`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`, `X-Frame-Options: DENY`).
+  2. Cachea en el borde los modelos ONNX (`dinov2s-t3-q8.onnx`, `dinov2s-q8.onnx`, `depth/model.onnx` de 27,3 MB, etc.) y assets con hash inmutable, manteniendo `no-cache` en HTML y `sw.js`.
+  3. **Alojamiento inmutable de `SigLIP 2 ViT-B/16 Q4` (63,21 MB, 0 bytes en git, 0 USD):** el modelo supera el límite de 25 MiB por archivo de Cloudflare Pages y 50 MB por objeto de Supabase Storage Free, por lo que está alojado en el bucket público read-only `models` de Supabase Storage en **2 partes inmutables** (`siglip2-b16-vision-q4.onnx.part0` de `32 000 000` B y `.part1` de `31 211 872` B) y servido por Cloudflare Edge con `Cache-Control: public, max-age=31536000, immutable` y CORS hacia `https://alvarodesigns34.github.io`. El navegador las ensambla sin copias extra y verifica el SHA-256 completo del ONNX antes de inicializar la sesión WASM.
+  - Verificación real: la descarga completa, verificación SHA-256 e inferencia de `SigLIP 2 Q4` desde `axiom.alvarolago2000.workers.dev` se probaron en vivo el 2026-12-08 en Chromium (`girasol · seguro`).

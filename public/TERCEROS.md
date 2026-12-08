@@ -1,13 +1,15 @@
 # Componentes de terceros
 
-## Reconocimiento (AXIOM 1.0)
+## Reconocimiento en dispositivo (AXIOM 1.0 → 3.0)
 
-| Archivo | Artefacto | Licencia | SHA-256 |
+| Archivo / Origen | Artefacto | Licencia | SHA-256 |
 | --- | --- | --- | --- |
-| `models/dinov2s-q8.onnx` | [DINOv2 ViT-S/14](https://github.com/facebookresearch/dinov2), exportación ONNX cuantizada [`onnx-community/dinov2-small`](https://huggingface.co/onnx-community/dinov2-small) (`onnx/model_quantized.onnx`) | Apache-2.0 | `c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb` |
+| `models/dinov2s-q8.onnx` (`24 446 700` B) | [DINOv2 ViT-S/14](https://github.com/facebookresearch/dinov2), exportación ONNX cuantizada [`onnx-community/dinov2-small`](https://huggingface.co/onnx-community/dinov2-small) (`onnx/model_quantized.onnx`) | Apache-2.0 | `c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb` |
+| `models/dinov2s-t3-q8.onnx` (`23 124 481` B) | Ajuste fino local AXIOM 3.0 (`F2-T3`, Model Soup de los últimos 3 bloques de DINOv2 ViT-S/14 + *outlier exposure*, media de parches) + cabeza `models/cabezas/t4-cabeza-v3-3.0.0.json` (90 categorías, 384D) | Apache-2.0 | `df905f94f98898ad8cf45d4b4e319869f81ac06f22257671f4bec1a59500c849` |
+| `siglip2-b16-vision-q4.onnx` (`63 211 872` B, fuera de git vía Cloudflare Edge / Supabase Storage `.part0`+`.part1`) | [SigLIP 2 ViT-B/16](https://huggingface.co/google/siglip2-base-patch16-224) (rev. `75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2`), cuantizado a 4 bits (`MatMul4BitsQuantizer`, bloque 32) + cabeza `models/cabezas/t5-siglip2-cabeza-1.0.0.json` (90 categorías, 768D) | Apache-2.0 | `b934082b2b7e5c8fb20188012f6878d38fa35746c66ff4fe9ed4e95d9ae652a0` |
 | `models/background-dinov2s-cls.bin` | 150 vectores DINOv2-S (CLS, float32) calculados por AXIOM a partir de fotogramas de [CORe50](https://vlomonaco.github.io/core50/) (sesiones 8, 9 y 11, un fotograma por objeto). Solo se usan para centrar los vectores. | CC BY 4.0 (CORe50, Lomonaco y Maltoni 2017) | `6bd9b5df04355deb3c38bfb3266a6cb2691d5cdde1ca5c35bb3994e14166095f` |
 
-[ONNX Runtime Web](https://github.com/microsoft/onnxruntime) 1.31.1 (MIT) ejecuta DINOv2 y la profundidad; su WASM lo empaqueta el build. Avisos en `depth/`.
+[ONNX Runtime Web](https://github.com/microsoft/onnxruntime) 1.31.1 (MIT) ejecuta DINOv2, SigLIP 2 y la profundidad; su WASM lo empaqueta el build. Avisos en `depth/`.
 
 ## Detección, segmentación y extractor de 0.3
 
