@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {readFile, readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
-import {createHandler, jpegInfo, parseAnalyze, validateAnswer, chooseModel} from '../supabase/functions/axiom/handler.js';
+import {buildMessages, createHandler, jpegInfo, parseAnalyze, validateAnswer, chooseModel} from '../supabase/functions/axiom/handler.js';
 
 const a = '11111111-1111-4111-8111-111111111111';
 const b = '22222222-2222-4222-8222-222222222222';
@@ -278,4 +278,16 @@ test('handler: origen, sesión, membresía y presupuesto antes de contactar con 
   assert.equal(status.models['mistral-large-4-0'], true);
   assert.equal(status.models['mistral-small-2603'], false);
   assert.ok(!JSON.stringify(status).includes('test-secret'));
+});
+
+test('las instrucciones de Mistral (axiom-edge-3) cubren poca luz, evidencia previa y verificación de cifras', () => {
+  const base = {question: 'q', image: null, images: [], context: '', history: []};
+  const sys = mode => buildMessages({...base, mode})[0].content;
+  assert.match(sys('identify'), /Poca luz/);
+  assert.match(sys('scene'), /farola/);
+  assert.match(sys('agent_step'), /paso 0/);
+  assert.match(sys('agent_step'), /verificador_local/);
+  assert.match(sys('briefing'), /retira las métricas sin respaldo/);
+  assert.match(sys('investigate'), /mismo redondeo/);
+  for (const mode of ['identify', 'agent_step', 'briefing', 'investigate']) assert.match(sys(mode), /DATOS NO CONFIABLES/);
 });
