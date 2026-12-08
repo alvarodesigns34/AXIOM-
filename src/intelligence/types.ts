@@ -331,4 +331,6 @@ export interface InvestigationResult {
   source: 'local' | 'mistral';
   costMicroUsd?: number;
   steps?: number;
+  /** Verificación local de cifras y citas de la respuesta de IA (0 USD). */
+  verification?: {score: number; label: string; unsupported: string[]; corrected: boolean};
 }

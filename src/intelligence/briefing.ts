@@ -7,6 +7,7 @@ import {buildKnowledgeGraph} from './ontology.ts';
 import {correlateSourcesWithSessions} from './sources.ts';
 import {analyzePendulum, analyzeRamp, detectChangePoint} from '../lab/physics.ts';
 import type {BriefingAnswer, BriefingResponse} from '../cloud/client.ts';
+import {auditNumbers, buildVerificationReport, collectKnownNumbers} from './verify.ts';
 
 export interface FlowDynamics {
   sessionId: string;
@@ -49,6 +50,10 @@ export interface IntelligenceBriefing {
   uncertainty: string;
   refusal?: string;
   evidence: EvidenceRef[];
+  /** Verificación local de cifras y citas del informe de IA (0 USD). */
+  verification?: {score: number; label: string; unsupported: string[]; droppedMetrics: number; discardedCitations: number};
+  /** Origen de los fotogramas enviados: miniaturas de eventos o fotogramas del vídeo grabado. */
+  keyframeSource?: 'eventos' | 'video';
 }
 
 /** Analiza dinámica de flujo, dirección dominante, ráfagas/congestión y ventana pico de una sesión o vídeo. */
@@ -362,6 +367,8 @@ export async function generateFrontierBriefing(
     focusSessionId?: string | null;
     customFocus?: string;
     includeKeyframes?: boolean;
+    /** Fotogramas JPEG extraídos del vídeo grabado (nítidos y realzados si había poca luz); sustituyen a las miniaturas. */
+    keyframes?: string[];
   },
   caller?: BriefingCaller,
 ): Promise<IntelligenceBriefing> {
@@ -369,7 +376,9 @@ export async function generateFrontierBriefing(
   const local = buildLocalBriefing(opts.sessions, opts.sources, opts.rules, opts.hypotheses, opts.focusSessionId);
   const active = opts.sessions.filter(s => !s.deleted);
   const focus = opts.focusSessionId ? active.find(s => s.id === opts.focusSessionId) ?? active.at(-1) : active.at(-1);
-  const images = selectCleanKeyframes(focus, opts.includeKeyframes !== false);
+  const allowImages = opts.includeKeyframes !== false && Boolean(focus) && focus!.privacyMode !== 'aggregate';
+  const fromVideo = allowImages && opts.keyframes?.length ? opts.keyframes.slice(0, 2).map(cleanJpegSegments) : [];
+  const images = fromVideo.length ? fromVideo : selectCleanKeyframes(focus, opts.includeKeyframes !== false);
 
   const contextPayload = {
     informe_local_base: {
@@ -398,6 +407,7 @@ export async function generateFrontierBriefing(
     fuentes_csv: opts.sources.filter(s => !s.deleted).map(s => ({nombre: s.name, filas: s.rows.length, columnas: s.columns})),
     reglas_activas: opts.rules.filter(r => !r.deleted && r.enabled).map(r => r.name),
     fotogramas_adjuntos: images.length,
+    origen_fotogramas: fromVideo.length ? 'vídeo grabado en el dispositivo (realzado si había poca luz)' : images.length ? 'miniaturas de eventos' : 'ninguno',
   };
 
   const question = (opts.customFocus?.trim())
@@ -415,10 +425,17 @@ export async function generateFrontierBriefing(
     return Number(Math.min(maxDur, n).toFixed(2));
   };
 
+  // Una sesión citada que no existe se descarta (antes se atribuía en silencio a la sesión enfocada).
+  let discardedCitations = 0;
+  const resolve = (id: string) => {
+    const s = byId.get(id) ?? (active.length === 1 ? focus : undefined);
+    if (!s) discardedCitations++;
+    return s;
+  };
   const timelineHighlights: IntelligenceBriefing['timelineHighlights'] = [];
   const evidence: EvidenceRef[] = [];
   for (const h of a.timeline_highlights) {
-    const s = byId.get(h.session_id) ?? focus;
+    const s = resolve(h.session_id);
     if (!s) continue;
     const atSec = parseSec(h.at_sec, s.durationSec);
     timelineHighlights.push({sessionId: s.id, sessionTitle: s.title, atSec, title: h.title, detail: h.detail, severity: h.severity});
@@ -427,12 +444,24 @@ export async function generateFrontierBriefing(
 
   const anomalies: IntelligenceBriefing['anomalies'] = [];
   for (const an of a.anomalies) {
-    const s = byId.get(an.session_id) ?? focus;
+    const s = resolve(an.session_id);
     if (!s) continue;
     const atSec = parseSec(an.at_sec, s.durationSec);
     anomalies.push({title: an.title, explanation: an.explanation, sessionId: s.id, sessionTitle: s.title, atSec});
     evidence.push({sessionId: s.id, sessionTitle: s.title, atSec, note: `${an.title}: ${an.explanation}`});
   }
+
+  // Verificación de cifras: resumen, panorama y métricas deben salir de los datos enviados; las métricas inventadas se retiran.
+  const known = collectKnownNumbers(contextPayload);
+  const audit = auditNumbers([a.executive_summary, a.situation_picture, ...a.key_metrics.map(m => `${m.value} ${m.context}`)], known, question);
+  const badRaw = new Set(audit.unsupported);
+  const metricHasBad = (m: {value: string; context: string}) => auditNumbers([`${m.value} ${m.context}`], known, question).unsupported.some(n => badRaw.has(n));
+  const keptMetrics = a.key_metrics.filter(m => !metricHasBad(m));
+  const droppedMetrics = a.key_metrics.length - keptMetrics.length;
+  const report = buildVerificationReport(audit, timelineHighlights.length + anomalies.length, discardedCitations);
+  const verificationNote = audit.unsupported.length
+    ? ` Cifras del informe sin respaldo en tus datos: ${audit.unsupported.slice(0, 5).join(', ')}${droppedMetrics ? ` (se retiraron ${droppedMetrics} métrica(s))` : ''}.`
+    : '';
 
   return {
     id: `brf:${Date.now().toString(36)}`,
@@ -445,16 +474,18 @@ export async function generateFrontierBriefing(
     title: a.title || local.title,
     executiveSummary: a.executive_summary || local.executiveSummary,
     situationPicture: a.situation_picture || local.situationPicture,
-    keyMetrics: a.key_metrics.length ? a.key_metrics : local.keyMetrics,
+    keyMetrics: keptMetrics.length ? keptMetrics : local.keyMetrics,
     timelineHighlights: timelineHighlights.length ? timelineHighlights : local.timelineHighlights,
     anomalies: anomalies.length ? anomalies : local.anomalies,
     causalHypotheses: a.causal_hypotheses.length ? a.causal_hypotheses : local.causalHypotheses,
     recommendedActions: a.recommended_actions.length ? a.recommended_actions : local.recommendedActions,
     flowSummary: local.flowSummary,
     confidence: a.confidence,
-    uncertainty: a.uncertainty || local.uncertainty,
+    uncertainty: (a.uncertainty || local.uncertainty) + verificationNote,
     refusal: a.refusal || undefined,
     evidence: evidence.length ? evidence.slice(0, 10) : local.evidence,
+    verification: {score: report.score, label: report.label, unsupported: report.unsupported, droppedMetrics, discardedCitations},
+    keyframeSource: fromVideo.length ? 'video' : images.length ? 'eventos' : undefined,
   };
 }
 

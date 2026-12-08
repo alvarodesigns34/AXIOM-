@@ -2,8 +2,8 @@
 
 > **Aviso de estado vigente (actualizado a 2026-12-08):**
 > Este archivo recoge tanto las reglas originales de la fábrica multiagente AXIOM 3.0 como las actualizaciones posteriores aprobadas por el propietario.
-> 1. **Fases 1 y 2 integradas en `main` (Etapas 1–15):** AXIOM ya incluye la plataforma experimental completa (`src/intelligence/`, `InvestigateSheet`, informes IA con `mistral-large-4-0`, grafo ontológico, motor visual dual `T4 v3` + `SigLIP 2 Q4` vía Cloudflare Edge y estética Apple claro) publicada en `main` (`https://alvarodesigns34.github.io/AXIOM-/`). Ver [docs/ESTADO-CLAUDE.md](docs/ESTADO-CLAUDE.md) y [docs/axiom3/hoja-de-ruta.md](docs/axiom3/hoja-de-ruta.md).
-> 2. **Gobierno actual:** Tras trabajar en Fase 2 de forma autónoma con Antigravity (el 2026-12-06/07/08, por mandato del propietario), el proyecto vuelve a quedar listo para que **Claude Code** (o el agente que designe el propietario en un chat nuevo sobre `main`) asuma la continuidad según indique el propietario.
+> 1. **Fases 1 y 2 integradas en `main` (Etapas 1–16):** AXIOM ya incluye la plataforma experimental completa (`src/intelligence/`, `InvestigateSheet`, informes IA con `mistral-large-4-0`, grafo ontológico, motor visual dual `T4 v3` + `SigLIP 2 Q4` vía Cloudflare Edge y estética Apple claro) publicada en `main` (`https://alvarodesigns34.github.io/AXIOM-/`). Ver [docs/ESTADO-CLAUDE.md](docs/ESTADO-CLAUDE.md) y [docs/axiom3/hoja-de-ruta.md](docs/axiom3/hoja-de-ruta.md).
+> 2. **Gobierno actual:** Tras la Fase 2 autónoma de Antigravity (2026-12-06/07/08), **Claude Code** asume la continuidad sobre `main` desde la Etapa 16 (2026-12-08), por mandato del propietario.
 > 3. **Presupuesto vigente:** El tope acumulado de Mistral autorizado por el propietario es **1,00 USD** (`coordinacion/presupuesto.json`, **0,0806 USD** gastados a 2026-12-08, **0,9194 USD** restantes). Cualquier otro servicio sigue estrictamente a **0,00 USD**.
 > 4. **Reglas de carril en CI:** El workflow `.github/workflows/axiom3.yml` solo restringe rutas en ramas `axiom3/*`, `codex/*` o `antigravity/*`. En `main` o ramas `claude/*`, `.github/workflows/axiom.yml` exige `typecheck`, `npm test`, `legacy/v03/test/*.test.js` y `npm run test:e2e`, además de `node scripts/axiom3/validar.mjs`.
 
@@ -61,7 +61,7 @@ Después lee siempre:
    npm run build
    AXIOM_CHROMIUM=/usr/bin/google-chrome npm run test:e2e
    ```
-   Cero infracciones WCAG 2.2 AA (`axe-core`) y cero desbordamiento horizontal en iPad 11" horizontal e iPhone 13.
+   Cero infracciones WCAG 2.2 AA (`axe-core`), cero desbordamiento horizontal y cero fallos de la auditoría de HUD (`test/e2e/hud.spec.ts`) en iPad 11" horizontal e iPhone 13.
 
 ---
 

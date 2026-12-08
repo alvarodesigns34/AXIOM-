@@ -7,6 +7,7 @@ import {assessCaptureQuality, finalizeSessionRecord, defaultZones} from './obser
 import {runtimePolicy} from './runtime.ts';
 import {Tracker} from '../perception/tracking.ts';
 import {deleteMedia, getMedia, putMedia} from '../memory/db.ts';
+import {applyEnhancement, measureLuma, normalizeLumaGrid, planEnhancement} from '../perception/lowlight.ts';
 
 /** Tope seguro para persistir un vídeo automáticamente en IndexedDB local (120 MB). */
 export const MAX_PERSIST_VIDEO_BYTES = 120 * 1024 * 1024;
@@ -337,6 +338,10 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
   let lightShifts = 0;
   let referenceReliable = true;
   let thumbs = 0;
+  // Normalización nocturna estable para todo el tramo (se fija con el primer fotograma y se recalcula tras un cambio de luz).
+  let normRef: {black: number; gain: number} | null = null;
+  let prevRawMean: number | null = null;
+  let nightFrames = 0;
 
   const seekTo = (t: number) => new Promise<void>(resolve => {
     const done = () => resolve();
@@ -365,14 +370,21 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
     await seekTo(absT);
     ctx.drawImage(video, 0, 0, W, H);
     const rgba = ctx.getImageData(0, 0, W, H).data;
-    const grid = new Float32Array(W * H);
-    for (let p = 0; p < grid.length; p++) {
-      grid[p] = 0.299 * rgba[p * 4]! + 0.587 * rgba[p * 4 + 1]! + 0.114 * rgba[p * 4 + 2]!;
+    const raw = new Float32Array(W * H);
+    for (let p = 0; p < raw.length; p++) {
+      raw[p] = 0.299 * rgba[p * 4]! + 0.587 * rgba[p * 4 + 1]! + 0.114 * rgba[p * 4 + 2]!;
     }
+    const rawMean = meanLuma(raw);
+    const lightJump = prevRawMean !== null && Math.abs(rawMean - prevRawMean) >= 18;
+    if (lightJump) normRef = null;
+    const norm = normalizeLumaGrid(raw, normRef ?? undefined);
+    normRef = {black: norm.black, gain: norm.gain};
+    if (norm.gain > 1.02) nightFrames++;
+    const grid = norm.grid;
     if (!anchorGrid) anchorGrid = new Float32Array(grid);
     if (!bgGrid) bgGrid = new Float32Array(grid);
     if (prevGrid) {
-      if (Math.abs(meanLuma(grid) - meanLuma(prevGrid)) >= 18) lightShifts++;
+      if (lightJump) lightShifts++;
       const change = frameChangeScore(prevGrid, grid);
       const shake = frameShakeScore(prevGrid, grid);
       const anchorDrift = frameShakeScore(anchorGrid, grid);
@@ -458,6 +470,7 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
       }
     }
     prevGrid = grid;
+    prevRawMean = rawMean;
     options.onProgress?.((i + 1) / (totalSteps + 1));
   }
 
@@ -527,7 +540,7 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
 
   const now = Date.now();
   const durMs = Math.round((endSec - startSec) * 1000);
-  const quality = assessCaptureQuality({fps, shakeEvents: shakeCount, lightShifts, referenceReliable});
+  const quality = assessCaptureQuality({fps, shakeEvents: shakeCount, lightShifts, referenceReliable, lowLightFraction: nightFrames / (totalSteps + 1)});
   const baseRecord = finalizeSessionRecord({
     startedAt: now - durMs,
     endedAt: now,
@@ -616,4 +629,67 @@ export function reanalyzeSessionTrajectories(
     },
     updatedAt: Date.now(),
   };
+}
+
+/**
+ * Extrae fotogramas JPEG nítidos del vídeo local de una sesión en los instantes indicados (máx. 2, lado ≤ 640 px),
+ * realzados si la escena tiene poca luz. Solo para sesiones personales: el llamante nunca lo usa en Calle agregada.
+ * Los JPEG salen de un lienzo, así que no llevan EXIF ni ubicación.
+ */
+export async function extractVideoKeyframes(sessionId: string, times: number[], side = 640): Promise<string[]> {
+  if (typeof document === 'undefined' || !times.length) return [];
+  const {url} = await hydrateSessionVideo(sessionId);
+  if (!url) return [];
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  video.src = url;
+  const ok = await new Promise<boolean>(resolve => {
+    video.onloadeddata = () => resolve(true);
+    video.onerror = () => resolve(false);
+    setTimeout(() => resolve(video.readyState >= 2), 5000);
+  });
+  if (!ok || !video.videoWidth) return [];
+  const scale = Math.min(1, side / Math.max(video.videoWidth, video.videoHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(32, Math.round(video.videoWidth * scale));
+  canvas.height = Math.max(32, Math.round(video.videoHeight * scale));
+  const ctx = canvas.getContext('2d', {willReadFrequently: true});
+  if (!ctx) return [];
+  const out: string[] = [];
+  for (const t of times.slice(0, 2)) {
+    const target = Number.isFinite(video.duration) ? Math.min(Math.max(0, t), Math.max(0, video.duration - 0.05)) : Math.max(0, t);
+    await new Promise<void>(resolve => {
+      const done = () => resolve();
+      video.addEventListener('seeked', done, {once: true});
+      video.currentTime = target;
+      setTimeout(done, 1500);
+    });
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const plan = planEnhancement(measureLuma(img.data, canvas.width, canvas.height, 3));
+    if (plan.active) { applyEnhancement(img.data, canvas.width, canvas.height, plan); ctx.putImageData(img, 0, 0); }
+    out.push(canvas.toDataURL('image/jpeg', 0.82));
+  }
+  video.removeAttribute('src');
+  video.load();
+  return out;
+}
+
+/** Instantes más informativos de una sesión para mostrárselos a la IA: anomalías, después hitos notables. */
+export function pickKeyframeTimes(session: SessionRecord, max = 2): number[] {
+  const rank = (s: string) => s === 'anomaly' ? 0 : s === 'notable' ? 1 : 2;
+  const picked = [...session.events]
+    .filter(e => e.atSec >= 0 && e.atSec <= session.durationSec)
+    .sort((a, b) => rank(a.severity) - rank(b.severity) || a.atSec - b.atSec)
+    .reduce<number[]>((acc, e) => (acc.some(t => Math.abs(t - e.atSec) < 1) ? acc : [...acc, e.atSec]), [])
+    .slice(0, max);
+  if (picked.length < max) {
+    for (const f of [0.35, 0.7]) {
+      const t = Number((session.durationSec * f).toFixed(2));
+      if (picked.length < max && !picked.some(x => Math.abs(x - t) < 1)) picked.push(t);
+    }
+  }
+  return picked.sort((a, b) => a - b);
 }

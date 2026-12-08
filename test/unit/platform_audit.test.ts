@@ -229,9 +229,10 @@ test('agente investigador multipaso Mistral selecciona herramientas, recibe dato
     {caller: mockCaller},
   );
   assert.equal(calls, 2);
-  assert.deepEqual(receivedTraces, [0, 2], 'en el paso 2 Mistral debe recibir los resultados de las 2 herramientas ejecutadas');
+  // Desde la Etapa 16, el paso 1 ya recibe la evidencia local previa (3 herramientas a 0 USD) y el paso 2 suma las 2 pedidas.
+  assert.deepEqual(receivedTraces, [3, 5], 'Mistral recibe la evidencia local previa y luego los resultados de las 2 herramientas pedidas');
   assert.equal(out.totalCostMicroUsd, 550);
-  assert.equal(out.result.toolsUsed?.length, 2);
+  assert.equal(out.result.toolsUsed?.length, 5, '3 herramientas locales previas + 2 pedidas por Mistral');
   assert.ok(out.result.evidence.some(e => e.sessionId === 'pasillo-4'));
   assert.ok(out.result.uncertainty?.includes('Falta comprobar'));
   assert.equal(out.hypotheses.length, 1);
@@ -287,8 +288,9 @@ test('auditoría 3: citas fuera de la duración real de la sesión se descartan 
     },
   });
   const out = await runMistralAgent('Prueba citas', {sessions: streetSessions, sources: [lightCsv], rules: [], hypotheses: []}, {caller: mockCaller});
-  assert.equal(out.result.evidence.length, 1, 'debe descartar la cita de 999 s (duración real 120 s)');
-  assert.equal(out.result.evidence[0]!.atSec, 45);
+  assert.ok(!out.result.evidence.some(e => e.atSec === 999), 'debe descartar la cita de 999 s (duración real 120 s)');
+  assert.ok(out.result.evidence.some(e => e.sessionId === 'pasillo-4' && e.atSec === 45), 'conserva la cita válida de 45 s');
+  assert.ok(out.result.evidence.every(e => e.atSec === undefined || e.atSec <= 120), 'ninguna cita fuera de la duración real');
   assert.ok(/descart/i.test(out.result.uncertainty ?? ''), 'debe advertir en incertidumbre si descartó citas');
 });
 

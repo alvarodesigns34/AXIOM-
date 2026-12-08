@@ -9,10 +9,11 @@ import {
   selectCleanKeyframes, type IntelligenceBriefing,
 } from '../intelligence/briefing.ts';
 import {buildKnowledgeGraph} from '../intelligence/ontology.ts';
+import {extractVideoKeyframes, pickKeyframeTimes} from '../intelligence/video.ts';
 import {OntologyGraph} from './OntologyGraph.tsx';
 import {currentUser, formatMicroUsd} from '../cloud/client.ts';
 import {online, toast} from '../app/state.ts';
-import {IconDownload, IconGraph, IconReport} from './icons.tsx';
+import {IconCheck, IconDownload, IconGraph, IconReport} from './icons.tsx';
 
 interface Props {
   sessions: SessionRecord[];
@@ -61,6 +62,11 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
     setBusy(true);
     setError('');
     try {
+      // Con vídeo grabado en el dispositivo (modo personal), Mistral ve fotogramas nítidos de los momentos clave.
+      let keyframes: string[] | undefined;
+      if (includeKeyframes && activeSession && activeSession.privacyMode !== 'aggregate' && activeSession.videoName) {
+        keyframes = await extractVideoKeyframes(activeSession.id, pickKeyframeTimes(activeSession)).catch(() => undefined);
+      }
       const res = await generateFrontierBriefing({
         sessions,
         sources,
@@ -69,6 +75,7 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
         focusSessionId: activeSession?.id ?? null,
         customFocus: customFocus.trim() || undefined,
         includeKeyframes,
+        keyframes,
       });
       setRemoteBrief(res);
       toast(`Informe generado con ${res.model ?? 'Mistral Large 4'}.`, 'success');
@@ -212,7 +219,9 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
                   <span>
                     {activeSession?.privacyMode === 'aggregate'
                       ? 'Modo Calle agregada: 0 fotogramas enviados (solo métricas agregadas).'
-                      : `Adjuntar hasta ${availableKeyframes.length} fotograma(s) clave sin EXIF para contexto visual.`}
+                      : activeSession?.videoName
+                        ? 'Adjuntar 2 fotogramas nítidos del vídeo grabado (momentos clave, sin EXIF, realzados si había poca luz).'
+                        : `Adjuntar hasta ${availableKeyframes.length} fotograma(s) clave sin EXIF para contexto visual.`}
                   </span>
                 </label>
                 <button
@@ -298,6 +307,12 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
             </div>
           </div>
 
+          {activeBrief.verification && (
+            <p class={'verify-line ' + (activeBrief.verification.score >= 0.85 ? 'good' : activeBrief.verification.score >= 0.6 ? 'weak' : 'bad')}>
+              <IconCheck />
+              <span><strong>Verificado en tus datos: {Math.round(activeBrief.verification.score * 100)} %</strong> · {activeBrief.verification.label}{activeBrief.keyframeSource === 'video' ? ' · fotogramas del vídeo grabado' : ''}</span>
+            </p>
+          )}
           <div class="uncertainty-box">
             <strong style={{fontSize: '12.5px'}}>Incertidumbre y alcance</strong>
             <p class="faint">{activeBrief.uncertainty}</p>

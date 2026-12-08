@@ -1,0 +1,462 @@
+{
+  "experimento": "poca_luz",
+  "fecha": "2026-12-08",
+  "navegador": "Chromium (Playwright, iPhone 13 emulado)",
+  "advertencia": "Simulación sintética de noche sobre 4 imágenes permitidas; no sustituye a una medición física en iPhone 13 / iPad A16.",
+  "referencia": "etiqueta T4 de la imagen de día",
+  "imagenes": [
+    "core50/s1-o41.png",
+    "core50/s2-o41.png",
+    "cat.jpg",
+    "sunflower.jpg"
+  ],
+  "niveles_luz": [
+    0.25,
+    0.14,
+    0.08
+  ],
+  "semillas": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "resumen": {
+    "sin": {
+      "casos": 24,
+      "coincide_con_dia": 0,
+      "tasa": 0,
+      "por_nivel": {
+        "0.25": {
+          "casos": 8,
+          "coincide_con_dia": 0,
+          "se_abstiene": 8,
+          "otra_etiqueta": 0
+        },
+        "0.14": {
+          "casos": 8,
+          "coincide_con_dia": 0,
+          "se_abstiene": 8,
+          "otra_etiqueta": 0
+        },
+        "0.08": {
+          "casos": 8,
+          "coincide_con_dia": 0,
+          "se_abstiene": 8,
+          "otra_etiqueta": 0
+        }
+      }
+    },
+    "con": {
+      "casos": 24,
+      "coincide_con_dia": 5,
+      "tasa": 0.208,
+      "por_nivel": {
+        "0.25": {
+          "casos": 8,
+          "coincide_con_dia": 3,
+          "se_abstiene": 5,
+          "otra_etiqueta": 0
+        },
+        "0.14": {
+          "casos": 8,
+          "coincide_con_dia": 2,
+          "se_abstiene": 6,
+          "otra_etiqueta": 0
+        },
+        "0.08": {
+          "casos": 8,
+          "coincide_con_dia": 0,
+          "se_abstiene": 8,
+          "otra_etiqueta": 0
+        }
+      }
+    }
+  },
+  "filas": [
+    {
+      "imagen": "core50/s1-o41.png",
+      "luz": 0.25,
+      "semilla": 1,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s1-o41.png",
+      "luz": 0.25,
+      "semilla": 2,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s1-o41.png",
+      "luz": 0.25,
+      "semilla": 3,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s1-o41.png",
+      "luz": 0.25,
+      "semilla": 4,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s1-o41.png",
+      "luz": 0.14,
+      "semilla": 1,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s1-o41.png",
+      "luz": 0.14,
+      "semilla": 2,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s1-o41.png",
+      "luz": 0.14,
+      "semilla": 3,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s1-o41.png",
+      "luz": 0.14,
+      "semilla": 4,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s1-o41.png",
+      "luz": 0.08,
+      "semilla": 1,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s1-o41.png",
+      "luz": 0.08,
+      "semilla": 2,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s1-o41.png",
+      "luz": 0.08,
+      "semilla": 3,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s1-o41.png",
+      "luz": 0.08,
+      "semilla": 4,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s2-o41.png",
+      "luz": 0.25,
+      "semilla": 1,
+      "dia": "taza",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s2-o41.png",
+      "luz": 0.25,
+      "semilla": 2,
+      "dia": "taza",
+      "sin": "",
+      "con": "taza"
+    },
+    {
+      "imagen": "core50/s2-o41.png",
+      "luz": 0.25,
+      "semilla": 3,
+      "dia": "taza",
+      "sin": "",
+      "con": "taza"
+    },
+    {
+      "imagen": "core50/s2-o41.png",
+      "luz": 0.25,
+      "semilla": 4,
+      "dia": "taza",
+      "sin": "",
+      "con": "taza"
+    },
+    {
+      "imagen": "core50/s2-o41.png",
+      "luz": 0.14,
+      "semilla": 1,
+      "dia": "taza",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s2-o41.png",
+      "luz": 0.14,
+      "semilla": 2,
+      "dia": "taza",
+      "sin": "",
+      "con": "taza"
+    },
+    {
+      "imagen": "core50/s2-o41.png",
+      "luz": 0.14,
+      "semilla": 3,
+      "dia": "taza",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s2-o41.png",
+      "luz": 0.14,
+      "semilla": 4,
+      "dia": "taza",
+      "sin": "",
+      "con": "taza"
+    },
+    {
+      "imagen": "core50/s2-o41.png",
+      "luz": 0.08,
+      "semilla": 1,
+      "dia": "taza",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s2-o41.png",
+      "luz": 0.08,
+      "semilla": 2,
+      "dia": "taza",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s2-o41.png",
+      "luz": 0.08,
+      "semilla": 3,
+      "dia": "taza",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "core50/s2-o41.png",
+      "luz": 0.08,
+      "semilla": 4,
+      "dia": "taza",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "cat.jpg",
+      "luz": 0.25,
+      "semilla": 1,
+      "dia": "gato",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "cat.jpg",
+      "luz": 0.25,
+      "semilla": 2,
+      "dia": "gato",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "cat.jpg",
+      "luz": 0.25,
+      "semilla": 3,
+      "dia": "gato",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "cat.jpg",
+      "luz": 0.25,
+      "semilla": 4,
+      "dia": "gato",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "cat.jpg",
+      "luz": 0.14,
+      "semilla": 1,
+      "dia": "gato",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "cat.jpg",
+      "luz": 0.14,
+      "semilla": 2,
+      "dia": "gato",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "cat.jpg",
+      "luz": 0.14,
+      "semilla": 3,
+      "dia": "gato",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "cat.jpg",
+      "luz": 0.14,
+      "semilla": 4,
+      "dia": "gato",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "cat.jpg",
+      "luz": 0.08,
+      "semilla": 1,
+      "dia": "gato",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "cat.jpg",
+      "luz": 0.08,
+      "semilla": 2,
+      "dia": "gato",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "cat.jpg",
+      "luz": 0.08,
+      "semilla": 3,
+      "dia": "gato",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "cat.jpg",
+      "luz": 0.08,
+      "semilla": 4,
+      "dia": "gato",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "sunflower.jpg",
+      "luz": 0.25,
+      "semilla": 1,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "sunflower.jpg",
+      "luz": 0.25,
+      "semilla": 2,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "sunflower.jpg",
+      "luz": 0.25,
+      "semilla": 3,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "sunflower.jpg",
+      "luz": 0.25,
+      "semilla": 4,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "sunflower.jpg",
+      "luz": 0.14,
+      "semilla": 1,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "sunflower.jpg",
+      "luz": 0.14,
+      "semilla": 2,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "sunflower.jpg",
+      "luz": 0.14,
+      "semilla": 3,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "sunflower.jpg",
+      "luz": 0.14,
+      "semilla": 4,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "sunflower.jpg",
+      "luz": 0.08,
+      "semilla": 1,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "sunflower.jpg",
+      "luz": 0.08,
+      "semilla": 2,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "sunflower.jpg",
+      "luz": 0.08,
+      "semilla": 3,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    },
+    {
+      "imagen": "sunflower.jpg",
+      "luz": 0.08,
+      "semilla": 4,
+      "dia": "",
+      "sin": "",
+      "con": ""
+    }
+  ]
+}
