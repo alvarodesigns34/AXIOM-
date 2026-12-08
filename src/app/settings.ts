@@ -19,11 +19,15 @@ export interface Settings {
   experimentalModels: boolean;
   /** Motor visual local: 'fast' (T4 v3 · 23 MB · ~0,9 s) o 'precision' (SigLIP 2 B/16 Q4 · 63 MB · ~2,5 s, 3× más acierto real). */
   visionEngine: VisionEngine;
+  /** Guardar el vídeo de cada grabación en este dispositivo (solo en modo personal; nunca en Calle agregada). */
+  recordVideo: boolean;
+  /** Realce automático con poca luz (noche, farolas): ganancia, gamma y balance de blancos antes de detectar y reconocer. */
+  lowLight: 'auto' | 'off';
   /** Versión de migración de preferencias locales. */
   settingsVersion?: number;
 }
 
-const defaults: Settings = {saveThumbs: true, shareMemoryContext: true, saver: false, showPerf: false, autoSync: true, autoPolicy: false, experimentalModels: true, visionEngine: 'fast', settingsVersion: 2};
+const defaults: Settings = {saveThumbs: true, shareMemoryContext: true, saver: false, showPerf: false, autoSync: true, autoPolicy: false, experimentalModels: true, visionEngine: 'fast', recordVideo: true, lowLight: 'auto', settingsVersion: 2};
 export const settings = signal<Settings>(defaults);
 let ready = false;
 let lastExperimental = defaults.experimentalModels;

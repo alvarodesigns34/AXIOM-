@@ -21,7 +21,7 @@ export default defineConfig({
     {name: 'chromium-iphone', use: {...devices['iPhone 13'], browserName: 'chromium', launchOptions: chromium}},
     {
       name: 'chromium-ipad-landscape',
-      testMatch: /(interface|accessibility|investigate|product_journeys)\.spec\.ts/,
+      testMatch: /(interface|accessibility|investigate|product_journeys|hud)\.spec\.ts/,
       use: {
         browserName: 'chromium',
         viewport: {width: 1180, height: 820},
@@ -32,6 +32,6 @@ export default defineConfig({
       },
     },
     {name: 'chromium-desktop', testMatch: /(interface|accessibility|investigate)\.spec\.ts/, use: {...devices['Desktop Chrome'], launchOptions: chromium}},
-    ...(webkit ? [{name: 'webkit-iphone', testMatch: /(interface|accessibility|experimental|investigate|product_journeys)\.spec\.ts/, use: {...devices['iPhone 13']}}] : []),
+    ...(webkit ? [{name: 'webkit-iphone', testMatch: /(interface|accessibility|experimental|investigate|product_journeys|hud)\.spec\.ts/, use: {...devices['iPhone 13']}}] : []),
   ],
 });

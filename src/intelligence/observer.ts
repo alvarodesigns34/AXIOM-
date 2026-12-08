@@ -472,7 +472,7 @@ export function finalizeSessionRecord(input: {
 
   return {
     id: input.id ?? `ses:${input.startedAt.toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-    title: input.title ?? `${isAgg ? 'Agregado' : 'Observación'} · ${input.sceneTag} (${stamp})`,
+    title: input.title ?? `${isAgg ? 'Calle agregada' : 'Grabación'} · ${input.sceneTag} (${stamp})`,
     sceneTag: input.sceneTag,
     mode: input.mode ?? 'observe',
     privacyMode: input.privacyMode,
