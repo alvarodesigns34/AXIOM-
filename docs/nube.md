@@ -28,7 +28,7 @@ Proyecto Supabase dedicado `waywemumfoperzdxzmxm` (`axiom`, plan gratuito). La a
   - Tope global autorizado por el propietario: **1,00 USD** (`1 000 000` micro-USD).
   - Reserva conservadora previa a cada llamada + liquidación real posterior en micro-USD (`axiom_reserve` / `axiom_finish`) + caché idempotente por hash sin coste en repeticiones. Límites de concurrencia: 2 peticiones simultáneas y 8/minuto.
   - **Gasto acumulado real verificado en Supabase (2026-12-08):** **`80 630` micro-USD (`0,0806 USD`)**, quedando **`919 370` micro-USD (`0,9194 USD`)** disponibles.
-  - **Corrección (2026-12-08, Etapa 16):** la comprobación en la base de datos muestra que la cuenta temporal de pruebas (`axiom-pruebas@axiom-test.local`) **sigue siendo el único usuario y conserva `external_enabled = true`**, con un tope propio de `250 000` micro-USD; todo el gasto registrado (`80 630` micro-USD) es suyo. La cuenta del propietario aún no existe. Deshabilitarla requiere confirmación del propietario (pendiente).
+  - **Corrección (2026-12-08, Etapa 16):** la comprobación en la base de datos muestra que la cuenta temporal de pruebas (`axiom-pruebas@axiom-test.local`) **sigue siendo el único usuario y conserva `external_enabled = true`**, con un tope propio de `250 000` micro-USD; todo el gasto registrado (`80 630` micro-USD) es suyo. La cuenta del propietario aún no existe. Con la confirmación del propietario, ese mismo día se le retiró el acceso a Mistral (`external_enabled = false`, sin borrarla; `reserved_microusd = 0`).
 
 ---
 
