@@ -12,6 +12,8 @@ export default defineConfig({
   expect: {timeout: 30_000},
   workers: 2,
   retries: process.env.CI ? 1 : 0,
+  // En CI, además de la lista, cada fallo se publica como anotación de GitHub (legible sin descargar registros).
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: {baseURL: origin, trace: 'off', screenshot: 'only-on-failure'},
   webServer: process.env.AXIOM_E2E_URL ? undefined : {
     command: 'npm run build && npx vite preview --host 127.0.0.1 --port 3101 --strictPort',

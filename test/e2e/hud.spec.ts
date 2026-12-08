@@ -69,7 +69,9 @@ test('HUD sin fallos en portada, cámara, grabación, foto, hojas e Investigar',
   await check('portada');
 
   // Cámara simulada: requiere canvas.captureStream (WebKit de Playwright en Windows no lo tiene; Chromium cubre la cámara).
-  const canFakeCamera = await page.evaluate(() => 'captureStream' in HTMLCanvasElement.prototype);
+  // Solo en Chromium: WebKit de escritorio (Linux o Windows) no representa la cámara ni MediaRecorder de Safari en iOS,
+  // igual que en las demás pruebas de grabación. WebKit recorre igualmente foto, hojas e Investigar.
+  const canFakeCamera = info.project.name.startsWith('chromium') && await page.evaluate(() => 'captureStream' in HTMLCanvasElement.prototype);
   if (!canFakeCamera) info.annotations.push({type: 'omitido', description: 'cámara simulada no disponible en este navegador'});
   if (canFakeCamera) {
   // Cámara en vivo con la barra de modos, el visor y la barra inferior.
