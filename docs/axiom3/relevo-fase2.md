@@ -1,9 +1,11 @@
 # Relevo a Fase 2 · AXIOM (Antigravity autónomo)
 
-**Fecha:** 2026-12-07  
+> **Estado actualizado (2026-12-08 · Etapa 15 completada y publicada en `main`):** Todos los bloques de este relevo (2A–2E) y las ampliaciones posteriores solicitadas por el propietario han quedado implementados, verificados y publicados en `main` (commit `b670012`). Consulta [`docs/ESTADO-CLAUDE.md`](../ESTADO-CLAUDE.md) y [`docs/axiom3/hoja-de-ruta.md`](hoja-de-ruta.md) para el estado vigente y el relevo de continuidad hacia Claude Code.
+
+**Fecha inicial del relevo:** 2026-12-07  
 **Repositorio:** `alvarodesigns34/AXIOM-`  
 **Rama principal publicada:** `main` → https://alvarodesigns34.github.io/AXIOM-/  
-**Modo de trabajo autorizado por el propietario:** Google Antigravity en solitario y de forma autónoma (Codex y Claude Code ya no participan), publicando por fases verificadas directamente en `main` (GitHub Pages) y usando los conectores **GitHub**, **Supabase** y **Cloudflare**.
+**Modo de trabajo histórico de Fase 2:** Google Antigravity de forma autónoma (Etapas 4–15), publicando por fases verificadas en `main` (GitHub Pages) con los conectores **GitHub**, **Supabase** y **Cloudflare**.
 
 ---
 
