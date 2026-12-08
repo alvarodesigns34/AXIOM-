@@ -1,4 +1,4 @@
-// Catálogo de 12 herramientas analíticas componibles de AXIOM.
+// Catálogo de 14 herramientas analíticas componibles de AXIOM.
 // - Nunca sustituye en silencio una escena inexistente por otras sesiones: hace explícita la carencia.
 // - Valida TODA cita temporal contra [0, session.durationSec] para impedir marcas fuera de la duración real.
 // - Incluye `disentangle_causes` (luz vs encuadre vs sensor) y `compare_two_sessions` (comparación sincronizada).
@@ -7,11 +7,13 @@ import {analyzePendulum, analyzeRamp, analyzeZones, detectChangePoint, robustAno
 import {correlateSourcesWithSessions, pearson, sessionPrimaryMetric} from './sources.ts';
 import {compileNaturalRule, evaluateRuleOnSession} from './rules.ts';
 import {buildKnowledgeGraph, queryGraphNeighborhood} from './ontology.ts';
+import {analyzeFlowDynamics, buildLocalBriefing} from './briefing.ts';
 
 export type ToolName =
   | 'list_sessions'
   | 'inspect_session'
   | 'analyze_trajectories'
+  | 'analyze_flow_dynamics'
   | 'compare_periods'
   | 'compare_two_sessions'
   | 'detect_change_point'
@@ -20,7 +22,8 @@ export type ToolName =
   | 'correlate_sources'
   | 'evaluate_rule_retroactive'
   | 'query_knowledge_graph'
-  | 'design_discriminating_experiment';
+  | 'design_discriminating_experiment'
+  | 'generate_intelligence_briefing';
 
 export interface ToolContext {
   sessions: SessionRecord[];
@@ -43,6 +46,7 @@ export const TOOL_CATALOG: {name: ToolName; description: string; args: string}[]
   {name: 'list_sessions', description: 'Lista sesiones filtrando por escena, modo o anomalías.', args: '{sceneTag?, onlyAnomalies?, limit?}'},
   {name: 'inspect_session', description: 'Devuelve eventos cronológicos, zonas, sensores y trayectorias de una sesión.', args: '{sessionId}'},
   {name: 'analyze_trajectories', description: 'Ejecuta física multimétodo (velocidad OLS vs Theil-Sen, aceleración, deriva lateral final, período de péndulo, paradas y zonas).', args: '{sceneTag?, objectLabel?}'},
+  {name: 'analyze_flow_dynamics', description: 'Mide flujo agregado (elementos/min), dirección dominante, ráfagas/congestión y ventana temporal pico en vídeos o escenas de calle.', args: '{sessionId?, sceneTag?}'},
   {name: 'compare_periods', description: 'Divide las sesiones de una escena en dos mitades o antes/después de un corte y compara métricas.', args: '{sceneTag?, metric?, splitIndex?}'},
   {name: 'compare_two_sessions', description: 'Compara dos sesiones concretas lado a lado (velocidad, recuento, duración, luz/cambio, inclinación y eventos).', args: '{sessionA?, sessionB?, sceneTag?}'},
   {name: 'detect_change_point', description: 'Detecta en qué sesión exacta empezó a cambiar o fallar una métrica y qué más cambió a la vez.', args: '{sceneTag?, metric?}'},
@@ -52,6 +56,7 @@ export const TOOL_CATALOG: {name: ToolName; description: string; args: string}[]
   {name: 'evaluate_rule_retroactive', description: 'Compila una regla en español natural (o usa una existente) y la ejecuta retroactivamente en todas las sesiones.', args: '{naturalText?, ruleId?, sceneTag?}'},
   {name: 'query_knowledge_graph', description: 'Recorre entidades, relaciones, hipótesis y procedencia alrededor de un término o escena.', args: '{query}'},
   {name: 'design_discriminating_experiment', description: 'Propone qué observación o experimento concreto permite distinguir entre dos explicaciones rivales.', args: '{explanationA?, explanationB?, sceneTag?}'},
+  {name: 'generate_intelligence_briefing', description: 'Genera un informe estructurado ejecutivo (métricas, hitos, anomalías e hipótesis rivales) para una sesión o escena.', args: '{sessionId?, sceneTag?}'},
 ];
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -899,6 +904,52 @@ export function runTool(
         data: {explanationA: expA, explanationB: expB, steps: protocol},
         evidence: last ? [{sessionId: last.id, sessionTitle: last.title, note: `Última referencia para diseñar la prueba: ${last.summary.headline}`}] : [],
         uncertainty: 'Hasta ejecutar la prueba controlada con una sola variable modificada, ambas explicaciones siguen siendo compatibles con los datos históricos.',
+      });
+    }
+
+    case 'analyze_flow_dynamics': {
+      const targetSessionId = typeof rawArgs['sessionId'] === 'string' ? rawArgs['sessionId'] : undefined;
+      const targetSceneTag = typeof rawArgs['sceneTag'] === 'string' ? rawArgs['sceneTag'] : sceneTag;
+      const resolved = resolveSessions(ctx, targetSceneTag);
+      if (resolved.missingScene) return missingSceneOutput(name, resolved.missingScene, resolved.availableScenes);
+      const target = targetSessionId
+        ? ctx.sessions.find(s => !s.deleted && s.id === targetSessionId)
+        : resolved.list.at(-1);
+      if (!target) {
+        return {tool: name, ok: false, summary: 'No hay ninguna sesión disponible para analizar dinámica de flujo.', data: {}, evidence: [], missingData: 'Graba o importa un vídeo primero.'};
+      }
+      const flow = analyzeFlowDynamics(target);
+      const peakTxt = flow.peakWindow ? `pico entre ${flow.peakWindow.startSec} s y ${flow.peakWindow.endSec} s (${flow.peakWindow.count})` : 'sin pico concentrado';
+      return finalize({
+        tool: name,
+        ok: true,
+        summary: `Flujo en «${target.title}»: ${flow.totalElements} elementos (${flow.flowRatePerMin}/min), dirección ${flow.dominantDirection}, ráfagas CV=${flow.congestionIndex}, ${peakTxt}.`,
+        data: {flow},
+        evidence: [{
+          sessionId: target.id,
+          sessionTitle: target.title,
+          atSec: flow.peakWindow ? Number(((flow.peakWindow.startSec + flow.peakWindow.endSec) / 2).toFixed(2)) : target.events[0]?.atSec,
+          metric: 'flowRatePerMin',
+          note: `${flow.flowRatePerMin}/min · ${flow.dominantDirection} · ${peakTxt}`,
+        }],
+        uncertainty: target.calibrated ? undefined : 'Velocidades expresadas en unidades relativas (u/s) porque la sesión no tiene referencia métrica calibrada.',
+      });
+    }
+
+    case 'generate_intelligence_briefing': {
+      const targetSessionId = typeof rawArgs['sessionId'] === 'string' ? rawArgs['sessionId'] : undefined;
+      const targetSceneTag = typeof rawArgs['sceneTag'] === 'string' ? rawArgs['sceneTag'] : sceneTag;
+      const resolved = resolveSessions(ctx, targetSceneTag);
+      if (resolved.missingScene) return missingSceneOutput(name, resolved.missingScene, resolved.availableScenes);
+      const focusId = targetSessionId ?? resolved.list.at(-1)?.id ?? null;
+      const brief = buildLocalBriefing(resolved.list, ctx.sources, ctx.rules, ctx.hypotheses, focusId);
+      return finalize({
+        tool: name,
+        ok: true,
+        summary: brief.executiveSummary,
+        data: {briefing: brief},
+        evidence: brief.evidence,
+        uncertainty: brief.uncertainty,
       });
     }
   }

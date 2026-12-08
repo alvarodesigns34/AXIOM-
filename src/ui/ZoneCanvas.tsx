@@ -131,7 +131,7 @@ export function ZoneCanvas({
             ) : (
               <rect
                 x={rx} y={ry} width={rw} height={rh} rx="7"
-                fill="rgba(243,181,74,0.09)" stroke="rgba(243,181,74,0.58)" stroke-width="1.35"
+                fill="rgba(0,102,204,0.08)" stroke="rgba(0,102,204,0.52)" stroke-width="1.35"
               />
             )}
             <text x={Math.min(W - 72, rx + 7)} y={Math.max(PAD + 13, ry + 15)} class="map-label strong">{z.name}</text>
@@ -150,7 +150,7 @@ export function ZoneCanvas({
         const poly = tr.points.map(p => `${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ');
         const first = tr.points[0]!;
         const last = tr.points.at(-1)!;
-        const stroke = idx === 0 ? 'var(--accent)' : idx === 1 ? 'var(--ok)' : '#8ec5ff';
+        const stroke = idx === 0 ? 'var(--accent)' : idx === 1 ? 'var(--ok)' : '#5856d6';
         return (
           <g key={tr.id}>
             <polyline points={poly} fill="none" stroke={stroke} stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -162,7 +162,7 @@ export function ZoneCanvas({
 
       {marker && (
         <g>
-          <circle cx={marker.x} cy={marker.y} r="10" fill="rgba(243,181,74,0.22)" stroke="var(--accent)" stroke-width="1.8" />
+          <circle cx={marker.x} cy={marker.y} r="10" fill="rgba(0,102,204,0.18)" stroke="var(--accent)" stroke-width="1.8" />
           <circle cx={marker.x} cy={marker.y} r="3.5" fill="var(--ink)" />
           <text x={Math.min(W - 64, marker.x + 12)} y={Math.max(26, marker.y - 6)} class="map-label strong">{marker.label}</text>
         </g>
@@ -171,7 +171,7 @@ export function ZoneCanvas({
       {draftRect && (
         <rect
           x={draftRect.x} y={draftRect.y} width={draftRect.w} height={draftRect.h} rx="6"
-          fill="rgba(243,181,74,0.18)" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="4 3"
+          fill="rgba(0,102,204,0.16)" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="4 3"
         />
       )}
     </svg>

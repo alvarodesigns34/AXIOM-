@@ -643,5 +643,105 @@ test('auditoría 15: agente Mistral prioriza citas con marca temporal exacta y e
   assert.ok(out.result.evidence.length > 0 && out.result.evidence[0]!.atSec !== undefined, 'la primera cita de respaldo debe priorizar el evento con atSec exacto');
 });
 
+test('auditoría 16: análisis de flujo, informe de inteligencia local, protección de privacidad y exportación HTML/Markdown', async () => {
+  const {analyzeFlowDynamics, buildLocalBriefing, selectCleanKeyframes, generateFrontierBriefing, exportBriefingHtml, exportBriefingMarkdown} = await import('../../src/intelligence/briefing.ts');
+  const {runTool} = await import('../../src/intelligence/tools.ts');
+  const {streetSessions, lightCsv} = makeStreetSessions();
+
+  // Flujo y privacidad: streetSessions tiene privacyMode: 'aggregate', así que nunca debe seleccionar fotogramas
+  const aggWithThumb: SessionRecord = {
+    ...streetSessions[0]!,
+    events: [{...streetSessions[0]!.events[0]!, thumb: 'data:image/jpeg;base64,AAAA'}],
+  };
+  assert.deepEqual(selectCleanKeyframes(aggWithThumb, true), [], 'en modo Calle agregada nunca se adjuntan fotogramas');
+
+  const standardWithThumbs: SessionRecord = {
+    ...aggWithThumb,
+    privacyMode: 'personal',
+    events: [
+      {...aggWithThumb.events[0]!, severity: 'anomaly', thumb: 'data:image/jpeg;base64,AAAA'},
+      {id: 'e-n', atSec: 20, kind: 'line_cross', title: 'Cruce', detail: 'Paso', severity: 'notable', thumb: 'data:image/jpeg;base64,BBBB'},
+      {id: 'e-i', atSec: 30, kind: 'zone_enter', title: 'Entrada', detail: 'Paso', severity: 'info', thumb: 'data:image/jpeg;base64,CCCC'},
+    ],
+  };
+  assert.equal(selectCleanKeyframes(standardWithThumbs, true).length, 2, 'en modo estándar selecciona como máximo 2 fotogramas limpios');
+  assert.equal(selectCleanKeyframes(standardWithThumbs, false).length, 0, 'si el usuario desactiva fotogramas, envía 0');
+
+  const flow = analyzeFlowDynamics(streetSessions[0]!);
+  assert.equal(flow.totalElements, 14);
+  assert.equal(flow.dominantDirection, 'izquierda → derecha');
+  assert.ok(flow.flowRatePerMin > 0);
+
+  const localBrief = buildLocalBriefing(streetSessions, [lightCsv], [], [], 'pasillo-4');
+  assert.equal(localBrief.source, 'local');
+  assert.ok(localBrief.keyMetrics.length >= 4);
+  assert.ok(localBrief.timelineHighlights.length > 0);
+  assert.ok(localBrief.anomalies.length > 0);
+  assert.ok(localBrief.causalHypotheses.length > 0);
+
+  // Herramientas 13 y 14 componibles
+  const tFlow = runTool('analyze_flow_dynamics', {sessionId: 'pasillo-1'}, {sessions: streetSessions, sources: [lightCsv], rules: [], hypotheses: []});
+  assert.equal(tFlow.ok, true);
+  assert.ok(tFlow.summary.includes('izquierda → derecha'));
+  const tBrief = runTool('generate_intelligence_briefing', {sessionId: 'pasillo-4'}, {sessions: streetSessions, sources: [lightCsv], rules: [], hypotheses: []});
+  assert.equal(tBrief.ok, true);
+  assert.ok(tBrief.evidence.length > 0);
+
+  // Informe frontera con Mistral Large 4 (caller simulado): valida y recorta marcas fuera de duración
+  const frontier = await generateFrontierBriefing({
+    sessions: streetSessions,
+    sources: [lightCsv],
+    rules: [],
+    hypotheses: [],
+    focusSessionId: 'pasillo-4',
+    includeKeyframes: true,
+  }, async (_q, _ctx, imgs) => {
+    assert.equal(imgs, undefined, 'pasillo-4 es agregado, no debe enviar imágenes');
+    return {
+      model: 'mistral-large-4-0',
+      cached: false,
+      cost: 2900,
+      answer: {
+        title: 'Informe frontera · Pasillo',
+        executive_summary: 'Caída brusca del recuento de 14 a 5 elementos desde las 12:00 coincidiendo con contraluz.',
+        situation_picture: 'Se analizaron 6 sesiones de 120 s con correlación fuerte frente a iluminación.csv.',
+        key_metrics: [{label: 'Recuento', value: '5 elem.', context: '-64 % vs mañana'}],
+        timeline_highlights: [
+          {session_id: 'pasillo-4', at_sec: '45.0', title: 'Caída de recuento', detail: 'Solo 5 elementos', severity: 'anomaly'},
+          {session_id: 'pasillo-4', at_sec: '9999', title: 'Marca fuera de rango', detail: 'Debe descartar atSec', severity: 'info'},
+        ],
+        anomalies: [{title: 'Contraluz', explanation: 'Bajada de 445 a 120 lux', session_id: 'pasillo-4', at_sec: '45'}],
+        causal_hypotheses: [{title: 'Contraluz', statement: 'Reduce contraste de detección', status: 'principal'}],
+        recommended_actions: ['Repetir prueba a las 12:00 con foco lateral'],
+        uncertainty: 'Falta aislar volumen real de tránsito.',
+        confidence: 'alta',
+        refusal: '',
+      },
+    };
+  });
+  assert.equal(frontier.source, 'mistral_frontier');
+  assert.equal(frontier.model, 'mistral-large-4-0');
+  assert.equal(frontier.timelineHighlights[0]!.atSec, 45);
+  assert.equal(frontier.timelineHighlights[1]!.atSec, undefined, 'una marca temporal > durationSec debe descartarse');
+
+  const html = exportBriefingHtml(frontier);
+  assert.ok(html.includes('Informe frontera · Pasillo') && html.includes('mistral-large-4-0'));
+  const md = exportBriefingMarkdown(frontier);
+  assert.ok(md.includes('# Informe frontera · Pasillo') && md.includes('Contraluz'));
+});
+
+test('auditoría 17: cabeza SigLIP 2 ViT-B/16 Q4 (768D) carga íntegra y puntúa vectores unitarios 768D', async () => {
+  const {loadHead, suggest} = await import('../../src/perception/prior.ts');
+  const raw = JSON.parse(readFileSync(new URL('../../public/models/cabezas/t5-siglip2-cabeza-1.0.0.json', import.meta.url), 'utf8')) as HeadFile;
+  const loaded = await loadHead(raw, {espacio: 'siglip2-b16-q4-pooler-v1', taxonomia: '1.0.0'});
+  assert.equal(loaded.espacio, 'siglip2-b16-q4-pooler-v1');
+  assert.equal(loaded.dimension, 768);
+  assert.equal(loaded.classes.length, 90);
+  const v = new Float32Array(768).fill(1 / Math.sqrt(768));
+  const s = suggest(loaded, v);
+  assert.ok(Number.isFinite(s.score) && s.confidence >= 0 && s.confidence <= 1);
+});
+
+
 
 

@@ -43,6 +43,32 @@ export function SettingsSheet() {
         <h3>Reconocimiento</h3>
         <div class="card">
           <Toggle k="experimentalModels" label="Reconocimiento visual ampliado" hint="Sugiere 90 categorías cotidianas en tu dispositivo sin tocar lo que has enseñado." />
+          {settings.value.experimentalModels && (
+            <div class="field">
+              <span class="label">Motor visual local</span>
+              <div class="segmented" role="group" aria-label="Motor visual local">
+                <button
+                  type="button"
+                  aria-pressed={settings.value.visionEngine !== 'precision'}
+                  onClick={() => setSetting('visionEngine', 'fast')}
+                >
+                  Rápido · 23 MB
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={settings.value.visionEngine === 'precision'}
+                  onClick={() => setSetting('visionEngine', 'precision')}
+                >
+                  Alta precisión · SigLIP 2
+                </button>
+              </div>
+              <p class="faint">
+                {settings.value.visionEngine === 'precision'
+                  ? 'SigLIP 2 B/16 Q4 (63 MB, Apache-2.0): hasta 3× más acierto en escenas reales con verificación SHA-256.'
+                  : 'T4 v3 (23 MB): ágil en cámara continua y ligero en batería.'}
+              </p>
+            </div>
+          )}
           {settings.value.experimentalModels && priorState.value.message && <div class="row">
             <p class={priorState.value.state === 'error' ? 'warn grow' : 'faint num grow'}>{priorState.value.message}</p>
             {priorState.value.state === 'error' && <button class="btn small" onClick={() => { void setPriorEnabled(false).then(() => setPriorEnabled(true)); }}>Reintentar</button>}

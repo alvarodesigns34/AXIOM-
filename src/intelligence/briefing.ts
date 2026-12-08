@@ -1,0 +1,550 @@
+// Motor de Informes de Inteligencia y Análisis de Flujo de AXIOM.
+// Convierte vídeos (p. ej. calle agregada o laboratorio), sesiones, tablas CSV, reglas e hipótesis en un informe
+// estructurado y verificable: primero en local al instante (0 USD) y ampliable con Mistral Large 4 (incluyendo
+// hasta 2 fotogramas clave limpios sin EXIF si el usuario lo autoriza y NO está en modo Calle agregada).
+import type {DataSourceRecord, EvidenceRef, HypothesisRecord, SessionRecord, WatchRule} from './types.ts';
+import {buildKnowledgeGraph} from './ontology.ts';
+import {correlateSourcesWithSessions} from './sources.ts';
+import {analyzePendulum, analyzeRamp, detectChangePoint} from '../lab/physics.ts';
+import type {BriefingAnswer, BriefingResponse} from '../cloud/client.ts';
+
+export interface FlowDynamics {
+  sessionId: string;
+  sessionTitle: string;
+  durationSec: number;
+  totalElements: number;
+  flowRatePerMin: number;
+  dominantDirection: 'izquierda → derecha' | 'derecha → izquierda' | 'arriba → abajo' | 'abajo → arriba' | 'mixta / bidireccional' | 'sin movimiento suficiente';
+  directionShares: {right: number; left: number; down: number; up: number};
+  meanSpeed: number;
+  peakSpeed: number;
+  speedUnit: string;
+  meanDwellSec: number;
+  stopsCount: number;
+  congestionIndex: number; // coeficiente de variación en ventanas temporales (0 = uniforme, > 0.6 = ráfagas/congestión)
+  peakWindow: {startSec: number; endSec: number; count: number} | null;
+  windows: {startSec: number; endSec: number; count: number}[];
+  privacyMode: 'standard' | 'aggregate';
+  captureGrade: string;
+}
+
+export interface IntelligenceBriefing {
+  id: string;
+  createdAt: number;
+  source: 'local' | 'mistral_frontier';
+  model?: string;
+  costMicroUsd?: number | null;
+  cached?: boolean;
+  keyframesAttached: number;
+  title: string;
+  executiveSummary: string;
+  situationPicture: string;
+  keyMetrics: {label: string; value: string; context: string}[];
+  timelineHighlights: {sessionId: string; sessionTitle: string; atSec?: number; title: string; detail: string; severity: 'info' | 'notable' | 'anomaly'}[];
+  anomalies: {title: string; explanation: string; sessionId: string; sessionTitle: string; atSec?: number}[];
+  causalHypotheses: {title: string; statement: string; status: 'principal' | 'rival' | 'por_comprobar'}[];
+  recommendedActions: string[];
+  flowSummary?: FlowDynamics;
+  confidence: 'baja' | 'media' | 'alta';
+  uncertainty: string;
+  refusal?: string;
+  evidence: EvidenceRef[];
+}
+
+/** Analiza dinámica de flujo, dirección dominante, ráfagas/congestión y ventana pico de una sesión o vídeo. */
+export function analyzeFlowDynamics(session: SessionRecord): FlowDynamics {
+  const dur = Math.max(0.5, session.durationSec);
+  const privacyMode = session.privacyMode === 'aggregate' ? 'aggregate' : 'standard';
+  const totalElements = Math.max(session.summary.objectCount, session.trajectories.length);
+  const flowRatePerMin = Number(((totalElements / dur) * 60).toFixed(1));
+
+  let right = 0, left = 0, down = 0, up = 0;
+  const speeds: number[] = [];
+  let stopsCount = 0;
+  let dwellSum = 0;
+
+  for (const tr of session.trajectories) {
+    dwellSum += tr.dwellSec;
+    if (tr.points.length < 2) continue;
+    const p0 = tr.points[0]!;
+    const p1 = tr.points[tr.points.length - 1]!;
+    const dx = p1.x - p0.x;
+    const dy = p1.y - p0.y;
+    const dist = Math.hypot(dx, dy);
+    const dt = Math.max(0.05, p1.t - p0.t);
+    speeds.push(dist / dt);
+    if (dist < 0.04 && tr.dwellSec >= 1.2) stopsCount++;
+    if (dist >= 0.05) {
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        if (dx > 0) right++; else left++;
+      } else {
+        if (dy > 0) down++; else up++;
+      }
+    }
+  }
+
+  const totalDir = right + left + down + up;
+  let dominantDirection: FlowDynamics['dominantDirection'] = 'sin movimiento suficiente';
+  if (totalDir > 0) {
+    const shares = [
+      {dir: 'izquierda → derecha' as const, n: right},
+      {dir: 'derecha → izquierda' as const, n: left},
+      {dir: 'arriba → abajo' as const, n: down},
+      {dir: 'abajo → arriba' as const, n: up},
+    ].sort((a, b) => b.n - a.n);
+    dominantDirection = shares[0]!.n / totalDir >= 0.55 ? shares[0]!.dir : 'mixta / bidireccional';
+  }
+
+  // Ventanas temporales (4 a 8 ventanas) para detectar ráfagas y ventana pico
+  const winCount = Math.min(8, Math.max(4, Math.round(dur / 3)));
+  const winLen = dur / winCount;
+  const windows: {startSec: number; endSec: number; count: number}[] = Array.from({length: winCount}, (_, i) => ({
+    startSec: Number((i * winLen).toFixed(1)),
+    endSec: Number(((i + 1) * winLen).toFixed(1)),
+    count: 0,
+  }));
+
+  if (session.aggregate?.bins?.length) {
+    for (const b of session.aggregate.bins) {
+      const idx = Math.min(winCount - 1, Math.max(0, Math.floor(b.tSec / winLen)));
+      windows[idx]!.count += b.count;
+    }
+  } else if (session.trajectories.length) {
+    for (const tr of session.trajectories) {
+      const mid = (tr.startSec + tr.endSec) / 2;
+      const idx = Math.min(winCount - 1, Math.max(0, Math.floor(mid / winLen)));
+      windows[idx]!.count += 1;
+    }
+  } else {
+    for (const ev of session.events) {
+      const idx = Math.min(winCount - 1, Math.max(0, Math.floor(ev.atSec / winLen)));
+      windows[idx]!.count += 1;
+    }
+  }
+
+  const counts = windows.map(w => w.count);
+  const meanC = counts.reduce((a, b) => a + b, 0) / Math.max(1, counts.length);
+  const stdC = Math.sqrt(counts.reduce((a, c) => a + (c - meanC) ** 2, 0) / Math.max(1, counts.length));
+  const congestionIndex = meanC > 0 ? Number((stdC / meanC).toFixed(2)) : 0;
+  const peakWindow = [...windows].sort((a, b) => b.count - a.count)[0] ?? null;
+
+  const mainTraj = session.trajectories[0];
+  const meanSpeed = speeds.length ? Number((speeds.reduce((a, b) => a + b, 0) / speeds.length).toFixed(2))
+    : (mainTraj?.ramp?.valid ? Number(mainTraj.ramp.speedRobust.toFixed(2)) : 0);
+  const peakSpeed = speeds.length ? Number(Math.max(...speeds).toFixed(2)) : meanSpeed;
+  const speedUnit = mainTraj?.ramp?.unit === 'm' || session.calibrated ? 'm/s' : 'u/s';
+  const meanDwellSec = session.aggregate?.meanDwellSec
+    ?? (session.trajectories.length ? Number((dwellSum / session.trajectories.length).toFixed(2)) : 0);
+
+  return {
+    sessionId: session.id,
+    sessionTitle: session.title,
+    durationSec: Number(dur.toFixed(2)),
+    totalElements,
+    flowRatePerMin,
+    dominantDirection,
+    directionShares: {
+      right: totalDir ? Math.round((right / totalDir) * 100) : 0,
+      left: totalDir ? Math.round((left / totalDir) * 100) : 0,
+      down: totalDir ? Math.round((down / totalDir) * 100) : 0,
+      up: totalDir ? Math.round((up / totalDir) * 100) : 0,
+    },
+    meanSpeed,
+    peakSpeed,
+    speedUnit,
+    meanDwellSec,
+    stopsCount,
+    congestionIndex,
+    peakWindow: peakWindow && peakWindow.count > 0 ? peakWindow : null,
+    windows,
+    privacyMode,
+    captureGrade: session.captureQuality?.grade ?? 'no medida',
+  };
+}
+
+/** Construye un Informe de Inteligencia completo 100 % local (0 ms, 0 USD) listo para leer o elevar con Mistral Large 4. */
+export function buildLocalBriefing(
+  sessions: SessionRecord[],
+  sources: DataSourceRecord[],
+  rules: WatchRule[],
+  hypotheses: HypothesisRecord[],
+  focusSessionId?: string | null,
+): IntelligenceBriefing {
+  const active = sessions.filter(s => !s.deleted).sort((a, b) => a.startedAt - b.startedAt);
+  const focus = focusSessionId ? active.find(s => s.id === focusSessionId) ?? active.at(-1) ?? null : active.at(-1) ?? null;
+  const scope = focus ? active.filter(s => s.sceneTag === focus.sceneTag) : active;
+  const targetSessions = scope.length ? scope : active;
+  const graph = buildKnowledgeGraph(targetSessions, sources, rules, hypotheses);
+  const flow = focus ? analyzeFlowDynamics(focus) : undefined;
+  const corrs = correlateSourcesWithSessions(sources, targetSessions);
+
+  const totalAnoms = targetSessions.reduce((sum, s) => sum + s.summary.anomalyCount, 0);
+  const totalObjs = targetSessions.reduce((sum, s) => sum + s.summary.objectCount, 0);
+  const totalDur = targetSessions.reduce((sum, s) => sum + s.durationSec, 0);
+  const cp = targetSessions.length >= 4 ? detectChangePoint(targetSessions.map(s => s.summary.objectCount)) : {found: false, index: -1, beforeMean: 0, afterMean: 0, effectSize: 0};
+
+  const title = focus
+    ? `Informe de inteligencia · ${focus.title}`
+    : `Informe global de inteligencia (${targetSessions.length} sesiones)`;
+
+  const keyMetrics: IntelligenceBriefing['keyMetrics'] = [];
+  if (flow) {
+    keyMetrics.push(
+      {label: 'Elementos detectados', value: String(flow.totalElements), context: `${flow.flowRatePerMin} / min en ${flow.durationSec} s (${flow.privacyMode === 'aggregate' ? 'agregado privado' : 'seguimiento local'})`},
+      {label: 'Flujo predominante', value: flow.dominantDirection, context: flow.peakWindow ? `Pico entre ${flow.peakWindow.startSec} s y ${flow.peakWindow.endSec} s (${flow.peakWindow.count})` : 'Sin pico concentrado'},
+      {label: 'Ritmo y ráfagas', value: `CV ${flow.congestionIndex}`, context: flow.congestionIndex >= 0.6 ? 'Actividad por ráfagas / congestión' : 'Flujo relativamente estable'},
+      {label: 'Calidad de captura', value: flow.captureGrade, context: focus?.captureQuality?.note ?? 'Referencia visual local'},
+    );
+  }
+  const focusTraj = focus?.trajectories[0];
+  if (focusTraj) {
+    const pend = focusTraj.pendulum ?? analyzePendulum(focusTraj.points);
+    const ramp = focusTraj.ramp ?? analyzeRamp(focusTraj.points);
+    if (pend.valid && pend.periodZeroCross > 0) {
+      keyMetrics.push({label: 'Período oscilatorio', value: `${pend.periodZeroCross.toFixed(2)} s`, context: `${pend.cycles} ciclos (${pend.frequencyHz.toFixed(2)} Hz)`});
+    } else if (ramp.valid && ramp.speedRobust > 0) {
+      const unitLbl = ramp.unit === 'm' ? 'm/s' : 'u/s';
+      keyMetrics.push({label: 'Velocidad medida', value: `${ramp.speedRobust.toFixed(2)} ${unitLbl}`, context: `${focus!.trajectories.length} trayectorias (${ramp.driftedBeforeEnd ? 'con desvío final' : 'trayectoria estable'})`});
+    }
+  }
+  keyMetrics.push({label: 'Cobertura del dossier', value: `${targetSessions.length} ses. · ${graph.summary.edges} vínculos`, context: `${totalObjs} elementos, ${totalAnoms} anomalías en ${totalDur.toFixed(1)} s`});
+
+  const timelineHighlights: IntelligenceBriefing['timelineHighlights'] = [];
+  const anomalies: IntelligenceBriefing['anomalies'] = [];
+  const evidence: EvidenceRef[] = [];
+
+  for (const s of [...targetSessions].reverse().slice(0, 4)) {
+    for (const ev of s.events) {
+      if (timelineHighlights.length < 8 && (ev.severity !== 'info' || s.id === focus?.id)) {
+        timelineHighlights.push({
+          sessionId: s.id,
+          sessionTitle: s.title,
+          atSec: ev.atSec,
+          title: ev.title,
+          detail: ev.detail,
+          severity: ev.severity,
+        });
+        evidence.push({sessionId: s.id, sessionTitle: s.title, atSec: ev.atSec, note: `${ev.title}: ${ev.detail}`});
+      }
+      if (ev.severity === 'anomaly' && anomalies.length < 5) {
+        anomalies.push({title: ev.title, explanation: ev.detail, sessionId: s.id, sessionTitle: s.title, atSec: ev.atSec});
+      }
+    }
+  }
+
+  if (cp.found && targetSessions[cp.index]) {
+    const pivot = targetSessions[cp.index]!;
+    anomalies.unshift({
+      title: `Cambio de régimen en «${pivot.sceneTag}»`,
+      explanation: `La media de elementos pasó de ${cp.beforeMean.toFixed(1)} a ${cp.afterMean.toFixed(1)} a partir de «${pivot.title}».`,
+      sessionId: pivot.id,
+      sessionTitle: pivot.title,
+      atSec: pivot.events[0]?.atSec,
+    });
+    evidence.unshift({sessionId: pivot.id, sessionTitle: pivot.title, atSec: pivot.events[0]?.atSec, note: `Cambio de régimen: ${cp.beforeMean.toFixed(1)} → ${cp.afterMean.toFixed(1)}`});
+  }
+
+  const causalHypotheses: IntelligenceBriefing['causalHypotheses'] = [];
+  for (const h of hypotheses.filter(x => !x.deleted).slice(0, 3)) {
+    causalHypotheses.push({title: h.title, statement: h.statement, status: h.status === 'supported' ? 'principal' : 'por_comprobar'});
+  }
+  if (corrs.length) {
+    const top = corrs[0]!;
+    causalHypotheses.push({
+      title: `Correlación con ${top.column}`,
+      statement: `«${top.column}» (${top.sourceName}) correlaciona con r=${top.r.toFixed(2)} (n=${top.n}) con «${top.metric}». Conviene contrastar si es causa directa o factor concurrente.`,
+      status: 'principal',
+    });
+  }
+  if (!causalHypotheses.length && flow) {
+    causalHypotheses.push({
+      title: flow.congestionIndex >= 0.6 ? 'Flujo intermitente por ráfagas' : 'Actividad continua estable',
+      statement: flow.congestionIndex >= 0.6
+        ? `La actividad se concentra en ventanas puntuales (CV ${flow.congestionIndex}); puede deberse a semáforos, retenciones o cambios de paso.`
+        : `La cadencia se mantiene uniforme (CV ${flow.congestionIndex}, ${flow.flowRatePerMin}/min) sin rupturas marcadas.`,
+      status: 'por_comprobar',
+    });
+    causalHypotheses.push({
+      title: 'Hipótesis rival: variación de captura o iluminación',
+      statement: `Calidad de captura «${flow.captureGrade}»: si hubo sombras rápidas o sacudidas, parte de la variabilidad podría ser óptica y no del flujo real.`,
+      status: 'rival',
+    });
+  }
+
+  const executiveSummary = focus && flow
+    ? `Análisis de «${focus.title}» (${flow.durationSec} s, escena «${focus.sceneTag}»): se registraron ${flow.totalElements} elementos (${flow.flowRatePerMin}/min) con flujo ${flow.dominantDirection} y ${focus.summary.anomalyCount} anomalía(s). ${flow.peakWindow ? `El tramo de mayor actividad ocurrió entre ${flow.peakWindow.startSec} s y ${flow.peakWindow.endSec} s.` : ''} ${cp.found && targetSessions[cp.index] ? `En el histórico de la escena destaca un cambio de régimen desde «${targetSessions[cp.index]!.title}» (${cp.beforeMean.toFixed(1)} → ${cp.afterMean.toFixed(1)}).` : ''}`.trim()
+    : 'Todavía no hay sesiones grabadas o importadas. Importa un vídeo o graba una observación para generar un informe completo.';
+
+  const situationPicture = focus && flow
+    ? `Modo ${flow.privacyMode === 'aggregate' ? 'agregado privado (sin rostros, matrículas ni trayectorias individuales)' : 'seguimiento local de objetos'}. Velocidad media relativa ${flow.meanSpeed} ${flow.speedUnit} (pico ${flow.peakSpeed}), permanencia media ${flow.meanDwellSec} s, paradas detectadas: ${flow.stopsCount}. Grafo activo con ${graph.nodes.length} entidades y ${graph.summary.edges} relaciones verificables.`
+    : 'Sin datos activos.';
+
+  const recommendedActions: string[] = [];
+  if (focus && !focus.calibrated) {
+    recommendedActions.push('Añade una referencia métrica conocida en la escena para convertir velocidades relativas (u/s) a unidades reales (m/s y km/h).');
+  }
+  if (focus && focus.zones.length === 0) {
+    recommendedActions.push('Dibuja una línea de cruce o zona de interés y pulsa «Re-analizar» para medir caudales y tiempos de paso exactos sin grabar de nuevo.');
+  }
+  recommendedActions.push('Eleva este informe con Mistral Large 4 para sintetizar contexto visual de fotogramas, contrastar hipótesis rivales y detectar patrones sutiles.');
+
+  return {
+    id: `brf:${Date.now().toString(36)}`,
+    createdAt: Date.now(),
+    source: 'local',
+    keyframesAttached: 0,
+    title,
+    executiveSummary,
+    situationPicture,
+    keyMetrics: keyMetrics.slice(0, 6),
+    timelineHighlights,
+    anomalies,
+    causalHypotheses: causalHypotheses.slice(0, 4),
+    recommendedActions: recommendedActions.slice(0, 4),
+    flowSummary: flow,
+    confidence: targetSessions.length >= 3 ? 'alta' : targetSessions.length >= 1 ? 'media' : 'baja',
+    uncertainty: focus?.captureQuality?.grade === 'baja'
+      ? `Calidad de captura baja (${focus.captureQuality.note}); conviene repetir con cámara fija antes de extraer conclusiones causales fuertes.`
+      : 'Informe local basado en métricas deterministas y estadísticas; las explicaciones causales requieren contraste experimental o revisión con Mistral Large 4.',
+    evidence: evidence.slice(0, 8),
+  };
+}
+
+/** Elimina segmentos APP1-APP15 (EXIF, XMP, ICC) y comentarios (COM) de un JPEG real en base64. */
+function cleanJpegSegments(dataUrl: string): string {
+  const prefix = 'data:image/jpeg;base64,';
+  if (!dataUrl.startsWith(prefix)) return dataUrl;
+  try {
+    const bin = atob(dataUrl.slice(prefix.length));
+    if (bin.length < 4 || bin.charCodeAt(0) !== 0xff || bin.charCodeAt(1) !== 0xd8) return dataUrl;
+    let out = bin.slice(0, 2);
+    let i = 2;
+    while (i + 4 <= bin.length) {
+      if (bin.charCodeAt(i) !== 0xff) return dataUrl;
+      const type = bin.charCodeAt(i + 1);
+      if (type === 0xda) { out += bin.slice(i); break; }
+      const length = bin.charCodeAt(i + 2) * 256 + bin.charCodeAt(i + 3);
+      if (length < 2 || i + 2 + length > bin.length) return dataUrl;
+      const keep = !((type >= 0xe1 && type <= 0xef) || type === 0xfe);
+      if (keep) out += bin.slice(i, i + 2 + length);
+      i += 2 + length;
+    }
+    return prefix + btoa(out);
+  } catch {
+    return dataUrl;
+  }
+}
+
+/** Recoge hasta 2 fotogramas JPEG limpios (sin EXIF/ICC/comentarios) de eventos relevantes, respetando siempre privacyMode='aggregate'. */
+export function selectCleanKeyframes(session: SessionRecord | null | undefined, allowImages: boolean): string[] {
+  if (!allowImages || !session || session.privacyMode === 'aggregate') return [];
+  const thumbs = session.events
+    .map(ev => ev.thumb)
+    .filter((t): t is string => typeof t === 'string' && t.startsWith('data:image/jpeg;base64,'));
+  if (!thumbs.length) return [];
+  const picked = thumbs.length === 1 ? [thumbs[0]!] : [thumbs[0]!, thumbs[thumbs.length - 1]!];
+  return picked.map(cleanJpegSegments);
+}
+
+export type BriefingCaller = (
+  question: string,
+  context: unknown,
+  images?: string[],
+) => Promise<BriefingResponse>;
+
+/** Genera un Informe de Inteligencia con Mistral Large 4 (frontera) fusionando métricas locales + hasta 2 fotogramas limpios. */
+export async function generateFrontierBriefing(
+  opts: {
+    sessions: SessionRecord[];
+    sources: DataSourceRecord[];
+    rules: WatchRule[];
+    hypotheses: HypothesisRecord[];
+    focusSessionId?: string | null;
+    customFocus?: string;
+    includeKeyframes?: boolean;
+  },
+  caller?: BriefingCaller,
+): Promise<IntelligenceBriefing> {
+  const remoteCaller: BriefingCaller = caller ?? (await import('../cloud/client.ts')).generateBriefingRemote;
+  const local = buildLocalBriefing(opts.sessions, opts.sources, opts.rules, opts.hypotheses, opts.focusSessionId);
+  const active = opts.sessions.filter(s => !s.deleted);
+  const focus = opts.focusSessionId ? active.find(s => s.id === opts.focusSessionId) ?? active.at(-1) : active.at(-1);
+  const images = selectCleanKeyframes(focus, opts.includeKeyframes !== false);
+
+  const contextPayload = {
+    informe_local_base: {
+      titulo: local.title,
+      resumen: local.executiveSummary,
+      situacion: local.situationPicture,
+      metricas: local.keyMetrics,
+      flujo: local.flowSummary ?? null,
+      hitos: local.timelineHighlights,
+      anomalias: local.anomalies,
+      hipotesis: local.causalHypotheses,
+    },
+    sesiones_disponibles: active.slice(-8).map(s => ({
+      session_id: s.id,
+      titulo: s.title,
+      escena: s.sceneTag,
+      modo: s.mode,
+      privacidad: s.privacyMode ?? 'standard',
+      duracion_s: s.durationSec,
+      elementos: s.summary.objectCount,
+      anomalias: s.summary.anomalyCount,
+      calidad: s.captureQuality ?? null,
+      zonas: s.zones.map(z => z.name),
+      eventos: s.events.slice(0, 10).map(e => ({at_sec: e.atSec, tipo: e.kind, titulo: e.title, detalle: e.detail, severidad: e.severity})),
+    })),
+    fuentes_csv: opts.sources.filter(s => !s.deleted).map(s => ({nombre: s.name, filas: s.rows.length, columnas: s.columns})),
+    reglas_activas: opts.rules.filter(r => !r.deleted && r.enabled).map(r => r.name),
+    fotogramas_adjuntos: images.length,
+  };
+
+  const question = (opts.customFocus?.trim())
+    || (focus
+      ? `Elabora un informe de inteligencia ejecutivo y verificable sobre «${focus.title}» (escena «${focus.sceneTag}») y su contexto en el dossier. Incluye dinámica observada, anomalías citadas al segundo exacto, hipótesis rivales y acciones concretas.`
+      : 'Elabora un informe de inteligencia ejecutivo y verificable del conjunto de sesiones disponibles.');
+
+  const res = await remoteCaller(question, contextPayload, images.length ? images : undefined);
+  const a: BriefingAnswer = res.answer;
+
+  const byId = new Map(active.map(s => [s.id, s]));
+  const parseSec = (raw: string, maxDur: number): number | undefined => {
+    const n = Number(String(raw ?? '').replace(',', '.').replace(/[^\d.-]/g, ''));
+    if (!Number.isFinite(n) || n < 0 || n > maxDur + 0.05) return undefined;
+    return Number(Math.min(maxDur, n).toFixed(2));
+  };
+
+  const timelineHighlights: IntelligenceBriefing['timelineHighlights'] = [];
+  const evidence: EvidenceRef[] = [];
+  for (const h of a.timeline_highlights) {
+    const s = byId.get(h.session_id) ?? focus;
+    if (!s) continue;
+    const atSec = parseSec(h.at_sec, s.durationSec);
+    timelineHighlights.push({sessionId: s.id, sessionTitle: s.title, atSec, title: h.title, detail: h.detail, severity: h.severity});
+    evidence.push({sessionId: s.id, sessionTitle: s.title, atSec, note: `${h.title}: ${h.detail}`});
+  }
+
+  const anomalies: IntelligenceBriefing['anomalies'] = [];
+  for (const an of a.anomalies) {
+    const s = byId.get(an.session_id) ?? focus;
+    if (!s) continue;
+    const atSec = parseSec(an.at_sec, s.durationSec);
+    anomalies.push({title: an.title, explanation: an.explanation, sessionId: s.id, sessionTitle: s.title, atSec});
+    evidence.push({sessionId: s.id, sessionTitle: s.title, atSec, note: `${an.title}: ${an.explanation}`});
+  }
+
+  return {
+    id: `brf:${Date.now().toString(36)}`,
+    createdAt: Date.now(),
+    source: 'mistral_frontier',
+    model: res.model,
+    costMicroUsd: res.cost,
+    cached: res.cached,
+    keyframesAttached: images.length,
+    title: a.title || local.title,
+    executiveSummary: a.executive_summary || local.executiveSummary,
+    situationPicture: a.situation_picture || local.situationPicture,
+    keyMetrics: a.key_metrics.length ? a.key_metrics : local.keyMetrics,
+    timelineHighlights: timelineHighlights.length ? timelineHighlights : local.timelineHighlights,
+    anomalies: anomalies.length ? anomalies : local.anomalies,
+    causalHypotheses: a.causal_hypotheses.length ? a.causal_hypotheses : local.causalHypotheses,
+    recommendedActions: a.recommended_actions.length ? a.recommended_actions : local.recommendedActions,
+    flowSummary: local.flowSummary,
+    confidence: a.confidence,
+    uncertainty: a.uncertainty || local.uncertainty,
+    refusal: a.refusal || undefined,
+    evidence: evidence.length ? evidence.slice(0, 10) : local.evidence,
+  };
+}
+
+/** Exporta el informe en Markdown limpio listo para compartir o archivar. */
+export function exportBriefingMarkdown(b: IntelligenceBriefing): string {
+  const lines = [
+    `# ${b.title}`,
+    '',
+    `- **Generado:** ${new Date(b.createdAt).toLocaleString('es')}`,
+    `- **Motor:** ${b.source === 'mistral_frontier' ? `${b.model ?? 'Mistral Large 4'} (frontera)` : 'Motor analítico local (sin conexión)'}`,
+    `- **Confianza:** ${b.confidence}`,
+    ...(b.keyframesAttached > 0 ? [`- **Fotogramas clave analizados:** ${b.keyframesAttached}`] : []),
+    '',
+    '## Resumen ejecutivo',
+    b.executiveSummary,
+    '',
+    '## Panorama de situación',
+    b.situationPicture,
+    '',
+    '## Métricas clave',
+    ...b.keyMetrics.map(m => `- **${m.label}:** ${m.value} — ${m.context}`),
+    '',
+    '## Hitos temporales citables',
+    ...(b.timelineHighlights.length
+      ? b.timelineHighlights.map(h => `- **[${h.sessionTitle}${h.atSec !== undefined ? ` · ${h.atSec} s` : ''}] ${h.title}:** ${h.detail}`)
+      : ['- Sin hitos registrados.']),
+    '',
+    '## Anomalías',
+    ...(b.anomalies.length
+      ? b.anomalies.map(a => `- **${a.title}** (${a.sessionTitle}${a.atSec !== undefined ? ` · ${a.atSec} s` : ''}): ${a.explanation}`)
+      : ['- No se detectaron anomalías destacadas.']),
+    '',
+    '## Hipótesis rivales',
+    ...b.causalHypotheses.map(h => `- **[${h.status}] ${h.title}:** ${h.statement}`),
+    '',
+    '## Próximos pasos recomendados',
+    ...b.recommendedActions.map((act, i) => `${i + 1}. ${act}`),
+    '',
+    '## Incertidumbre y límites',
+    b.uncertainty,
+    '',
+  ];
+  return lines.join('\n');
+}
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Exporta un documento HTML independiente con tipografía Apple claro listo para imprimir o guardar como PDF desde Safari. */
+export function exportBriefingHtml(b: IntelligenceBriefing): string {
+  return `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(b.title)} · AXIOM</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; background: #f5f5f7; color: #1d1d1f; margin: 0; padding: 32px 20px; line-height: 1.55; }
+  main { max-width: 820px; margin: 0 auto; background: #fff; border-radius: 22px; padding: 36px; box-shadow: 0 12px 36px rgba(0,0,0,0.06); }
+  h1 { font-size: 28px; letter-spacing: -0.025em; margin: 0 0 8px; }
+  .meta { color: #6e6e73; font-size: 13px; margin-bottom: 24px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 0.06em; color: #6e6e73; margin: 28px 0 10px; border-top: 1px solid #e5e5ea; padding-top: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .kpi { background: #f5f5f7; border-radius: 14px; padding: 14px; }
+  .kpi b { display: block; font-size: 20px; color: #0071e3; }
+  .kpi small { color: #6e6e73; font-size: 12px; }
+  ul { padding-left: 18px; }
+  li { margin-bottom: 6px; }
+  .note { background: #f5f5f7; border-left: 3px solid #0071e3; padding: 12px 16px; border-radius: 10px; font-size: 14px; }
+  @media print { body { background: #fff; padding: 0; } main { box-shadow: none; padding: 0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>${esc(b.title)}</h1>
+  <div class="meta">AXIOM · ${esc(new Date(b.createdAt).toLocaleString('es'))} · Motor: ${esc(b.source === 'mistral_frontier' ? `${b.model ?? 'Mistral Large 4'}` : 'Local')} · Confianza: ${esc(b.confidence)}</div>
+  <p style="font-size:17px;font-weight:500">${esc(b.executiveSummary)}</p>
+  <p style="color:#424245">${esc(b.situationPicture)}</p>
+  <h2>Métricas clave</h2>
+  <div class="grid">${b.keyMetrics.map(m => `<div class="kpi"><small>${esc(m.label)}</small><b>${esc(m.value)}</b><small>${esc(m.context)}</small></div>`).join('')}</div>
+  <h2>Hitos temporales</h2>
+  <ul>${b.timelineHighlights.map(h => `<li><strong>${esc(h.sessionTitle)}${h.atSec !== undefined ? ` (${h.atSec} s)` : ''} · ${esc(h.title)}:</strong> ${esc(h.detail)}</li>`).join('') || '<li>Sin hitos destacados.</li>'}</ul>
+  <h2>Anomalías detectadas</h2>
+  <ul>${b.anomalies.map(a => `<li><strong>${esc(a.title)}</strong> (${esc(a.sessionTitle)}${a.atSec !== undefined ? ` · ${a.atSec} s` : ''}): ${esc(a.explanation)}</li>`).join('') || '<li>Sin anomalías.</li>'}</ul>
+  <h2>Hipótesis rivales</h2>
+  <ul>${b.causalHypotheses.map(h => `<li><strong>[${esc(h.status)}] ${esc(h.title)}:</strong> ${esc(h.statement)}</li>`).join('')}</ul>
+  <h2>Próximos pasos</h2>
+  <ul>${b.recommendedActions.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+  <h2>Incertidumbre</h2>
+  <div class="note">${esc(b.uncertainty)}</div>
+</main>
+</body>
+</html>`;
+}

@@ -29,15 +29,27 @@ export const IconDownload = () => base([<path d="M12 4.5v10" />, <path d="m8 11 
 export const IconUpload = () => base([<path d="M12 15.5v-10" />, <path d="m8 9 4-4 4 4" />, <path d="M5 19.5h14" />]);
 export const IconEdit = () => base([<path d="M4 20h4l10.5-10.5a2 2 0 0 0-2.8-2.8L5 17.2V20Z" />, <path d="m13.5 6.5 4 4" />]);
 export const IconShield = () => base(<path d="M12 3.5 5.5 6v5.8c0 4.2 2.8 7.6 6.5 8.7 3.7-1.1 6.5-4.5 6.5-8.7V6L12 3.5Z" />);
+export const IconReport = () => base([<path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z" />, <path d="M14 3.5V8h4M8.5 12h7M8.5 15.5h5" />]);
+export const IconGraph = () => base([<circle cx="6" cy="12" r="2.2" />, <circle cx="18" cy="6.5" r="2.2" />, <circle cx="18" cy="17.5" r="2.2" />, <path d="m8 11 8-3.6M8 13l8 3.6" />]);
 
-/** Lente de la portada: el único gesto gráfico de la pantalla inicial. */
+/** Logotipo óptico minimalista de AXIOM (prisma A + núcleo focal azul Apple). */
+export const AxiomMark = () => (
+  <svg class="axiom-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+    <rect x="0.75" y="0.75" width="26.5" height="26.5" rx="7.5" fill="#ffffff" stroke="rgba(29,29,31,0.12)" stroke-width="1.2" />
+    <circle cx="14" cy="14" r="9.6" stroke="rgba(29,29,31,0.10)" stroke-width="1" />
+    <path d="M14 6.2 20.4 20.6h-2.8L14 12.1 10.4 20.6H7.6L14 6.2Z" fill="#1d1d1f" />
+    <circle cx="14" cy="18.2" r="2.1" fill="#0066cc" />
+  </svg>
+);
+
+/** Lente óptica minimalista de la portada en estilo Apple claro. */
 export const Lens = () => (
   <svg class="lens" viewBox="0 0 200 200" fill="none" aria-hidden="true">
-    <circle cx="100" cy="100" r="96" stroke="rgba(242,241,236,.10)" />
-    <circle cx="100" cy="100" r="72" stroke="rgba(242,241,236,.16)" />
-    <circle cx="100" cy="100" r="44" stroke="rgba(242,241,236,.22)" />
-    <path d="M100 4v22M100 174v22M4 100h22M174 100h22" stroke="rgba(242,241,236,.18)" />
-    <path d="M70 62h-8v8M130 62h8v8M70 138h-8v-8M130 138h8v-8" stroke="#f2b24a" stroke-width="2.5" stroke-linecap="round" />
-    <circle cx="100" cy="100" r="3" fill="#f2b24a" />
+    <circle cx="100" cy="100" r="95" stroke="rgba(29,29,31,.06)" stroke-width="1" />
+    <circle cx="100" cy="100" r="70" stroke="rgba(0,102,204,.11)" stroke-width="1" stroke-dasharray="3 6" />
+    <circle cx="100" cy="100" r="44" stroke="rgba(29,29,31,.09)" stroke-width="1" />
+    <path d="M100 6v18M100 176v18M6 100h18M176 100h18" stroke="rgba(29,29,31,.12)" stroke-width="1.2" stroke-linecap="round" />
+    <path d="M72 64h-8v8M128 64h8v8M72 136h-8v-8M128 136h8v-8" stroke="#0066cc" stroke-width="2" stroke-linecap="round" />
+    <circle cx="100" cy="100" r="3.5" fill="#0066cc" />
   </svg>
 );

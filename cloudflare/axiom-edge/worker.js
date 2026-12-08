@@ -4,8 +4,13 @@
 export const UPSTREAM_ORIGIN = 'https://alvarodesigns34.github.io';
 export const UPSTREAM_PREFIX = '/AXIOM-';
 export const GITHUB_PAGES_ORIGIN = 'https://alvarodesigns34.github.io';
+export const EXTERNAL_MODELS_ORIGIN = 'https://waywemumfoperzdxzmxm.supabase.co/storage/v1/object/public/models';
+const EXTERNAL_MODEL_PATHS = new Set([
+  '/models/siglip2-b16-vision-q4.onnx.part0',
+  '/models/siglip2-b16-vision-q4.onnx.part1',
+]);
 
-/** Devuelve la URL de origen en GitHub Pages o null si la ruta es inválida. */
+/** Devuelve la URL de origen (GitHub Pages o almacén inmutable de modelos grandes) o null si la ruta es inválida. */
 export function upstreamUrl(pathname) {
   let decoded;
   try {
@@ -17,12 +22,15 @@ export function upstreamUrl(pathname) {
     return null;
   }
   const cleanPath = decoded === '/' ? '/' : decoded.replace(/\/{2,}/g, '/');
+  if (EXTERNAL_MODEL_PATHS.has(cleanPath)) {
+    return EXTERNAL_MODELS_ORIGIN + '/' + cleanPath.slice('/models/'.length);
+  }
   return UPSTREAM_ORIGIN + UPSTREAM_PREFIX + cleanPath;
 }
 
-/** Política de caché por tipo de recurso: inmutable en assets con hash, larga en modelos ONNX, fresca en shell/SW. */
+/** Política de caché por tipo de recurso: inmutable en assets con hash y pesos externos, larga en modelos ONNX, fresca en shell/SW. */
 export function cachePolicy(pathname) {
-  if (pathname.startsWith('/assets/')) {
+  if (pathname.startsWith('/assets/') || EXTERNAL_MODEL_PATHS.has(pathname)) {
     return {edgeTtl: 31536000, cacheControl: 'public, max-age=31536000, immutable'};
   }
   if (
