@@ -28,7 +28,7 @@ export const savedInvestigations = signal<SavedInvestigation[]>([]);
 
 /** Estado persistente de foco en la mesa de trabajo (sobrevive giros, teclado, recargas y cierre de app). */
 export interface InvestigateFocusState {
-  tab: 'explore' | 'compare' | 'ask' | 'rules' | 'data';
+  tab: 'explore' | 'briefing' | 'compare' | 'ask' | 'rules' | 'data';
   sessionId: string | null;
   compareSessionId: string | null;
   eventId: string | null;
@@ -44,7 +44,7 @@ function readPersistedFocus(): InvestigateFocusState {
     const raw = localStorage.getItem(FOCUS_STORAGE_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<InvestigateFocusState>;
-    const validTab = ['explore', 'compare', 'ask', 'rules', 'data'].includes(String(parsed.tab))
+    const validTab = ['explore', 'briefing', 'compare', 'ask', 'rules', 'data'].includes(String(parsed.tab))
       ? parsed.tab as InvestigateFocusState['tab']
       : 'explore';
     return {

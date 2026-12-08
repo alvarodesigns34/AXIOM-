@@ -122,24 +122,29 @@ class SharedEmbedderHost {
     });
   }
 
-  prepare(slot: 'main' | 'prior', modelId: string, eventName: string): Promise<void> {
+  private slotModels = new Map<string, string>();
+
+  prepare(slot: 'main' | 'prior', modelId: string, eventName: string, preprocess: 'imagenet' | 'siglip2' = 'imagenet'): Promise<void> {
     let task = this.ready.get(slot);
-    if (task) return task;
+    if (task && this.slotModels.get(slot) === modelId) return task;
+    if (task && this.slotModels.get(slot) !== modelId) this.ready.delete(slot);
+    this.slotModels.set(slot, modelId);
     task = (async () => {
       const model = await load(modelId);
-      const res = await this.call<{ms: number}>({type: 'init', slot, base: document.baseURI, model, threads: 1}, [model], 45000);
-      record(eventName, {ms: Math.round(res.ms)});
+      const res = await this.call<{ms: number}>({type: 'init', slot, base: document.baseURI, model, threads: 1, preprocess}, [model], 60000);
+      record(eventName, {ms: Math.round(res.ms), model: modelId});
     })().catch(error => {
       this.ready.delete(slot);
+      this.slotModels.delete(slot);
       throw error;
     });
     this.ready.set(slot, task);
     return task;
   }
 
-  async embed(slot: 'main' | 'prior', modelId: string, eventName: string, images: ImageBitmap[], flip = false): Promise<EmbedResult> {
-    await this.prepare(slot, modelId, eventName);
-    return this.call<EmbedResult>({type: 'embed', slot, images, flip}, images, 30000);
+  async embed(slot: 'main' | 'prior', modelId: string, eventName: string, images: ImageBitmap[], flip = false, preprocess: 'imagenet' | 'siglip2' = 'imagenet'): Promise<EmbedResult> {
+    await this.prepare(slot, modelId, eventName, preprocess);
+    return this.call<EmbedResult>({type: 'embed', slot, images, flip}, images, 45000);
   }
 
   release(slot?: 'main' | 'prior') {
@@ -148,22 +153,34 @@ class SharedEmbedderHost {
       return;
     }
     this.ready.delete(slot);
+    this.slotModels.delete(slot);
     if (this.worker) void this.call({type: 'dispose', slot}, [], 5000).catch(() => {});
   }
 }
 
 const host = new SharedEmbedderHost();
+let priorEngine: 'fast' | 'precision' = 'fast';
 
 export const extractorId = 'dinov2s-q8-cls-v1';
 export const extractorDimension = 384;
 
-export const prepareExtractor = () => host.prepare('main', 'dinov2s', 'extractor-ready');
+export const prepareExtractor = () => host.prepare('main', 'dinov2s', 'extractor-ready', 'imagenet');
 /** Vectores de una o varias imágenes (ya recortadas). Con flip devuelve [imagen, espejo] por cada una. */
 /** `means`: media de los parches por vista (espacio dinov2s-q8-media-v1). */
-export const embed = (images: ImageBitmap[], flip = false) => host.embed('main', 'dinov2s', 'extractor-ready', images, flip);
+export const embed = (images: ImageBitmap[], flip = false) => host.embed('main', 'dinov2s', 'extractor-ready', images, flip, 'imagenet');
 export const releaseExtractor = () => host.release('main');
 
-/** Extractor visual ampliado (espacio t3-dinov2s-q8-media-v1) alojado en el mismo worker ONNX compartido. */
-export const preparePriorExtractor = () => host.prepare('prior', 'dinov2sT3', 'prior-extractor-ready');
-export const embedPrior = (images: ImageBitmap[]) => host.embed('prior', 'dinov2sT3', 'prior-extractor-ready', images, false);
+/** Extractor visual ampliado: 'fast' (DINOv2-S T3, 23 MB) o 'precision' (SigLIP 2 B/16 Q4, 63 MB) en el mismo worker compartido. */
+export function setPriorEngineMode(mode: 'fast' | 'precision') { priorEngine = mode; }
+export const preparePriorExtractor = (mode: 'fast' | 'precision' = priorEngine) => {
+  priorEngine = mode;
+  return mode === 'precision'
+    ? host.prepare('prior', 'siglip2', 'prior-extractor-ready', 'siglip2')
+    : host.prepare('prior', 'dinov2sT3', 'prior-extractor-ready', 'imagenet');
+};
+export const embedPrior = (images: ImageBitmap[]) => (
+  priorEngine === 'precision'
+    ? host.embed('prior', 'siglip2', 'prior-extractor-ready', images, false, 'siglip2')
+    : host.embed('prior', 'dinov2sT3', 'prior-extractor-ready', images, false, 'imagenet')
+);
 export const releasePriorExtractor = () => host.release('prior');

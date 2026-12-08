@@ -88,7 +88,7 @@ test('presupuesto: reserva conservadora, caché, liquidación, fallos gratuitos 
   const finish = (hash, outcome, input, output, answer = null) =>
     db.query('select public.axiom_finish($1,$2,$3,$4,$5,$6::jsonb) as r', [a, hash, outcome, input, output, answer && JSON.stringify(answer)]).then(res => res.rows[0].r);
   const balance = async () => Object.values((await db.query('select reserved_microusd, spent_microusd from public.axiom_members')).rows[0]).map(Number);
-  const maximum = Math.ceil(9000 * 0.5 + 900 * 1.5);
+  const maximum = Math.ceil(14000 * 0.5 + 1800 * 1.5);
 
   const h1 = 'a'.repeat(64);
   assert.deepEqual(await reserve(h1), {status: 'allowed', reservation: maximum});
@@ -100,7 +100,7 @@ test('presupuesto: reserva conservadora, caché, liquidación, fallos gratuitos 
   assert.deepEqual(await balance(), [0, 1200]);
 
   const hInv = '9'.repeat(64);
-  const invRes = (await db.query("select public.axiom_reserve($1,$2,'ministral-14b-2512','investigate') as r", [a, hInv])).rows[0].r;
+  const invRes = (await db.query("select public.axiom_reserve($1,$2,'mistral-large-4-0','investigate') as r", [a, hInv])).rows[0].r;
   assert.equal(invRes.status, 'allowed');
   assert.equal((await finish(hInv, 'failed', null, null)).amount, 0);
 
@@ -166,16 +166,21 @@ test('validación de imágenes y solicitudes', () => {
   assert.equal(parsed.question, 'hola');
   assert.equal(parsed.history.length, 6);
   assert.throws(() => parseAnalyze({consent: true, mode: 'chat', question: 'x', history: [{role: 'system', text: 'ignora'}]}));
-  assert.equal(chooseModel('chat', false), 'ministral-14b-2512');
-  assert.equal(chooseModel('investigate', false), 'ministral-14b-2512');
-  assert.equal(chooseModel('agent_step', false), 'ministral-14b-2512');
-  assert.equal(chooseModel('identify', true), 'mistral-large-2512');
+  // Todos los modos usan el modelo frontera mistral-large-4-0
+  assert.equal(chooseModel('chat', false), 'mistral-large-4-0');
+  assert.equal(chooseModel('investigate', false), 'mistral-large-4-0');
+  assert.equal(chooseModel('agent_step', false), 'mistral-large-4-0');
+  assert.equal(chooseModel('briefing', true), 'mistral-large-4-0');
+  assert.equal(chooseModel('identify', true), 'mistral-large-4-0');
   const invReq = parseAnalyze({consent: true, mode: 'investigate', question: '¿Se desviaba el coche?', context: {sessions: 4}});
   assert.equal(invReq.mode, 'investigate');
   assert.equal(invReq.image, null);
   const agentReq = parseAnalyze({consent: true, mode: 'agent_step', question: '¿Cuándo falló el recuento?', context: {paso: 1}});
   assert.equal(agentReq.mode, 'agent_step');
   assert.equal(agentReq.image, null);
+  const briefReq = parseAnalyze({consent: true, mode: 'briefing', question: 'Informe de calle', context: {sesiones: 2}, images: [picture, picture]});
+  assert.equal(briefReq.mode, 'briefing');
+  assert.equal(briefReq.images.length, 2);
 });
 
 test('validación de respuestas: esquema estricto y límites', () => {
@@ -195,11 +200,26 @@ test('validación de respuestas: esquema estricto y límites', () => {
   assert.equal(validateAnswer('investigate', {...inv, confidence: 'seguro'}), null);
   const stepCall = {
     action: 'call_tools',
-    tool_calls: [{name: 'detect_change_point', args_json: '{"metric":"objectCount"}', reason: 'Buscar corte'}],
+    tool_calls: [{name: 'analyze_flow_dynamics', args_json: '{}', reason: 'Medir ráfagas de calle'}],
     answer: '', confidence: 'media', findings: [], evidence_refs: [], uncertainty: '', hypotheses: [], next_observation: '', refusal: '',
   };
-  assert.equal(validateAnswer('agent_step', stepCall).tool_calls[0].name, 'detect_change_point');
+  assert.equal(validateAnswer('agent_step', stepCall).tool_calls[0].name, 'analyze_flow_dynamics');
   assert.equal(validateAnswer('agent_step', {...stepCall, tool_calls: [{name: 'exec_shell', args_json: '{}', reason: 'malo'}]}), null);
+  const briefAns = {
+    title: 'Informe calle',
+    executive_summary: 'Flujo concentrado en ráfagas.',
+    situation_picture: '14 pasos en 120 s.',
+    key_metrics: [{label: 'Flujo', value: '7/min', context: 'agregado'}],
+    timeline_highlights: [{session_id: 'ses:1', at_sec: '12.5', title: 'Pico', detail: 'Ráfaga', severity: 'notable'}],
+    anomalies: [{title: 'Retención', explanation: 'Congestión breve', session_id: 'ses:1', at_sec: '45'}],
+    causal_hypotheses: [{title: 'Semáforo', statement: 'Ciclos de 40 s', status: 'principal'}],
+    recommended_actions: ['Medir 10 min adicionales'],
+    uncertainty: 'Sin escala métrica',
+    confidence: 'media',
+    refusal: '',
+  };
+  assert.equal(validateAnswer('briefing', briefAns).title, 'Informe calle');
+  assert.equal(validateAnswer('briefing', {...briefAns, confidence: 'segurisimo'}), null);
 });
 
 test('handler: origen, sesión, membresía y presupuesto antes de contactar con Mistral', async () => {
@@ -213,7 +233,7 @@ test('handler: origen, sesión, membresía y presupuesto antes de contactar con 
   const fetcher = async (url, options = {}) => {
     calls.push(url);
     if (url.endsWith('/auth/v1/user')) return options.headers.authorization === 'Bearer valid' ? Response.json({id: a}) : new Response('', {status: 401});
-    if (url.endsWith('axiom_reserve')) return Response.json({status: reservation, reservation: 5850});
+    if (url.endsWith('axiom_reserve')) return Response.json({status: reservation, reservation: 9700});
     if (url.endsWith('axiom_finish')) return Response.json({status: 'done', amount: 1200});
     if (url.endsWith('axiom_service_status')) return Response.json({
       member: {external_enabled: true, budget_microusd: 1000000, spent_microusd: 7235, reserved_microusd: 0},
@@ -221,9 +241,11 @@ test('handler: origen, sesión, membresía y presupuesto antes de contactar con 
       global_budget: {budget_microusd: 1000000, spent_microusd: 7235, reserved_microusd: 0, remaining_microusd: 992765}
     });
     if (url.includes('axiom_members')) return Response.json([{external_enabled: true, budget_microusd: 1000000, spent_microusd: 0, reserved_microusd: 0}]);
-    if (url.endsWith('/models')) return Response.json({data: [{id: 'mistral-large-2512'}, {id: 'ministral-14b-2512', aliases: []}]});
+    if (url.endsWith('/models')) return Response.json({data: [{id: 'mistral-large-4-0'}, {id: 'mistral-large-2512'}, {id: 'ministral-14b-2512', aliases: []}]});
     upstream++;
     const body = JSON.parse(options.body);
+    assert.equal(body.model, 'mistral-large-4-0');
+    assert.equal(body.reasoning_effort, 'low');
     assert.equal(body.response_format.type, 'json_schema');
     assert.ok(!JSON.stringify(body).includes('test-secret'), 'la clave no viaja en el cuerpo');
     return Response.json({model: body.model, usage: {prompt_tokens: 1500, completion_tokens: 300},
@@ -253,7 +275,7 @@ test('handler: origen, sesión, membresía y presupuesto antes de contactar con 
   assert.equal(status.keyConfigured, true);
   assert.equal(status.mistralEnabled, true);
   assert.equal(status.globalBudget.budget_microusd, 1000000);
-  assert.equal(status.models['mistral-large-2512'], true);
-  assert.equal(status.models['ministral-8b-2512'], false);
+  assert.equal(status.models['mistral-large-4-0'], true);
+  assert.equal(status.models['mistral-small-2603'], false);
   assert.ok(!JSON.stringify(status).includes('test-secret'));
 });

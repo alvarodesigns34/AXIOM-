@@ -1,5 +1,5 @@
 // Agente investigador multipaso con Mistral:
-// - Permite elegir entre las 12 herramientas deterministas, comprobar resultados y cambiar de rumbo si hay contradicción.
+// - Permite elegir entre las 14 herramientas deterministas, comprobar resultados y cambiar de rumbo si hay contradicción.
 // - Valida TODA cita de Mistral contra las sesiones reales y su duración exacta [0, durationSec] (descarta citas fuera de rango).
 // - Registra cada envío saliente en el diario auditable (recordOutboundAudit) para saber exactamente qué salió del dispositivo.
 import type {EvidenceRef, InvestigationResult} from './types.ts';
@@ -49,7 +49,7 @@ export async function runMistralAgent(
   let totalCost = 0;
   let cachedSteps = 0;
   let discardedCitations = 0;
-  let lastModel = 'ministral-14b-2512';
+  let lastModel = 'mistral-large-4-0';
   let stepsDone = 0;
 
   for (let step = 1; step <= maxSteps; step++) {

@@ -77,7 +77,7 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
         const frame = draw(src, null, 640), c = view.current, g = c.getContext('2d')!;
         c.width = frame.width; c.height = frame.height;
         g.drawImage(frame, 0, 0);
-        const accent = getComputedStyle(c).getPropertyValue('--accent').trim() || '#f3b54a';
+        const accent = getComputedStyle(c).getPropertyValue('--accent').trim() || '#0066cc';
         g.lineWidth = Math.max(2, c.width / 200);
         g.font = `600 ${Math.round(c.width / 32)}px system-ui, sans-serif`;
         for (const f of result.found) {
@@ -85,7 +85,7 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
           g.strokeStyle = accent; g.strokeRect(x, y, w, h);
           const label = f.name, tw = g.measureText(label).width + 12, th = Math.round(c.width / 24);
           g.fillStyle = accent; g.fillRect(x, Math.max(0, y - th), tw, th);
-          g.fillStyle = '#0f1110'; g.fillText(label, x + 6, Math.max(0, y - th) + th * 0.75);
+          g.fillStyle = '#ffffff'; g.fillText(label, x + 6, Math.max(0, y - th) + th * 0.75);
         }
       }
       const known = result.found.map(f => `${f.name}: ${place(f.box)}`);

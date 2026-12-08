@@ -15,10 +15,17 @@ export const PUBLISHED: {url: string; names: string; id: string} | null = {
   names: 'models/t4-clases-es.json',
   id: 't4-cabeza-v3@3.0.0',
 };
+/** Cabeza SigLIP 2 ViT-B/16 Q4 (alta precisión en escenas reales, 63 MB bajo demanda con SHA-256). */
+export const PUBLISHED_PRECISION: {url: string; names: string; id: string} = {
+  url: 'models/cabezas/t5-siglip2-cabeza-1.0.0.json',
+  names: 'models/t4-clases-es.json',
+  id: 't5-siglip2-cabeza@1.0.0',
+};
 const TAXONOMY = '1.0.0';
-/** Espacios que la app sabe calcular: CLS y media de parches del extractor base, y media de parches del extractor T3. */
-const ESPACIOS = ['dinov2s-q8-cls-v1', 'dinov2s-q8-media-v1', 't3-dinov2s-q8-media-v1'] as const;
+/** Espacios que la app sabe calcular: CLS/media del extractor base, media de T3 y pooler 768D de SigLIP 2 Q4. */
+const ESPACIOS = ['dinov2s-q8-cls-v1', 'dinov2s-q8-media-v1', 't3-dinov2s-q8-media-v1', 'siglip2-b16-q4-pooler-v1'] as const;
 
+export type VisionEngine = 'fast' | 'precision';
 export type PriorState = 'apagado' | 'no_disponible' | 'cargando' | 'listo' | 'error';
 export const priorState = signal<{state: PriorState; message: string}>({state: 'apagado', message: ''});
 
@@ -29,14 +36,29 @@ let names: Record<string, string> = {};
 let loading: Promise<void> | null = null;
 let loadingId: string | null = null;
 let generation = 0;
+let activeEngine: VisionEngine = 'fast';
+
+export function publishedForEngine(engine: VisionEngine) {
+  return engine === 'precision' ? PUBLISHED_PRECISION : PUBLISHED;
+}
+
+export function setPriorEngine(engine: VisionEngine, enabled = true) {
+  activeEngine = engine;
+  return setPriorEnabled(enabled, publishedForEngine(engine));
+}
 
 /** Activa o desactiva el conocimiento previo. La descarga ocurre solo al activarlo o al entrar al visor. */
 export function setPriorEnabled(
   enabled: boolean,
-  published = PUBLISHED,
+  published = publishedForEngine(activeEngine),
   fetcher: typeof fetch = fetch,
-  prepareDedicated: () => Promise<void> = () => (typeof Worker !== 'undefined' ? preparePriorExtractor() : Promise.resolve()),
+  prepareDedicated?: (espacio: string) => Promise<void>,
 ) {
+  const prep = prepareDedicated ?? ((espacio: string) => (
+    typeof Worker !== 'undefined'
+      ? preparePriorExtractor(espacio === 'siglip2-b16-q4-pooler-v1' ? 'precision' : 'fast')
+      : Promise.resolve()
+  ));
   if (!enabled) {
     generation++;
     head = null;
@@ -52,7 +74,7 @@ export function setPriorEnabled(
   if (loading && loadingId === published.id) return loading;
   const myGen = ++generation;
   loadingId = published.id;
-  priorState.value = {state: 'cargando', message: 'Descargando reconocimiento visual…'};
+  priorState.value = {state: 'cargando', message: published.id.includes('siglip2') ? 'Descargando SigLIP 2 (alta precisión)…' : 'Descargando reconocimiento visual…'};
   const job = (async () => {
     try {
       const [file, labels] = await Promise.all([
@@ -63,7 +85,7 @@ export function setPriorEnabled(
       if (!(ESPACIOS as readonly string[]).includes(file.espacio)) throw new Error('El modelo usa un espacio que esta app no calcula.');
       const loaded = await loadHead(file, {espacio: file.espacio, taxonomia: TAXONOMY});
       if (myGen !== generation) return;
-      if (loaded.espacio === 't3-dinov2s-q8-media-v1') await prepareDedicated();
+      if (loaded.espacio === 't3-dinov2s-q8-media-v1' || loaded.espacio === 'siglip2-b16-q4-pooler-v1') await prep(loaded.espacio);
       if (myGen !== generation) { releasePriorExtractor(); return; }
       head = loaded;
       names = labels;
@@ -85,13 +107,13 @@ export function setPriorEnabled(
 }
 
 export const priorActive = () => head !== null;
-export const priorNeedsDedicatedExtractor = () => head?.espacio === 't3-dinov2s-q8-media-v1';
+export const priorNeedsDedicatedExtractor = () =>
+  head?.espacio === 't3-dinov2s-q8-media-v1' || head?.espacio === 'siglip2-b16-q4-pooler-v1';
 
-/** Sugerencia de la cabeza a partir de la salida del extractor (CLS crudo y media de parches de la misma imagen),
- *  usando el vector del espacio que declara la cabeza y las penalizaciones aprendidas activas; null si no hay cabeza cargada. */
+/** Sugerencia de la cabeza a partir de la salida del extractor (CLS crudo y media de parches o pooler SigLIP 2). */
 export function priorFor(cls: Float32Array, media?: Float32Array): PriorSuggestion | null {
   if (!head) return null;
-  const raw = (head.espacio === 'dinov2s-q8-media-v1' || head.espacio === 't3-dinov2s-q8-media-v1')
+  const raw = (head.espacio === 'dinov2s-q8-media-v1' || head.espacio === 't3-dinov2s-q8-media-v1' || head.espacio === 'siglip2-b16-q4-pooler-v1')
     ? (media ? suggest(head, media) : null)
     : suggest(head, cls);
   if (!raw) return null;

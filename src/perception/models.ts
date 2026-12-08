@@ -6,6 +6,9 @@ export interface ModelSpec {
   id: string;
   title: string;
   file: string; // ruta relativa al origen de la app
+  parts?: string[]; // partes ordenadas para modelos > 50 MB alojados fuera de git
+  externalBase?: string; // origen CDN principal (Cloudflare Edge)
+  fallbackBase?: string; // respaldo inmutable (Supabase Storage público)
   bytes: number;
   sha256: string;
   license: string;
@@ -15,8 +18,20 @@ export interface ModelSpec {
 export const models: Record<string, ModelSpec> = {
   dinov2s: {id: 'dinov2s', title: 'Reconocimiento semántico (DINOv2-S)', file: 'models/dinov2s-q8.onnx', bytes: 24446700,
     sha256: 'c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb', license: 'Apache-2.0', essential: true},
-  dinov2sT3: {id: 'dinov2sT3', title: 'Reconocimiento visual ampliado (90 categorías)', file: 'models/dinov2s-t3-q8.onnx', bytes: 23124481,
+  dinov2sT3: {id: 'dinov2sT3', title: 'Reconocimiento visual rápido (T4 v3 · 90 categorías)', file: 'models/dinov2s-t3-q8.onnx', bytes: 23124481,
     sha256: 'df905f94f98898ad8cf45d4b4e319869f81ac06f22257671f4bec1a59500c849', license: 'Apache-2.0 / CC-BY-4.0', essential: false},
+  siglip2: {
+    id: 'siglip2',
+    title: 'Visión de alta precisión (SigLIP 2 B/16 Q4)',
+    file: 'models/siglip2-b16-vision-q4.onnx',
+    parts: ['models/siglip2-b16-vision-q4.onnx.part0', 'models/siglip2-b16-vision-q4.onnx.part1'],
+    externalBase: 'https://axiom.alvarolago2000.workers.dev/',
+    fallbackBase: 'https://waywemumfoperzdxzmxm.supabase.co/storage/v1/object/public/',
+    bytes: 63211872,
+    sha256: 'b934082b2b7e5c8fb20188012f6878d38fa35746c66ff4fe9ed4e95d9ae652a0',
+    license: 'Apache-2.0',
+    essential: false,
+  },
   depth: {id: 'depth', title: 'Profundidad relativa (Depth Anything V2 Small)', file: 'depth/model.onnx', bytes: 27258801,
     sha256: 'fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d', license: 'Apache-2.0', essential: false}
 };
@@ -64,7 +79,7 @@ async function downloadOnce(targetUrl: string, spec: ModelSpec, id: string): Pro
   const declared = Number(response.headers.get('content-length')) || 0;
   const total = declared || spec.bytes;
   const reader = response.body.getReader();
-  // Si conocemos el tamaño exacto, escribimos en un único buffer sin duplicar 24 MB en memoria (clave en Safari iOS).
+  // Si conocemos el tamaño exacto, escribimos en un único buffer sin duplicar memoria (clave en Safari iOS).
   if (declared > 0 && declared <= spec.bytes * 1.1) {
     const bytes = new Uint8Array(declared);
     let offset = 0;
@@ -107,6 +122,59 @@ async function downloadOnce(targetUrl: string, spec: ModelSpec, id: string): Pro
   return bytes;
 }
 
+/** Descarga un modelo dividido en partes directamente en un único buffer para evitar copias de >60 MB en Safari iOS. */
+async function downloadParts(spec: ModelSpec, id: string): Promise<Uint8Array> {
+  const parts = spec.parts ?? [];
+  const bases = [spec.externalBase, spec.fallbackBase].filter((b): b is string => Boolean(b));
+  const target = new Uint8Array(spec.bytes);
+  let offset = 0;
+  let lastReport = 0;
+
+  for (const part of parts) {
+    let partDone = false;
+    let lastError: Error | null = null;
+    for (const base of bases) {
+      const partUrl = base + part;
+      try {
+        const response = await fetch(partUrl, {cache: 'default'});
+        if (!response.ok) throw new Error('HTTP ' + response.status + ' al descargar parte del modelo.');
+        if (!response.body) {
+          const chunk = new Uint8Array(await response.arrayBuffer());
+          if (offset + chunk.byteLength > target.byteLength) throw new Error('Tamaño de modelo inesperado.');
+          target.set(chunk, offset);
+          offset += chunk.byteLength;
+          setState(id, {status: 'downloading', progress: Math.min(0.99, offset / spec.bytes)});
+        } else {
+          const reader = response.body.getReader();
+          const startOffset = offset;
+          try {
+            for (;;) {
+              const {done, value} = await reader.read();
+              if (done) break;
+              if (offset + value.byteLength > target.byteLength) throw new Error('Tamaño de modelo inesperado.');
+              target.set(value, offset);
+              offset += value.byteLength;
+              if (offset - lastReport > 512 * 1024) {
+                lastReport = offset;
+                setState(id, {status: 'downloading', progress: Math.min(0.99, offset / spec.bytes)});
+              }
+            }
+          } catch (err) {
+            offset = startOffset;
+            throw err;
+          }
+        }
+        partDone = true;
+        break;
+      } catch (err) {
+        lastError = err as Error;
+      }
+    }
+    if (!partDone) throw lastError ?? new Error('No se pudo descargar ' + spec.title + '.');
+  }
+  return offset === target.byteLength ? target : target.slice(0, offset);
+}
+
 async function finishOverflow(initial: Uint8Array, reader: ReadableStreamDefaultReader<Uint8Array>, total: number, id: string, received: number) {
   const chunks: Uint8Array[] = [initial];
   let lastReport = received;
@@ -142,26 +210,29 @@ export function load(id: string): Promise<ArrayBuffer> {
       return hit.arrayBuffer();
     }
     setState(id, {status: 'downloading', progress: 0});
-    const candidates = [primaryUrl];
-    // Respaldo por el borde de Cloudflare si el origen principal falla (siempre con la misma verificación SHA-256).
-    if (!primaryUrl.startsWith('http://127.0.0.1') && !primaryUrl.startsWith('http://localhost') && !primaryUrl.startsWith(EDGE_MIRROR)) {
-      candidates.push(EDGE_MIRROR + spec.file);
-    }
     let bytes: Uint8Array | null = null;
-    let lastError: Error | null = null;
-    for (const target of candidates) {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          bytes = await downloadOnce(target, spec, id);
-          break;
-        } catch (err) {
-          lastError = err as Error;
-          if (attempt === 0) await new Promise(r => setTimeout(r, 400));
-        }
+    if (spec.parts?.length) {
+      bytes = await downloadParts(spec, id);
+    } else {
+      const candidates = [primaryUrl];
+      if (!primaryUrl.startsWith('http://127.0.0.1') && !primaryUrl.startsWith('http://localhost') && !primaryUrl.startsWith(EDGE_MIRROR)) {
+        candidates.push(EDGE_MIRROR + spec.file);
       }
-      if (bytes) break;
+      let lastError: Error | null = null;
+      for (const target of candidates) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            bytes = await downloadOnce(target, spec, id);
+            break;
+          } catch (err) {
+            lastError = err as Error;
+            if (attempt === 0) await new Promise(r => setTimeout(r, 400));
+          }
+        }
+        if (bytes) break;
+      }
+      if (!bytes) throw lastError ?? new Error('No se pudo descargar ' + spec.title + '.');
     }
-    if (!bytes) throw lastError ?? new Error('No se pudo descargar ' + spec.title + '.');
     setState(id, {status: 'checking', progress: 1});
     const buffer = bytes.buffer as ArrayBuffer;
     if (spec.sha256 && await digest(buffer) !== spec.sha256) throw new Error('El modelo descargado no supera la verificación de integridad.');

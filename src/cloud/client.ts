@@ -144,9 +144,10 @@ export function assistantStatus(verify = false) {
 }
 
 export interface AnalyzeRequest {
-  mode: 'identify' | 'scene' | 'chat' | 'investigate' | 'agent_step';
+  mode: 'identify' | 'scene' | 'chat' | 'investigate' | 'agent_step' | 'briefing';
   question: string;
   image?: string | null;
+  images?: string[];
   context?: unknown;
   history?: {role: 'user' | 'assistant'; text: string}[];
 }
@@ -175,6 +176,20 @@ export interface AgentStepAnswer {
   refusal: string;
 }
 
+export interface BriefingAnswer {
+  title: string;
+  executive_summary: string;
+  situation_picture: string;
+  key_metrics: {label: string; value: string; context: string}[];
+  timeline_highlights: {session_id: string; at_sec: string; title: string; detail: string; severity: 'info' | 'notable' | 'anomaly'}[];
+  anomalies: {title: string; explanation: string; session_id: string; at_sec: string}[];
+  causal_hypotheses: {title: string; statement: string; status: 'principal' | 'rival' | 'por_comprobar'}[];
+  recommended_actions: string[];
+  confidence: 'baja' | 'media' | 'alta';
+  uncertainty: string;
+  refusal: string;
+}
+
 export interface AnalyzeResponse {
   answer: import('../core/types.ts').AssistantAnswer;
   model: string; cached: boolean; cost: number | null;
@@ -193,9 +208,15 @@ export interface AgentStepResponse {
   usage?: {input: number | null; output: number | null};
 }
 
+export interface BriefingResponse {
+  answer: BriefingAnswer;
+  model: string; cached: boolean; cost: number | null;
+  usage?: {input: number | null; output: number | null};
+}
+
 export async function analyze(payload: AnalyzeRequest) {
   const body = JSON.stringify({action: 'analyze', consent: true, ...payload});
-  const res = await authed<AnalyzeResponse>(functionUrl(), {method: 'POST', timeout: 60000, body});
+  const res = await authed<AnalyzeResponse>(functionUrl(), {method: 'POST', timeout: 65000, body});
   void import('../intelligence/runtime.ts').then(m => m.recordOutboundAudit({
     mode: payload.mode,
     model: res.model,
@@ -209,7 +230,7 @@ export async function analyze(payload: AnalyzeRequest) {
 
 export async function investigateRemote(question: string, context: unknown, history?: {role: 'user' | 'assistant'; text: string}[]) {
   const body = JSON.stringify({action: 'analyze', consent: true, mode: 'investigate', question, context, history});
-  const res = await authed<InvestigateResponse>(functionUrl(), {method: 'POST', timeout: 60000, body});
+  const res = await authed<InvestigateResponse>(functionUrl(), {method: 'POST', timeout: 65000, body});
   void import('../intelligence/runtime.ts').then(m => m.recordOutboundAudit({
     mode: 'investigate',
     model: res.model,
@@ -222,8 +243,29 @@ export async function investigateRemote(question: string, context: unknown, hist
 }
 
 export function agentStepRemote(question: string, context: unknown) {
-  return authed<AgentStepResponse>(functionUrl(), {method: 'POST', timeout: 60000,
+  return authed<AgentStepResponse>(functionUrl(), {method: 'POST', timeout: 65000,
     body: JSON.stringify({action: 'analyze', consent: true, mode: 'agent_step', question, context})});
+}
+
+export async function generateBriefingRemote(question: string, context: unknown, images?: string[]) {
+  const body = JSON.stringify({
+    action: 'analyze',
+    consent: true,
+    mode: 'briefing',
+    question,
+    context,
+    ...(images?.length ? {images: images.slice(0, 2)} : {}),
+  });
+  const res = await authed<BriefingResponse>(functionUrl(), {method: 'POST', timeout: 65000, body});
+  void import('../intelligence/runtime.ts').then(m => m.recordOutboundAudit({
+    mode: 'briefing',
+    model: res.model,
+    bytesSent: body.length,
+    summary: `Informe IA${images?.length ? ` (${images.length} fotograma/s)` : ''}: ${question.slice(0, 72)}`,
+    costMicroUsd: res.cost,
+    cached: res.cached,
+  })).catch(() => {});
+  return res;
 }
 
 // ---------------- sincronización ----------------

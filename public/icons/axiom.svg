@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#F6F7FA"/>
+      <stop offset="100%" stop-color="#E9ECF2"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="54%" r="42%">
+      <stop offset="0%" stop-color="#0071E3" stop-opacity="0.22"/>
+      <stop offset="65%" stop-color="#0071E3" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#0071E3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="prism" x1="256" y1="126" x2="256" y2="366" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D1D1F"/>
+      <stop offset="100%" stop-color="#3A3A3F"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="226" y1="286" x2="286" y2="346" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2997FF"/>
+      <stop offset="100%" stop-color="#0066CC"/>
+    </linearGradient>
+  </defs>
+  <!-- Lienzo completo (iOS/iPadOS recorta su squircle nativo) -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="272" r="220" fill="url(#halo)"/>
+  <!-- Anillo óptico de precisión -->
+  <circle cx="256" cy="256" r="176" stroke="#1D1D1F" stroke-opacity="0.10" stroke-width="3.5"/>
+  <circle cx="256" cy="256" r="134" stroke="#0071E3" stroke-opacity="0.18" stroke-width="2.5" stroke-dasharray="6 10"/>
+  <!-- Marcas ópticas sutiles -->
+  <path d="M256 58V84M256 428V454M58 256H84M428 256H454" stroke="#1D1D1F" stroke-opacity="0.22" stroke-width="4" stroke-linecap="round"/>
+  <!-- Monograma AXIOM: prisma geométrico A esculpido sin barra -->
+  <path d="M256 128L356 356H312L256 220L200 356H156L256 128Z" fill="url(#prism)"/>
+  <!-- Núcleo focal azul Apple -->
+  <circle cx="256" cy="320" r="30" fill="url(#lens)"/>
+  <circle cx="246" cy="310" r="8" fill="#FFFFFF" fill-opacity="0.45"/>
+</svg>

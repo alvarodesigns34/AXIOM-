@@ -37,11 +37,12 @@ import {exportAll} from '../memory/db.ts';
 import {load as loadMemory} from '../memory/knowledge.ts';
 import {download} from '../core/diagnostics.ts';
 import {ZoneCanvas} from './ZoneCanvas.tsx';
+import {BriefingPanel} from './BriefingPanel.tsx';
 import {
-  IconBookmark, IconCompare, IconDownload, IconEdit, IconMic, IconSend, IconShield, IconUpload, IconVideo,
+  IconBookmark, IconCompare, IconDownload, IconEdit, IconMic, IconReport, IconSend, IconShield, IconUpload, IconVideo,
 } from './icons.tsx';
 
-type StudioTab = 'explore' | 'compare' | 'ask' | 'rules' | 'data';
+type StudioTab = 'explore' | 'briefing' | 'compare' | 'ask' | 'rules' | 'data';
 
 const QUICK_QUESTIONS = [
   '¿Se desviaba el coche antes de llegar al final?',
@@ -251,6 +252,7 @@ export function InvestigateSheet() {
       {/* Navegación compacta para iPhone y Split View estrecho (< 960px) */}
       <div class="segmented studio-mobile-nav" role="group" aria-label="Secciones de investigación">
         <button type="button" aria-pressed={tab === 'explore'} onClick={() => setTab('explore')}>Explorar</button>
+        <button type="button" aria-pressed={tab === 'briefing'} onClick={() => setTab('briefing')}>Informe</button>
         <button type="button" aria-pressed={tab === 'compare'} onClick={() => setTab('compare')}>Comparar</button>
         <button type="button" aria-pressed={tab === 'ask'} onClick={() => setTab('ask')}>Preguntar</button>
         <button type="button" aria-pressed={tab === 'rules'} onClick={() => setTab('rules')}>Mediciones</button>
@@ -265,11 +267,14 @@ export function InvestigateSheet() {
             <button type="button" class="studio-nav-btn" aria-pressed={tab === 'explore'} onClick={() => setTab('explore')}>
               <span>Explorar</span><span class="faint num">{sessions.length}</span>
             </button>
+            <button type="button" class="studio-nav-btn" aria-pressed={tab === 'briefing'} onClick={() => setTab('briefing')}>
+              <span>Informe y grafo</span><IconReport />
+            </button>
             <button type="button" class="studio-nav-btn" aria-pressed={tab === 'compare'} onClick={() => setTab('compare')}>
               <span>Comparar</span><IconCompare />
             </button>
             <button type="button" class="studio-nav-btn" aria-pressed={tab === 'ask'} onClick={() => setTab('ask')}>
-              <span>Preguntar</span><span class="faint num">12 herr.</span>
+              <span>Preguntar</span><span class="faint num">14 herr.</span>
             </button>
             <button type="button" class="studio-nav-btn" aria-pressed={tab === 'rules'} onClick={() => setTab('rules')}>
               <span>Mediciones</span><span class="faint num">{rules.length}</span>
@@ -320,7 +325,7 @@ export function InvestigateSheet() {
                       type="button"
                       class={'rail-session-item' + (isSel ? ' active' : '')}
                       aria-pressed={isSel}
-                      onClick={() => { selectSession(s.id); if (tab !== 'explore' && tab !== 'compare') setTab('explore'); }}
+                      onClick={() => { selectSession(s.id); if (tab !== 'explore' && tab !== 'compare' && tab !== 'briefing') setTab('explore'); }}
                     >
                       <div class="row" style={{justifyContent: 'space-between', flexWrap: 'nowrap'}}>
                         <strong class="rail-title">{s.title}</strong>
@@ -375,7 +380,7 @@ export function InvestigateSheet() {
           </div>
         </aside>
 
-        {/* PANEL CENTRAL: Evidencia, vídeo, mapa editable, gráfica, línea de tiempo o comparación */}
+        {/* PANEL CENTRAL: Evidencia, vídeo, mapa editable, gráfica, línea de tiempo, informe IA o comparación */}
         <main class="studio-main">
           {tab === 'explore' && (
             <ExploreCenter
@@ -400,6 +405,20 @@ export function InvestigateSheet() {
                 }
               }}
               onQuickAsk={() => setTab('ask')}
+              onOpenBriefing={() => setTab('briefing')}
+            />
+          )}
+
+          {tab === 'briefing' && (
+            <BriefingPanel
+              sessions={sessions}
+              activeSession={activeSession}
+              sources={sources}
+              rules={rules}
+              hypotheses={hypotheses}
+              onJump={jumpToEvidence}
+              onSelectSession={selectSession}
+              onLoadDemo={onLoadDemo}
             />
           )}
 
@@ -555,7 +574,7 @@ export function InvestigateSheet() {
 
 function ExploreCenter({
   sessions, allSessions, active, activeEvent, markerSec, hasDemo, importingVideo,
-  onSelectSession, onSelectEvent, onLoadDemo, onClearDemo, onImportVideo, onDeleteSession, onCompareWith, onQuickAsk,
+  onSelectSession, onSelectEvent, onLoadDemo, onClearDemo, onImportVideo, onDeleteSession, onCompareWith, onQuickAsk, onOpenBriefing,
 }: {
   sessions: SessionRecord[];
   allSessions: SessionRecord[];
@@ -572,6 +591,7 @@ function ExploreCenter({
   onDeleteSession: (id: string) => Promise<void>;
   onCompareWith: () => void;
   onQuickAsk: () => void;
+  onOpenBriefing: () => void;
 }) {
   const [editingZones, setEditingZones] = useState(false);
   const [drawKind, setDrawKind] = useState<'zone' | 'line'>('zone');
@@ -798,6 +818,9 @@ function ExploreCenter({
                 <span class={'status ' + (active.summary.anomalyCount > 0 ? 'bad' : 'good')}>
                   {active.summary.anomalyCount > 0 ? `${active.summary.anomalyCount} anomalía(s)` : 'normal'}
                 </span>
+                <button type="button" class="btn small primary" onClick={onOpenBriefing}>
+                  <IconReport />Informe IA
+                </button>
                 {allSessions.length >= 2 && (
                   <button type="button" class="btn ghost small" onClick={onCompareWith}>
                     <IconCompare />Comparar
@@ -1152,7 +1175,7 @@ function TrendSparkline({sessions, activeId, onSelect}: {sessions: SessionRecord
           const isAct = p.id === activeId;
           return (
             <g key={p.id} style={{cursor: 'pointer'}} onClick={() => onSelect(p.id)}>
-              {isAct && <circle cx={xAt(i)} cy={yAt(p.value)} r="8" fill="rgba(243,181,74,0.24)" />}
+              {isAct && <circle cx={xAt(i)} cy={yAt(p.value)} r="8" fill="rgba(0,102,204,0.20)" />}
               <circle cx={xAt(i)} cy={yAt(p.value)} r={isAct ? '4.5' : '3.5'} fill={p.anomaly ? 'var(--danger)' : isAct ? 'var(--ink)' : 'var(--accent)'} />
               <title>{`${p.title}: ${fmt(p.value, 2)} ${p.unit}`}</title>
             </g>
@@ -1319,12 +1342,12 @@ function AskTab({
           {localRes.nextObservation && <p class="faint">Siguiente observación sugerida: {localRes.nextObservation}</p>}
 
           <details class="panel">
-            <summary>Investigar con Mistral Agente (12 herramientas · vista previa auditable)</summary>
+            <summary>Investigar con Mistral Large 4 (14 herramientas · vista previa auditable)</summary>
             <div class="panel-body">
               <p class="muted">
-                Mistral (`ministral-14b-2512`) recibe únicamente este índice de escenas y el catálogo de 12 herramientas locales (sin fotos ni EXIF), elige qué comprobar (hasta 3 pasos), valida cada cita contra la duración real y registra el envío en el registro auditable.
+                Mistral Large 4 (`mistral-large-4-0`) recibe únicamente este índice de escenas y el catálogo de 14 herramientas locales (sin fotos ni EXIF), elige qué comprobar (hasta 3 pasos), valida cada cita contra la duración real y registra el envío en el registro auditable.
               </p>
-              <pre class="payload">{JSON.stringify({escenas: overview['escenas'], fuentes_csv: overview['fuentes_csv'], herramientas: 12}, null, 2)}</pre>
+              <pre class="payload">{JSON.stringify({escenas: overview['escenas'], fuentes_csv: overview['fuentes_csv'], herramientas: 14}, null, 2)}</pre>
               {agentProgress && <p class="faint num">{agentProgress}</p>}
               {remoteError && <p style={{color: 'var(--danger)'}}>{remoteError}</p>}
               <button
@@ -1333,7 +1356,7 @@ function AskTab({
                 disabled={!signedIn || !online.value || askingRemote || !question.trim()}
                 onClick={() => void runAgent()}
               >
-                {askingRemote ? (agentProgress || 'Investigando con Mistral…') : !signedIn ? 'Inicia sesión en Ajustes para usar Mistral' : !online.value ? 'Sin conexión' : 'Lanzar investigación con Mistral'}
+                {askingRemote ? (agentProgress || 'Investigando con Mistral Large 4…') : !signedIn ? 'Inicia sesión en Ajustes para usar Mistral Large 4' : !online.value ? 'Sin conexión' : 'Lanzar investigación con Mistral Large 4'}
               </button>
             </div>
           </details>

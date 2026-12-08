@@ -1,4 +1,4 @@
-// Investigador retroactivo local (0 USD) basado en el catálogo de 12 herramientas componibles (tools.ts).
+// Investigador retroactivo local (0 USD) basado en el catálogo de 14 herramientas componibles (tools.ts).
 // Planifica dinámicamente qué herramientas ejecutar para preguntas previstas e imprevistas,
 // detecta escenas inexistentes sin inventar respuestas, contrasta causas rivales y declara la incertidumbre.
 import type {DataSourceRecord, EvidenceRef, HypothesisRecord, InvestigationResult, SessionRecord, WatchRule} from './types.ts';

@@ -3,20 +3,23 @@
 // reutiliza una sola instancia de ort-wasm para el extractor personal y el visual ampliado (reduce a la mitad la RAM en iOS Safari).
 import * as ort from 'onnxruntime-web/wasm';
 
-type Init = {type: 'init'; id: number; slot: string; base: string; model: ArrayBuffer; threads: number};
+type Preprocess = 'imagenet' | 'siglip2';
+type Init = {type: 'init'; id: number; slot: string; base: string; model: ArrayBuffer; threads: number; preprocess?: Preprocess};
 type Embed = {type: 'embed'; id: number; slot: string; images: ImageBitmap[]; flip?: boolean};
 type Dispose = {type: 'dispose'; id: number; slot?: string};
 type Message = Init | Embed | Dispose;
 
 const size = 224;
-const mean = [0.485, 0.456, 0.406];
-const std = [0.229, 0.224, 0.225];
-const sessions = new Map<string, ort.InferenceSession>();
+const PREPROCESS: Record<Preprocess, {mean: [number, number, number]; std: [number, number, number]}> = {
+  imagenet: {mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]},
+  siglip2: {mean: [0.5, 0.5, 0.5], std: [0.5, 0.5, 0.5]},
+};
+const sessions = new Map<string, {session: ort.InferenceSession; preprocess: Preprocess}>();
 let canvas: OffscreenCanvas | undefined;
 
-/** Redimensiona directamente a 224×224 (como el benchmark) y normaliza con la media/desviación de ImageNet.
- *  Con flip, cada imagen va seguida de su versión especular (el aumento con el que se midió el método). */
-function tensor(images: ImageBitmap[], flip: boolean) {
+/** Redimensiona directamente a 224×224 y normaliza según el extractor (ImageNet para DINOv2-S, [-1,1] para SigLIP 2). */
+function tensor(images: ImageBitmap[], flip: boolean, mode: Preprocess) {
+  const {mean, std} = PREPROCESS[mode];
   canvas ??= new OffscreenCanvas(size, size);
   const ctx = canvas.getContext('2d', {willReadFrequently: true})!;
   ctx.imageSmoothingQuality = 'high';
@@ -44,43 +47,57 @@ self.onmessage = async ({data}: MessageEvent<Message>) => {
       ort.env.wasm.numThreads = data.threads;
       const started = performance.now();
       const prev = sessions.get(data.slot);
-      if (prev) { await prev.release().catch(() => {}); sessions.delete(data.slot); }
+      if (prev) { await prev.session.release().catch(() => {}); sessions.delete(data.slot); }
       const session = await ort.InferenceSession.create(new Uint8Array(data.model), {
         executionProviders: ['wasm'],
         graphOptimizationLevel: 'all',
       });
-      sessions.set(data.slot, session);
+      sessions.set(data.slot, {session, preprocess: data.preprocess ?? 'imagenet'});
       self.postMessage({type: 'ready', id: data.id, slot: data.slot, ms: performance.now() - started});
     } else if (data.type === 'embed') {
-      const session = sessions.get(data.slot);
-      if (!session) throw new Error('El extractor no está preparado.');
+      const entry = sessions.get(data.slot);
+      if (!entry) throw new Error('El extractor no está preparado.');
       const started = performance.now();
-      const input = tensor(data.images, Boolean(data.flip));
-      const output = await session.run({pixel_values: input});
-      const hidden = output['last_hidden_state']!;
-      const [batch, tokens, dims] = hidden.dims as [number, number, number];
-      const values = hidden.data as Float32Array;
+      const input = tensor(data.images, Boolean(data.flip), entry.preprocess);
+      const output = await entry.session.run({pixel_values: input});
       const vectors: Float32Array[] = [];
       const means: Float32Array[] = [];
-      for (let b = 0; b < batch; b++) {
-        const start = b * tokens * dims;
-        vectors.push(values.slice(start, start + dims));
-        const avg = new Float32Array(dims);
-        for (let t = 1; t < tokens; t++) for (let k = 0; k < dims; k++) avg[k]! += values[start + t * dims + k]!;
-        for (let k = 0; k < dims; k++) avg[k]! /= tokens - 1;
-        means.push(avg);
+      const pooler = output['pooler_output'];
+      const hidden = output['last_hidden_state'];
+      if (pooler) {
+        const [batch, dims] = pooler.dims as [number, number];
+        const values = pooler.data as Float32Array;
+        for (let b = 0; b < batch; b++) {
+          const vec = values.slice(b * dims, (b + 1) * dims);
+          vectors.push(vec);
+          means.push(vec.slice());
+        }
+        pooler.dispose?.();
+      } else if (hidden) {
+        const [batch, tokens, dims] = hidden.dims as [number, number, number];
+        const values = hidden.data as Float32Array;
+        for (let b = 0; b < batch; b++) {
+          const start = b * tokens * dims;
+          vectors.push(values.slice(start, start + dims));
+          const avg = new Float32Array(dims);
+          for (let t = 1; t < tokens; t++) for (let k = 0; k < dims; k++) avg[k]! += values[start + t * dims + k]!;
+          for (let k = 0; k < dims; k++) avg[k]! /= tokens - 1;
+          means.push(avg);
+        }
+        hidden.dispose?.();
+      } else {
+        throw new Error('Salida de extractor no reconocida.');
       }
       input.dispose();
-      hidden.dispose?.();
       self.postMessage({type: 'result', id: data.id, vectors, means, ms: performance.now() - started},
         [...vectors, ...means].map(v => v.buffer));
     } else if (data.type === 'dispose') {
       if (data.slot) {
-        const s = sessions.get(data.slot);
+        const entry = sessions.get(data.slot);
         sessions.delete(data.slot);
-        await s?.release().catch(() => {});
+        await entry?.session.release().catch(() => {});
       } else {
-        for (const s of sessions.values()) await s.release().catch(() => {});
+        for (const entry of sessions.values()) await entry.session.release().catch(() => {});
         sessions.clear();
       }
       self.postMessage({type: 'disposed', id: data.id});

@@ -11,7 +11,7 @@ import {liveConcepts} from '../memory/knowledge.ts';
 import {modelStates, probe} from '../perception/models.ts';
 import {currentUser} from '../cloud/client.ts';
 import {syncState} from './sync.ts';
-import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconRuler, IconCube, IconPulse, IconRadar, IconRecord, IconShield, Lens} from './icons.tsx';
+import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconRuler, IconCube, IconPulse, IconRadar, IconRecord, IconShield, AxiomMark, Lens} from './icons.tsx';
 import {Sheets} from './Sheets.tsx';
 import {lab, tap as labTap} from '../lab/lab.ts';
 import {priorVisual, setPriorEnabled, priorActive} from '../perception/experimental.ts';
@@ -178,7 +178,7 @@ export function App() {
   const user = currentUser();
   const sync = syncState.value;
   const model = modelStates.value['dinov2s'];
-  const priorModel = modelStates.value['dinov2sT3'];
+  const priorModel = modelStates.value[settings.value.visionEngine === 'precision' ? 'siglip2' : 'dinov2sT3'];
   const obs = observerState.value;
   const draft = interruptedDraft.value;
 
@@ -192,23 +192,23 @@ export function App() {
             const b = map.toScreen(z.box);
             return <g key={z.id}>
               {z.kind === 'line'
-                ? <line x1={b.x} y1={b.y + b.h / 2} x2={b.x + b.w} y2={b.y + b.h / 2} stroke="rgba(243,181,74,.85)" stroke-dasharray="6 4" stroke-width="2.2" />
-                : <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="10" fill="rgba(242,178,74,.07)" stroke="rgba(242,178,74,.55)" stroke-dasharray="6 4" stroke-width="1.5" />}
+                ? <line x1={b.x} y1={b.y + b.h / 2} x2={b.x + b.w} y2={b.y + b.h / 2} stroke="rgba(10,132,255,.9)" stroke-dasharray="6 4" stroke-width="2.2" />
+                : <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="12" fill="rgba(10,132,255,.10)" stroke="rgba(10,132,255,.65)" stroke-dasharray="6 4" stroke-width="1.6" />}
               <text class="box-label" x={b.x + 10} y={b.y + 20}>{z.name}</text>
             </g>;
           })}
           {live.tracks.value.filter(t => t.id !== focus?.trackId).map(t => {
             const b = map.toScreen(t.box);
-            return <g key={t.id}><rect class="box" x={b.x} y={b.y} width={b.w} height={b.h} rx="10" />
+            return <g key={t.id}><rect class="box" x={b.x} y={b.y} width={b.w} height={b.h} rx="12" />
               {t.name && <text class="box-label" x={b.x + 8} y={b.y + 18}>{t.name}</text>}</g>;
           })}
           {sheet.value === 'lab' && lab.value.marks.map((m, i) => {
             const p = map.toScreen({x: m.x, y: m.y, w: 0, h: 0});
-            return <g key={'m' + i}><circle cx={p.x} cy={p.y} r="7" fill="none" stroke="var(--accent)" stroke-width="2" />
+            return <g key={'m' + i}><circle cx={p.x} cy={p.y} r="7" fill="none" stroke="#0a84ff" stroke-width="2.2" />
               <text class="box-label" x={p.x + 11} y={p.y + 4}>{(lab.value.mode === 'marking' ? i < 8 : i < 4) ? (i % 4) + 1 : 'centro'}</text></g>;
           })}
           {sheet.value === 'lab' && lab.value.marks.length >= 4 && <polygon points={lab.value.marks.slice(0, 4).map(m => { const p = map.toScreen({x: m.x, y: m.y, w: 0, h: 0}); return p.x + ',' + p.y; }).join(' ')}
-            fill="rgba(242,178,74,.08)" stroke="var(--accent)" stroke-width="1.5" />}
+            fill="rgba(10,132,255,.10)" stroke="#0a84ff" stroke-width="1.6" />}
         </svg>}
         {active && sheet.value !== 'lab' && <div class={'reticle' + (locked ? ' locked' : '')} style={{left: focusScreen.x + 'px', top: focusScreen.y + 'px', width: focusScreen.w + 'px', height: focusScreen.h + 'px'}}>
           <i /><i /><i /><i />
@@ -231,7 +231,7 @@ export function App() {
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => { void pickPhoto((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ''; }} />
 
       <div class="topbar">
-        <div class="wordmark"><b />AXIOM</div>
+        <div class="wordmark"><AxiomMark /><span>AXIOM</span></div>
         <div class="chips">
           {!online.value && <span class="chip"><span class="dot warn" />Sin conexión</span>}
           {model?.status === 'downloading' && <span class="chip num">Motor {Math.round(model.progress * 100)} %</span>}
