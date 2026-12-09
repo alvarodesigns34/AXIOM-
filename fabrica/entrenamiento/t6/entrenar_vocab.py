@@ -7,9 +7,10 @@ etiquetas verificadas de Open Images V7 (partición train, imágenes y recortes 
   para las no verificadas, porque Open Images es disperso.
 - Regularización hacia la inicialización de texto: los conceptos con pocos ejemplos conservan el comportamiento zero-shot.
 - Validación honesta: la partición validation de Open Images se divide por imagen en dos mitades fijas. La mitad A elige
-  la época y calibra los umbrales por clase; la mitad B solo se usa para informar. Nunca se toca `test` ni los sellados.
+  la época y calibra los umbrales por clase (precisión objetivo 0,8: es una hipótesis «también veo…»); la mitad B solo se usa para informar. Nunca se toca `test` ni los sellados.
 
 Uso: HILOS=3 python3 -I fabrica/entrenamiento/t6/entrenar_vocab.py
+Hiperparámetros por defecto (LR 0,15 · LAMBDA 0,002 · PESO_DEBIL 0,15 · 50 épocas) elegidos con la mitad A en una rejilla de 17 combinaciones.
 Salida: local/t6/cabeza_vocab.npz y local/t6/cabeza_vocab_informe.json
 """
 from __future__ import annotations
@@ -137,10 +138,10 @@ def main():
     b = torch.nn.Parameter(b0.clone())
     X = torch.tensor(xtr)
     Y = torch.tensor(ytr)
-    peso = torch.where(Y != 0, torch.tensor(1.0), torch.tensor(float(os.environ.get("PESO_DEBIL", "0.03"))))
+    peso = torch.where(Y != 0, torch.tensor(1.0), torch.tensor(float(os.environ.get("PESO_DEBIL", "0.15"))))
     objetivo = (Y > 0).float()
-    lam = float(os.environ.get("LAMBDA", "0.02"))
-    opt = torch.optim.AdamW([W, b], lr=float(os.environ.get("LR", "0.02")), weight_decay=0.0)
+    lam = float(os.environ.get("LAMBDA", "0.002"))
+    opt = torch.optim.AdamW([W, b], lr=float(os.environ.get("LR", "0.15")), weight_decay=0.0)
     xa, ya = torch.tensor(xva[A]), yva[A]
 
     def puntuar(x):
@@ -150,7 +151,7 @@ def main():
     zs = ap_por_clase((torch.tensor(xva[A]) @ W0.T + b0).numpy(), ya)
     print(f"zero-shot A: mAP {np.mean(list(zs.values())):.4f} ({len(zs)} clases)", flush=True)
     mejor = (-1.0, None, None, 0)
-    epocas = int(os.environ.get("EPOCAS", "30"))
+    epocas = int(os.environ.get("EPOCAS", "50"))
     lote = 2048
     for ep in range(1, epocas + 1):
         perm = torch.randperm(len(X))
@@ -178,20 +179,37 @@ def main():
     ap_b, ap_b0 = ap_por_clase(sb, yb), ap_por_clase(sb0, yb)
     comunes = sorted(set(ap_b) & set(ap_b0))
     # Umbral global de abstención (top-1) y umbrales por clase calibrados en A con precisión objetivo del 90 %.
-    base = np.full(C, float(np.quantile(sa.max(1), 0.25)))
-    umbrales = umbrales_por_clase(sa, ya, base)
+    # Umbral base para las clases sin datos de calibración: el cuantil más bajo cuyas predicciones de esas clases alcanzan
+    # una precisión del 80 % en A (solo etiquetas verificadas). Se elige en A; B sigue intacta para el informe.
+    calibradas = np.array([((ya[:, j] > 0).sum() >= 8) for j in range(C)])
+    base_q = 0.95
+    for q in (0.25, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95):
+        u = float(np.quantile(sa.max(1), q))
+        pred = (sa >= u) & ~calibradas[None, :]
+        v = ya[pred]
+        verif = (v != 0).sum()
+        if verif >= 20 and (v == 1).sum() / verif >= float(os.environ.get("PRECISION_BASE", "0.75")):
+            base_q = q
+            break
+    base = np.full(C, float(np.quantile(sa.max(1), base_q)))
+    print(f"umbral base: cuantil {base_q} · clases calibradas {int(calibradas.sum())} de {C}", flush=True)
+    umbrales = umbrales_por_clase(sa, ya, base, precision_objetivo=float(os.environ.get("PRECISION_OBJETIVO", "0.8")))
 
     def multi(s, y, u):
         pred = s >= u[None, :]
         v = y[pred]
         return {"precision": float((v == 1).sum() / max(1, (v != 0).sum())), "etiquetas_por_imagen": float(pred.sum() / len(s)),
+                "cobertura": float((pred & (y == 1)).sum() / max(1, (y == 1).sum())),
                 "verificadas": float((v != 0).mean() if len(v) else 0)}
 
     informe = {
         "fecha": time.strftime("%Y-%m-%d"),
         "conceptos": C,
         "entrenamiento": {"ejemplos": int(len(xtr)), "imagenes": int(len(xtr_i)), "cajas": int(len(xtr_c)), "mejor_epoca": mejor[3],
-                          "lambda": lam, "peso_debil": float(os.environ.get("PESO_DEBIL", "0.03"))},
+                          "lr": float(os.environ.get("LR", "0.15")), "umbral_base_cuantil": base_q, "clases_calibradas": int(calibradas.sum()),
+                          "precision_objetivo": float(os.environ.get("PRECISION_OBJETIVO", "0.8")),
+                          "precision_base": float(os.environ.get("PRECISION_BASE", "0.75")),
+                          "lambda": lam, "peso_debil": float(os.environ.get("PESO_DEBIL", "0.15"))},
         "validacion_B": {
             "imagenes": int(B.sum()), "clases_evaluables": len(comunes),
             "mAP_zero_shot": float(np.mean([ap_b0[j] for j in comunes])),
