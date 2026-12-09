@@ -90,3 +90,23 @@ test('herramientas de vídeo del agente: cronología, inventario, búsqueda glob
   assert.deepEqual(vf.data['seconds'], [1, 3], 'descarta instantes fuera de la duración');
   assert.equal(runTool('view_frames', {session_id: 'c', seconds: [1]}, ctx).ok, false, 'Calle agregada: nunca fotogramas');
 });
+
+test('los conceptos de escena del vocabulario abierto entran en el inventario, el resumen para Mistral y la búsqueda', () => {
+  const conEscena: VideoScanSample[] = [
+    {t: 0.5, luma: 0.5, motion: 0, objects: [['bicicleta', 1]], scene: ['playa', 'bicicleta']},
+    {t: 1.5, luma: 0.5, motion: 0.01, objects: [], scene: ['playa']},
+    {t: 2.5, luma: 0.5, motion: 0.01, objects: []},
+  ];
+  const inv = buildInventory(conEscena);
+  const playa = inv.find(i => i.label === 'playa')!;
+  assert.equal(playa.frames, 2);
+  assert.equal(inv.find(i => i.label === 'bicicleta')!.frames, 1, 'no duplica lo que ya vio el detector');
+  const scan: VideoScan = {version: 1, createdAt: 1, durationSec: 3, stepSec: 1, detector: 'x', tagger: 't6-vocab-siglip2', samples: conEscena,
+    inventory: inv, segments: segmentTimeline(conEscena)};
+  const model = scanForModel(scan) as {cronologia: {escena?: string}[]};
+  assert.equal(model.cronologia[0]!.escena, 'playa, bicicleta');
+  assert.equal(model.cronologia[2]!.escena, undefined);
+  const ctx = {sessions: [session('p', {videoScan: scan})], rules: [], sources: [], hypotheses: []} as unknown as Parameters<typeof runTool>[2];
+  const res = runTool('search_all_recordings', {query: 'playa'}, ctx);
+  assert.deepEqual((res.data['coincidencias'] as {instantes: number[]}[])[0]!.instantes, [0.5, 1.5]);
+});

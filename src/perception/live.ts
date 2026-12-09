@@ -10,7 +10,8 @@ import {detect, embed, embedPrior} from './workers.ts';
 import {Tracker, iou, type Track} from './tracking.ts';
 import {filterDetectionLabel, cropHasStructure} from './quality.ts';
 import {recognize, modelVersion, liveConcepts, conceptName} from '../memory/knowledge.ts';
-import {priorActive, priorFor, priorNeedsDedicatedExtractor} from './experimental.ts';
+import {priorActive, priorFor, priorNeedsDedicatedExtractor, priorName, vocabFor} from './experimental.ts';
+import type {VocabTag} from './vocab.ts';
 import type {PriorSuggestion} from './prior.ts';
 import {LowLightStabilizer, applyEnhancement, measureLuma, type EnhancePlan} from './lowlight.ts';
 import {recordHardCase} from '../intelligence/store.ts';
@@ -22,6 +23,15 @@ export interface Recognition {
   votes?: number; observations?: number;
   /** Hipótesis del conocimiento previo experimental (T1), si el ajuste está activo. */
   prior?: PriorSuggestion | null;
+  /** Conceptos del vocabulario abierto (T6) que superan su umbral: «también veo…». Solo con el motor de precisión. */
+  tags?: VocabTag[];
+}
+
+/** Etiquetas abiertas sin repetir la hipótesis principal. */
+function openTags(media: Float32Array | undefined, prior: PriorSuggestion | null): VocabTag[] {
+  const exclude = new Set<string>();
+  if (prior?.classId) exclude.add(priorName(prior.classId));
+  return vocabFor(media, exclude, 5);
 }
 /** Lo que se observó para esa interpretación: permite aprender de la respuesta del usuario sin volver a capturar. */
 export interface Observed {vector: Float32Array; crop: HTMLCanvasElement; at: number}
@@ -244,7 +254,7 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
       void recordHardCase({kind: 'low_margin', detectorLabel: target.label, priorBest: prior.best, priorScore: prior.score, priorMargin: pMargin});
     }
     focus.value = {...target, recognition: {conceptId: null, name: null, bestName: null, score: 0, margin: 0, threshold: 1,
-      reason: 'prior-only', stable: false, at: Date.now(), second: null, best: null, prior}};
+      reason: 'prior-only', stable: false, at: Date.now(), second: null, best: null, prior, tags: openTags(res.means?.[0], prior)}};
     return;
   }
   const runPriorParallel = force && structured && priorActive() && priorNeedsDedicatedExtractor();
@@ -268,13 +278,17 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
   const baseRec = {conceptId: shown.conceptId, name: shown.name, bestName: d.bestName, score: shown.score, margin: d.margin,
     threshold: d.threshold, reason: shown.reason, stable, at: Date.now(), second: d.second, best: d.best, votes: fused.count, observations: history.length};
   let prior: PriorSuggestion | null = null;
+  let tags: VocabTag[] = [];
   if (structured && priorActive() && !shown.conceptId) {
     if (priorNeedsDedicatedExtractor()) {
       // Publica primero la decisión personal para que la interfaz responda al instante sin esperar al segundo worker.
       focus.value = {...target, recognition: {...baseRec, prior: null}};
       const resT3 = priorTask ? await priorTask : await embedPrior([await bitmap(crop)]).catch(() => null);
       if (my !== token) return;
-      if (resT3) prior = stabilizePrior(key, priorFor(resT3.vectors[0]!, resT3.means?.[0]), force);
+      if (resT3) {
+        prior = stabilizePrior(key, priorFor(resT3.vectors[0]!, resT3.means?.[0]), force);
+        tags = openTags(resT3.means?.[0], prior);
+      }
     } else {
       prior = stabilizePrior(key, priorFor(vectors[0]!, means?.[0]), force);
     }
@@ -283,7 +297,7 @@ async function recognizeFocus(video: Source, current: Track[], my: number, force
       void recordHardCase({kind: 'low_margin', detectorLabel: target.label, priorBest: prior.best, priorScore: prior.score, priorMargin: pMargin});
     }
   }
-  focus.value = {...target, recognition: {...baseRec, prior}};
+  focus.value = {...target, recognition: {...baseRec, prior, tags}};
 }
 
 /** Mayoría entre observaciones (null también vota: «no lo conozco»). Empate: la más reciente. */

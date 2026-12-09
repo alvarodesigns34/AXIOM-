@@ -1,5 +1,6 @@
 // Escáner local de grabaciones: recorre el vídeo guardado en el dispositivo y produce
-//  1) una cronología muestreada (luz, movimiento y objetos detectados en cada instante),
+//  1) una cronología muestreada (luz, movimiento, objetos detectados y, con el motor de precisión, conceptos de escena del
+//     vocabulario abierto T6 en cada instante),
 //  2) un inventario de objetos con su primera y última aparición,
 //  3) tramos (actividad, calma, oscuridad, cambio brusco de plano) y
 //  4) hojas de contacto: mosaicos JPEG con la marca de tiempo impresa en cada viñeta, para que Mistral «vea» el vídeo.
@@ -21,6 +22,21 @@ export interface ScanOptions {
   onProgress?: (fraction: number, label: string) => void;
   /** Inyectable en pruebas: detector sobre un lienzo → etiquetas en español. */
   detector?: (canvas: HTMLCanvasElement) => Promise<{label: string; score: number}[]>;
+  /** Inyectable en pruebas: conceptos de escena del fotograma completo (vocabulario abierto). Null = sin vocabulario. */
+  tagger?: ((canvas: HTMLCanvasElement) => Promise<string[]>) | null;
+}
+
+/** Máximo de fotogramas que pasan por SigLIP 2 en un análisis (el resto de muestras hereda la escena más cercana). */
+const MAX_TAGGED = 48;
+
+async function defaultTagger(): Promise<((canvas: HTMLCanvasElement) => Promise<string[]>) | null> {
+  const exp = await import('../perception/experimental.ts');
+  if (!exp.vocabActive()) return null;
+  const {embedPrior} = await import('../perception/workers.ts');
+  return async canvas => {
+    const res = await embedPrior([await createImageBitmap(canvas)]);
+    return exp.vocabFor(res.means?.[0], new Set(), 4).map(t => t.name);
+  };
 }
 
 /** «12,4 s» o «1:05,2»: marca de tiempo legible y compacta para imprimir en viñetas. */
@@ -53,7 +69,9 @@ export function segmentTimeline(samples: VideoScanSample[]): VideoScan['segments
 export function buildInventory(samples: VideoScanSample[]): VideoScan['inventory'] {
   const map = new Map<string, {label: string; firstSec: number; lastSec: number; frames: number; maxCount: number}>();
   for (const s of samples) {
-    for (const [label, count] of s.objects) {
+    const labels: [string, number][] = [...s.objects];
+    for (const tag of s.scene ?? []) if (!labels.some(([l]) => l === tag)) labels.push([tag, 1]);
+    for (const [label, count] of labels) {
       const cur = map.get(label);
       if (!cur) map.set(label, {label, firstSec: s.t, lastSec: s.t, frames: 1, maxCount: count});
       else { cur.lastSec = s.t; cur.frames++; cur.maxCount = Math.max(cur.maxCount, count); }
@@ -170,6 +188,8 @@ export async function scanSessionVideo(session: SessionRecord, options: ScanOpti
   const samples: VideoScanSample[] = [];
   let prev: Uint8ClampedArray | null = null;
   let detectorBroken = options.detectObjects === false;
+  let tagger = options.tagger === undefined ? await defaultTagger().catch(() => null) : options.tagger;
+  const tagEvery = Math.max(1, Math.ceil(n / MAX_TAGGED));
   for (let i = 0; i < n; i++) {
     const t = Number(((i + 0.5) * step).toFixed(2));
     if (!(await seek(video, t))) continue; // muestra no verificable: se omite en vez de duplicar la anterior
@@ -199,7 +219,17 @@ export async function scanSessionVideo(session: SessionRecord, options: ScanOpti
         detectorBroken = true; // sin detector (p. ej. sin WebGL/WASM): la cronología sigue con luz y movimiento.
       }
     }
-    samples.push({t, luma: Number((luma / count).toFixed(3)), motion: Number(motion.toFixed(4)), objects, cut: motion > 0.22});
+    let scene: string[] | undefined;
+    if (tagger && i % tagEvery === 0) {
+      try {
+        if (detectorBroken) dctx.drawImage(video, 0, 0, det.width, det.height);
+        scene = await tagger(det);
+      } catch {
+        tagger = null; // sin SigLIP 2: la cronología sigue sin conceptos de escena
+      }
+    }
+    samples.push({t, luma: Number((luma / count).toFixed(3)), motion: Number(motion.toFixed(4)), objects, cut: motion > 0.22,
+      ...(scene?.length ? {scene} : {})});
     options.onProgress?.((i + 1) / n * 0.8, `Analizando la grabación ${Math.round((i + 1) / n * 100)} %`);
   }
   video.removeAttribute('src');
@@ -210,6 +240,7 @@ export async function scanSessionVideo(session: SessionRecord, options: ScanOpti
     durationSec: Number(duration.toFixed(2)),
     stepSec: Number(step.toFixed(3)),
     detector: detectorBroken ? 'ninguno' : 'efficientdet-lite0-coco-sin-personas',
+    ...(samples.some(x => x.scene) ? {tagger: 't6-vocab-siglip2'} : {}),
     samples,
     inventory: buildInventory(samples),
     segments: segmentTimeline(samples),
@@ -321,7 +352,8 @@ export function scanForModel(scan: VideoScan) {
     detector: scan.detector,
     tramos: scan.segments.slice(0, 40).map(s => ({desde_s: s.startSec, hasta_s: s.endSec, tipo: s.kind})),
     inventario: scan.inventory.slice(0, 25).map(i => ({objeto: i.label, primera_s: i.firstSec, ultima_s: i.lastSec, presencia: i.presence, max_simultaneos: i.maxCount})),
-    cronologia: scan.samples.map(s => ({t: s.t, luz: s.luma, mov: s.motion, ...(s.objects.length ? {obj: s.objects.map(([l, c]) => c > 1 ? `${l}×${c}` : l).join(', ')} : {}), ...(s.cut ? {corte: true} : {})})),
+    cronologia: scan.samples.map(s => ({t: s.t, luz: s.luma, mov: s.motion, ...(s.objects.length ? {obj: s.objects.map(([l, c]) => c > 1 ? `${l}×${c}` : l).join(', ')} : {}),
+      ...(s.scene?.length ? {escena: s.scene.join(', ')} : {}), ...(s.cut ? {corte: true} : {})})),
   };
 }
 
