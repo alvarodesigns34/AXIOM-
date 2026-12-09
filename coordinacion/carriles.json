@@ -41,7 +41,11 @@
         "coordinacion/estado/codex.md",
         "coordinacion/solicitudes/antigravity-",
         "coordinacion/solicitudes/codex-"
-      ]
+      ],
+      "excepciones": [
+        "fabrica/entrenamiento/t6/"
+      ],
+      "nota_excepciones": "2026-12-09: T6 (vocabulario abierto SigLIP 2 y profesor Mistral) es trabajo del carril claude por mandato del propietario; solo esa carpeta de fabrica/entrenamiento/."
     },
     "antigravity": {
       "agente": "Google Antigravity",

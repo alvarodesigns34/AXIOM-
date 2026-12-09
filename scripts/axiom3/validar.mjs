@@ -236,7 +236,15 @@ export function validarPresupuesto(p) {
   const errores = [];
   if (p.economico?.usd_autorizados_axiom3 !== 0 && !p.economico?.autorizacion_propietario)
     errores.push('presupuesto: un gasto distinto de 0 USD necesita economico.autorizacion_propietario con la referencia de la autorización');
-  if (p.economico?.mistral?.uso_permitido_fabrica_usd !== 0) errores.push('presupuesto: la fábrica no puede usar créditos de Mistral');
+  const mi = p.economico?.mistral ?? {};
+  // La fábrica solo usa Mistral con autorización expresa del propietario y dentro del tope global.
+  if (mi.uso_permitido_fabrica_usd !== 0) {
+    const a = mi.autorizacion_fabrica;
+    if (!a || !/^\d{4}-\d{2}-\d{2}$/.test(a.fecha ?? '') || !(a.referencia ?? '').trim())
+      errores.push('presupuesto: la fábrica no puede usar créditos de Mistral sin autorizacion_fabrica {fecha, referencia}');
+    if (!(mi.uso_permitido_fabrica_usd <= (mi.tope_usd_produccion ?? 0)))
+      errores.push('presupuesto: el uso de la fábrica no puede superar el tope global de Mistral');
+  }
   if (!p.fases?.[p.fase_actual]?.autorizada) errores.push(`presupuesto: la fase actual ${p.fase_actual} no está autorizada`);
   // Solo el propietario autoriza fases: toda fase distinta de F0 marcada como autorizada debe citar su autorización.
   for (const [id, f] of Object.entries(p.fases ?? {})) {
@@ -385,7 +393,8 @@ export function comprobarCarril(rama, archivos, carriles) {
   for (const a of archivos) {
     const r = a.ruta;
     const permitida = c.rutas.includes('*') || c.rutas.some(p => r.startsWith(p));
-    const vetada = (c.prohibidas ?? []).some(p => r.startsWith(p)) || (id !== 'claude' && carriles.siempre_prohibido_en_carriles.some(p => r.startsWith(p)));
+    const excepcion = (c.excepciones ?? []).some(p => r.startsWith(p));
+    const vetada = (!excepcion && (c.prohibidas ?? []).some(p => r.startsWith(p))) || (id !== 'claude' && carriles.siempre_prohibido_en_carriles.some(p => r.startsWith(p)));
     if (!permitida || vetada) errores.push(`${r}: fuera de las rutas del carril ${id}`);
     const fixture = /^fabrica\/[^/]+\/fixtures\//.test(r);
     if (a.bytes > (fixture ? 1_000_000 : lim.max_bytes)) errores.push(`${r}: ${a.bytes} bytes supera el límite`);

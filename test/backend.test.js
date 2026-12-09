@@ -314,6 +314,22 @@ test('fábrica: tareas cerradas, modelos permitidos y token con hash en la base 
   const ok = (await db.query('select public.axiom_fabrica_status($1) as r', [hash])).rows[0].r;
   assert.equal(ok.ok, true);
   assert.equal(ok.owner_id, own);
-  assert.equal(Number(ok.cap), 600000);
+  assert.equal(Number(ok.cap), 1948245, 'tope de fábrica de la campaña 2026-12-09');
   assert.equal((await db.query('select public.axiom_fabrica_status($1) as r', ['b'.repeat(64)])).rows[0].r.ok, false);
+});
+
+test('presupuesto: un reintento archiva la fila incierta en vez de perder su auditoría', async t => {
+  const db = await database();
+  t.after(() => db.close());
+  await db.query("insert into auth.users values ($1,'dueno@example.com',now())", [a]);
+  const model = (await db.query('select model from axiom_private.models where enabled limit 1')).rows[0].model;
+  const fp = 'c'.repeat(64);
+  assert.equal((await db.query('select public.axiom_reserve($1,$2,$3,$4) as r', [a, fp, model, 'chat'])).rows[0].r.status, 'allowed');
+  await db.query("select public.axiom_finish($1,$2,'uncertain',null,null,null)", [a, fp]);
+  const spent = Number((await db.query('select spent_microusd from public.axiom_members where user_id=$1', [a])).rows[0].spent_microusd);
+  assert.ok(spent > 0);
+  assert.equal((await db.query('select public.axiom_reserve($1,$2,$3,$4) as r', [a, fp, model, 'chat'])).rows[0].r.status, 'allowed');
+  const arch = (await db.query("select reason, total_microusd from axiom_private.usage_archive where request_hash=$1", [fp])).rows;
+  assert.deepEqual(arch.map(r => [r.reason, Number(r.total_microusd)]), [['reintento', spent]]);
+  assert.equal(Number((await db.query("select value #>> '{}' as v from axiom_private.config where key='global_budget_microusd'")).rows[0].v), 2241184);
 });

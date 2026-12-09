@@ -5,14 +5,23 @@
   "descripcion": "Límites que ningún agente puede superar sin autorización expresa del propietario. Ampliarlos es una decisión del propietario, nunca de un agente.",
   "economico": {
     "usd_autorizados_axiom3": 0,
-    "regla": "La fábrica no gasta dinero salvo la ampliación autorizada de Mistral (tope 1,00 USD). Prohibido: comprar cómputo, activar planes, suscripciones, recargas o crear cuentas para eludir condiciones de uso.",
+    "regla": "La fábrica no gasta dinero salvo Mistral dentro de los topes autorizados por el propietario e impuestos en el servidor. Prohibido: comprar cómputo, activar planes, suscripciones, recargas o crear cuentas para eludir condiciones de uso.",
     "mistral": {
-      "tope_usd_produccion": 1.0,
-      "uso_permitido_fabrica_usd": 0,
+      "tope_usd_produccion": 2.241184,
+      "uso_permitido_fabrica_usd": 1.948245,
       "nota": "El 2026-12-06 el propietario amplió el tope de créditos de Mistral de 0,50 USD a 1,00 USD (tanto para conectar la app en Supabase como para apoyar mejoras de modelos en Fase 2+). Se mantiene uso_permitido_fabrica_usd=0 hasta activar formalmente su uso en Fase 2 (ver docs/axiom3/relevo-fase2.md).",
-      "gastado_usd_2026_12_09": 0.324,
+      "gastado_usd_2026_12_09": 0.491184,
       "gastado_fabrica_usd_2026_12_09": 0.198,
-      "nota_2026_12_09": "El 2026-12-09 el propietario autorizó usar el saldo restante para entrenar y probar. La fábrica tiene tope propio de 0,60 USD dentro del tope global de 1,00 USD. Gasto acumulado verificado en Supabase: 0,324 USD."
+      "nota_2026_12_09": "Reconciliación 2026-12-09: el gasto contabilizado por el servidor (axiom_members.spent_microusd, conservador) es 0,491 USD; las filas de axiom_usage solo sumaban 0,324 USD porque axiom_reserve borraba la fila al reintentar una petición incierta (0,167 USD sin historial, ahora en axiom_private.usage_archive). Campaña autorizada: +1,75 USD → tope global 2,241184 USD, propietario 2,160554 USD, fábrica 1,948245 USD (migración v7).",
+      "autorizacion_fabrica": {
+        "fecha": "2026-12-09",
+        "referencia": "Mandato «Misión de elevación integral»: hasta 1,75 USD adicionales de campaña, incluido Mistral como profesor de entrenamiento."
+      },
+      "campana_2026_12_09": {
+        "autorizado_usd": 1.75,
+        "base_global_usd": 0.491184,
+        "tope_global_usd": 2.241184
+      }
     },
     "apis_externas_de_pago": "prohibidas",
     "cuotas_de_los_agentes": "Cada agente consume la cuota incluida en el plan que el propietario ya tiene. Si una tarea la agotaría, se para y se avisa en coordinacion/estado/."

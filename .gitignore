@@ -16,3 +16,8 @@ salida/
 fabrica/**/local/
 fabrica/**/salida/
 *.onnx.data
+
+# Modelos completos > 20 MB: en git solo van sus partes (scripts/dividir-modelo.mjs).
+public/models/dinov2s-q8.onnx
+public/models/dinov2s-t3-q8.onnx
+public/depth/model.onnx

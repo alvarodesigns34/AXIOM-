@@ -170,3 +170,11 @@ test('el tablero ignora las entregas ya recogidas por cherry-pick -x', () => {
   assert.deepEqual(entregasSinIntegrar(git, 'rama').map(e => e.id), ['A9']);
   assert.equal(entregasSinIntegrar(() => null, 'rama'), null);
 });
+
+test('carril claude: excepción acotada a fabrica/entrenamiento/t6/', async () => {
+  const {comprobarCarril} = await import('../scripts/axiom3/validar.mjs');
+  const carriles = JSON.parse((await import('node:fs')).readFileSync(new URL('../coordinacion/carriles.json', import.meta.url), 'utf8'));
+  assert.deepEqual(comprobarCarril('claude/x', [{ruta: 'fabrica/entrenamiento/t6/profesor.py', bytes: 10}], carriles), []);
+  assert.equal(comprobarCarril('claude/x', [{ruta: 'fabrica/entrenamiento/t5/humo.py', bytes: 10}], carriles).length, 1);
+  assert.equal(comprobarCarril('claude/x', [{ruta: 'public/models/x.onnx.part0', bytes: 23_000_000}], carriles).length, 1);
+});
