@@ -1207,6 +1207,13 @@ function AskTab({
   const ctx = useMemo(() => ({sessions, sources, rules, hypotheses}), [sessions, sources, rules, hypotheses]);
   const overview = useMemo(() => buildAgentOverview(ctx), [ctx]);
   const signedIn = Boolean(currentUser());
+  // Anticipación: preguntas de localización con lo que de verdad aparece en las grabaciones analizadas.
+  const quick = useMemo(() => {
+    const seen = new Map<string, number>();
+    for (const ses of sessions) if (!ses.deleted) for (const it of ses.videoScan?.inventory ?? []) seen.set(it.label, (seen.get(it.label) ?? 0) + it.frames);
+    const top = [...seen.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([label]) => `¿Dónde aparece «${label}»?`);
+    return [...top, ...QUICK_QUESTIONS].slice(0, 7);
+  }, [sessions]);
 
   function runLocal(qText: string) {
     const cleanQ = qText.trim();
@@ -1275,7 +1282,7 @@ function AskTab({
         </div>
 
         <div class="quick-chips" role="group" aria-label="Preguntas rápidas">
-          {QUICK_QUESTIONS.map(q => (
+          {quick.map(q => (
             <button key={q} type="button" class="quick-chip" onClick={() => runLocal(q)}>{q}</button>
           ))}
         </div>

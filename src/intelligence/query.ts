@@ -60,6 +60,23 @@ function detectMetric(q: string): MetricKey | undefined {
   return undefined;
 }
 
+/**
+ * Término buscado en preguntas de localización («¿dónde aparece una bicicleta?», «¿en qué grabaciones sale el gato?»,
+ * «busca playa»). Devuelve null si la pregunta no es de ese tipo.
+ */
+export function extractSearchTerm(question: string): string | null {
+  const q = norm(question).replace(/[¿?¡!.,;:«»"]/g, ' ').replace(/\s+/g, ' ').trim();
+  const verbo = '(?:aparece|aparecen|aparecio|sale|salen|salio|hay|habia|se ve|se ven|se vio|vi|veo|esta|estan|estaba|estaban)';
+  const articulo = '(?:(?:el|la|los|las|un|una|unos|unas|algun|alguna)\\s+)?';
+  const cola = '(?:\\s+(?:en (?:mis |las |todas las )?(?:grabaciones|videos|sesiones)|alguna vez))?$';
+  // «¿dónde/cuándo …?» exige un verbo de aparición; «busca …» y «¿en qué grabaciones …?» no.
+  const m = q.match(new RegExp(`^(?:en )?(?:donde|cuando)\\s+${verbo}\\s+${articulo}(.{2,40}?)${cola}`))
+    ?? q.match(new RegExp(`^(?:en que (?:grabacion|grabaciones|sesion|sesiones|momento|momentos|video|videos)|busca|buscar|encuentra|encontrar)\\s+(?:${verbo}\\s+)?${articulo}(.{2,40}?)${cola}`));
+  const term = m?.[1]?.trim();
+  if (!term || /^(que|quien|quienes|cuanto|cuantos|cuantas)\b/.test(term)) return null;
+  return term;
+}
+
 /** Planifica qué herramientas componibles ejecutar según la pregunta del usuario. */
 export function planLocalTools(question: string, ctx: ToolContext): {name: ToolName; args: Record<string, unknown>}[] {
   const q = norm(question);
@@ -69,6 +86,10 @@ export function planLocalTools(question: string, ctx: ToolContext): {name: ToolN
   const push = (name: ToolName, args: Record<string, unknown> = {}) => {
     if (!plan.some(p => p.name === name)) plan.push({name, args});
   };
+
+  // 00. Localización en todas las grabaciones: objetos del detector y conceptos de escena del vocabulario abierto.
+  const term = extractSearchTerm(question);
+  if (term) push('search_all_recordings', {query: term});
 
   // 0. Preguntas causales combinadas: ¿luz o encuadre? ¿inclinación o luz? ¿qué cambió primero?
   if (/(luz|ilumin|brillo|sombra).*(encuadre|camara|movi|sacud|angulo|inclin)|(encuadre|camara|movi|sacud).*(luz|ilumin|brillo|recuento)|desenred|causa.*rival|o cuando cambio el encuadre|al bajar la luz/.test(q)) {
@@ -214,6 +235,18 @@ export function investigateLocally(
   let answer = '';
   let nextObservation = 'Profundiza con Mistral Agente si quieres cruzar hipótesis más complejas o graba una sesión nueva controlando una sola variable.';
   let suggestedHypothesis: InvestigationResult['suggestedHypothesis'];
+
+  // Caso L: localización en todas las grabaciones («¿dónde aparece …?»)
+  const findOut = byTool.get('search_all_recordings');
+  if (findOut?.ok && extractSearchTerm(question)) {
+    answer = findOut.summary;
+    const sinAnalizar = active.filter(x => x.privacyMode !== 'aggregate' && x.videoName && !x.videoScan).length;
+    const conEscena = active.some(x => x.videoScan?.tagger);
+    nextObservation = sinAnalizar
+      ? `Hay ${sinAnalizar} grabación(es) con vídeo aún sin analizar: abre su Informe y pulsa «Analizar» para buscar también en lo que se ve.`
+      : conEscena ? 'Toca una evidencia para ir al instante exacto.'
+        : 'Activa el motor de alta precisión antes de analizar una grabación para buscar también por conceptos de escena (más de mil).';
+  }
 
   // Caso 0: desenredo de causas rivales (luz vs encuadre vs inclinación)
   const disOut = byTool.get('disentangle_causes');
