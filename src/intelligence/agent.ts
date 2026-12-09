@@ -1,5 +1,5 @@
 // Agente investigador multipaso con Mistral:
-// - Permite elegir entre las 14 herramientas deterministas, comprobar resultados y cambiar de rumbo si hay contradicción.
+// - Permite elegir entre las 18 herramientas deterministas (incluidas las de vídeo: cronología, inventario, búsqueda y fotogramas), comprobar resultados y cambiar de rumbo si hay contradicción.
 // - Valida TODA cita de Mistral contra las sesiones reales y su duración exacta [0, durationSec] (descarta citas fuera de rango).
 // - Registra cada envío saliente en el diario auditable (recordOutboundAudit) para saber exactamente qué salió del dispositivo.
 // - Antes de la primera llamada ejecuta gratis las herramientas que el planificador local considera pertinentes, para que
@@ -12,7 +12,10 @@ import {recordOutboundAudit} from './runtime.ts';
 import {planLocalTools} from './query.ts';
 import {auditNumbers, buildVerificationReport, collectKnownNumbers} from './verify.ts';
 
-export type AgentCaller = (question: string, context: unknown) => Promise<AgentStepResponse>;
+export type AgentCaller = (question: string, context: unknown, images?: string[]) => Promise<AgentStepResponse>;
+
+/** Proveedor de fotogramas para «view_frames»: devuelve JPEG con la marca de tiempo impresa (vacío si no hay vídeo). */
+export type FrameProvider = (sessionId: string, seconds: number[]) => Promise<{dataUrl: string; t: number}[]>;
 
 export interface AgentRunResult {
   result: InvestigationResult;
@@ -43,9 +46,11 @@ export async function runMistralAgent(
     maxSteps?: number;
     caller?: AgentCaller;
     onProgress?: (msg: string) => void;
+    /** Permite a Mistral ver fotogramas reales (nunca en Calle agregada: el proveedor devuelve vacío). */
+    frames?: FrameProvider;
   },
 ): Promise<AgentRunResult> {
-  const maxSteps = Math.min(4, Math.max(1, options?.maxSteps ?? 4));
+  const maxSteps = Math.min(5, Math.max(1, options?.maxSteps ?? 4));
   const caller: AgentCaller = options?.caller ?? (await import('../cloud/client.ts')).agentStepRemote;
   const overview = buildAgentOverview(ctx);
   const trace: {paso: number; herramienta: string; razon: string; ok: boolean; resumen: string; datos: Record<string, unknown>; incertidumbre?: string}[] = [];
@@ -58,6 +63,7 @@ export async function runMistralAgent(
   let stepsDone = 0;
   let correctionRequested = false;
   let forceFinal = false;
+  let pendingImages: {dataUrl: string; t: number; sessionId: string}[] = [];
 
   // Evidencia local previa (0 USD): las herramientas que el planificador local elegiría para esta pregunta.
   for (const planned of planLocalTools(question, ctx).slice(0, 3)) {
@@ -76,8 +82,13 @@ export async function runMistralAgent(
       resumen_datos: overview,
       traza_herramientas: trace.slice(-6),
     };
-    const payloadBytes = JSON.stringify({question, contextPayload}).length;
-    const resp = await caller(question, contextPayload);
+    const images = pendingImages.slice(0, 4);
+    pendingImages = [];
+    if (images.length) {
+      (contextPayload as Record<string, unknown>)['fotogramas_adjuntos'] = images.map((im, i) => ({orden: i + 1, session_id: im.sessionId, segundo: im.t}));
+    }
+    const payloadBytes = JSON.stringify({question, contextPayload}).length + images.reduce((a, im) => a + im.dataUrl.length, 0);
+    const resp = await caller(question, contextPayload, images.length ? images.map(im => im.dataUrl) : undefined);
     lastModel = resp.model;
     if (resp.cached) cachedSteps++;
     if (typeof resp.cost === 'number') totalCost += resp.cost;
@@ -87,7 +98,7 @@ export async function runMistralAgent(
       mode: 'agent_step',
       model: resp.model,
       bytesSent: payloadBytes,
-      summary: `Paso ${step}: «${question.slice(0, 72)}» (0 fotos · ${trace.length} resultado(s) de herramienta)`,
+      summary: `Paso ${step}: «${question.slice(0, 72)}» (${images.length} foto(s) · ${trace.length} resultado(s) de herramienta)`,
       toolsIncluded: trace.map(t => t.herramienta),
       costMicroUsd: resp.cost,
       cached: resp.cached,
@@ -120,6 +131,18 @@ export async function runMistralAgent(
         if (!VALID_TOOLS.has(tc.name)) continue;
         options?.onProgress?.(`Ejecutando ${tc.name} localmente…`);
         const out: ToolOutput = runTool(tc.name as ToolName, parseArgs(tc.args_json), ctx);
+        if (out.tool === 'view_frames' && out.ok && options?.frames) {
+          const sid = String(out.data['session_id']);
+          const secs = (out.data['seconds'] as number[]) ?? [];
+          options.onProgress?.(`Extrayendo ${secs.length} fotograma(s) del vídeo…`);
+          const got = await options.frames(sid, secs.slice(0, Math.max(0, 4 - pendingImages.length))).catch(() => []);
+          pendingImages.push(...got.map(g => ({...g, sessionId: sid})));
+          out.summary = got.length ? `${got.length} fotograma(s) adjuntos en el paso siguiente (${got.map(g => g.t.toFixed(1) + ' s').join(', ')}).` : 'No se pudieron extraer fotogramas (vídeo ausente en este dispositivo).';
+          out.ok = got.length > 0;
+        } else if (out.tool === 'view_frames') {
+          out.ok = false;
+          out.summary = 'Fotogramas no disponibles en este contexto.';
+        }
         toolsUsed.push({name: out.tool, summary: out.summary});
         trace.push({
           paso: step,

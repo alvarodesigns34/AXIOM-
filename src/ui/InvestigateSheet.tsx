@@ -39,7 +39,7 @@ import {download} from '../core/diagnostics.ts';
 import {ZoneCanvas} from './ZoneCanvas.tsx';
 import {BriefingPanel} from './BriefingPanel.tsx';
 import {
-  IconBookmark, IconCheck, IconCompare, IconDownload, IconEdit, IconMic, IconReport, IconSend, IconShield, IconUpload, IconVideo,
+  IconAsk, IconBookmark, IconCheck, IconCompare, IconDownload, IconEdit, IconMic, IconReport, IconSend, IconShield, IconUpload, IconVideo,
 } from './icons.tsx';
 
 type StudioTab = 'explore' | 'briefing' | 'compare' | 'ask' | 'rules' | 'data';
@@ -270,13 +270,13 @@ export function InvestigateSheet() {
               <span>Explorar</span><span class="faint num">{sessions.length}</span>
             </button>
             <button type="button" class="studio-nav-btn" aria-pressed={tab === 'briefing'} onClick={() => setTab('briefing')}>
-              <span>Informe y grafo</span><IconReport />
+              <span>Informe</span><IconReport />
             </button>
             <button type="button" class="studio-nav-btn" aria-pressed={tab === 'compare'} onClick={() => setTab('compare')}>
               <span>Comparar</span><IconCompare />
             </button>
             <button type="button" class="studio-nav-btn" aria-pressed={tab === 'ask'} onClick={() => setTab('ask')}>
-              <span>Preguntar</span><span class="faint num">14 herr.</span>
+              <span>Preguntar</span><IconAsk />
             </button>
             <button type="button" class="studio-nav-btn" aria-pressed={tab === 'rules'} onClick={() => setTab('rules')}>
               <span>Mediciones</span><span class="faint num">{rules.length}</span>
@@ -552,20 +552,17 @@ export function InvestigateSheet() {
             )}
           </div>
 
-          <div class="card">
-            <div class="row" style={{justifyContent: 'space-between'}}>
-              <span class="eyebrow">Estado del motor</span>
-              <span class="faint num">Política v{runtimePolicy.value.version}</span>
+          <details class="panel">
+            <summary>Ajustes del análisis</summary>
+            <div class="panel-body">
+              <p class="faint num">
+                Política v{runtimePolicy.value.version} · margen de sugerencia {runtimePolicy.value.priorSoftMargin.toFixed(2)} ·
+                seguimiento hasta {runtimePolicy.value.trackMaxAgeSec.toFixed(1)} s sin ver el objeto ·
+                cambio de escena al {Math.round(runtimePolicy.value.sceneChangeThreshold * 100)} %
+              </p>
+              <p class="faint num">Envíos a Mistral registrados: {outboundLog.value.length}</p>
             </div>
-            <p class="faint num">
-              Margen suave T4: {runtimePolicy.value.priorSoftMargin.toFixed(2)} ·
-              Reenganche: {runtimePolicy.value.trackMaxAgeSec.toFixed(1)} s ·
-              Cambio escena: {Math.round(runtimePolicy.value.sceneChangeThreshold * 100)} %
-            </p>
-            <p class="faint num">
-              Envíos salientes a Mistral registrados: {outboundLog.value.length}
-            </p>
-          </div>
+          </details>
         </aside>
       </div>
     </Sheet>
@@ -651,11 +648,10 @@ function ExploreCenter({
     return (
       <div class="section">
         <div class="card hero-card">
-          <span class="eyebrow">Mesa de investigación experimental</span>
           <p class="answer-title">Empieza con una escena real, un vídeo o el ejemplo interactivo</p>
           <p class="muted">
-            En iPad horizontal tendrás la escena, el mapa/vídeo, la gráfica de cambio y el panel de análisis sincronizados a la vez.
-            En iPhone 13 puedes capturar en un toque y revisar aquí o transferir por copia JSON.
+            Graba desde la cámara o importa un vídeo: AXIOM detecta cada evento, lo sitúa en la línea de tiempo y
+            Mistral redacta un informe con cada afirmación enlazada a su prueba.
           </p>
           <div class="row">
             <button type="button" class="btn primary grow" onClick={() => void onLoadDemo()}>Cargar ejemplo interactivo</button>
@@ -1230,8 +1226,14 @@ function AskTab({
     setAgentProgress('Iniciando agente investigador…');
     try {
       const out = await runMistralAgent(cleanQ, ctx, {
-        maxSteps: 3,
+        maxSteps: 4,
         onProgress: msg => setAgentProgress(msg),
+        frames: async (sessionId, seconds) => {
+          const ses = ctx.sessions.find(x => x.id === sessionId);
+          if (!ses || ses.privacyMode === 'aggregate') return [];
+          const {framesAt} = await import('../intelligence/videoscan.ts');
+          return framesAt(ses, seconds);
+        },
       });
       setAgentRes(out);
     } catch (err) {

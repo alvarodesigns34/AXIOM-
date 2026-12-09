@@ -10,7 +10,7 @@ import {download} from '../core/diagnostics.ts';
 import {embed} from '../perception/workers.ts';
 import {dataUrlToBlob} from '../camera/camera.ts';
 import {relationKinds, type RelationKind} from '../core/types.ts';
-import {IconCube, IconTeach} from './icons.tsx';
+import {IconCube, IconPulse, IconTeach} from './icons.tsx';
 
 const statusText = {empty: 'sin vistas', weak: 'aprendiendo', fair: 'mejorable', good: 'sólido'};
 const relationText: Record<RelationKind, string> = {es_un: 'es un/a', parte_de: 'es parte de', tiene_parte: 'tiene', se_usa_para: 'se usa para',
@@ -59,7 +59,7 @@ export function MemorySheet() {
     : concepts;
 
   return (
-    <Sheet title="Memoria">
+    <Sheet title="Memoria" actions={<button type="button" class="btn small ghost" onClick={() => open('evolution')}><IconPulse />Evolución</button>}>
       <div class="stats">
         <div><strong>{concepts.length}</strong><span>conceptos</span></div>
         <div><strong>{examples.filter(e => !e.negative).length}</strong><span>vistas</span></div>

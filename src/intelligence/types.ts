@@ -203,8 +203,24 @@ export interface SessionRecord {
     changeScore: number;
     headline: string;
   };
+  /** Cronología local de la grabación (luz, movimiento y objetos por instante), calculada en el dispositivo. */
+  videoScan?: VideoScan;
   updatedAt: number;
   deleted?: boolean;
+}
+
+/** Una muestra de la cronología de vídeo: instante, luz media (0–1), movimiento (0–1) y objetos detectados [etiqueta, número]. */
+export interface VideoScanSample {t: number; luma: number; motion: number; objects: [string, number][]; cut?: boolean}
+
+export interface VideoScan {
+  version: 1;
+  createdAt: number;
+  durationSec: number;
+  stepSec: number;
+  detector: string;
+  samples: VideoScanSample[];
+  inventory: {label: string; firstSec: number; lastSec: number; frames: number; maxCount: number; presence: number}[];
+  segments: {startSec: number; endSec: number; kind: 'actividad' | 'calma' | 'oscuro' | 'corte'}[];
 }
 
 export interface WatchRule {

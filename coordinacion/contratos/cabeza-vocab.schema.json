@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "axiom3/cabeza-vocab/2",
+  "title": "Cabeza de vocabulario abierto (multietiqueta) para la app",
+  "description": "Formato axiom3-cabeza-2. No sustituye a axiom3-cabeza-1 (una etiqueta, taxonomía cerrada de ≤512 clases), que sigue vigente para T3/T4/T5. Semántica: x = v / ‖v‖ sobre el pooler de SigLIP 2; s_c = x · w_c + b_c (logit sigmoide); la clase c se sugiere si s_c ≥ umbrales[c]; probabilidad = 1 / (1 + e^−s_c). Los pesos parten de los embeddings de texto de SigLIP 2 y se ajustan con etiquetas verificadas. Implementación de referencia: fabrica/entrenamiento/t6/exportar_vocab.py; en la app, src/perception/vocab.ts.",
+  "type": "object",
+  "required": ["formato", "id", "version", "espacio", "extractor", "tipo", "dimension", "conceptos", "pesos", "sesgo", "umbrales", "procedencia", "metricas"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "formato": {"const": "axiom3-cabeza-2"},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "espacio": {"const": "siglip2-b16-q4-pooler-v1"},
+    "extractor": {"type": "string", "pattern": "^[a-z0-9-]+@\\d+\\.\\d+\\.\\d+$"},
+    "tipo": {"const": "multietiqueta"},
+    "dimension": {"type": "integer", "minimum": 1, "maximum": 4096},
+    "conceptos": {
+      "type": "array", "minItems": 1, "maxItems": 4096,
+      "description": "En el orden de las filas de pesos. id: identificador de Open Images (MID); es: nombre en español; tipo y grupo para agrupar.",
+      "items": {
+        "type": "object", "required": ["id", "es", "tipo", "grupo"], "additionalProperties": false,
+        "properties": {"id": {"type": "string"}, "es": {"type": "string"}, "tipo": {"type": "string"}, "grupo": {"type": "string"}}
+      }
+    },
+    "pesos": {
+      "type": "object", "required": ["codificacion", "forma", "datos", "sha256"], "additionalProperties": false,
+      "properties": {
+        "codificacion": {"enum": ["base64-float16-le", "base64-float32-le"]},
+        "forma": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 1}},
+        "datos": {"type": "string", "minLength": 4},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 de los bytes decodificados de datos."}
+      }
+    },
+    "sesgo": {"type": "string", "description": "base64 float32 little-endian, un valor por concepto."},
+    "umbrales": {"type": "string", "description": "base64 float32 little-endian, un umbral de logit por concepto (precisión objetivo calibrada en la mitad A de validación)."},
+    "procedencia": {
+      "type": "object", "required": ["receta", "commit", "datos"], "additionalProperties": false,
+      "properties": {"receta": {"type": "string"}, "commit": {"type": "string", "pattern": "^[0-9a-f]{7,40}$"}, "datos": {"type": "string"}}
+    },
+    "metricas": {"type": "object", "description": "Resultados en la mitad B de validación, que no intervino en el entrenamiento ni en la calibración."}
+  }
+}

@@ -18,7 +18,8 @@ test('visor y hojas sin infracciones', async ({page}) => {
   await page.goto('./');
   await photo(page, 'core50/s3-o41.png');
   expect(await audit(page)).toEqual([]);
-  for (const name of ['Memoria', 'Ajustes', 'Preguntar', 'Evolución', 'Escena', 'Investigar']) {
+  for (const name of ['Memoria', 'Evolución', 'Ajustes', 'Preguntar', 'Escena', 'Investigar']) {
+    if (name === 'Evolución') await page.getByRole('button', {name: 'Memoria'}).click();
     await page.getByRole('button', {name}).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
