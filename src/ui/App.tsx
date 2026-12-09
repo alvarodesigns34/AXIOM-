@@ -486,7 +486,7 @@ function Intro({
                 <p class="faint">
                   Se detuvo de forma inesperada
                   {interruptedDraft.value?.objectCount ? ` con ${interruptedDraft.value.objectCount} elemento(s)` : ''}
-                  {interruptedDraft.value?.privacyMode === 'aggregate' ? ' en Calle agregada' : ''}.
+                  {interruptedDraft.value?.privacyMode === 'aggregate' ? ' en modo agregado (Calle agregada)' : ''}.
                   Puedes guardarla; el hueco quedará anotado.
                 </p>
               </div>
