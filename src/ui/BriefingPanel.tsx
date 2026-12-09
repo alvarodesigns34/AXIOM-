@@ -13,6 +13,7 @@ import {buildKnowledgeGraph} from '../intelligence/ontology.ts';
 import {extractVideoKeyframes, pickKeyframeTimes} from '../intelligence/video.ts';
 import {ensureVideoScan} from '../intelligence/videoscan.ts';
 import {OntologyGraph} from './OntologyGraph.tsx';
+import {ScanLanes} from './ScanLanes.tsx';
 import {currentUser, formatMicroUsd} from '../cloud/client.ts';
 import {online, toast} from '../app/state.ts';
 import {IconCheck, IconDownload, IconGraph, IconReport} from './icons.tsx';
@@ -304,6 +305,13 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
                   {sheetsSeen.map((src, i) => <img key={i} src={src} alt={`Hoja de contacto ${i + 1} con la marca de tiempo en cada viñeta`} />)}
                 </div>
               )}
+            </div>
+          )}
+
+          {activeSession?.videoScan && activeSession.videoScan.samples.length > 0 && (
+            <div class="card">
+              <h3>Carriles de la grabación</h3>
+              <ScanLanes scan={activeSession.videoScan} onJump={jump} />
             </div>
           )}
 
