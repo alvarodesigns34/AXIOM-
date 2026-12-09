@@ -1,0 +1,92 @@
+/// <reference types="node" />
+// Fase B: cronología local de grabaciones (tramos, inventario, instantes de las hojas de contacto) y las cuatro
+// herramientas de vídeo del agente (cronología, inventario, búsqueda entre grabaciones y fotogramas).
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {buildInventory, pickContactTimes, scanForModel, segmentTimeline, stampFor} from '../../src/intelligence/videoscan.ts';
+import {runTool, TOOL_CATALOG} from '../../src/intelligence/tools.ts';
+import {localVideoSections} from '../../src/intelligence/briefing.ts';
+import type {SessionRecord, VideoScan, VideoScanSample} from '../../src/intelligence/types.ts';
+
+const samples: VideoScanSample[] = [
+  {t: 0.5, luma: 0.5, motion: 0, objects: [['taza', 1]]},
+  {t: 1.5, luma: 0.5, motion: 0.001, objects: [['taza', 1]]},
+  {t: 2.5, luma: 0.5, motion: 0.06, objects: [['taza', 1], ['gato', 1]]},
+  {t: 3.5, luma: 0.5, motion: 0.07, objects: [['gato', 2]]},
+  {t: 4.5, luma: 0.05, motion: 0.002, objects: []},
+  {t: 5.5, luma: 0.5, motion: 0.3, objects: [['silla', 1]], cut: true},
+];
+const scan: VideoScan = {version: 1, createdAt: 0, durationSec: 6, stepSec: 1, detector: 'prueba', samples,
+  inventory: buildInventory(samples), segments: segmentTimeline(samples)};
+
+function session(id: string, extra: Partial<SessionRecord> = {}): SessionRecord {
+  return {id, title: 'Grabación ' + id, sceneTag: 'mesa', mode: 'observe', privacyMode: 'personal', startedAt: 1, endedAt: 2,
+    durationSec: 6, calibrated: false, zones: [], trajectories: [], events: [],
+    summary: {objectCount: 0, eventCount: 0, anomalyCount: 0, changeScore: 0, headline: ''}, updatedAt: 1, ...extra} as SessionRecord;
+}
+
+test('marca de tiempo legible para imprimir en las viñetas', () => {
+  assert.equal(stampFor(4.26), '4,3 s');
+  assert.equal(stampFor(65.2), '1:05,2');
+});
+
+test('la cronología se divide en calma, actividad, oscuridad y cortes de plano', () => {
+  const kinds = scan.segments.map(s => s.kind);
+  assert.deepEqual(kinds, ['calma', 'actividad', 'oscuro', 'corte']);
+  assert.equal(scan.segments[1]!.startSec, 2.5);
+  assert.equal(scan.segments[1]!.endSec, 3.5);
+});
+
+test('el inventario guarda primera y última aparición, presencia y máximo simultáneo', () => {
+  const gato = scan.inventory.find(i => i.label === 'gato')!;
+  assert.equal(gato.firstSec, 2.5);
+  assert.equal(gato.lastSec, 3.5);
+  assert.equal(gato.maxCount, 2);
+  assert.equal(scan.inventory[0]!.label, 'taza'); // la más presente primero
+  assert.equal(scan.inventory[0]!.presence, 0.5);
+});
+
+test('los instantes de las hojas de contacto cubren el vídeo, incluyen eventos y no se repiten', () => {
+  const t = pickContactTimes(60, 12, [30.1, 30.2, 59.99]);
+  assert.equal(t.length, 12);
+  assert.ok(t.some(x => Math.abs(x - 30.1) < 0.01), 'incluye el evento');
+  assert.ok(t[0]! < 5 && t.at(-1)! > 55, 'cubre principio y final');
+  for (let i = 1; i < t.length; i++) assert.ok(t[i]! - t[i - 1]! >= 0.5, 'sin viñetas casi idénticas');
+  assert.ok(t.every(x => x >= 0 && x <= 60));
+  assert.equal(pickContactTimes(2, 12).length <= 12, true);
+});
+
+test('el resumen para Mistral es compacto y sin imágenes', () => {
+  const m = scanForModel(scan);
+  assert.equal(m.cronologia.length, 6);
+  assert.equal(m.cronologia[3]!.obj, 'gato×2');
+  assert.equal(m.inventario[0]!.objeto, 'taza');
+  assert.ok(!JSON.stringify(m).includes('data:image'));
+});
+
+test('capítulos e inventario locales del informe salen de la cronología', () => {
+  const sec = localVideoSections(scan);
+  assert.ok(sec.chapters!.length >= 3);
+  assert.equal(sec.chapters![0]!.title, 'Calma');
+  assert.ok(sec.chapters!.some(c => c.summary.includes('gato')));
+  assert.equal(sec.objectInventory!.find(o => o.name === 'gato')!.note, 'hasta 2 a la vez');
+});
+
+test('herramientas de vídeo del agente: cronología, inventario, búsqueda global y fotogramas', () => {
+  assert.equal(TOOL_CATALOG.length, 18);
+  const ctx = {sessions: [session('a', {videoScan: scan}), session('b', {events: [{id: 'e', atSec: 2, kind: 'note', title: 'Aparece un gato', detail: '', severity: 'info'} as never]}),
+    session('c', {privacyMode: 'aggregate'})], sources: [], rules: [], hypotheses: []};
+  const tl = runTool('search_timeline', {session_id: 'a', query: 'gato'}, ctx);
+  assert.equal(tl.ok, true);
+  assert.equal((tl.data['total'] as number), 2);
+  assert.equal(tl.evidence[0]!.atSec, 2.5);
+  assert.equal(runTool('search_timeline', {session_id: 'a', query: 'oscuro'}, ctx).data['total'], 1);
+  const inv = runTool('inventory_objects', {session_id: 'a'}, ctx);
+  assert.match(inv.summary, /taza/);
+  assert.equal(runTool('inventory_objects', {session_id: 'b'}, ctx).ok, false, 'sin cronología lo dice');
+  const all = runTool('search_all_recordings', {query: 'gato'}, ctx);
+  assert.equal((all.data['coincidencias'] as unknown[]).length, 2);
+  const vf = runTool('view_frames', {session_id: 'a', seconds: [1, 3, 99]}, ctx);
+  assert.deepEqual(vf.data['seconds'], [1, 3], 'descarta instantes fuera de la duración');
+  assert.equal(runTool('view_frames', {session_id: 'c', seconds: [1]}, ctx).ok, false, 'Calle agregada: nunca fotogramas');
+});

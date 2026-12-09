@@ -8,6 +8,7 @@ import {correlateSourcesWithSessions} from './sources.ts';
 import {analyzePendulum, analyzeRamp, detectChangePoint} from '../lab/physics.ts';
 import type {BriefingAnswer, BriefingResponse} from '../cloud/client.ts';
 import {auditNumbers, buildVerificationReport, collectKnownNumbers} from './verify.ts';
+import {cleanJpegSegments} from './jpeg.ts';
 
 export interface FlowDynamics {
   sessionId: string;
@@ -54,6 +55,20 @@ export interface IntelligenceBriefing {
   verification?: {score: number; label: string; unsupported: string[]; droppedMetrics: number; discardedCitations: number};
   /** Origen de los fotogramas enviados: miniaturas de eventos o fotogramas del vídeo grabado. */
   keyframeSource?: 'eventos' | 'video';
+  /** Hojas de contacto (mosaicos con marca de tiempo) que vio Mistral. */
+  contactSheets?: number;
+  /** Lo que se ve en la grabación, descrito a partir de las viñetas y la cronología. */
+  sceneDescription?: string;
+  /** Capítulos de la grabación, con su tramo exacto. */
+  chapters?: {startSec?: number; endSec?: number; title: string; summary: string}[];
+  /** Objetos presentes y cuándo aparecen. */
+  objectInventory?: {name: string; firstSec?: number; lastSec?: number; presence: string; note: string}[];
+  /** Observaciones visuales con su instante y su fuente (fotograma, datos o ambos). */
+  visualObservations?: {atSec?: number; observation: string; source: 'fotograma' | 'datos' | 'ambos'}[];
+  /** Datos que faltarían para concluir con más seguridad. */
+  dataGaps?: string[];
+  /** Sesión principal del informe. */
+  sessionId?: string;
 }
 
 /** Analiza dinámica de flujo, dirección dominante, ráfagas/congestión y ventana pico de una sesión o vídeo. */
@@ -164,6 +179,34 @@ export function analyzeFlowDynamics(session: SessionRecord): FlowDynamics {
     windows,
     privacyMode,
     captureGrade: session.captureQuality?.grade ?? 'no medida',
+  };
+}
+
+/** Capítulos e inventario a partir de la cronología local del vídeo (sin IA): tramos de actividad/calma/oscuridad. */
+export function localVideoSections(scan: NonNullable<SessionRecord['videoScan']>): Pick<IntelligenceBriefing, 'chapters' | 'objectInventory' | 'dataGaps'> {
+  const names = {actividad: 'Actividad', calma: 'Calma', oscuro: 'Poca luz', corte: 'Cambio brusco de plano'} as const;
+  const merged: {startSec: number; endSec: number; kind: keyof typeof names}[] = [];
+  for (const seg of scan.segments) {
+    const last = merged.at(-1);
+    const short = seg.endSec - seg.startSec + scan.stepSec < scan.stepSec * 1.5 && seg.kind !== 'corte' && seg.kind !== 'oscuro';
+    if (last && (last.kind === seg.kind || short)) last.endSec = Math.max(last.endSec, seg.endSec);
+    else merged.push({...seg});
+  }
+  const objectsIn = (a: number, b: number) => {
+    const c = new Map<string, number>();
+    for (const smp of scan.samples) if (smp.t >= a - 1e-6 && smp.t <= b + 1e-6) for (const [l] of smp.objects) c.set(l, (c.get(l) ?? 0) + 1);
+    return [...c.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([l]) => l);
+  };
+  const chapters = merged.slice(0, 12).map(m => {
+    const objs = objectsIn(m.startSec, m.endSec);
+    return {startSec: m.startSec, endSec: m.endSec, title: names[m.kind],
+      summary: `${(m.endSec - m.startSec + scan.stepSec).toFixed(1)} s${objs.length ? ` · se ve: ${objs.join(', ')}` : ''}.`};
+  });
+  return {
+    chapters,
+    objectInventory: scan.inventory.slice(0, 20).map(i => ({name: i.label, firstSec: i.firstSec, lastSec: i.lastSec,
+      presence: `${Math.round(i.presence * 100)} % de la grabación`, note: i.maxCount > 1 ? `hasta ${i.maxCount} a la vez` : ''})),
+    dataGaps: scan.detector === 'ninguno' ? ['El detector de objetos no estaba disponible: la cronología solo mide luz y movimiento.'] : [],
   };
 }
 
@@ -298,6 +341,8 @@ export function buildLocalBriefing(
     createdAt: Date.now(),
     source: 'local',
     keyframesAttached: 0,
+    sessionId: focus?.id,
+    ...(focus?.videoScan ? localVideoSections(focus.videoScan) : {}),
     title,
     executiveSummary,
     situationPicture,
@@ -313,31 +358,6 @@ export function buildLocalBriefing(
       : 'Informe local basado en métricas deterministas y estadísticas; las explicaciones causales requieren contraste experimental o revisión con Mistral Large 4.',
     evidence: evidence.slice(0, 8),
   };
-}
-
-/** Elimina segmentos APP1-APP15 (EXIF, XMP, ICC) y comentarios (COM) de un JPEG real en base64. */
-function cleanJpegSegments(dataUrl: string): string {
-  const prefix = 'data:image/jpeg;base64,';
-  if (!dataUrl.startsWith(prefix)) return dataUrl;
-  try {
-    const bin = atob(dataUrl.slice(prefix.length));
-    if (bin.length < 4 || bin.charCodeAt(0) !== 0xff || bin.charCodeAt(1) !== 0xd8) return dataUrl;
-    let out = bin.slice(0, 2);
-    let i = 2;
-    while (i + 4 <= bin.length) {
-      if (bin.charCodeAt(i) !== 0xff) return dataUrl;
-      const type = bin.charCodeAt(i + 1);
-      if (type === 0xda) { out += bin.slice(i); break; }
-      const length = bin.charCodeAt(i + 2) * 256 + bin.charCodeAt(i + 3);
-      if (length < 2 || i + 2 + length > bin.length) return dataUrl;
-      const keep = !((type >= 0xe1 && type <= 0xef) || type === 0xfe);
-      if (keep) out += bin.slice(i, i + 2 + length);
-      i += 2 + length;
-    }
-    return prefix + btoa(out);
-  } catch {
-    return dataUrl;
-  }
 }
 
 /** Recoge hasta 2 fotogramas JPEG limpios (sin EXIF/ICC/comentarios) de eventos relevantes, respetando siempre privacyMode='aggregate'. */
@@ -369,6 +389,8 @@ export async function generateFrontierBriefing(
     includeKeyframes?: boolean;
     /** Fotogramas JPEG extraídos del vídeo grabado (nítidos y realzados si había poca luz); sustituyen a las miniaturas. */
     keyframes?: string[];
+    /** Hojas de contacto del vídeo (mosaicos JPEG con la marca de tiempo impresa en cada viñeta), hasta 3. */
+    contactSheets?: string[];
   },
   caller?: BriefingCaller,
 ): Promise<IntelligenceBriefing> {
@@ -378,7 +400,10 @@ export async function generateFrontierBriefing(
   const focus = opts.focusSessionId ? active.find(s => s.id === opts.focusSessionId) ?? active.at(-1) : active.at(-1);
   const allowImages = opts.includeKeyframes !== false && Boolean(focus) && focus!.privacyMode !== 'aggregate';
   const fromVideo = allowImages && opts.keyframes?.length ? opts.keyframes.slice(0, 2).map(cleanJpegSegments) : [];
-  const images = fromVideo.length ? fromVideo : selectCleanKeyframes(focus, opts.includeKeyframes !== false);
+  const sheets = allowImages && opts.contactSheets?.length ? opts.contactSheets.slice(0, 3).map(cleanJpegSegments) : [];
+  const frames = fromVideo.length ? fromVideo : selectCleanKeyframes(focus, opts.includeKeyframes !== false);
+  const images = [...sheets, ...frames].slice(0, 5);
+  const scan = focus?.privacyMode !== 'aggregate' ? focus?.videoScan : undefined;
 
   const contextPayload = {
     informe_local_base: {
@@ -406,13 +431,20 @@ export async function generateFrontierBriefing(
     })),
     fuentes_csv: opts.sources.filter(s => !s.deleted).map(s => ({nombre: s.name, filas: s.rows.length, columnas: s.columns})),
     reglas_activas: opts.rules.filter(r => !r.deleted && r.enabled).map(r => r.name),
-    fotogramas_adjuntos: images.length,
-    origen_fotogramas: fromVideo.length ? 'vídeo grabado en el dispositivo (realzado si había poca luz)' : images.length ? 'miniaturas de eventos' : 'ninguno',
+    sesion_principal: focus ? {session_id: focus.id, titulo: focus.title, duracion_s: focus.durationSec} : null,
+    cronologia_video: scan ? (await import('./videoscan.ts')).scanForModel(scan) : null,
+    hojas_de_contacto: sheets.length,
+    fotogramas_adjuntos: frames.length,
+    orden_imagenes: [
+      ...sheets.map((_, i) => `imagen ${i + 1}: hoja de contacto ${i + 1} (viñetas en orden de lectura con su segundo impreso)`),
+      ...frames.map((_, i) => `imagen ${sheets.length + i + 1}: fotograma clave`),
+    ],
+    origen_fotogramas: fromVideo.length ? 'vídeo grabado en el dispositivo (realzado si había poca luz)' : frames.length ? 'miniaturas de eventos' : 'ninguno',
   };
 
   const question = (opts.customFocus?.trim())
     || (focus
-      ? `Elabora un informe de inteligencia ejecutivo y verificable sobre «${focus.title}» (escena «${focus.sceneTag}») y su contexto en el dossier. Incluye dinámica observada, anomalías citadas al segundo exacto, hipótesis rivales y acciones concretas.`
+      ? `Elabora un informe de inteligencia exhaustivo y verificable sobre «${focus.title}» (escena «${focus.sceneTag}»). ${sheets.length ? 'Mira las hojas de contacto: describe lo que se ve, divide la grabación en capítulos y haz inventario de objetos con su segundo, contrastándolo con la cronología local. ' : ''}Incluye dinámica observada, anomalías citadas al segundo exacto, hipótesis rivales, lagunas de datos y acciones concretas.`
       : 'Elabora un informe de inteligencia ejecutivo y verificable del conjunto de sesiones disponibles.');
 
   const res = await remoteCaller(question, contextPayload, images.length ? images : undefined);
@@ -463,14 +495,30 @@ export async function generateFrontierBriefing(
     ? ` Cifras del informe sin respaldo en tus datos: ${audit.unsupported.slice(0, 5).join(', ')}${droppedMetrics ? ` (se retiraron ${droppedMetrics} métrica(s))` : ''}.`
     : '';
 
+  const focusDur = focus?.durationSec ?? Math.max(0, ...active.map(x => x.durationSec));
+  const chapters = (a.chapters ?? []).map(c => ({startSec: parseSec(c.start_sec, focusDur), endSec: parseSec(c.end_sec, focusDur), title: c.title, summary: c.summary}))
+    .filter(c => c.title.trim());
+  const objectInventory = (a.object_inventory ?? []).map(o => ({name: o.name, firstSec: parseSec(o.first_sec, focusDur), lastSec: parseSec(o.last_sec, focusDur), presence: o.presence, note: o.note}))
+    .filter(o => o.name.trim());
+  const visualObservations = (a.visual_observations ?? []).map(v => ({atSec: parseSec(v.at_sec, focusDur), observation: v.observation, source: v.source}))
+    .filter(v => v.observation.trim());
+  if (focus) for (const v of visualObservations) if (v.atSec !== undefined) evidence.push({sessionId: focus.id, sessionTitle: focus.title, atSec: v.atSec, note: v.observation});
+
   return {
     id: `brf:${Date.now().toString(36)}`,
     createdAt: Date.now(),
     source: 'mistral_frontier',
+    sessionId: focus?.id,
+    contactSheets: sheets.length,
+    sceneDescription: a.scene_description?.trim() || undefined,
+    chapters,
+    objectInventory,
+    visualObservations,
+    dataGaps: (a.data_gaps ?? []).filter(x => x.trim()),
     model: res.model,
     costMicroUsd: res.cost,
     cached: res.cached,
-    keyframesAttached: images.length,
+    keyframesAttached: frames.length,
     title: a.title || local.title,
     executiveSummary: a.executive_summary || local.executiveSummary,
     situationPicture: a.situation_picture || local.situationPicture,
@@ -483,7 +531,7 @@ export async function generateFrontierBriefing(
     confidence: a.confidence,
     uncertainty: (a.uncertainty || local.uncertainty) + verificationNote,
     refusal: a.refusal || undefined,
-    evidence: evidence.length ? evidence.slice(0, 10) : local.evidence,
+    evidence: evidence.length ? evidence.slice(0, 16) : local.evidence,
     verification: {score: report.score, label: report.label, unsupported: report.unsupported, droppedMetrics, discardedCitations},
     keyframeSource: fromVideo.length ? 'video' : images.length ? 'eventos' : undefined,
   };
@@ -505,6 +553,10 @@ export function exportBriefingMarkdown(b: IntelligenceBriefing): string {
     '## Panorama de situación',
     b.situationPicture,
     '',
+    ...(b.sceneDescription ? ['## Lo que se ve', b.sceneDescription, ''] : []),
+    ...(b.chapters?.length ? ['## Capítulos', ...b.chapters.map(c => `- **${c.startSec ?? '?'}–${c.endSec ?? '?'} s · ${c.title}:** ${c.summary}`), ''] : []),
+    ...(b.objectInventory?.length ? ['## Objetos en la grabación', ...b.objectInventory.map(o => `- **${o.name}** (${o.firstSec ?? '?'}–${o.lastSec ?? '?'} s): ${[o.presence, o.note].filter(Boolean).join(' · ')}`), ''] : []),
+    ...(b.visualObservations?.length ? ['## Observaciones visuales', ...b.visualObservations.map(v => `- **${v.atSec ?? '?'} s** (${v.source}): ${v.observation}`), ''] : []),
     '## Métricas clave',
     ...b.keyMetrics.map(m => `- **${m.label}:** ${m.value} — ${m.context}`),
     '',
@@ -524,6 +576,7 @@ export function exportBriefingMarkdown(b: IntelligenceBriefing): string {
     '## Próximos pasos recomendados',
     ...b.recommendedActions.map((act, i) => `${i + 1}. ${act}`),
     '',
+    ...(b.dataGaps?.length ? ['## Qué falta para concluir', ...b.dataGaps.map(g => `- ${g}`), ''] : []),
     '## Incertidumbre y límites',
     b.uncertainty,
     '',
@@ -563,6 +616,10 @@ export function exportBriefingHtml(b: IntelligenceBriefing): string {
   <div class="meta">AXIOM · ${esc(new Date(b.createdAt).toLocaleString('es'))} · Motor: ${esc(b.source === 'mistral_frontier' ? `${b.model ?? 'Mistral Large 4'}` : 'Local')} · Confianza: ${esc(b.confidence)}</div>
   <p style="font-size:17px;font-weight:500">${esc(b.executiveSummary)}</p>
   <p style="color:#424245">${esc(b.situationPicture)}</p>
+  ${b.sceneDescription ? `<h2>Lo que se ve</h2><p>${esc(b.sceneDescription)}</p>` : ''}
+  ${b.chapters?.length ? `<h2>Capítulos</h2><ul>${b.chapters.map(c => `<li><strong>${c.startSec ?? '?'}–${c.endSec ?? '?'} s · ${esc(c.title)}:</strong> ${esc(c.summary)}</li>`).join('')}</ul>` : ''}
+  ${b.objectInventory?.length ? `<h2>Objetos en la grabación</h2><ul>${b.objectInventory.map(o => `<li><strong>${esc(o.name)}</strong> (${o.firstSec ?? '?'}–${o.lastSec ?? '?'} s): ${esc([o.presence, o.note].filter(Boolean).join(' · '))}</li>`).join('')}</ul>` : ''}
+  ${b.visualObservations?.length ? `<h2>Observaciones visuales</h2><ul>${b.visualObservations.map(v => `<li><strong>${v.atSec ?? '?'} s</strong> (${esc(v.source)}): ${esc(v.observation)}</li>`).join('')}</ul>` : ''}
   <h2>Métricas clave</h2>
   <div class="grid">${b.keyMetrics.map(m => `<div class="kpi"><small>${esc(m.label)}</small><b>${esc(m.value)}</b><small>${esc(m.context)}</small></div>`).join('')}</div>
   <h2>Hitos temporales</h2>
@@ -573,6 +630,7 @@ export function exportBriefingHtml(b: IntelligenceBriefing): string {
   <ul>${b.causalHypotheses.map(h => `<li><strong>[${esc(h.status)}] ${esc(h.title)}:</strong> ${esc(h.statement)}</li>`).join('')}</ul>
   <h2>Próximos pasos</h2>
   <ul>${b.recommendedActions.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+  ${b.dataGaps?.length ? `<h2>Qué falta para concluir</h2><ul>${b.dataGaps.map(g => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}
   <h2>Incertidumbre</h2>
   <div class="note">${esc(b.uncertainty)}</div>
 </main>

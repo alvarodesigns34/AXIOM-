@@ -58,8 +58,9 @@ test('confirmar, rechazar y corregir cambian lo que AXIOM decide después', asyn
   expect(after).toMatch(/No lo conozco|No es |Parece |¿/);
   expect(after).not.toMatch(/^(¿?(Mi taza|Adaptador)\??)(\s|$)/);
 
-  // 4. Evolución refleja las respuestas, separadas de la evaluación independiente.
-  await page.getByRole('button', {name: 'Evolución'}).click();
+  // 4. Evolución (desde Memoria) refleja las respuestas, separadas de la evaluación independiente.
+  await page.getByRole('button', {name: 'Memoria'}).click();
+  await page.getByRole('dialog', {name: 'Memoria'}).getByRole('button', {name: 'Evolución'}).click();
   const evo = page.getByRole('dialog', {name: 'Evolución'});
   await expect(evo.getByText('Interpretaciones respondidas')).toBeVisible();
   await expect(evo.locator('dt:has-text("Interpretaciones respondidas") + dd')).toHaveText('3');

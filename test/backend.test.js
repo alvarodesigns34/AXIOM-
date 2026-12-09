@@ -209,6 +209,11 @@ test('validación de respuestas: esquema estricto y límites', () => {
     title: 'Informe calle',
     executive_summary: 'Flujo concentrado en ráfagas.',
     situation_picture: '14 pasos en 120 s.',
+    scene_description: 'Acera con farolas y escaparates.',
+    chapters: [{start_sec: '0', end_sec: '60', title: 'Calma', summary: 'Poco flujo.'}],
+    object_inventory: [{name: 'farola', first_sec: '0', last_sec: '120', presence: 'constante', note: ''}],
+    visual_observations: [{at_sec: '12.5', observation: 'Grupo de personas cruzando', source: 'ambos'}],
+    data_gaps: ['Sin escala métrica'],
     key_metrics: [{label: 'Flujo', value: '7/min', context: 'agregado'}],
     timeline_highlights: [{session_id: 'ses:1', at_sec: '12.5', title: 'Pico', detail: 'Ráfaga', severity: 'notable'}],
     anomalies: [{title: 'Retención', explanation: 'Congestión breve', session_id: 'ses:1', at_sec: '45'}],
@@ -290,4 +295,25 @@ test('las instrucciones de Mistral (axiom-edge-3) cubren poca luz, evidencia pre
   assert.match(sys('briefing'), /retira las métricas sin respaldo/);
   assert.match(sys('investigate'), /mismo redondeo/);
   for (const mode of ['identify', 'agent_step', 'briefing', 'investigate']) assert.match(sys(mode), /DATOS NO CONFIABLES/);
+});
+
+test('fábrica: tareas cerradas, modelos permitidos y token con hash en la base de datos', async t => {
+  const {parseFabrica, fabricaSchemas} = await import('../supabase/functions/axiom/handler.js');
+  assert.throws(() => parseFabrica({modo: 'libre', tarea: 'x'}));
+  assert.throws(() => parseFabrica({modo: 'etiquetar', tarea: 'x', imagenes: []}));
+  const job = parseFabrica({modo: 'vocabulario', modelo: 'gpt-x', tarea: [{id: '/m/01', en: 'Mug'}]});
+  assert.equal(job.model, 'mistral-small-2603');
+  assert.equal(fabricaSchemas.vocabulario.properties.items.items.required.includes('incluir'), true);
+  const db = await database();
+  t.after(() => db.close());
+  const own = crypto.randomUUID();
+  await db.query("insert into auth.users values ($1,'dueno@example.com',now())", [own]);
+  const hash = 'a'.repeat(64);
+  assert.equal((await db.query('select public.axiom_fabrica_status($1) as r', [hash])).rows[0].r.ok, false);
+  await db.query("insert into axiom_private.config values ('fabrica_token_hash', to_jsonb($1::text))", [hash]);
+  const ok = (await db.query('select public.axiom_fabrica_status($1) as r', [hash])).rows[0].r;
+  assert.equal(ok.ok, true);
+  assert.equal(ok.owner_id, own);
+  assert.equal(Number(ok.cap), 600000);
+  assert.equal((await db.query('select public.axiom_fabrica_status($1) as r', ['b'.repeat(64)])).rows[0].r.ok, false);
 });

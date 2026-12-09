@@ -1,4 +1,4 @@
-# Estado del trabajo (relevo técnico · 2026-12-08)
+# Estado del trabajo (relevo técnico · 2026-12-09)
 
 > **Documento de entrada para cualquier sesión nueva (sin contexto previo).**  
 > **Rama principal y única fuente de producción:** `main` (Etapa 16 por Claude Code sobre `28bd775`).  
@@ -7,7 +7,19 @@
 
 ---
 
-## 0. Etapa 16 (Claude Code, 2026-12-08): estética, HUD, Grabar, noche e inteligencia verificada
+## 0. Etapa 17 (Claude Code, 2026-12-09): portada nueva y Mistral que ve las grabaciones
+
+- **Portada rediseñada (Fase A):** la pantalla de inicio es ahora el archivo de observaciones: «Tus observaciones», un visor oscuro «Abrir cámara» como único gesto, acciones «Usar una foto» e «Investigar», lista de recientes que abre el informe de cada grabación y la memoria con acceso a Evolución. La barra superior solo aparece con la cámara activa (botón «Inicio»). Neutros `#f5f5f7` / `#1d1d1f` y un único acento `#0066cc`; cristal solo sobre la cámara.
+- **Escáner de grabaciones en el dispositivo (0 USD)** ([`src/intelligence/videoscan.ts`](../src/intelligence/videoscan.ts)): al detener una grabación se recorre el vídeo (~1 muestra/s) con luz, movimiento, cortes de plano y objetos (EfficientDet sin personas) → cronología, tramos e inventario guardados en la sesión. Genera **hojas de contacto** (mosaicos ≤ 1024 px con la marca de tiempo impresa en cada viñeta) y fotogramas sueltos para el agente.
+- **Búsqueda verificada en el vídeo:** cada salto comprueba que el vídeo llegó al instante pedido y que el fotograma está pintado; si no, el fotograma se descarta. Antes se enviaba en silencio el fotograma anterior con la marca nueva (fallo hallado en la prueba en vivo: el «7,0 s» era el del segundo 2).
+- **JPEG sin perfil ICC:** Chrome incrusta un segmento APP2 en los JPEG del lienzo y el servidor lo rechaza; la limpieza (`src/intelligence/jpeg.ts`) se aplica ahora a todas las hojas y fotogramas, no solo a los del informe.
+- **Informe con Mistral que ve la grabación:** envía la cronología, hasta 3 hojas de contacto y 2 fotogramas, y devuelve descripción de la escena, capítulos, inventario de objetos, observaciones visuales y lagunas. Se guarda por sesión. **Medido en vivo** (grabación simulada de 15,6 s con 6 fotos reales de la partición *validation* de Open Images): Large 4 describió los 7 planos, corrigió al detector local («camión» y «barco» eran un coche abandonado) y encontró lo que el dispositivo no detectó (ave roja, magnolio, escultura de dragones). Coste: **0,037 USD por informe** (6013 tokens de entrada, 6871 de salida, 68 s).
+- **Agente con 18 herramientas**, entre ellas `view_frames`, `search_timeline`, `inventory_objects` y `search_all_recordings`: el agente pide fotogramas y los recibe en el paso siguiente. Medido en vivo: 0,014 USD por paso con 3 fotogramas.
+- **Servidor:** Edge Function `axiom` **v17** (`axiom-edge-5`) y migración `20261209000002_axiom_v6_informe_largo.sql` (salida máxima de 8000 tokens). El informe usa `reasoning_effort: low`: con `medium` o con el valor por defecto, Large 4 gastaba los 8000 tokens razonando y no llegaba a escribir el JSON (dos intentos fallidos medidos: 0,025 y 0,042 USD). La ruta privada de fábrica (`x-axiom-action: fabrica`, con token cuyo hash está en `axiom_private.config` y tope propio de 0,60 USD) admite los modos `informe` y `agente` para probar sin cuenta de usuario y devuelve un diagnóstico cuando falla.
+- **Gasto Mistral acumulado a 2026-12-09:** **0,324 USD** de 1,00 USD; de ellos, 0,198 USD en la fábrica (0,078 USD de vocabulario y 0,120 USD de pruebas de informe y agente).
+- **Pendiente (honestidad):** nada de esto se ha medido aún en un iPad A16 ni en un iPhone 13 físicos. El entrenamiento de vocabulario abierto con SigLIP 2 (Fase C) está en curso y todavía no está publicado.
+
+## 0b. Etapa 16 (Claude Code, 2026-12-08): estética, HUD, Grabar, noche e inteligencia verificada
 
 - **Visor estilo Cámara de iOS:** selector **Identificar · Grabar · Medir**, disparador contextual, contador de grabación e interruptor Personal/Agregado; tipografía del sistema, paleta agrupada de iOS y controles de 44 px.
 - **Modo Grabar:** graba el vídeo real (solo modo personal, solo en el dispositivo), lo enlaza a la sesión y al detener abre el Informe de esa grabación. En Calle agregada nunca se guarda vídeo.

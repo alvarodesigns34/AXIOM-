@@ -11,7 +11,7 @@ import {liveConcepts} from '../memory/knowledge.ts';
 import {modelStates, probe} from '../perception/models.ts';
 import {currentUser} from '../cloud/client.ts';
 import {syncState} from './sync.ts';
-import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconCube, IconPulse, IconRadar, IconShield, IconMoon, AxiomMark, Lens} from './icons.tsx';
+import {IconAsk, IconMemory, IconSettings, IconTeach, IconImage, IconCamera, IconCube, IconPulse, IconRadar, IconShield, IconMoon, IconBack, IconVideo, AxiomMark} from './icons.tsx';
 import {Sheets} from './Sheets.tsx';
 import {lab, tap as labTap} from '../lab/lab.ts';
 import {priorVisual, setPriorEnabled, priorActive} from '../perception/experimental.ts';
@@ -121,6 +121,8 @@ export function App() {
         sizeBytes: video.blob.size, mimeType: video.mimeType, totalDurationSec: saved.durationSec, persistedLocally: stored.persisted}};
       await updateSessionRecord(session);
       if (!stored.persisted && stored.reason) toast(stored.reason, 'info', 6000);
+      // Cronología, inventario y tramos de la grabación, en segundo plano y en el dispositivo (0 USD).
+      if (stored.persisted) void import('../intelligence/videoscan.ts').then(m => m.ensureVideoScan(session)).catch(() => {});
     }
     if (openAfter) {
       toast(`Grabación analizada: ${session.summary.headline}`, 'success');
@@ -158,6 +160,14 @@ export function App() {
       toast(`Sesión recuperada (${recovered.durationSec.toFixed(0)} s) con hueco anotado.`, 'success');
       open('investigate', recovered.id);
     }
+  }
+
+  /** Vuelve a la portada: cierra la cámara (guardando una grabación en curso) o descarta la foto. */
+  function goHome() {
+    if (cameraState.value === 'on') stopCamera();
+    still.value = null;
+    live.clearStill();
+    live.select(null);
   }
 
   function stopCamera() {
@@ -262,23 +272,25 @@ export function App() {
       )}
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => { void pickPhoto((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ''; }} />
 
-      <div class="topbar">
-        <div class={'wordmark' + (active ? ' compact' : '')}><AxiomMark /><span>AXIOM</span></div>
+      {active && <div class="topbar">
+        <button class="home-btn" onClick={goHome} aria-label="Volver al inicio"><IconBack /><span>Inicio</span></button>
         <div class="chips">
           {!online.value && <span class="chip"><span class="dot warn" />Sin conexión</span>}
-          {active && live.lowLight.value.active && <span class="chip night" title="Realce nocturno activo"><IconMoon />Poca luz</span>}
+          {live.lowLight.value.active && <span class="chip night" title="Realce nocturno activo"><IconMoon />Poca luz</span>}
           {model?.status === 'downloading' && <span class="chip num">Motor {Math.round(model.progress * 100)} %</span>}
           {priorModel?.status === 'downloading' && <span class="chip num">Visual {Math.round(priorModel.progress * 100)} %</span>}
           {user && sync.pending > 0 && <span class="chip"><span class="dot warn" />{sync.pending}</span>}
           <div class="tool-pill">
+            <button class="icon-btn" title="Escena" aria-label="Escena" onClick={() => open('scene')}><IconCube /></button>
             <button class="icon-btn" title="Investigar" aria-label="Investigar" onClick={() => open('investigate')}><IconRadar /></button>
-            {active && <button class="icon-btn" title="Escena" aria-label="Escena" onClick={() => open('scene')}><IconCube /></button>}
-            <button class="icon-btn" title="Evolución" aria-label="Evolución" onClick={() => open('evolution')}><IconPulse /></button>
-            {active && <button class="icon-btn" title={still.value ? 'Abrir cámara' : 'Elegir una foto'} aria-label={still.value ? 'Abrir cámara' : 'Elegir una foto'} onClick={() => still.value ? void startCamera() : fileRef.current?.click()}>{still.value ? <IconCamera /> : <IconImage />}</button>}
+            <button class="icon-btn" title={still.value ? 'Abrir cámara' : 'Elegir una foto'} aria-label={still.value ? 'Abrir cámara' : 'Elegir una foto'} onClick={() => still.value ? void startCamera() : fileRef.current?.click()}>{still.value ? <IconCamera /> : <IconImage />}</button>
             <button class="icon-btn" title="Ajustes" aria-label="Ajustes" onClick={() => open('settings')}><IconSettings /></button>
           </div>
         </div>
-      </div>
+      </div>}
+      {!active && (model?.status === 'downloading' || priorModel?.status === 'downloading') && (
+        <div class="home-progress num" role="status">Preparando el reconocimiento · {Math.round(((priorModel?.status === 'downloading' ? priorModel.progress : model?.progress) ?? 0) * 100)} %</div>
+      )}
 
       {/* Estado de grabación en curso, como el contador de la Cámara de iOS */}
       {active && obs.active && (
@@ -403,6 +415,30 @@ function captionFor(active: boolean, rec: live.Recognition | null, label: string
   return 'Apunta a un objeto, o elige Grabar o Medir.';
 }
 
+/** Fecha relativa breve en español: «hoy, 14:05», «ayer», «hace 3 días» o la fecha. */
+export function relativeDay(ts: number, now = Date.now()) {
+  const d = new Date(ts), today = new Date(now);
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((startOf(today) - startOf(d)) / 86_400_000);
+  const hm = d.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
+  if (days <= 0) return 'Hoy, ' + hm;
+  if (days === 1) return 'Ayer, ' + hm;
+  if (days < 7) return `Hace ${days} días`;
+  return d.toLocaleDateString('es-ES', {day: 'numeric', month: 'short', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric'});
+}
+
+/** Duración legible: «48 s», «3 min 12 s», «1 h 05 min». */
+export function humanDuration(sec: number) {
+  const s = Math.max(0, Math.round(sec));
+  if (s < 60) return s + ' s';
+  if (s < 3600) return `${Math.floor(s / 60)} min${s % 60 ? ' ' + (s % 60) + ' s' : ''}`;
+  return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')} min`;
+}
+
+/**
+ * Portada: tu archivo de observaciones. Un visor oscuro (la única superficie oscura de la página) abre la cámara;
+ * debajo, las grabaciones recientes llevan directamente a su informe y la memoria resume lo aprendido.
+ */
 function Intro({
   state, hasDraft, draftSec, onRecover, onDiscardDraft, onCamera, onPhoto, onInvestigate,
 }: {
@@ -417,95 +453,115 @@ function Intro({
 }) {
   const allSessions = liveSessions.value;
   const sessionCount = allSessions.length;
-  const latest = allSessions[0] ?? null;
+  const recent = allSessions.slice(0, 5);
   const updatedSaved = savedInvestigations.value.filter(x => x.changedSinceSave).length;
+  const totalSec = allSessions.reduce((a, s) => a + s.durationSec, 0);
+  const totalEvents = allSessions.reduce((a, s) => a + s.summary.eventCount, 0);
   const anomalyTotal = allSessions.reduce((a, s) => a + s.summary.anomalyCount, 0);
+  const concepts = learnedCount.value;
 
   return (
-    <section class="intro">
-      <Lens />
-      <div class="intro-main">
-        <span class="eyebrow">Plataforma de inteligencia experimental</span>
-        <h1>Observa, mide e investiga.</h1>
-        <p>Convierte tu cámara y tus datos en un espacio de investigación en iPad e iPhone: detecta cambios, contrasta causas y pregunta días después con evidencia verificable.</p>
-
-        {hasDraft && (
-          <div class="recovery-banner" role="alert">
-            <div>
-              <strong>Sesión interrumpida recuperable ({draftSec.toFixed(0)} s)</strong>
-              <p class="faint">
-                La observación se detuvo inesperadamente
-                {interruptedDraft.value?.objectCount ? ` con ${interruptedDraft.value.objectCount} elemento(s)` : ''}
-                {interruptedDraft.value?.privacyMode === 'aggregate' ? ' en modo agregado (sin trayectorias individuales)' : ''}.
-                Puedes guardarla anotando el hueco.
-              </p>
-            </div>
-            <div class="row">
-              <button type="button" class="btn small primary" onClick={onRecover}>Recuperar</button>
-              <button type="button" class="btn small ghost" onClick={onDiscardDraft}>Descartar</button>
-            </div>
-          </div>
-        )}
-
-        <div class="pill-row" aria-hidden="true">
-          <span class="pill">En el dispositivo</span>
-          <span class="pill">Sin conexión</span>
-          <span class="pill"><IconShield />Privado y auditable</span>
+    <section class="home">
+      <header class="home-bar">
+        <div class="wordmark"><AxiomMark /><span>AXIOM</span></div>
+        <div class="row">
+          {!online.value && <span class="status"><span class="dot warn" aria-hidden="true" />Sin conexión</span>}
+          <button class="settings-btn" onClick={() => open('settings')}><IconSettings />Ajustes</button>
         </div>
+      </header>
 
-        {cameraMessage.value && <p role="alert" style={{color: 'var(--danger)'}}>{cameraMessage.value}</p>}
+      <div class="home-grid">
+        <div class="home-lead">
+          <h1>{sessionCount ? 'Tus observaciones' : '¿Qué quieres observar?'}</h1>
+          <p class="home-sub">
+            {sessionCount
+              ? `${sessionCount} ${sessionCount === 1 ? 'grabación' : 'grabaciones'} · ${humanDuration(totalSec)} observados · ${totalEvents} ${totalEvents === 1 ? 'evento' : 'eventos'}${anomalyTotal ? ` · ${anomalyTotal} ${anomalyTotal === 1 ? 'anomalía' : 'anomalías'}` : ''}`
+              : 'Apunta la cámara: AXIOM reconoce lo que ve, graba lo que ocurre y redacta un informe con cada prueba enlazada.'}
+          </p>
 
-        <div class="actions">
-          <div class="intro-primary-grid">
-            <button class="btn primary" onClick={onCamera} disabled={state === 'starting'}>
-              <IconCamera />{state === 'starting' ? 'Abriendo cámara…' : 'Abrir cámara'}
-            </button>
-            <button class="btn" onClick={() => onInvestigate()}>
-              <IconRadar />{sessionCount ? `Investigar (${sessionCount})` : 'Investigar'}
-            </button>
-          </div>
-          <button class="btn ghost" onClick={onPhoto}><IconImage />Usar una foto</button>
-        </div>
-
-        <p class="meta num">
-          {learnedCount.value ? learnedCount.value + (learnedCount.value === 1 ? ' concepto' : ' conceptos') + ' en tu memoria' : 'Memoria vacía'}
-          {sessionCount ? ` · ${sessionCount} ${sessionCount === 1 ? 'sesión' : 'sesiones'}` : ''}
-          {anomalyTotal ? ` · ${anomalyTotal} anomalía(s)` : ''}
-          {updatedSaved ? ` · ${updatedSaved} investigación(es) actualizada(s)` : ''}
-          {' '}· v{import.meta.env.VITE_APP_VERSION ?? 'dev'}
-        </p>
-      </div>
-
-      {/* Tarjeta editorial de acceso directo en iPad horizontal */}
-      <aside class="intro-aside" aria-label="Resumen del espacio de trabajo">
-        <div class="card hero-card">
-          <span class="eyebrow">{latest ? 'Última sesión registrada' : 'Espacio de trabajo iPad'}</span>
-          {latest ? (
-            <>
-              <p class="answer-title">{latest.title}</p>
-              <p class="muted">{latest.summary.headline}</p>
-              <div class="stats">
-                <div><strong class="num">{latest.durationSec.toFixed(1)} s</strong><span>duración</span></div>
-                <div><strong class="num">{latest.summary.eventCount}</strong><span>eventos</span></div>
-                <div><strong class="num">{latest.summary.anomalyCount}</strong><span>anomalías</span></div>
+          {hasDraft && (
+            <div class="recovery-banner" role="alert">
+              <div>
+                <strong>Grabación interrumpida ({draftSec.toFixed(0)} s)</strong>
+                <p class="faint">
+                  Se detuvo de forma inesperada
+                  {interruptedDraft.value?.objectCount ? ` con ${interruptedDraft.value.objectCount} elemento(s)` : ''}
+                  {interruptedDraft.value?.privacyMode === 'aggregate' ? ' en Calle agregada' : ''}.
+                  Puedes guardarla; el hueco quedará anotado.
+                </p>
               </div>
-              <button type="button" class="btn primary" onClick={() => onInvestigate(latest.id)}>
-                Abrir mesa de investigación
-              </button>
-            </>
-          ) : (
-            <>
-              <p class="answer-title">Mesa lista en horizontal</p>
-              <p class="muted">
-                Explora sesiones en tres paneles sincronizados, dibuja zonas y líneas de cruce con el dedo, importa vídeos grabados o compara dos ensayos lado a lado.
-              </p>
-              <button type="button" class="btn primary" onClick={() => onInvestigate()}>
-                Explorar o cargar ejemplo
-              </button>
-            </>
+              <div class="row">
+                <button type="button" class="btn small primary" onClick={onRecover}>Recuperar</button>
+                <button type="button" class="btn small ghost" onClick={onDiscardDraft}>Descartar</button>
+              </div>
+            </div>
           )}
+
+          {cameraMessage.value && <p role="alert" class="home-alert">{cameraMessage.value}</p>}
+
+          <button class="viewfinder" onClick={onCamera} disabled={state === 'starting'}>
+            <i /><i /><i /><i />
+            <span class="viewfinder-label"><IconCamera />{state === 'starting' ? 'Abriendo cámara…' : 'Abrir cámara'}</span>
+            <span class="viewfinder-modes" aria-hidden="true">Identificar · Grabar · Medir</span>
+          </button>
+
+          <div class="home-actions">
+            <button class="btn" onClick={onPhoto}><IconImage />Usar una foto</button>
+            <button class="btn" onClick={() => onInvestigate()}><IconRadar />{sessionCount ? `Investigar (${sessionCount})` : 'Investigar'}</button>
+          </div>
         </div>
-      </aside>
+
+        <div class="home-side">
+          <section class="home-section" aria-labelledby="home-recent">
+            <div class="row-between">
+              <h2 id="home-recent">Recientes</h2>
+              {sessionCount > recent.length && <button type="button" class="link-inline" onClick={() => onInvestigate()}>Ver todas</button>}
+            </div>
+            {recent.length ? (
+              <ul class="session-list">
+                {recent.map(s => (
+                  <li key={s.id}>
+                    <button type="button" class="session-row" onClick={() => onInvestigate(s.id + '|briefing')}>
+                      <span class={'session-glyph' + (s.summary.anomalyCount ? ' alert' : '')} aria-hidden="true">
+                        {s.mode === 'video' || s.videoName ? <IconVideo /> : <IconPulse />}
+                      </span>
+                      <span class="session-text">
+                        <strong>{s.title}</strong>
+                        <span class="num">{relativeDay(s.startedAt)} · {humanDuration(s.durationSec)} · {s.summary.eventCount} {s.summary.eventCount === 1 ? 'evento' : 'eventos'}</span>
+                      </span>
+                      {s.summary.anomalyCount > 0
+                        ? <span class="status bad num">{s.summary.anomalyCount} {s.summary.anomalyCount === 1 ? 'anomalía' : 'anomalías'}</span>
+                        : <span class="chev" aria-hidden="true">›</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div class="home-empty">
+                <p>Aún no hay grabaciones. En la cámara elige <strong>Grabar</strong>: al detener, AXIOM analiza cada segundo y Mistral redacta el informe.</p>
+                <button type="button" class="link-inline" onClick={() => onInvestigate()}>Ver un ejemplo completo</button>
+              </div>
+            )}
+          </section>
+
+          <section class="home-section" aria-labelledby="home-memory">
+            <h2 id="home-memory">Memoria</h2>
+            <div class="memory-row">
+              <div>
+                <strong class="num">{concepts ? concepts + (concepts === 1 ? ' concepto' : ' conceptos') + ' en tu memoria' : 'Memoria vacía'}</strong>
+                <span>{concepts ? 'Reconoce lo que le enseñaste, en este dispositivo y sin conexión.' : 'Enséñale tus objetos con el botón + de la cámara.'}</span>
+              </div>
+              <div class="row">
+                <button type="button" class="btn small ghost" onClick={() => open('memory')}><IconMemory />Ver</button>
+                <button type="button" class="btn small ghost" onClick={() => open('evolution')}><IconPulse />Evolución</button>
+              </div>
+            </div>
+            {updatedSaved > 0 && <p class="faint">{updatedSaved} {updatedSaved === 1 ? 'investigación guardada tiene' : 'investigaciones guardadas tienen'} datos nuevos.</p>}
+          </section>
+
+          <p class="home-meta num">Procesa en este dispositivo · Mistral solo si lo pides · v{import.meta.env.VITE_APP_VERSION ?? 'dev'}</p>
+        </div>
+      </div>
     </section>
   );
 }

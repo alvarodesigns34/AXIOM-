@@ -1,4 +1,4 @@
-// Catálogo de 14 herramientas analíticas componibles de AXIOM.
+// Catálogo de 18 herramientas analíticas componibles de AXIOM (14 analíticas + 4 de vídeo).
 // - Nunca sustituye en silencio una escena inexistente por otras sesiones: hace explícita la carencia.
 // - Valida TODA cita temporal contra [0, session.durationSec] para impedir marcas fuera de la duración real.
 // - Incluye `disentangle_causes` (luz vs encuadre vs sensor) y `compare_two_sessions` (comparación sincronizada).
@@ -23,7 +23,11 @@ export type ToolName =
   | 'evaluate_rule_retroactive'
   | 'query_knowledge_graph'
   | 'design_discriminating_experiment'
-  | 'generate_intelligence_briefing';
+  | 'generate_intelligence_briefing'
+  | 'search_timeline'
+  | 'inventory_objects'
+  | 'search_all_recordings'
+  | 'view_frames';
 
 export interface ToolContext {
   sessions: SessionRecord[];
@@ -57,6 +61,10 @@ export const TOOL_CATALOG: {name: ToolName; description: string; args: string}[]
   {name: 'query_knowledge_graph', description: 'Recorre entidades, relaciones, hipótesis y procedencia alrededor de un término o escena.', args: '{query}'},
   {name: 'design_discriminating_experiment', description: 'Propone qué observación o experimento concreto permite distinguir entre dos explicaciones rivales.', args: '{explanationA?, explanationB?, sceneTag?}'},
   {name: 'generate_intelligence_briefing', description: 'Genera un informe estructurado ejecutivo (métricas, hitos, anomalías e hipótesis rivales) para una sesión o escena.', args: '{sessionId?, sceneTag?}'},
+  {name: 'search_timeline', description: 'Busca en la cronología segundo a segundo de una grabación: un objeto («taza»), «oscuro», «movimiento», «calma» o «corte».', args: '{session_id, query}'},
+  {name: 'inventory_objects', description: 'Inventario de objetos de una grabación: primera y última aparición, presencia y máximo simultáneo.', args: '{session_id}'},
+  {name: 'search_all_recordings', description: 'Busca un objeto o palabra en todas las grabaciones (cronologías, eventos y títulos) y devuelve dónde y cuándo aparece.', args: '{query}'},
+  {name: 'view_frames', description: 'Te enseña fotogramas reales del vídeo en los instantes pedidos (hasta 4); llegan adjuntos en el paso siguiente.', args: '{session_id, seconds: number[]}'},
 ];
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -951,6 +959,63 @@ export function runTool(
         evidence: brief.evidence,
         uncertainty: brief.uncertainty,
       });
+    }
+    case 'search_timeline':
+    case 'inventory_objects':
+    case 'view_frames': {
+      const id = String(rawArgs['session_id'] ?? rawArgs['sessionId'] ?? '');
+      const session = ctx.sessions.find(x => x.id === id && !x.deleted)
+        ?? (!id ? ctx.sessions.filter(x => !x.deleted && x.videoScan).sort((a, b) => b.startedAt - a.startedAt)[0] : undefined);
+      if (!session) {
+        return {tool: name, ok: false, summary: `No existe la sesión «${id}».`, data: {sesiones: ctx.sessions.filter(x => !x.deleted).slice(-8).map(x => ({id: x.id, titulo: x.title}))}, evidence: [], missingData: 'session_id'};
+      }
+      if (name === 'view_frames') {
+        const secs = (Array.isArray(rawArgs['seconds']) ? rawArgs['seconds'] : [rawArgs['seconds']])
+          .map(Number).filter(n => Number.isFinite(n) && n >= 0 && n <= session.durationSec + 0.05).slice(0, 4);
+        if (session.privacyMode === 'aggregate') return {tool: name, ok: false, summary: 'Calle agregada: esta sesión no guarda vídeo ni fotogramas.', data: {}, evidence: []};
+        return finalize({tool: name, ok: secs.length > 0, summary: secs.length ? `Fotogramas solicitados en ${secs.map(x => x.toFixed(1)).join(', ')} s de «${session.title}».` : 'Ningún instante válido dentro de la duración de la grabación.',
+          data: {session_id: session.id, seconds: secs}, evidence: secs.map(t => ({sessionId: session.id, sessionTitle: session.title, atSec: t, note: 'Fotograma revisado por Mistral'}))});
+      }
+      const scan = session.videoScan;
+      if (!scan) return {tool: name, ok: false, summary: `«${session.title}» no tiene cronología de vídeo (sin vídeo local o aún sin analizar).`, data: {session_id: session.id}, evidence: [], missingData: 'videoScan'};
+      if (name === 'inventory_objects') {
+        return finalize({tool: name, ok: true,
+          summary: scan.inventory.length
+            ? `En «${session.title}» aparecen: ${scan.inventory.slice(0, 8).map(i => `${i.label} (${i.firstSec.toFixed(1)}–${i.lastSec.toFixed(1)} s)`).join(', ')}.`
+            : `El detector no encontró objetos en «${session.title}» (solo luz y movimiento).`,
+          data: {session_id: session.id, inventario: scan.inventory.slice(0, 25), tramos: scan.segments.slice(0, 30), detector: scan.detector},
+          evidence: scan.inventory.slice(0, 4).map(i => ({sessionId: session.id, sessionTitle: session.title, atSec: i.firstSec, note: `Primera aparición de ${i.label}`}))});
+      }
+      const q = norm(String(rawArgs['query'] ?? ''));
+      const hits = scan.samples.filter(smp => {
+        if (!q) return smp.cut || smp.motion > 0;
+        if (q.includes('oscur')) return smp.luma < 0.12;
+        if (q.includes('corte') || q.includes('plano')) return Boolean(smp.cut);
+        if (q.includes('movim') || q.includes('activ')) return smp.motion >= 0.02;
+        if (q.includes('calma') || q.includes('quiet')) return smp.motion < 0.006;
+        return smp.objects.some(([l]) => norm(l).includes(q) || q.includes(norm(l)));
+      });
+      return finalize({tool: name, ok: true,
+        summary: hits.length ? `«${q}» aparece en ${hits.length} de ${scan.samples.length} instantes de «${session.title}», entre ${hits[0]!.t.toFixed(1)} y ${hits.at(-1)!.t.toFixed(1)} s.` : `«${q}» no aparece en la cronología de «${session.title}».`,
+        data: {session_id: session.id, coincidencias: hits.slice(0, 40).map(h => ({t: h.t, luz: h.luma, mov: h.motion, obj: h.objects})), total: hits.length, muestras: scan.samples.length},
+        evidence: hits.slice(0, 4).map(h => ({sessionId: session.id, sessionTitle: session.title, atSec: h.t, note: `Coincidencia de «${q}»`}))});
+    }
+    case 'search_all_recordings': {
+      const q = norm(String(rawArgs['query'] ?? ''));
+      if (!q) return {tool: name, ok: false, summary: 'Falta el texto a buscar.', data: {}, evidence: [], missingData: 'query'};
+      const found: {session_id: string; titulo: string; instantes: number[]; fuente: string}[] = [];
+      for (const ses of ctx.sessions.filter(x => !x.deleted)) {
+        const times = new Set<number>();
+        let fuente = '';
+        for (const smp of ses.videoScan?.samples ?? []) if (smp.objects.some(([l]) => norm(l).includes(q) || q.includes(norm(l)))) { times.add(smp.t); fuente = 'cronología'; }
+        for (const ev of ses.events) if (norm(`${ev.title} ${ev.detail}`).includes(q)) { times.add(ev.atSec); fuente = fuente ? fuente + ' y eventos' : 'eventos'; }
+        if (!times.size && norm(`${ses.title} ${ses.sceneTag}`).includes(q)) fuente = 'título';
+        if (times.size || fuente) found.push({session_id: ses.id, titulo: ses.title, instantes: [...times].sort((a, b) => a - b).slice(0, 12), fuente});
+      }
+      return finalize({tool: name, ok: true,
+        summary: found.length ? `«${q}» aparece en ${found.length} grabación(es): ${found.slice(0, 5).map(f => f.titulo).join('; ')}.` : `«${q}» no aparece en ninguna grabación analizada.`,
+        data: {coincidencias: found.slice(0, 20)},
+        evidence: found.slice(0, 5).filter(f => f.instantes.length).map(f => ({sessionId: f.session_id, sessionTitle: f.titulo, atSec: f.instantes[0], note: `«${q}» en ${f.fuente}`}))});
     }
   }
 }

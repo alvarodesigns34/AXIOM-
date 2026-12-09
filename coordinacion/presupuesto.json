@@ -9,7 +9,10 @@
     "mistral": {
       "tope_usd_produccion": 1.0,
       "uso_permitido_fabrica_usd": 0,
-      "nota": "El 2026-12-06 el propietario amplió el tope de créditos de Mistral de 0,50 USD a 1,00 USD (tanto para conectar la app en Supabase como para apoyar mejoras de modelos en Fase 2+). Se mantiene uso_permitido_fabrica_usd=0 hasta activar formalmente su uso en Fase 2 (ver docs/axiom3/relevo-fase2.md)."
+      "nota": "El 2026-12-06 el propietario amplió el tope de créditos de Mistral de 0,50 USD a 1,00 USD (tanto para conectar la app en Supabase como para apoyar mejoras de modelos en Fase 2+). Se mantiene uso_permitido_fabrica_usd=0 hasta activar formalmente su uso en Fase 2 (ver docs/axiom3/relevo-fase2.md).",
+      "gastado_usd_2026_12_09": 0.324,
+      "gastado_fabrica_usd_2026_12_09": 0.198,
+      "nota_2026_12_09": "El 2026-12-09 el propietario autorizó usar el saldo restante para entrenar y probar. La fábrica tiene tope propio de 0,60 USD dentro del tope global de 1,00 USD. Gasto acumulado verificado en Supabase: 0,324 USD."
     },
     "apis_externas_de_pago": "prohibidas",
     "cuotas_de_los_agentes": "Cada agente consume la cuota incluida en el plan que el propietario ya tiene. Si una tarea la agotaría, se para y se avisa en coordinacion/estado/."

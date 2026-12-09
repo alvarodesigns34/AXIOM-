@@ -2,7 +2,7 @@
    Contraste verificado WCAG 2.2 AA (≥ 4,5:1 en todo texto) y superficies translúcidas inspiradas en iOS/iPadOS. */
 :root {
   color-scheme: light;
-  --surface: #f2f2f7;
+  --surface: #f5f5f7;
   --surface-raised: #ffffff;
   --surface-high: #e5e5ea;
   --surface-grouped: #ffffff;
@@ -122,13 +122,7 @@ details.event summary { cursor: pointer; list-style: none; display: flex; gap: 8
   position: absolute; left: 0; right: 0; top: 0; padding: calc(var(--safe-top) + 12px) var(--gutter) 0;
   display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 2;
 }
-.wordmark {
-  font: 700 13.5px/1 var(--font-display); letter-spacing: 0.18em; display: inline-flex; align-items: center; gap: 9px;
-  padding: 5px 14px 5px 6px; border-radius: 999px;
-  background: var(--glass); color: var(--ink); border: 1px solid var(--hairline);
-  -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
-  box-shadow: var(--shadow-sm);
-}
+.wordmark { font: 700 14px/1 var(--font-display); letter-spacing: 0.16em; display: inline-flex; align-items: center; gap: 9px; color: var(--ink); }
 .axiom-mark { width: 26px; height: 26px; display: block; flex: none; }
 .chips { display: flex; gap: 6px; align-items: center; min-width: 0; }
 .tool-pill {
@@ -206,53 +200,106 @@ details.event summary { cursor: pointer; list-style: none; display: flex; gap: 8
   min-height: 18px; margin-bottom: 0; text-wrap: balance;
 }
 
-/* ---------- pantalla inicial minimalista Apple claro ---------- */
-.intro {
-  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 22px; z-index: 1;
-  padding: calc(var(--safe-top) + 84px) var(--gutter) calc(var(--safe-bottom) + 32px);
-  background:
-    radial-gradient(circle at 86% 14%, rgba(0, 102, 204, 0.08), transparent 46%),
-    radial-gradient(circle at 10% 88%, rgba(0, 102, 204, 0.04), transparent 44%),
-    var(--surface);
-  overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch;
+/* ---------- portada: archivo de observaciones ----------
+   Decisiones: una sola superficie oscura (el visor, que anticipa la cámara) sobre gris cálido #f5f5f7;
+   el resto son listas con filetes de 1 px, sin cristal ni sombras de adorno. Acento azul solo en acciones. */
+.home {
+  position: absolute; inset: 0; z-index: 1; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: calc(var(--safe-top) + 12px) 20px calc(var(--safe-bottom) + 32px);
+  background: var(--surface);
 }
-.intro-main { display: grid; gap: 20px; position: relative; z-index: 2; max-width: 540px; margin-top: auto; }
-.intro-aside { display: none; position: relative; z-index: 2; }
-.intro h1 {
-  font: 700 clamp(2.4rem, 10vw, 3.9rem)/1.02 var(--font-display);
-  letter-spacing: -0.035em; margin: 0; max-width: 12ch; text-wrap: balance; color: var(--ink);
+.home-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--tap); }
+.home .wordmark { background: none; border: 0; box-shadow: none; padding: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.home-grid { display: grid; gap: 32px; padding-top: 16px; max-width: 560px; margin: 0 auto; }
+.home-lead { display: grid; gap: 16px; align-content: start; }
+.home h1 {
+  font: 700 clamp(2rem, 8.4vw, 2.75rem)/1.04 var(--font-display); letter-spacing: -0.032em;
+  margin: 0; text-wrap: balance; color: var(--ink);
 }
-.intro p { margin: 0; color: var(--ink-muted); font-size: 16px; line-height: 1.52; max-width: 44ch; }
-.intro .lens { position: absolute; top: calc(var(--safe-top) + 56px); right: 0; width: 58vw; max-width: 340px; aspect-ratio: 1; opacity: .85; pointer-events: none; z-index: 1; transform: translateX(18%); clip-path: inset(0 18% 0 0); }
-.intro .actions { display: grid; gap: 10px; }
-.intro-primary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.intro .meta { font-size: 12.5px; color: var(--ink-faint); }
-.pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.pill {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
-  background: var(--surface-raised); border: 1px solid var(--hairline); font-size: 12.5px; font-weight: 500; color: var(--ink-muted);
-  box-shadow: var(--shadow-sm);
+.home-sub { color: var(--ink-muted); font-size: 15px; line-height: 1.5; max-width: 46ch; }
+.home-alert { color: var(--danger); font-size: 14px; }
+
+/* El visor: el gesto de la portada. Un rectángulo de cámara apagada con las esquinas del retículo. */
+.viewfinder {
+  position: relative; width: 100%; aspect-ratio: 16 / 10; min-height: 188px; border: 0; border-radius: 22px;
+  background: radial-gradient(120% 90% at 50% 40%, #2a2d33 0%, #16181b 62%, #0f1012 100%);
+  color: #ffffff; display: grid; place-items: center; align-content: center; gap: 10px; overflow: hidden;
+  transition: transform var(--dur-instant) var(--ease-out);
 }
-.pill svg { width: 14px; height: 14px; color: var(--accent); }
+.viewfinder:active { transform: scale(0.99); }
+.viewfinder[disabled] { opacity: .7; }
+.viewfinder i { position: absolute; width: 26px; height: 26px; border: 0 solid rgba(255, 255, 255, 0.9); }
+.viewfinder i:nth-child(1) { left: 22%; top: 18%; border-left-width: 2.5px; border-top-width: 2.5px; border-top-left-radius: 9px; }
+.viewfinder i:nth-child(2) { right: 22%; top: 18%; border-right-width: 2.5px; border-top-width: 2.5px; border-top-right-radius: 9px; }
+.viewfinder i:nth-child(3) { left: 22%; bottom: 18%; border-left-width: 2.5px; border-bottom-width: 2.5px; border-bottom-left-radius: 9px; }
+.viewfinder i:nth-child(4) { right: 22%; bottom: 18%; border-right-width: 2.5px; border-bottom-width: 2.5px; border-bottom-right-radius: 9px; }
+.viewfinder-label {
+  display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 999px;
+  background: #ffffff; color: var(--ink); font-size: 16px; font-weight: 600; letter-spacing: -0.015em;
+}
+.viewfinder-label svg { width: 19px; height: 19px; color: var(--accent); }
+.viewfinder-modes { font-size: 12.5px; font-weight: 500; color: rgba(255, 255, 255, 0.78); letter-spacing: 0.01em; }
+.home-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.home-actions .btn { box-shadow: none; }
+
+.home-side { display: grid; gap: 32px; align-content: start; }
+.home-section { display: grid; gap: 8px; }
+.home-section h2 { margin: 0; font: 600 20px/1.2 var(--font-display); letter-spacing: -0.02em; color: var(--ink); }
+.session-list { list-style: none; margin: 0; padding: 0; background: var(--surface-raised); border-radius: 16px; border: 1px solid var(--hairline); overflow: hidden; }
+.session-list li + li { border-top: 1px solid var(--hairline); }
+.session-row {
+  width: 100%; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 10px 14px; min-height: 60px; background: none; border: 0; text-align: left; color: var(--ink);
+  transition: background var(--dur-instant) var(--ease-out);
+}
+.session-row:hover { background: rgba(29, 29, 31, 0.03); }
+.session-row:active { background: rgba(29, 29, 31, 0.06); }
+.session-glyph { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--surface); color: var(--ink-muted); }
+.session-glyph.alert { background: var(--danger-quiet); color: var(--danger); }
+.session-glyph svg { width: 19px; height: 19px; }
+.session-text { display: grid; gap: 2px; min-width: 0; }
+.session-text strong { font-size: 15px; font-weight: 600; letter-spacing: -0.012em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session-text span { font-size: 13px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chev { color: var(--ink-faint); font-size: 22px; line-height: 1; }
+.home-empty { display: grid; gap: 8px; justify-items: start; padding: 16px; border-radius: 16px; background: var(--surface-raised); border: 1px solid var(--hairline); font-size: 14px; color: var(--ink-muted); line-height: 1.5; }
+.home-empty strong { color: var(--ink); }
+.memory-row {
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+  padding: 14px 16px; border-radius: 16px; background: var(--surface-raised); border: 1px solid var(--hairline);
+}
+.memory-row > div:first-child { display: grid; gap: 2px; flex: 1 1 220px; }
+.memory-row strong { font-size: 15px; font-weight: 600; }
+.memory-row span { font-size: 13px; color: var(--ink-muted); line-height: 1.4; }
+.memory-row .btn { box-shadow: none; }
+.home-meta { font-size: 12px; color: var(--ink-faint); }
+.home-progress {
+  position: absolute; left: 50%; bottom: calc(var(--safe-bottom) + 16px); transform: translateX(-50%); z-index: 2;
+  padding: 8px 14px; border-radius: 999px; background: var(--ink); color: #ffffff; font-size: 12.5px; font-weight: 500;
+}
 .recovery-banner {
   display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
-  padding: 13px 15px; border-radius: var(--r-md);
+  padding: 12px 14px; border-radius: 14px;
   background: var(--accent-quiet); border: 1px solid rgba(0, 102, 204, 0.25);
 }
-@media (max-width: 420px) {
-  .intro-primary-grid { grid-template-columns: 1fr; }
+@media (max-width: 360px) { .home-actions { grid-template-columns: 1fr; } }
+/* iPad 11" horizontal: dos columnas, la cámara a la izquierda y el archivo a la derecha. */
+@media (min-width: 900px) {
+  .home { padding: calc(var(--safe-top) + 16px) 40px calc(var(--safe-bottom) + 40px); }
+  .home-grid { max-width: 1120px; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 48px; padding-top: 32px; align-items: start; }
+  .home h1 { font-size: 2.75rem; }
+  .viewfinder { aspect-ratio: 4 / 3; border-radius: 26px; }
 }
-@media (min-width: 960px) {
-  .intro {
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(340px, 0.85fr);
-    align-items: center; align-content: center; gap: 52px;
-    padding: calc(var(--safe-top) + 88px) max(52px, 6vw) calc(var(--safe-bottom) + 52px);
-  }
-  .intro-main { margin-top: 0; }
-  .intro-aside { display: block; max-width: 460px; justify-self: end; width: 100%; }
-  .intro .lens { top: 50%; right: 4vw; width: 42vw; max-width: 540px; opacity: .6; transform: translateY(-50%); clip-path: none; }
+
+/* Botón «Inicio» sobre la cámara */
+.home-btn {
+  display: inline-flex; align-items: center; gap: 2px; min-height: var(--tap); padding: 0 14px 0 8px; border-radius: 999px;
+  background: var(--glass); border: 1px solid var(--hairline); color: var(--ink); font-size: 15px; font-weight: 600; letter-spacing: -0.012em;
+  -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
 }
+.home-btn svg { width: 20px; height: 20px; }
+.home-bar .settings-btn { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--ink); font-size: 15px; font-weight: 500; }
+.home-bar .settings-btn:hover { background: rgba(29, 29, 31, 0.06); }
+.home-bar .settings-btn svg { width: 20px; height: 20px; }
 
 /* ---------- botones ---------- */
 .btn {
@@ -403,6 +450,7 @@ textarea.input { padding: 12px 14px; min-height: 82px; resize: vertical; line-he
   display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
   padding: 4px 10px; border-radius: 999px; background: var(--surface-high); color: var(--ink-muted); white-space: nowrap;
 }
+.status .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .status.good { color: var(--ok); background: var(--ok-quiet); }
 .status.weak, .status.hypothesis { color: var(--accent-text); background: var(--accent-quiet); }
 .status.bad { color: var(--danger); background: var(--danger-quiet); }
@@ -440,7 +488,7 @@ details > summary { cursor: pointer; font-size: 13px; font-weight: 500; color: v
 .ring .value { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset var(--dur-base) var(--ease-out); transform: rotate(-90deg); transform-origin: center; }
 
 /* ---------- avisos ---------- */
-.toasts { position: fixed; left: 0; right: 0; top: calc(var(--safe-top) + 64px); z-index: 30; display: grid; gap: 8px; justify-items: center; pointer-events: none; padding: 0 var(--gutter); }
+.toasts { position: fixed; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 20px); z-index: 30; display: grid; gap: 8px; justify-items: center; pointer-events: none; padding: 0 var(--gutter); }
 .toast {
   padding: 11px 16px; border-radius: 14px; background: var(--glass-strong); color: var(--ink);
   border: 1px solid var(--hairline); font-size: 14px; font-weight: 500; max-width: 460px;
@@ -785,11 +833,6 @@ p.warn { color: var(--accent); font-size: 13px; line-height: 1.45; margin: 4px 0
   .app:has(.sheet) .toasts { top: auto; bottom: calc(var(--safe-bottom) + 20px); justify-items: end; }
 }
 
-/* Con el visor activo en iPhone, la marca se reduce al icono para dejar sitio a 5 herramientas de 44 px */
-@media (max-width: 480px) {
-  .wordmark.compact { padding: 5px; }
-  .wordmark.compact span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
 
 /* iPhone: las herramientas quedan en la primera fila y los avisos de estado (poca luz, descargas) pasan a una segunda */
 @media (max-width: 480px) {
@@ -813,3 +856,24 @@ p.warn { color: var(--accent); font-size: 13px; line-height: 1.45; margin: 4px 0
 /* La etiqueta del visor nunca queda bajo la barra inferior: encima del recuadro o dentro si no cabe debajo */
 .reticle.tag-above .tag { top: auto; bottom: calc(100% + 12px); }
 .reticle.tag-inside .tag { top: auto; bottom: 12px; }
+.home .link-inline { min-height: var(--tap); }
+
+/* ---------- informe: lo que vio Mistral, capítulos e inventario ---------- */
+.contact-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.contact-strip img { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid var(--hairline); background: #000; }
+.chapter-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.chapter-list li + li { border-top: 1px solid var(--hairline); }
+.chapter-btn {
+  width: 100%; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: baseline;
+  padding: 10px 4px; min-height: var(--tap); background: none; border: 0; text-align: left; color: var(--ink); font-size: 14px; line-height: 1.45;
+}
+.chapter-btn:hover { background: rgba(29, 29, 31, 0.03); }
+.chapter-time { font-size: 13px; font-weight: 600; color: var(--accent-text); }
+.inventory { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.inventory-row {
+  display: grid; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 12px; min-height: var(--tap);
+  border: 1px solid var(--hairline); background: var(--surface); color: var(--ink); font-size: 13px;
+}
+.inventory-row strong { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+.inventory-row:hover { border-color: rgba(0, 102, 204, 0.4); background: #ffffff; }
+@media (max-width: 480px) { .chapter-btn { grid-template-columns: 1fr; gap: 2px; } }

@@ -1,8 +1,9 @@
 // Panel de Informes de Inteligencia y Grafo Ontológico de AXIOM.
-// Convierte un vídeo (calle agregada, experimento o seguimiento) y las fuentes del dossier en un informe ejecutivo
-// instantáneo en local, ampliable con Mistral Large 4 (con hasta 2 fotogramas limpios si el usuario lo autoriza),
-// con citas tocables al segundo exacto, grafo interactivo de relaciones y exportación HTML/PDF o Markdown.
-import {useMemo, useState} from 'preact/hooks';
+// Convierte una grabación y las fuentes del dossier en un informe instantáneo en local (cronología, capítulos e
+// inventario calculados en el dispositivo) ampliable con Mistral Large 4, que «ve» el vídeo mediante hojas de contacto
+// con la marca de tiempo impresa y fotogramas clave (nunca en Calle agregada). Citas tocables al segundo exacto,
+// grafo de relaciones y exportación HTML/PDF o Markdown. El último informe de Mistral se guarda por sesión.
+import {useEffect, useMemo, useState} from 'preact/hooks';
 import type {DataSourceRecord, EvidenceRef, HypothesisRecord, SessionRecord, WatchRule} from '../intelligence/types.ts';
 import {
   buildLocalBriefing, exportBriefingHtml, exportBriefingMarkdown, generateFrontierBriefing,
@@ -10,6 +11,7 @@ import {
 } from '../intelligence/briefing.ts';
 import {buildKnowledgeGraph} from '../intelligence/ontology.ts';
 import {extractVideoKeyframes, pickKeyframeTimes} from '../intelligence/video.ts';
+import {ensureVideoScan} from '../intelligence/videoscan.ts';
 import {OntologyGraph} from './OntologyGraph.tsx';
 import {currentUser, formatMicroUsd} from '../cloud/client.ts';
 import {online, toast} from '../app/state.ts';
@@ -26,6 +28,20 @@ interface Props {
   onLoadDemo: () => Promise<void>;
 }
 
+const STORE_PREFIX = 'axiom.informe.';
+
+/** Último informe de Mistral de una sesión (guardado en este dispositivo). */
+export function storedBriefing(sessionId: string | null | undefined): IntelligenceBriefing | null {
+  if (!sessionId || typeof localStorage === 'undefined') return null;
+  try { return JSON.parse(localStorage.getItem(STORE_PREFIX + sessionId) ?? 'null') as IntelligenceBriefing | null; } catch { return null; }
+}
+function storeBriefing(b: IntelligenceBriefing) {
+  if (!b.sessionId || typeof localStorage === 'undefined') return;
+  try { localStorage.setItem(STORE_PREFIX + b.sessionId, JSON.stringify(b)); } catch { /* cuota llena: el informe sigue en pantalla */ }
+}
+
+const fmtSec = (s?: number) => s === undefined ? '' : s >= 60 ? `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}` : `${s.toFixed(1)} s`;
+
 function downloadText(filename: string, content: string, mime: string) {
   const blob = new Blob([content], {type: mime});
   const url = URL.createObjectURL(blob);
@@ -40,9 +56,14 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
   const [view, setView] = useState<'briefing' | 'graph'>('briefing');
   const [customFocus, setCustomFocus] = useState('');
   const [includeKeyframes, setIncludeKeyframes] = useState(true);
-  const [remoteBrief, setRemoteBrief] = useState<IntelligenceBriefing | null>(null);
+  const [remoteBrief, setRemoteBrief] = useState<IntelligenceBriefing | null>(() => storedBriefing(activeSession?.id));
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
+  const [sheetsSeen, setSheetsSeen] = useState<string[]>([]);
+
+  // Al cambiar de sesión se recupera su último informe de Mistral (si existe) y se olvidan las hojas mostradas.
+  useEffect(() => { setRemoteBrief(storedBriefing(activeSession?.id)); setSheetsSeen([]); }, [activeSession?.id]);
 
   const localBrief = useMemo(
     () => buildLocalBriefing(sessions, sources, rules, hypotheses, activeSession?.id ?? null),
@@ -56,19 +77,41 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
   const activeBrief = remoteBrief ?? localBrief;
   const availableKeyframes = selectCleanKeyframes(activeSession, includeKeyframes);
   const canUseCloud = Boolean(currentUser() && online.value);
+  const hasVideo = Boolean(activeSession && activeSession.privacyMode !== 'aggregate' && activeSession.videoName);
+
+  async function onScan() {
+    if (!activeSession) return;
+    setBusy(true); setError('');
+    try {
+      const next = await ensureVideoScan(activeSession, (_, label) => setProgress(label));
+      toast(next.videoScan ? `Grabación analizada: ${next.videoScan.samples.length} instantes y ${next.videoScan.inventory.length} tipo(s) de objeto.` : 'El vídeo no está en este dispositivo.', next.videoScan ? 'success' : 'info');
+    } catch (err) {
+      setError((err as Error).message || 'No se pudo analizar la grabación.');
+    } finally { setBusy(false); setProgress(''); }
+  }
 
   async function onGenerateMistral() {
     if (!sessions.length) return;
     setBusy(true);
     setError('');
     try {
-      // Con vídeo grabado en el dispositivo (modo personal), Mistral ve fotogramas nítidos de los momentos clave.
+      // Con vídeo en el dispositivo (modo personal): cronología local + hojas de contacto + 2 fotogramas clave.
       let keyframes: string[] | undefined;
-      if (includeKeyframes && activeSession && activeSession.privacyMode !== 'aggregate' && activeSession.videoName) {
+      let contactSheets: string[] | undefined;
+      let focusSessions = sessions;
+      if (includeKeyframes && activeSession && hasVideo) {
+        const scanned = await ensureVideoScan(activeSession, (_, label) => setProgress(label)).catch(() => activeSession);
+        focusSessions = sessions.map(x => x.id === scanned.id ? scanned : x);
+        setProgress('Preparando hojas de contacto…');
+        const {buildContactSheets} = await import('../intelligence/videoscan.ts');
+        const sheets = await buildContactSheets(scanned, {scan: scanned.videoScan, sheets: 3, onProgress: f => setProgress(`Preparando hojas de contacto ${Math.round(f * 100)} %`)}).catch(() => []);
+        contactSheets = sheets.map(x => x.dataUrl);
+        setSheetsSeen(contactSheets);
         keyframes = await extractVideoKeyframes(activeSession.id, pickKeyframeTimes(activeSession)).catch(() => undefined);
       }
+      setProgress(`Mistral Large 4 está viendo la grabación${contactSheets?.length ? ` (${contactSheets.length} hojas de contacto)` : ''}…`);
       const res = await generateFrontierBriefing({
-        sessions,
+        sessions: focusSessions,
         sources,
         rules,
         hypotheses,
@@ -76,15 +119,20 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
         customFocus: customFocus.trim() || undefined,
         includeKeyframes,
         keyframes,
+        contactSheets,
       });
       setRemoteBrief(res);
-      toast(`Informe generado con ${res.model ?? 'Mistral Large 4'}.`, 'success');
+      storeBriefing(res);
+      toast(`Informe elaborado por ${res.model ?? 'Mistral Large 4'}.`, 'success');
     } catch (err) {
       setError((err as Error).message || 'No se pudo generar el informe con Mistral Large 4.');
     } finally {
       setBusy(false);
+      setProgress('');
     }
   }
+
+  const jump = (atSec: number | undefined, note: string) => activeSession && onJump({sessionId: activeSession.id, sessionTitle: activeSession.title, atSec, note});
 
   if (!sessions.length) {
     return (
@@ -166,7 +214,9 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
           <div class="card briefing-hero">
             <div class="row-between">
               <div>
-                <span class="eyebrow"><IconReport /> {activeBrief.source === 'mistral_frontier' ? `Mistral Large 4 · Frontera` : 'Síntesis local instantánea'}</span>
+                <span class="eyebrow"><IconReport /> {activeBrief.source === 'mistral_frontier'
+                  ? `Informe de Mistral · ${new Date(activeBrief.createdAt).toLocaleString('es-ES', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}`
+                  : 'Informe de inteligencia local'}</span>
                 <p class="answer-title">{activeBrief.title}</p>
               </div>
               <div class="row">
@@ -199,13 +249,13 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
             {/* Elevar con Mistral Large 4 */}
             <div class="frontier-bar">
               <div class="field">
-                <label htmlFor="briefing-focus">Enfoque opcional para el informe IA (Mistral Large 4)</label>
+                <label htmlFor="briefing-focus">¿En qué quieres que se fije Mistral? (opcional)</label>
                 <input
                   id="briefing-focus"
                   class="input"
                   value={customFocus}
                   onInput={e => setCustomFocus((e.target as HTMLInputElement).value)}
-                  placeholder="Ej.: Analiza flujo de calle, picos de actividad, reflejos y anomalías…"
+                  placeholder="Ej.: ¿qué objetos cambian de sitio y cuándo?"
                 />
               </div>
               <div class="row" style={{justifyContent: 'space-between', width: '100%'}}>
@@ -220,7 +270,7 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
                     {activeSession?.privacyMode === 'aggregate'
                       ? 'Modo Calle agregada: 0 fotogramas enviados (solo métricas agregadas).'
                       : activeSession?.videoName
-                        ? 'Adjuntar 2 fotogramas nítidos del vídeo grabado (momentos clave, sin EXIF, realzados si había poca luz).'
+                        ? 'Dejar que Mistral vea la grabación: 3 hojas de contacto con el segundo impreso y 2 fotogramas clave (sin EXIF, realzados si había poca luz).'
                         : `Adjuntar hasta ${availableKeyframes.length} fotograma(s) clave sin EXIF para contexto visual.`}
                   </span>
                 </label>
@@ -230,15 +280,80 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
                   disabled={busy || !canUseCloud}
                   onClick={() => void onGenerateMistral()}
                 >
-                  {busy ? 'Generando con Mistral Large 4…' : 'Elaborar informe con Mistral Large 4'}
+                  {busy ? 'Trabajando…' : remoteBrief ? 'Rehacer informe con Mistral' : 'Elaborar informe con Mistral'}
                 </button>
               </div>
+              {hasVideo && !activeSession?.videoScan && !busy && (
+                <button type="button" class="btn small ghost" onClick={() => void onScan()}>Analizar la grabación en el dispositivo (gratis)</button>
+              )}
+              {remoteBrief && !busy && <button type="button" class="link-inline" onClick={() => setRemoteBrief(null)}>Ver el informe local</button>}
+              {progress && <p class="faint num" role="status">{progress}</p>}
               {!canUseCloud && (
                 <p class="faint">Inicia sesión con conexión en Ajustes para elevar este informe con Mistral Large 4 (el informe local ya está listo sin conexión).</p>
               )}
               {error && <p style={{color: 'var(--danger)', fontSize: '13px'}}>{error}</p>}
             </div>
           </div>
+
+          {(activeBrief.sceneDescription || sheetsSeen.length > 0) && (
+            <div class="card">
+              <h3>Lo que se ve</h3>
+              {activeBrief.sceneDescription && <p style={{lineHeight: '1.55'}}>{activeBrief.sceneDescription}</p>}
+              {sheetsSeen.length > 0 && (
+                <div class="contact-strip" aria-label="Hojas de contacto que vio Mistral">
+                  {sheetsSeen.map((src, i) => <img key={i} src={src} alt={`Hoja de contacto ${i + 1} con la marca de tiempo en cada viñeta`} />)}
+                </div>
+              )}
+            </div>
+          )}
+
+          {(activeBrief.chapters?.length ?? 0) > 0 && (
+            <div class="card">
+              <h3>Capítulos ({activeBrief.chapters!.length})</h3>
+              <ol class="chapter-list">
+                {activeBrief.chapters!.map((c, i) => (
+                  <li key={i}>
+                    <button type="button" class="chapter-btn" onClick={() => jump(c.startSec, `${c.title}: ${c.summary}`)}>
+                      <span class="chapter-time num">{fmtSec(c.startSec)}{c.endSec !== undefined ? ` – ${fmtSec(c.endSec)}` : ''}</span>
+                      <span><strong>{c.title}</strong><span class="muted"> · {c.summary}</span></span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
+          {(activeBrief.objectInventory?.length ?? 0) > 0 && (
+            <div class="card">
+              <h3>Objetos en la grabación ({activeBrief.objectInventory!.length})</h3>
+              <div class="inventory">
+                {activeBrief.objectInventory!.map((o, i) => (
+                  <button key={i} type="button" class="inventory-row" onClick={() => jump(o.firstSec, `Aparece ${o.name}`)}>
+                    <strong>{o.name}</strong>
+                    <span class="faint num">{o.firstSec !== undefined ? fmtSec(o.firstSec) : '—'}{o.lastSec !== undefined && o.lastSec !== o.firstSec ? ` – ${fmtSec(o.lastSec)}` : ''}</span>
+                    <span class="muted">{[o.presence, o.note].filter(Boolean).join(' · ')}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(activeBrief.visualObservations?.length ?? 0) > 0 && (
+            <div class="card">
+              <h3>Observaciones visuales</h3>
+              <div class="evidence-list">
+                {activeBrief.visualObservations!.map((v, i) => (
+                  <button key={i} type="button" class="evidence-btn" onClick={() => jump(v.atSec, v.observation)}>
+                    <div class="row-between">
+                      <span class="faint num">{v.atSec !== undefined ? fmtSec(v.atSec) : 'sin instante'}</span>
+                      <span class="status">{v.source === 'fotograma' ? 'visto en el vídeo' : v.source === 'datos' ? 'según los datos' : 'vídeo y datos'}</span>
+                    </div>
+                    <span style={{fontSize: '14px'}}>{v.observation}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Hitos citables que saltan al fotograma exacto */}
           {activeBrief.timelineHighlights.length > 0 && (
@@ -312,6 +427,12 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
               <IconCheck />
               <span><strong>Verificado en tus datos: {Math.round(activeBrief.verification.score * 100)} %</strong> · {activeBrief.verification.label}{activeBrief.keyframeSource === 'video' ? ' · fotogramas del vídeo grabado' : ''}</span>
             </p>
+          )}
+          {(activeBrief.dataGaps?.length ?? 0) > 0 && (
+            <div class="card">
+              <h3>Qué falta para concluir</h3>
+              <ul class="bullets">{activeBrief.dataGaps!.map((g, i) => <li key={i}>{g}</li>)}</ul>
+            </div>
           )}
           <div class="uncertainty-box">
             <strong style={{fontSize: '12.5px'}}>Incertidumbre y alcance</strong>

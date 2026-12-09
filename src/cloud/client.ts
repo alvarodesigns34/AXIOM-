@@ -180,6 +180,11 @@ export interface BriefingAnswer {
   title: string;
   executive_summary: string;
   situation_picture: string;
+  scene_description?: string;
+  chapters?: {start_sec: string; end_sec: string; title: string; summary: string}[];
+  object_inventory?: {name: string; first_sec: string; last_sec: string; presence: string; note: string}[];
+  visual_observations?: {at_sec: string; observation: string; source: 'fotograma' | 'datos' | 'ambos'}[];
+  data_gaps?: string[];
   key_metrics: {label: string; value: string; context: string}[];
   timeline_highlights: {session_id: string; at_sec: string; title: string; detail: string; severity: 'info' | 'notable' | 'anomaly'}[];
   anomalies: {title: string; explanation: string; session_id: string; at_sec: string}[];
@@ -242,9 +247,9 @@ export async function investigateRemote(question: string, context: unknown, hist
   return res;
 }
 
-export function agentStepRemote(question: string, context: unknown) {
-  return authed<AgentStepResponse>(functionUrl(), {method: 'POST', timeout: 65000,
-    body: JSON.stringify({action: 'analyze', consent: true, mode: 'agent_step', question, context})});
+export function agentStepRemote(question: string, context: unknown, images?: string[]) {
+  return authed<AgentStepResponse>(functionUrl(), {method: 'POST', timeout: images?.length ? 110000 : 85000,
+    body: JSON.stringify({action: 'analyze', consent: true, mode: 'agent_step', question, context, ...(images?.length ? {images: images.slice(0, 4)} : {})})});
 }
 
 export async function generateBriefingRemote(question: string, context: unknown, images?: string[]) {
@@ -254,14 +259,14 @@ export async function generateBriefingRemote(question: string, context: unknown,
     mode: 'briefing',
     question,
     context,
-    ...(images?.length ? {images: images.slice(0, 2)} : {}),
+    ...(images?.length ? {images: images.slice(0, 6)} : {}),
   });
-  const res = await authed<BriefingResponse>(functionUrl(), {method: 'POST', timeout: 65000, body});
+  const res = await authed<BriefingResponse>(functionUrl(), {method: 'POST', timeout: 150000, body});
   void import('../intelligence/runtime.ts').then(m => m.recordOutboundAudit({
     mode: 'briefing',
     model: res.model,
     bytesSent: body.length,
-    summary: `Informe IA${images?.length ? ` (${images.length} fotograma/s)` : ''}: ${question.slice(0, 72)}`,
+    summary: `Informe IA${images?.length ? ` (${images.length} imagen/es)` : ''}: ${question.slice(0, 72)}`,
     costMicroUsd: res.cost,
     cached: res.cached,
   })).catch(() => {});

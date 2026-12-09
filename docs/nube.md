@@ -32,6 +32,12 @@ Proyecto Supabase dedicado `waywemumfoperzdxzmxm` (`axiom`, plan gratuito). La a
 
 ---
 
+### Etapa 17 (2026-12-09): `axiom-edge-5`, Edge Function v17
+
+- **Informe (`briefing`):** hasta 6 imágenes (hojas de contacto con marca de tiempo y fotogramas), contexto de hasta 42 000 caracteres, salida de hasta **8000 tokens** y `reasoning_effort: low`. Esquema ampliado con `scene_description`, `chapters`, `object_inventory`, `visual_observations` y `data_gaps`. La reserva previa crece en proporción (`max_output_tokens = 8000` en `axiom_private.models`, migración `20261209000002_axiom_v6_informe_largo.sql`). Coste medido: 0,037 USD por informe.
+- **Agente (`agent_step`):** 18 herramientas, hasta 4 fotogramas por paso (`view_frames`) y `reasoning_effort: medium`. Coste medido: 0,014 USD por paso con 3 fotogramas.
+- **Fábrica:** ruta privada sin navegador (`x-axiom-action: fabrica` + token). Modos `vocabulario`, `etiquetar`, `informe` y `agente`, con tope propio de 0,60 USD y el tope global de 1,00 USD. Si falla, devuelve un diagnóstico (motivo de corte, longitud y extractos). Para retirarla basta con borrar `fabrica_token_hash` de `axiom_private.config`.
+
 ## 3. Sincronización
 
 `axiom_records` almacena las colecciones v1/v2/v3 (`example`, `concept`, `fact`, `evaluation`, `version`, `setting`, `experience`, `policy`, `session`, `rule`, `hypothesis`, `source`, `learning`) con control de conflictos compare-and-swap vía `axiom_push`.

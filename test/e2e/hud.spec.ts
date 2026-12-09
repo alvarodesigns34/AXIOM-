@@ -130,7 +130,7 @@ test('HUD sin fallos en portada, cámara, grabación, foto, hojas e Investigar',
   await check('foco bajo en el visor');
   for (const [button, title] of [
     ['Memoria', 'Memoria'], ['Ajustes', 'Ajustes'], ['Preguntar', 'Preguntar'],
-    ['Escena', 'Escena'], ['Evolución', 'Evolución'], ['Enseñar lo que hay en el visor', 'Enseñar'],
+    ['Escena', 'Escena'], ['Enseñar lo que hay en el visor', 'Enseñar'],
   ] as const) {
     const dialog = await openSheet(page, button, title);
     await check(`hoja ${title}`);
@@ -140,6 +140,11 @@ test('HUD sin fallos en portada, cámara, grabación, foto, hojas e Investigar',
     }
     await closeSheet(page, title);
   }
+  await page.getByRole('button', {name: 'Memoria'}).click();
+  await page.getByRole('dialog', {name: 'Memoria'}).getByRole('button', {name: 'Evolución'}).click();
+  await expect(page.getByRole('dialog', {name: 'Evolución'})).toBeVisible();
+  await check('hoja Evolución');
+  await closeSheet(page, 'Evolución');
   await page.getByRole('button', {name: /Medir movimiento/}).first().click();
   await expect(page.getByRole('dialog', {name: 'Medir movimiento'})).toBeVisible();
   await check('hoja Medir movimiento');
@@ -152,7 +157,7 @@ test('HUD sin fallos en portada, cámara, grabación, foto, hojas e Investigar',
   const load = inv.getByRole('button', {name: 'Cargar ejemplo interactivo'});
   if (await load.isVisible().catch(() => false)) await load.click();
   await expect(inv.locator('svg.spatial-map').first()).toBeVisible();
-  for (const tab of ['Explorar', 'Informe y grafo', 'Comparar', 'Preguntar', 'Mediciones', 'Datos']) {
+  for (const tab of ['Explorar', 'Informe', 'Comparar', 'Preguntar', 'Mediciones', 'Datos']) {
     await openTab(page, tab);
     await check(`Investigar · ${tab}`);
   }
