@@ -19,7 +19,7 @@ async function walk(dir) {
 const files = (await walk(dist)).map(f => relative(dist, f).split(sep).join('/'));
 // El vocabulario abierto (3 MB) solo lo usa el motor de alta precisión: se guarda al primer uso, no al instalar.
 const lazy = f => f.startsWith('vendor/') || f.startsWith('models/cabezas/t6-') || f.endsWith('.tflite') || f.endsWith('.traineddata.gz') || f.endsWith('.wasm');
-const skip = f => f.endsWith('.map') || f.endsWith('.onnx') || f === 'sw.js' || f.endsWith('.md') || f.endsWith('.txt');
+const skip = f => f.endsWith('.map') || f.endsWith('.onnx') || /\.onnx\.part\d+$/.test(f) || f === 'sw.js' || f.endsWith('.md') || f.endsWith('.txt');
 const shell = files.filter(f => !skip(f) && !lazy(f));
 const vendor = files.filter(f => !skip(f) && lazy(f));
 
@@ -57,7 +57,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.endsWith('.onnx')) return;
+  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.endsWith('.onnx') || /\\.onnx\\.part\\d+$/.test(url.pathname)) return;
   if (request.mode === 'navigate') {
     // Red primero (actualizaciones rápidas), con la app guardada como respaldo sin conexión.
     event.respondWith(fetch(request).catch(async () => (await caches.match('./', {ignoreSearch: true, ignoreVary: true})) ?? Response.error()));

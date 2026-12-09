@@ -45,8 +45,10 @@ jobs:
             if [ "$BASE" = axiom3/integracion ]; then RAMA="$CABEZA"; fi
           fi
           if [ "$RAMA" = axiom3/integracion ]; then echo "Rama de integración: sin comprobación de carril."; exit 0; fi
-          git fetch --no-tags origin axiom3/integracion
-          node scripts/axiom3/validar.mjs --carril "$RAMA" --base origin/axiom3/integracion
+          # La base es main (fuente de verdad de producción): axiom3/integracion quedó atrás cuando la publicación
+          # pasó a main y comparar con ella atribuía a esta rama el trabajo ya integrado de otros carriles.
+          git fetch --no-tags origin main
+          node scripts/axiom3/validar.mjs --carril "$RAMA" --base "$(git merge-base origin/main HEAD)"
       - run: node --test test/axiom3.test.js
       - run: python -m unittest discover -s fabrica/comun -v
       - run: python -m unittest discover -s fabrica/evaluacion -v
