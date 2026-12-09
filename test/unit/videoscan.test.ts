@@ -110,3 +110,15 @@ test('los conceptos de escena del vocabulario abierto entran en el inventario, e
   const res = runTool('search_all_recordings', {query: 'playa'}, ctx);
   assert.deepEqual((res.data['coincidencias'] as {instantes: number[]}[])[0]!.instantes, [0.5, 1.5]);
 });
+
+test('Preguntar localiza en local «¿dónde aparece…?» en todas las grabaciones', async () => {
+  const {extractSearchTerm, investigateLocally} = await import('../../src/intelligence/query.ts');
+  assert.equal(extractSearchTerm('¿Dónde aparece una bicicleta?'), 'bicicleta');
+  assert.equal(extractSearchTerm('¿En qué grabaciones sale el gato?'), 'gato');
+  assert.equal(extractSearchTerm('¿Cuándo empezó a fallar el recuento?'), null);
+  assert.equal(extractSearchTerm('¿Qué pasó ayer?'), null);
+  const res = investigateLocally('¿Dónde aparece el gato?', [session('a', {videoScan: scan})]);
+  assert.match(res.answer, /gato/);
+  assert.equal(res.toolsUsed?.[0]?.name, 'search_all_recordings');
+  assert.ok(res.evidence.some(e => e.atSec === 2.5));
+});
