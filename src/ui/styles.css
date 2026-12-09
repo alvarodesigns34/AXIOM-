@@ -454,6 +454,30 @@ textarea.input { padding: 12px 14px; min-height: 82px; resize: vertical; line-he
 .status.good { color: var(--ok); background: var(--ok-quiet); }
 .status.weak, .status.hypothesis { color: var(--accent-text); background: var(--accent-quiet); }
 .status.bad { color: var(--danger); background: var(--danger-quiet); }
+.lanes { display: grid; gap: 6px; }
+.lane { display: grid; grid-template-columns: minmax(64px, 112px) 1fr; gap: 12px; align-items: center; }
+.lane-name { font-size: 12.5px; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lane-track {
+  position: relative; display: block; height: 24px; width: 100%; padding: 0; border: 0; border-radius: 6px;
+  background: var(--surface-high); cursor: pointer; overflow: hidden;
+}
+.lane-track:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lane-seg, .lane-hit, .lane-bar { position: absolute; top: 0; bottom: 0; }
+.lane-seg.actividad { background: var(--accent); opacity: 0.85; }
+.lane-seg.calma { background: var(--hairline); }
+.lane-seg.oscuro { background: var(--ink-muted); opacity: 0.55; }
+.lane-seg.corte { background: var(--ink); width: 2px !important; opacity: 0.7; }
+.lane-bar { top: auto; background: var(--ink-faint); opacity: 0.6; }
+.lane-hit { top: 5px; bottom: 5px; border-radius: 3px; background: var(--ink); opacity: 0.78; min-width: 3px; }
+.lane-axis { margin-top: 2px; }
+.lane-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 11.5px; color: var(--ink-muted); }
+.lane-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.lane-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.lane-legend .actividad { background: var(--accent); }
+.lane-legend .calma { background: var(--surface-high); box-shadow: inset 0 0 0 1px var(--hairline); }
+.lane-legend .oscuro { background: var(--ink-muted); opacity: 0.55; }
+.lane-legend .corte { width: 2px; background: var(--ink); }
+.lane-ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
 .also-see { display: grid; gap: 8px; margin-top: 12px; }
 .also-label { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-muted); }
 .also-tags { display: flex; flex-wrap: wrap; gap: 6px; }
