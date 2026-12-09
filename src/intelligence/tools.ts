@@ -993,11 +993,11 @@ export function runTool(
         if (q.includes('corte') || q.includes('plano')) return Boolean(smp.cut);
         if (q.includes('movim') || q.includes('activ')) return smp.motion >= 0.02;
         if (q.includes('calma') || q.includes('quiet')) return smp.motion < 0.006;
-        return smp.objects.some(([l]) => norm(l).includes(q) || q.includes(norm(l)));
+        return [...smp.objects.map(([l]) => l), ...(smp.scene ?? [])].some(l => norm(l).includes(q) || q.includes(norm(l)));
       });
       return finalize({tool: name, ok: true,
         summary: hits.length ? `«${q}» aparece en ${hits.length} de ${scan.samples.length} instantes de «${session.title}», entre ${hits[0]!.t.toFixed(1)} y ${hits.at(-1)!.t.toFixed(1)} s.` : `«${q}» no aparece en la cronología de «${session.title}».`,
-        data: {session_id: session.id, coincidencias: hits.slice(0, 40).map(h => ({t: h.t, luz: h.luma, mov: h.motion, obj: h.objects})), total: hits.length, muestras: scan.samples.length},
+        data: {session_id: session.id, coincidencias: hits.slice(0, 40).map(h => ({t: h.t, luz: h.luma, mov: h.motion, obj: h.objects, ...(h.scene?.length ? {escena: h.scene} : {})})), total: hits.length, muestras: scan.samples.length},
         evidence: hits.slice(0, 4).map(h => ({sessionId: session.id, sessionTitle: session.title, atSec: h.t, note: `Coincidencia de «${q}»`}))});
     }
     case 'search_all_recordings': {
@@ -1007,7 +1007,7 @@ export function runTool(
       for (const ses of ctx.sessions.filter(x => !x.deleted)) {
         const times = new Set<number>();
         let fuente = '';
-        for (const smp of ses.videoScan?.samples ?? []) if (smp.objects.some(([l]) => norm(l).includes(q) || q.includes(norm(l)))) { times.add(smp.t); fuente = 'cronología'; }
+        for (const smp of ses.videoScan?.samples ?? []) if ([...smp.objects.map(([l]) => l), ...(smp.scene ?? [])].some(l => norm(l).includes(q) || q.includes(norm(l)))) { times.add(smp.t); fuente = 'cronología'; }
         for (const ev of ses.events) if (norm(`${ev.title} ${ev.detail}`).includes(q)) { times.add(ev.atSec); fuente = fuente ? fuente + ' y eventos' : 'eventos'; }
         if (!times.size && norm(`${ses.title} ${ses.sceneTag}`).includes(q)) fuente = 'título';
         if (times.size || fuente) found.push({session_id: ses.id, titulo: ses.title, instantes: [...times].sort((a, b) => a - b).slice(0, 12), fuente});

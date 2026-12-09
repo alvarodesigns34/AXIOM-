@@ -209,8 +209,11 @@ export interface SessionRecord {
   deleted?: boolean;
 }
 
-/** Una muestra de la cronología de vídeo: instante, luz media (0–1), movimiento (0–1) y objetos detectados [etiqueta, número]. */
-export interface VideoScanSample {t: number; luma: number; motion: number; objects: [string, number][]; cut?: boolean}
+/**
+ * Una muestra de la cronología de vídeo: instante, luz media (0–1), movimiento (0–1), objetos detectados [etiqueta, número]
+ * y, si el motor de precisión está activo, conceptos de escena del vocabulario abierto (hipótesis sobre el fotograma entero).
+ */
+export interface VideoScanSample {t: number; luma: number; motion: number; objects: [string, number][]; cut?: boolean; scene?: string[]}
 
 export interface VideoScan {
   version: 1;
@@ -218,6 +221,8 @@ export interface VideoScan {
   durationSec: number;
   stepSec: number;
   detector: string;
+  /** Vocabulario abierto usado para `scene`, si lo hubo. */
+  tagger?: string;
   samples: VideoScanSample[];
   inventory: {label: string; firstSec: number; lastSec: number; frames: number; maxCount: number; presence: number}[];
   segments: {startSec: number; endSec: number; kind: 'actividad' | 'calma' | 'oscuro' | 'corte'}[];

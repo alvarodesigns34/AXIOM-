@@ -8,6 +8,7 @@
 import {signal} from '@preact/signals';
 import {loadHead, suggest, priorHint, priorDisplay, type HeadFile, type PriorHead, type PriorSuggestion, type PriorDisplay} from './prior.ts';
 import {preparePriorExtractor, releasePriorExtractor} from './workers.ts';
+import {loadVocab, vocabTags, type VocabFile, type VocabHead, type VocabTag} from './vocab.ts';
 
 /** Cabeza T4 v3 (90 categorías cotidianas, curada con Mistral + consenso SigLIP 2) junto a `dinov2s-t3-q8.onnx`. */
 export const PUBLISHED: {url: string; names: string; id: string} | null = {
@@ -21,6 +22,8 @@ export const PUBLISHED_PRECISION: {url: string; names: string; id: string} = {
   names: 'models/t4-clases-es.json',
   id: 't5-siglip2-cabeza@1.0.0',
 };
+/** Vocabulario abierto T6 (1449 conceptos, multietiqueta) sobre el mismo pooler de SigLIP 2: «también veo…». */
+export const PUBLISHED_VOCAB = {url: 'models/cabezas/t6-vocab-siglip2-1.0.0.json', id: 't6-vocab-siglip2@1.0.0'};
 const TAXONOMY = '1.0.0';
 /** Espacios que la app sabe calcular: CLS/media del extractor base, media de T3 y pooler 768D de SigLIP 2 Q4. */
 const ESPACIOS = ['dinov2s-q8-cls-v1', 'dinov2s-q8-media-v1', 't3-dinov2s-q8-media-v1', 'siglip2-b16-q4-pooler-v1'] as const;
@@ -36,6 +39,7 @@ let names: Record<string, string> = {};
 let loading: Promise<void> | null = null;
 let loadingId: string | null = null;
 let generation = 0;
+let vocab: VocabHead | null = null;
 let activeEngine: VisionEngine = 'fast';
 
 export function publishedForEngine(engine: VisionEngine) {
@@ -62,6 +66,7 @@ export function setPriorEnabled(
   if (!enabled) {
     generation++;
     head = null;
+    vocab = null;
     loading = null;
     loadingId = null;
     releasePriorExtractor();
@@ -89,7 +94,20 @@ export function setPriorEnabled(
       if (myGen !== generation) { releasePriorExtractor(); return; }
       head = loaded;
       names = labels;
+      if (loaded.espacio !== 'siglip2-b16-q4-pooler-v1') vocab = null;
       priorState.value = {state: 'listo', message: `${head.classes.length} categorías · ${head.id} ${head.version}`};
+      // El vocabulario abierto es un añadido: si falta o está dañado, el motor de precisión sigue funcionando sin él.
+      if (loaded.espacio === 'siglip2-b16-q4-pooler-v1' && !vocab) {
+        void fetcher(PUBLISHED_VOCAB.url)
+          .then(r => { if (!r.ok) throw new Error('sin vocabulario'); return r.json() as Promise<VocabFile>; })
+          .then(loadVocab)
+          .then(v => {
+            if (myGen !== generation) return;
+            vocab = v;
+            priorState.value = {state: 'listo', message: `${loaded.classes.length} categorías + ${v.concepts.length} conceptos abiertos · ${loaded.id} ${loaded.version}`};
+          })
+          .catch(() => { if (myGen === generation) vocab = null; });
+      }
     } catch (error) {
       if (myGen !== generation) return;
       head = null;
@@ -132,6 +150,17 @@ export function priorFor(cls: Float32Array, media?: Float32Array): PriorSuggesti
 }
 
 export const priorName = (classId: string) => names[classId] ?? classId;
+
+export const vocabActive = () => vocab !== null;
+
+/** Etiquetas del vocabulario abierto para el pooler de SigLIP 2 (vacío si no está cargado o el vector es de otro espacio). */
+export function vocabFor(media: Float32Array | undefined, exclude: ReadonlySet<string> = new Set(), max = 6): VocabTag[] {
+  if (!vocab || !media || head?.espacio !== 'siglip2-b16-q4-pooler-v1') return [];
+  return vocabTags(vocab, media, max, exclude);
+}
+
+/** Solo para pruebas: instala un vocabulario ya validado. */
+export function _setVocabForTest(v: VocabHead | null) { vocab = v; }
 
 /** Texto de la hipótesis («parece «taza»»), o null: lo enseñado gana y sin el ajuste no se muestra nada. */
 export function priorText(prior: PriorSuggestion | null | undefined, userConcept: string | null) {

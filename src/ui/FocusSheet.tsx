@@ -79,6 +79,12 @@ export function FocusSheet() {
           <p class="faint">{humanSummary}</p>
         </div>
       </div>
+      {!claimed && (rec.tags?.length ?? 0) > 0 && <div class="also-see">
+        <span class="also-label">También veo</span>
+        <div class="also-tags">{rec.tags!.map(t => <button key={t.id} type="button" class="also-tag" disabled={busy}
+          aria-label={`${t.name}, ${Math.round(t.p * 100)} %: usar este nombre`}
+          onClick={() => { setName(t.name); setKind(findConcept(t.name)?.kind ?? 'category'); setMode('other'); }}>{t.name}</button>)}</div>
+      </div>}
 
       {mode === 'ask' && <>
         {claimed && <div class="choices">
