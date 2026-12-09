@@ -1,13 +1,49 @@
 # Estado del trabajo (relevo técnico · 2026-12-09)
 
 > **Documento de entrada para cualquier sesión nueva (sin contexto previo).**  
-> **Rama principal y única fuente de producción:** `main` (Etapa 16 por Claude Code sobre `28bd775`).  
+> **Rama principal y única fuente de producción:** `main` (Etapa 18 por Claude Code).  
 > **App publicada:** `https://alvarodesigns34.github.io/AXIOM-/`  
 > **Borde Cloudflare en vivo:** `https://axiom.alvarolago2000.workers.dev/`
 
 ---
 
-## 0. Etapa 17 (Claude Code, 2026-12-09): portada nueva y Mistral que ve las grabaciones
+## 0. Etapa 18 (Claude Code, 2026-12-09): vocabulario abierto de 1449 conceptos y búsqueda en lo que se ve
+
+- **Cabeza T6 entrenada y publicada** ([`public/models/cabezas/t6-vocab-siglip2-1.0.0.json`](../public/models/cabezas/t6-vocab-siglip2-1.0.0.json), 3,1 MB, formato `axiom3-cabeza-2` con su contrato [`coordinacion/contratos/cabeza-vocab.schema.json`](../coordinacion/contratos/cabeza-vocab.schema.json)):
+  - 1449 conceptos cotidianos sobre el pooler 768-D de SigLIP 2, sin conceptos de personas.
+  - Es multietiqueta, con umbral propio por clase. Pesos en float16 con SHA-256.
+  - Parte de los embeddings de texto de SigLIP 2 (zero-shot) y se ajusta con las etiquetas verificadas de 15 412 imágenes de Open Images V7 *train*.
+  - Receta: [`fabrica/entrenamiento/t6/entrenar_vocab.py`](../fabrica/entrenamiento/t6/entrenar_vocab.py). Exportación: `exportar_vocab.py`, con 83 correcciones de nombres en español.
+- **Evaluación honesta** ([`experiments/resultados/t6-vocab-siglip2-1.0.0.json`](../experiments/resultados/t6-vocab-siglip2-1.0.0.json)):
+  - La partición *validation* se divide por imagen en dos mitades fijas:
+    - A elige la época, los hiperparámetros (rejilla de 17 combinaciones) y los umbrales;
+    - B solo informa.
+  - No se usaron `test` ni los conjuntos sellados.
+  - En B (2595 imágenes, 149 clases evaluables):
+    - **mAP 0.654 → 0.696**;
+    - **acierto top-1 67.9 % → 78.5 %**;
+    - «También veo…» con objetivo de precisión 0,8: **precisión 79.1 %**, cobertura 34.5 % de las etiquetas verificadas, 1.14 etiquetas por imagen.
+  - **Límite:** solo 156 de 1449 clases tienen datos para calibrar su umbral. El resto usa un umbral global conservador, elegido en A, y su precisión no está medida clase a clase.
+- **En la app:**
+  - Con el motor de alta precisión, la hoja de Interpretación muestra **«También veo…»**. Cada etiqueta se puede tocar para usarla como nombre al enseñar.
+  - El análisis de grabaciones etiqueta hasta 48 fotogramas con conceptos de escena. Esos conceptos entran en:
+    - el inventario;
+    - el resumen que recibe Mistral;
+    - la búsqueda entre grabaciones.
+  - Si el vocabulario falta o está dañado, todo sigue funcionando sin él.
+  - Se guarda al primer uso, no al instalar: el núcleo de la app sigue en 2,0 MB.
+  - Verificado en Chromium con SigLIP 2 real: las etiquetas de TypeScript son idénticas a las de Python. En 6 fotos de *validation*, 3 reciben etiqueta, todas correctas, sin falsos positivos. En este servidor sin GPU, SigLIP tarda unos 1,6 s por imagen.
+- **Preguntar localiza en local (0 USD):**
+  - Responde a «¿dónde aparece…?», «¿en qué grabaciones sale…?» y «busca…» con `search_all_recordings`, con evidencias que saltan al instante.
+  - Las preguntas rápidas se anticipan con lo que de verdad aparece en tus grabaciones.
+- **Carriles de la grabación** en el Informe: tramos, luz y un carril por objeto o concepto. Tocar un punto salta a ese instante.
+- **Validador:** `scripts/axiom3/validar.mjs` aplica el contrato que corresponde a cada `formato` de cabeza.
+- **Fase D (Mistral como profesor):** descartada por ahora, con criterio. Open Images ya aporta etiquetas verificadas por personas, y etiquetar con Mistral añadiría coste y ruido sin una ganancia medible. Gasto Mistral sin cambios en esta etapa: **0,324 USD** de 1,00 USD.
+- **Pendiente (honestidad):**
+  - Nada de esto se ha medido en un iPad A16 ni en un iPhone 13 físicos: ni la latencia de SigLIP 2 ni la del etiquetado de grabaciones.
+  - La vectorización de recortes de cajas sigue en curso. Una versión 1.1.0 entrenada también con recortes debería ajustarse mejor al foco de la cámara; no está medida.
+
+## 0b. Etapa 17 (Claude Code, 2026-12-09): portada nueva y Mistral que ve las grabaciones
 
 - **Portada rediseñada (Fase A):** la pantalla de inicio es ahora el archivo de observaciones: «Tus observaciones», un visor oscuro «Abrir cámara» como único gesto, acciones «Usar una foto» e «Investigar», lista de recientes que abre el informe de cada grabación y la memoria con acceso a Evolución. La barra superior solo aparece con la cámara activa (botón «Inicio»). Neutros `#f5f5f7` / `#1d1d1f` y un único acento `#0066cc`; cristal solo sobre la cámara.
 - **Escáner de grabaciones en el dispositivo (0 USD)** ([`src/intelligence/videoscan.ts`](../src/intelligence/videoscan.ts)): al detener una grabación se recorre el vídeo (~1 muestra/s) con luz, movimiento, cortes de plano y objetos (EfficientDet sin personas) → cronología, tramos e inventario guardados en la sesión. Genera **hojas de contacto** (mosaicos ≤ 1024 px con la marca de tiempo impresa en cada viñeta) y fotogramas sueltos para el agente.
@@ -19,7 +55,7 @@
 - **Gasto Mistral acumulado a 2026-12-09:** **0,324 USD** de 1,00 USD; de ellos, 0,198 USD en la fábrica (0,078 USD de vocabulario y 0,120 USD de pruebas de informe y agente).
 - **Pendiente (honestidad):** nada de esto se ha medido aún en un iPad A16 ni en un iPhone 13 físicos. El entrenamiento de vocabulario abierto con SigLIP 2 (Fase C) está en curso y todavía no está publicado.
 
-## 0b. Etapa 16 (Claude Code, 2026-12-08): estética, HUD, Grabar, noche e inteligencia verificada
+## 0c. Etapa 16 (Claude Code, 2026-12-08): estética, HUD, Grabar, noche e inteligencia verificada
 
 - **Visor estilo Cámara de iOS:** selector **Identificar · Grabar · Medir**, disparador contextual, contador de grabación e interruptor Personal/Agregado; tipografía del sistema, paleta agrupada de iOS y controles de 44 px.
 - **Modo Grabar:** graba el vídeo real (solo modo personal, solo en el dispositivo), lo enlaza a la sesión y al detener abre el Informe de esa grabación. En Calle agregada nunca se guarda vídeo.

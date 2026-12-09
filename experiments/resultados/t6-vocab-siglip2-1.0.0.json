@@ -1,0 +1,38 @@
+{
+ "fecha": "2026-12-09",
+ "conceptos": 1449,
+ "entrenamiento": {
+  "ejemplos": 15412,
+  "imagenes": 15412,
+  "cajas": 0,
+  "mejor_epoca": 39,
+  "lr": 0.15,
+  "umbral_base_cuantil": 0.25,
+  "clases_calibradas": 156,
+  "precision_objetivo": 0.8,
+  "precision_base": 0.75,
+  "lambda": 0.002,
+  "peso_debil": 0.15
+ },
+ "validacion_B": {
+  "imagenes": 2595,
+  "clases_evaluables": 149,
+  "mAP_zero_shot": 0.6536242560115217,
+  "mAP_entrenada": 0.6955824320330366,
+  "top1_zero_shot": {
+   "precision": 0.6792069140823589,
+   "verificadas": 0.7579961464354528
+  },
+  "top1_entrenada": {
+   "precision": 0.785177766649975,
+   "verificadas": 0.7695568400770713
+  },
+  "multietiqueta_umbrales_A": {
+   "precision": 0.7909391222274658,
+   "etiquetas_por_imagen": 1.1398843930635838,
+   "cobertura": 0.34514003294892914,
+   "verificadas": 0.7163624070317782
+  }
+ },
+ "segundos": 62.2
+}

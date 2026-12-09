@@ -219,6 +219,12 @@ export function validarEvaluacion(raiz) {
   const dirCab = join(raiz, 'public/models/cabezas');
   if (existsSync(dirCab)) for (const f of readdirSync(dirCab).filter(f => f.endsWith('.json'))) cabezas.push([`public/models/cabezas/${f}`, leer(join(dirCab, f))]);
   for (const [ruta, c] of cabezas) {
+    // Vocabulario abierto (axiom3-cabeza-2): contrato propio, conceptos fuera de la taxonomía cerrada.
+    if (c.formato === 'axiom3-cabeza-2') {
+      errores.push(...validarEsquema(c, es['cabeza-vocab']).map(m => `${ruta}: ${m}`));
+      if (c.pesos?.forma?.[0] !== c.conceptos?.length) errores.push(`${ruta}: la forma de los pesos no coincide con los conceptos`);
+      continue;
+    }
     errores.push(...validarEsquema(c, es.cabeza).map(m => `${ruta}: ${m}`));
     for (const id of c.clases ?? []) if (!clasesTax.has(id)) errores.push(`${ruta}: la clase «${id}» no está en la taxonomía`);
     if (c.tipo === 'lineal' && !c.sesgo) errores.push(`${ruta}: una cabeza lineal necesita sesgo`);

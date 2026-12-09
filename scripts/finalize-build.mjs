@@ -17,7 +17,8 @@ async function walk(dir) {
   return out;
 }
 const files = (await walk(dist)).map(f => relative(dist, f).split(sep).join('/'));
-const lazy = f => f.startsWith('vendor/') || f.endsWith('.tflite') || f.endsWith('.traineddata.gz') || f.endsWith('.wasm');
+// El vocabulario abierto (3 MB) solo lo usa el motor de alta precisión: se guarda al primer uso, no al instalar.
+const lazy = f => f.startsWith('vendor/') || f.startsWith('models/cabezas/t6-') || f.endsWith('.tflite') || f.endsWith('.traineddata.gz') || f.endsWith('.wasm');
 const skip = f => f.endsWith('.map') || f.endsWith('.onnx') || f === 'sw.js' || f.endsWith('.md') || f.endsWith('.txt');
 const shell = files.filter(f => !skip(f) && !lazy(f));
 const vendor = files.filter(f => !skip(f) && lazy(f));
@@ -35,7 +36,7 @@ const sw = `// Generado por scripts/finalize-build.mjs. No editar.
 const APP = 'axiom-app-${appVersion}';
 const VENDOR = 'axiom-vendor-${vendorVersion}';
 const SHELL = ${JSON.stringify(['./', ...shell.filter(f => f !== 'index.html')])};
-const LAZY = /(\\/vendor\\/|\\.tflite$|\\.wasm$)/;
+const LAZY = /(\\/vendor\\/|\\/models\\/cabezas\\/t6-|\\.tflite$|\\.wasm$)/;
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(APP).then(cache => cache.addAll(SHELL.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
