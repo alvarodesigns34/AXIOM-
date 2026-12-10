@@ -202,7 +202,8 @@ async function defaultDetector(canvas: HTMLCanvasElement) {
   const bitmap = await createImageBitmap(canvas);
   const [{detections, people}, {aggregatePeople}] = await Promise.all([detect(bitmap, 8000), import('../perception/people.ts')]);
   return {
-    objects: detections.filter(d => d.score >= 0.4).map(d => ({label: spanishLabel(d.label), score: d.score, box: d.box})),
+    // Todas las detecciones (≥ 0,3): el recuento usa ≥ 0,4 y las relaciones ≥ 0,3 (medido: recupera más pares sin más falsos).
+    objects: detections.map(d => ({label: spanishLabel(d.label), score: d.score, box: d.box})),
     people: aggregatePeople(people).count,
   };
 }
@@ -283,7 +284,7 @@ export async function scanVideoUrl(url: string, durationHint: number, options: S
         const plan = planEnhancement(measureLuma(img.data, det.width, det.height, 3));
         if (plan.active) { applyEnhancement(img.data, det.width, det.height, plan); dctx.putImageData(img, 0, 0); }
         const raw = await detector(det);
-        const found = Array.isArray(raw) ? raw : raw.objects;
+        const found = (Array.isArray(raw) ? raw : raw.objects).filter(f => f.score >= 0.4);
         if (!Array.isArray(raw)) {
           peopleHere = raw.people;
           const boxed = raw.objects.filter((o): o is {label: string; score: number; box: import('../core/types.ts').Box} => Boolean(o.box));

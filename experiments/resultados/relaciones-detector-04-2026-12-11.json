@@ -1,0 +1,24 @@
+{
+  "fecha": "2026-12-10T21:41:33.845Z",
+  "imagenes": 120,
+  "pares": 375,
+  "nota": "Cajas del detector EfficientDet-Lite0 (umbral 0,4) emparejadas con las verdaderas (misma clase, IoU ≥ 0,5). «at» (silla a la mesa) no es una relación de apoyo ni de contención: cualquier «encima» o «dentro» allí es un falso positivo.",
+  "por_relacion": {
+    "on": {
+      "pares": 46,
+      "ambos_detectados": 10,
+      "acierta_si_detectados": 4
+    },
+    "inside_of": {
+      "pares": 6,
+      "ambos_detectados": 1,
+      "acierta_si_detectados": 1
+    },
+    "at": {
+      "pares": 323,
+      "ambos_detectados": 17,
+      "acierta_si_detectados": 16,
+      "falsos_positivos": 1
+    }
+  }
+}
