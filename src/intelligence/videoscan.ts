@@ -344,7 +344,9 @@ export async function scanVideoUrl(url: string, durationHint: number, options: S
  */
 export async function buildContactSheets(
   session: SessionRecord,
-  options: {sheets?: number; cols?: number; rows?: number; width?: number; scan?: VideoScan | null; onProgress?: (f: number) => void} = {},
+  options: {sheets?: number; cols?: number; rows?: number; width?: number; scan?: VideoScan | null; onProgress?: (f: number) => void;
+    /** Instantes exactos de las viñetas (revisión por tramos); sustituye a la selección automática. */
+    times?: number[]} = {},
 ): Promise<ContactSheet[]> {
   if (typeof document === 'undefined' || session.privacyMode === 'aggregate') return [];
   const {url} = await hydrateSessionVideo(session.id);
@@ -352,7 +354,7 @@ export async function buildContactSheets(
   const video = await openVideo(url);
   if (!video) return [];
   const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : session.durationSec;
-  const sheets = Math.max(1, Math.min(options.sheets ?? 3, 4));
+  const sheets = Math.max(1, Math.min(options.sheets ?? 3, options.times ? 6 : 4));
   const cols = options.cols ?? 4, rows = options.rows ?? 3;
   const per = cols * rows;
   const width = Math.min(1024, options.width ?? 1024); // el servidor acepta JPEG de hasta 1024 px por lado
@@ -361,7 +363,9 @@ export async function buildContactSheets(
   const cellH = Math.min(Math.floor(1024 / rows), Math.round(cellW * video.videoHeight / video.videoWidth));
   const peaks = (options.scan?.samples ?? []).filter(s => s.cut || s.motion > 0).sort((a, b) => b.motion - a.motion).slice(0, per).map(s => s.t);
   const events = session.events.filter(e => e.atSec >= 0 && e.atSec <= duration).sort((a, b) => (a.severity === 'anomaly' ? -1 : 0) - (b.severity === 'anomaly' ? -1 : 0)).map(e => e.atSec);
-  const times = pickContactTimes(duration, Math.min(per * sheets, Math.max(per, Math.ceil(duration * 2))), [...events, ...peaks]);
+  const times = options.times
+    ? options.times.filter(t => t >= 0 && t <= duration).slice(0, per * sheets).sort((a, b) => a - b)
+    : pickContactTimes(duration, Math.min(per * sheets, Math.max(per, Math.ceil(duration * 2))), [...events, ...peaks]);
   const out: ContactSheet[] = [];
   const failed = new Set<number>();
   const cell = document.createElement('canvas');

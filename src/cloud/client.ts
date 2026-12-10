@@ -278,6 +278,30 @@ export async function generateBriefingRemote(question: string, context: unknown,
   return res;
 }
 
+/** Respuesta de la revisión de un tramo del vídeo (modo «review» de la Edge, axiom-edge-8). */
+export interface ReviewAnswer {
+  segment_summary: string;
+  observations: {start_sec: string; end_sec: string; kind: 'objeto' | 'accion' | 'cambio' | 'movimiento' | 'relacion_espacial' | 'anomalia' | 'contexto' | 'personas_agregado';
+    novelty: 'nuevo' | 'continua' | 'cambia' | 'desaparece'; description: string; evidence: string}[];
+  objects: {name: string; first_sec: string; last_sec: string; local_detector: 'lo_vio' | 'no_lo_vio' | 'dudoso'; note: string}[];
+  changes: {at_sec: string; description: string}[];
+  uncertain_intervals: {start_sec: string; end_sec: string; reason: string}[];
+  contradictions: {before: string; now: string; at_sec: string}[];
+  scene_state: string;
+  confidence: 'baja' | 'media' | 'alta';
+}
+export interface ReviewResponse {answer: ReviewAnswer; model: string; cached: boolean; cost: number | null}
+
+export async function reviewSegmentRemote(question: string, context: unknown, images: string[]) {
+  const body = JSON.stringify({action: 'analyze', consent: true, mode: 'review', question, context, images: images.slice(0, 6)});
+  const res = await authed<ReviewResponse>(functionUrl(), {method: 'POST', timeout: 150000, body});
+  void import('../intelligence/runtime.ts').then(m => m.recordOutboundAudit({
+    mode: 'review', model: res.model, bytesSent: body.length,
+    summary: `Revisión de tramo (${images.length} hoja/s de contacto)`, costMicroUsd: res.cost, cached: res.cached,
+  })).catch(() => {});
+  return res;
+}
+
 // ---------------- sincronización ----------------
 
 export interface SyncReport {pushed: number; pulled: number; conflicts: number; pending: number}

@@ -15,6 +15,8 @@ import {ensureVideoScan} from '../intelligence/videoscan.ts';
 import {OntologyGraph} from './OntologyGraph.tsx';
 import {ScanLanes} from './ScanLanes.tsx';
 import {AskRecording} from './AskRecording.tsx';
+import {ReviewPanel} from './ReviewPanel.tsx';
+import type {ReviewState} from '../intelligence/review.ts';
 import {currentUser, formatMicroUsd} from '../cloud/client.ts';
 import {online, toast} from '../app/state.ts';
 import {IconCheck, IconDownload, IconGraph, IconReport} from './icons.tsx';
@@ -134,6 +136,22 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
     }
   }
 
+  /** Informe final a partir de la revisión completa por tramos (sin volver a enviar imágenes: ya las vio tramo a tramo). */
+  async function onSynthesize(review: ReviewState) {
+    setError('');
+    try {
+      const res = await generateFrontierBriefing({
+        sessions, sources, rules, hypotheses, focusSessionId: activeSession?.id ?? null,
+        customFocus: customFocus.trim() || undefined, includeKeyframes: false, review,
+      });
+      setRemoteBrief(res);
+      storeBriefing(res);
+      toast(`Informe final elaborado con el ${Math.round((res.coverage?.fraction ?? 0) * 100)} % de la grabación revisado.`, 'success');
+    } catch (err) {
+      setError((err as Error).message || 'No se pudo redactar el informe final.');
+    }
+  }
+
   const jump = (atSec: number | undefined, note: string) => activeSession && onJump({sessionId: activeSession.id, sessionTitle: activeSession.title, atSec, note});
 
   if (!sessions.length) {
@@ -212,6 +230,9 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
         </div>
       ) : (
         <>
+          {hasVideo && activeSession && (
+            <ReviewPanel session={activeSession} canUseCloud={canUseCloud} onJump={(t, note) => jump(t, note)} onSaved={() => {}} onSynthesize={onSynthesize} />
+          )}
           {/* Barra de generación con Mistral Large 4 (frontera) */}
           <div class="card briefing-hero">
             <div class="row-between">
@@ -234,6 +255,12 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
               </div>
             </div>
 
+            {activeBrief.coverage && (
+              <p class="cov-badge num" role="note">
+                Basado en la revisión de Mistral del {Math.round(activeBrief.coverage.fraction * 100)} % de la grabación
+                ({activeBrief.coverage.framesSent} fotogramas, {activeBrief.coverage.segmentsDone} tramos{activeBrief.coverage.gaps.length ? `, ${activeBrief.coverage.gaps.length} intervalo(s) sin evidencia` : ''}).
+              </p>
+            )}
             <p style={{fontSize: '15.5px', lineHeight: '1.55'}}>{activeBrief.executiveSummary}</p>
             <p class="muted" style={{fontSize: '14px'}}>{activeBrief.situationPicture}</p>
 

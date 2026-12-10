@@ -490,7 +490,9 @@ function Intro({
   onPhoto: () => void;
   onInvestigate: (sessionId?: string) => void;
 }) {
-  const allSessions = liveSessions.value;
+  // Las sesiones de ejemplo nunca se mezclan con las reales en las cifras de la portada.
+  const allSessions = liveSessions.value.filter(s => !s.id.startsWith('demo-'));
+  const demoCount = liveSessions.value.length - allSessions.length;
   const sessionCount = allSessions.length;
   const recent = allSessions.slice(0, 5);
   const updatedSaved = savedInvestigations.value.filter(x => x.changedSinceSave).length;
@@ -511,6 +513,7 @@ function Intro({
 
       <div class="home-grid">
         <div class="home-lead">
+          <p class="eyebrow-mono">Observatorio · {sessionCount ? `${sessionCount} ${sessionCount === 1 ? 'grabación' : 'grabaciones'}` : 'listo'}</p>
           <h1>{sessionCount ? 'Tus observaciones' : '¿Qué quieres observar?'}</h1>
           <p class="home-sub">
             {sessionCount
@@ -548,6 +551,12 @@ function Intro({
             <button class="btn" onClick={onPhoto}><IconImage />Usar una foto</button>
             <button class="btn" onClick={() => onInvestigate()}><IconRadar />{sessionCount ? `Investigar (${sessionCount})` : 'Investigar'}</button>
           </div>
+
+          <ol class="flow-steps" aria-label="Cómo funciona">
+            <li><span class="flow-n num">1</span><div><strong>Observa</strong><span>Reconoce objetos en el dispositivo, sin conexión. Las personas solo se cuentan, de forma anónima.</span></div></li>
+            <li><span class="flow-n num">2</span><div><strong>Graba</strong><span>Al detener, AXIOM mide la grabación segundo a segundo y Mistral puede revisarla entera, tramo a tramo.</span></div></li>
+            <li><span class="flow-n num">3</span><div><strong>Investiga</strong><span>Informe con cada afirmación enlazada a su instante, preguntas sobre el vídeo y relaciones entre grabaciones.</span></div></li>
+          </ol>
         </div>
 
         <div class="home-side">
@@ -595,6 +604,7 @@ function Intro({
                 <button type="button" class="btn small ghost" onClick={() => open('evolution')}><IconPulse />Evolución</button>
               </div>
             </div>
+            {demoCount > 0 && <p class="faint">El ejemplo interactivo ({demoCount} sesiones) está cargado aparte: no cuenta en tus cifras y puedes quitarlo en Investigar.</p>}
             {updatedSaved > 0 && <p class="faint">{updatedSaved} {updatedSaved === 1 ? 'investigación guardada tiene' : 'investigaciones guardadas tienen'} datos nuevos.</p>}
           </section>
 
