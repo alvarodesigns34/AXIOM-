@@ -4,7 +4,7 @@
 > Este archivo recoge tanto las reglas originales de la fábrica multiagente AXIOM 3.0 como las actualizaciones posteriores aprobadas por el propietario.
 > 1. **Fases 1 y 2 integradas en `main` (Etapas 1–16):** AXIOM ya incluye la plataforma experimental completa (`src/intelligence/`, `InvestigateSheet`, informes IA con `mistral-large-4-0`, grafo ontológico, motor visual dual `T4 v3` + `SigLIP 2 Q4` vía Cloudflare Edge y estética Apple claro) publicada en `main` (`https://alvarodesigns34.github.io/AXIOM-/`). Ver [docs/ESTADO-CLAUDE.md](docs/ESTADO-CLAUDE.md) y [docs/axiom3/hoja-de-ruta.md](docs/axiom3/hoja-de-ruta.md).
 > 2. **Gobierno actual:** Tras la Fase 2 autónoma de Antigravity (2026-12-06/07/08), **Claude Code** asume la continuidad sobre `main` desde la Etapa 16 (2026-12-08), por mandato del propietario.
-> 3. **Presupuesto vigente:** El tope acumulado de Mistral autorizado por el propietario es **1,00 USD** (`coordinacion/presupuesto.json`, **0,0806 USD** gastados a 2026-12-08, **0,9194 USD** restantes). Cualquier otro servicio sigue estrictamente a **0,00 USD**.
+> 3. **Presupuesto vigente:** El tope acumulado de Mistral es **2,241184 USD**: los 0,491184 USD gastados antes del 2026-12-09 más los 1,75 USD que el propietario autorizó ese día (`coordinacion/presupuesto.json`). La fábrica tiene un tope propio de **1,948245 USD**. Ni recargas, ni compras, ni suscripciones. Cualquier otro servicio sigue estrictamente a **0,00 USD**.
 > 4. **Reglas de carril en CI:** El workflow `.github/workflows/axiom3.yml` solo restringe rutas en ramas `axiom3/*`, `codex/*` o `antigravity/*`. En `main` o ramas `claude/*`, `.github/workflows/axiom.yml` exige `typecheck`, `npm test`, `legacy/v03/test/*.test.js` y `npm run test:e2e`, además de `node scripts/axiom3/validar.mjs`.
 
 Escribe siempre en **español**: código, comentarios, interfaz, documentación y mensajes de commit (salvo citas literales de licencias o IDs técnicos externos).
@@ -40,7 +40,7 @@ Después lee siempre:
 ## 3. Reglas que no se negocian
 
 1. **Producción segura.** No rompas AXIOM publicado en GitHub Pages, Supabase (`waywemumfoperzdxzmxm`) ni Cloudflare Edge (`axiom.alvarolago2000.workers.dev`), ni expongas credenciales o secretos. Nunca dejes cuentas temporales de prueba activas tras experimentar.
-2. **Presupuesto estricto.** Cero gasto en servicios externos o cómputo. En Mistral, respeta escrupulosamente el tope global acumulado de **1,00 USD** (`global_budget_microusd = 1_000_000`) configurado en Supabase y `coordinacion/presupuesto.json` (quedan **0,9194 USD**).
+2. **Presupuesto estricto.** Cero gasto en servicios externos o cómputo. En Mistral, respeta escrupulosamente el tope global acumulado de **2,241184 USD** (`global_budget_microusd = 2_241_184`) configurado en Supabase y `coordinacion/presupuesto.json`. Registra el coste de cada experimento. Las respuestas de Mistral nunca son verdad automática: se contrastan con etiquetas verificadas antes de usarlas.
 3. **Licencias primero.** No descargues ni uses ningún conjunto de datos ni modelo sin comprobar la licencia en su **fuente primaria** (web oficial o `LICENSE` oficial) y registrarlo en `coordinacion/registro/`. Las licencias no comerciales (`NC`) quedan excluidas de distribución salvo decisión expresa del propietario.
 4. **Solo objetos no personales (uso civil).** Prohibido:
    - personas, rostros o biometría;

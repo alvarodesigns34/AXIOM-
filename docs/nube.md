@@ -25,7 +25,7 @@ Proyecto Supabase dedicado `waywemumfoperzdxzmxm` (`axiom`, plan gratuito). La a
   - **Verificación en el cliente (Etapa 16):** antes del primer `agent_step` la app ejecuta gratis las herramientas locales pertinentes y se las envía a Mistral; después contrasta cada cifra y cada cita de `agent_step` y `briefing` con los datos locales. Si una cifra no tiene respaldo, el agente gasta como mucho 1 paso más para corregirla (tope 4 pasos); los informes retiran las métricas inventadas y descartan citas a sesiones inexistentes. De noche, `identify`/`scene` reciben la imagen realzada y los informes de una grabación personal, 2 fotogramas del propio vídeo (≤ 640 px, sin EXIF).
   - **`briefing`:** nuevo modo de informes ejecutivos de vídeo/sesión (`src/intelligence/briefing.ts`); recibe la síntesis local + métricas de flujo + opcionalmente hasta **2 fotogramas JPEG limpios** (nunca en modo `Calle agregada`). En BD usa `dbMode = 'investigate'` para respetar `axiom_usage_mode_check`.
 - **Presupuesto acumulado y gasto real medido (2026-12-08):**
-  - Tope global autorizado por el propietario: **1,00 USD** (`1 000 000` micro-USD).
+  - Tope global autorizado por el propietario en aquella fecha: **1,00 USD** (`1 000 000` micro-USD). Vigente desde el 2026-12-09: ver la Etapa 19.
   - Reserva conservadora previa a cada llamada + liquidación real posterior en micro-USD (`axiom_reserve` / `axiom_finish`) + caché idempotente por hash sin coste en repeticiones. Límites de concurrencia: 2 peticiones simultáneas y 8/minuto.
   - **Gasto acumulado real verificado en Supabase (2026-12-08):** **`80 630` micro-USD (`0,0806 USD`)**, quedando **`919 370` micro-USD (`0,9194 USD`)** disponibles.
   - **Corrección (2026-12-08, Etapa 16):** la comprobación en la base de datos muestra que la cuenta temporal de pruebas (`axiom-pruebas@axiom-test.local`) **sigue siendo el único usuario y conserva `external_enabled = true`**, con un tope propio de `250 000` micro-USD; todo el gasto registrado (`80 630` micro-USD) es suyo. La cuenta del propietario aún no existe. Con la confirmación del propietario, ese mismo día se le retiró el acceso a Mistral (`external_enabled = false`, sin borrarla; `reserved_microusd = 0`).
@@ -37,6 +37,21 @@ Proyecto Supabase dedicado `waywemumfoperzdxzmxm` (`axiom`, plan gratuito). La a
 - **Informe (`briefing`):** hasta 6 imágenes (hojas de contacto con marca de tiempo y fotogramas), contexto de hasta 42 000 caracteres, salida de hasta **8000 tokens** y `reasoning_effort: low`. Esquema ampliado con `scene_description`, `chapters`, `object_inventory`, `visual_observations` y `data_gaps`. La reserva previa crece en proporción (`max_output_tokens = 8000` en `axiom_private.models`, migración `20261209000002_axiom_v6_informe_largo.sql`). Coste medido: 0,037 USD por informe.
 - **Agente (`agent_step`):** 18 herramientas, hasta 4 fotogramas por paso (`view_frames`) y `reasoning_effort: medium`. Coste medido: 0,014 USD por paso con 3 fotogramas.
 - **Fábrica:** ruta privada sin navegador (`x-axiom-action: fabrica` + token). Modos `vocabulario`, `etiquetar`, `informe` y `agente`, con tope propio de 0,60 USD y el tope global de 1,00 USD. Si falla, devuelve un diagnóstico (motivo de corte, longitud y extractos). Para retirarla basta con borrar `fabrica_token_hash` de `axiom_private.config`.
+
+### Etapa 19 (2026-12-10): `axiom-edge-6`, Edge Function v19 y migración v7
+
+- **Presupuesto reconciliado** (migración `20261209000003_axiom_v7_campana_auditoria.sql`, aplicada en producción):
+  - `axiom_reserve` borraba las filas inciertas o fallidas al reintentar la misma consulta. Los contadores de miembro eran correctos, pero `axiom_usage` perdía 0,167007 USD.
+  - Ahora cada reintento se archiva en `axiom_private.usage_archive` antes de borrarse, y una fila de reconciliación cubre el pasado.
+  - `axiom_fabrica_status` suma también los reintentos archivados de la fábrica.
+  - Gasto contado por el servidor antes de la campaña: **0,491184 USD** (incluye la reserva completa de las consultas inciertas, criterio conservador).
+- **Topes vigentes:**
+  - global **2,241184 USD**: lo gastado más los 1,75 USD que el propietario autorizó el 2026-12-09, sin recargas ni compras;
+  - fábrica **1,948245 USD**;
+  - propietario 2,160554 USD;
+  - la cuenta de prueba sigue con `external_enabled = false`.
+- **Fábrica con Large 4:** `reasoning_effort: low` y 2500 tokens de salida extra en `etiquetar` y `vocabulario`. El proveedor rechaza `none`; con el valor por defecto, Large 4 agotaba el máximo razonando y no devolvía JSON (cuatro intentos medidos, 0,051288 USD).
+- **Cuenta del propietario:** inscrita y con `external_enabled = true`. El servidor registra llamadas reales suyas el 2026-12-09 (`identify` e `investigate`), terminadas con éxito.
 
 ## 3. Sincronización
 

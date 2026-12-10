@@ -32,7 +32,7 @@ AXIOM es de uso **exclusivamente civil**: no realiza reconocimiento facial, iden
 - **Pruebas unitarias e integración (`npm test`):** **107/107** en verde (motor de prototipos, paridad Python ↔ TS, `T4 v3`, `SigLIP 2` 768D, agente 14 herramientas, dinámica de flujo e informes IA, ciclos de aprendizaje con rollback, física, privacidad `Calle agregada`, PostgreSQL embebido PGlite para Supabase y Worker de Cloudflare Edge).
 - **Legado (`node --test legacy/v03/test/*.test.js`):** **12/12** en verde.
 - **E2E (`npm run test:e2e`, Playwright):** **50/50** pruebas activas en verde cubriendo Chromium (iPhone 13, iPad 11" horizontal, escritorio) y WebKit iPhone, incluyendo `axe-core` WCAG 2.2 AA y sin conexión por Service Worker.
-- **Presupuesto Mistral (verificado en vivo el 2026-12-08):** gasto acumulado total de **0,0806 USD** sobre el tope estricto de **1,00 USD** (**0,9194 USD** disponibles; **0,00 USD** en el resto de servicios).
+- **Presupuesto Mistral (verificado en el servidor el 2026-12-10):** tope global de **2,241184 USD**, que suma los 0,491184 USD gastados antes de la campaña y los 1,75 USD que el propietario autorizó el 2026-12-09. La fábrica de modelos tiene un tope propio de 1,948245 USD. Sin recargas ni compras; **0,00 USD** en el resto de servicios. Detalle y conciliación en [`docs/nube.md`](docs/nube.md).
 
 ---
 
