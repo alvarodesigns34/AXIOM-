@@ -33,7 +33,7 @@ Etapa 19 publicada en main el 2026-12-10 (`d579843`) con la batería completa en
 
 1. ~~Entrenar con recortes~~ **Hecho:** T6 1.2.0 (recortes con peso 0,5, elegido en la mitad A). En B: imágenes sin diferencia significativa; recortes, top-1 +10,7 puntos (IC95 [+9,1, +12,3]). Detalle en `experiments/resultados/t6-vocab-siglip2-1.2.0.json`. Las pruebas de accesibilidad E2E esperan ahora a que terminen las animaciones finitas antes de medir el contraste.
 2. ~~Confirmar la CI de main y el despliegue~~ **Hecho (02:10 UTC):** CI de main en verde (verify y publish); GitHub Pages y el borde Cloudflare sirven `t6-vocab-siglip2-1.1.0.json` con el SHA-256 del repositorio (`4a6bc91f…`) y la 1.0.0 ya no se sirve (404). Después se publicó en la rama la coma decimal sistemática (`src/intelligence/es.ts`).
-3. Auditorías pendientes del mandato: latencia y memoria de T4/T5 (con la CPU libre), las 37 funciones y el diseño en iPhone 13, iPad horizontal y escritorio.
+3. ~~Latencia de T4/T5~~ **Medida en escritorio** (`experiments/resultados/latencia-escritorio-2026-12-10.json`): DINOv2-S base 319 ms, T4 v3 533 ms (cuantización QDQ, propuesta de recuantizar para antigravity), SigLIP 2 1 537 ms. Pendientes: iPhone/iPad físicos, las 37 funciones y el diseño en iPhone 13, iPad horizontal y escritorio.
 
 ## Reglas que no cambian
 

@@ -88,7 +88,20 @@
   y 2 se omiten.
 - **Pendiente (honestidad):**
   - Nada de esta etapa se ha medido en un iPhone 13 ni en un iPad A16 físicos.
-  - Las latencias de modelos de este servidor no se han repetido: el vectorizador ocupaba la CPU y las cifras no serían representativas.
+  - ~~Las latencias no se habían repetido.~~ Medidas a las 02:45 UTC, con la CPU libre, en un servidor Linux con Xeon a 2,1 GHz y 4 núcleos, Chromium de escritorio, ONNX Runtime Web en WASM con un hilo y 12 inferencias
+    (`experiments/medir_latencia_escritorio.mjs` → `experiments/resultados/latencia-escritorio-2026-12-10.json`).
+    **Son cifras de escritorio, no de iPhone ni de iPad:**
+
+    | Extractor | Tamaño | p50 | p90 | Calentamiento |
+    |---|---|---|---|---|
+    | DINOv2-S base (`MatMulInteger`) | 24,4 MB | 319 ms | 331 ms | 0,4 s |
+    | T4 v3 (QDQ: `DequantizeLinear` + `MatMul` en coma flotante) | 23,1 MB | 533 ms | 546 ms | 1,4 s |
+    | SigLIP 2 q4 (T5 y T6) | 63,2 MB | 1 537 ms | 1 570 ms | 4,1 s |
+
+  - **Hallazgo:** T4 v3 tiene la misma arquitectura que la base, pero tarda un 67 % más porque está cuantizado en
+    formato QDQ, y en WASM esos pesos se descuantizan y se multiplican en coma flotante. Propuesta para el carril
+    de antigravity: recuantizar en dinámico (`MatMulInteger`) y verificar la paridad del coseno (≥ 0,999) y la
+    precisión de su cabeza antes de sustituirlo. No se ha cambiado: el modelo y su cabeza calibrada son de ese carril.
 
 ## 0a. Etapa 18 (Claude Code, 2026-12-09): vocabulario abierto de 1449 conceptos y búsqueda en lo que se ve
 
