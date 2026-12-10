@@ -17,8 +17,9 @@ import {lab, tap as labTap} from '../lab/lab.ts';
 import {priorVisual, setPriorEnabled, priorActive} from '../perception/experimental.ts';
 import {
   discardInterruptedObservation, interruptedDraft, observerState,
-  recoverInterruptedObservation, setObserverZones, startObserving, stopObserving,
+  recoverInterruptedObservation, setObserverZones, startObserving, stopObserving, addExternalProvisional,
 } from '../intelligence/observer.ts';
+import {keyframeFrom, liveCheck, resetLiveCheck, runLiveCheck} from '../intelligence/livecheck.ts';
 import {extensionFor, recordingState, startRecording, stopRecording} from '../intelligence/recorder.ts';
 import {persistSessionVideo} from '../intelligence/video.ts';
 import {liveSessions, savedInvestigations, updateSessionRecord} from '../intelligence/store.ts';
@@ -224,6 +225,30 @@ export function App() {
   const obs = observerState.value;
   const draft = interruptedDraft.value;
 
+  // Lectura opcional de Mistral durante la grabación: se reinicia al empezar y se evalúa cada ~5 s.
+  useEffect(() => { if (obs.active) resetLiveCheck(); }, [obs.active, obs.startedAt]);
+  const liveTick = Math.floor(obs.elapsedSec / 5);
+  useEffect(() => {
+    if (!obs.active || !settings.value.liveMistral) return;
+    const cur = observerState.value;
+    void runLiveCheck({
+      enabled: true,
+      elapsedSec: cur.elapsedSec,
+      context: {privacyMode: cur.privacyMode, provisional: cur.provisional ?? [], recent: cur.recent ?? [], cameraMotion: cur.cameraMotion},
+      frame: () => keyframeFrom(live.latestFrame),
+      budgetOk: async () => {
+        if (!currentUser()) return {ok: false, reason: 'Inicia sesión para usar Mistral durante la grabación.'};
+        const {assistantStatus, mistralAvailability} = await import('../cloud/client.ts');
+        return mistralAvailability(await assistantStatus());
+      },
+      call: async (question, context, images) => (await import('../cloud/client.ts')).agentStepRemote(question, context, images),
+      audit: (res, bytes, withImage) => void import('../intelligence/runtime.ts').then(m => m.recordOutboundAudit({
+        mode: 'agent_step', model: res.model ?? 'mistral', bytesSent: bytes, costMicroUsd: res.cost, cached: Boolean(res.cached),
+        summary: `Lectura durante la grabación${withImage ? ' (1 fotograma)' : ' (sin imagen)'}`,
+      })).catch(() => {}),
+    }).then(addExternalProvisional);
+  }, [obs.active, liveTick]);
+
   return (
     <div class="app">
       <div class="stage" ref={stageRef} onPointerUp={onTap}>
@@ -300,8 +325,20 @@ export function App() {
           <span class="rec-meta">
             {obs.eventCount} {obs.eventCount === 1 ? 'evento' : 'eventos'}
             {obs.privacyMode === 'aggregate' ? ' · sin vídeo' : recState.active ? ' · vídeo local' : recState.capped ? ' · vídeo al tope' : ''}
-            {!obs.referenceReliable ? ' · cámara movida' : ''}
+            {obs.cameraMotion ? ` · ${obs.cameraMotion}` : !obs.referenceReliable ? ' · cámara movida' : ''}
           </span>
+          {liveCheck.value.running && <span class="rec-meta">Consultando a Mistral…</span>}
+          {(obs.provisional?.some(o => o.kind !== 'camara') ?? false) && (
+            <ul class="rec-notes" aria-label="Observaciones provisionales">
+              {obs.provisional!.filter(o => o.kind !== 'camara').slice(0, 3).map(o => (
+                <li key={o.key} class={o.kind === 'mistral' ? 'is-remote' : undefined}>
+                  <span class="rec-tag">{o.kind === 'mistral' ? 'Mistral · provisional' : 'Provisional'}</span>
+                  <span class="rec-name">{o.text.replace(/^Se ve: /, '')}</span>
+                  <span class="num rec-since">{formatClock(o.startSec)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 

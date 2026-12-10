@@ -32,6 +32,12 @@ export interface GlobalShift {
    * un error pequeño frente a la textura; un corte de escena, no aunque algún desplazamiento lo reduzca un poco.
    */
   alignment: number;
+  /**
+   * 0..1: fracción de bloques de una rejilla 3×3 con textura propia. Un desplazamiento global solo representa a la
+   * cámara si la textura cubre buena parte del encuadre; si se concentra en un objeto (fondo liso), el «mejor
+   * desplazamiento» sigue al objeto y no a la cámara.
+   */
+  spread?: number;
 }
 
 export const MIN_CONFIDENCE = 0.35;
@@ -39,6 +45,27 @@ export const MIN_CONFIDENCE = 0.35;
 export const MAX_ALIGNMENT = 0.42;
 /** Por debajo de esta desviación típica de luminancia (0..255) la imagen es demasiado uniforme para medir. */
 const MIN_TEXTURE = 4;
+
+/** Mínimo de `spread` para atribuir un desplazamiento a la cámara (5 de 9 bloques con textura). */
+export const MIN_SPREAD = 5 / 9;
+/** Gradiente mínimo (0..255) para que una celda cuente como textura, y celdas texturadas mínimas por bloque. */
+const GRAD = 8;
+const CELLS_PER_BLOCK = 2;
+
+/** Fracción de bloques 3×3 con al menos CELLS_PER_BLOCK celdas de gradiente apreciable. */
+export function textureSpread(a: Float32Array, w: number, h: number): number {
+  const counts = new Uint16Array(9);
+  for (let y = 0; y < h - 1; y++) {
+    for (let x = 0; x < w - 1; x++) {
+      const i = y * w + x;
+      const g = Math.abs(a[i + 1]! - a[i]!) + Math.abs(a[i + w]! - a[i]!);
+      if (g >= GRAD) counts[Math.min(2, Math.floor((y * 3) / h)) * 3 + Math.min(2, Math.floor((x * 3) / w))]!++;
+    }
+  }
+  let n = 0;
+  for (const c of counts) if (c >= CELLS_PER_BLOCK) n++;
+  return n / 9;
+}
 
 function centered(g: LumaGrid): Float32Array {
   let s = 0;
@@ -121,8 +148,10 @@ export function estimateGlobalShift(prev: LumaGrid, next: LumaGrid, maxShift = 0
   const sx = moved ? fine.sx + sub(sad(a, b, w, h, fine.sx - 1, fine.sy), fine.err, sad(a, b, w, h, fine.sx + 1, fine.sy)) : 0;
   const sy = moved ? fine.sy + sub(sad(a, b, w, h, fine.sx, fine.sy - 1), fine.err, sad(a, b, w, h, fine.sx, fine.sy + 1)) : 0;
   // Confianza: mejora relativa del error al desplazar. Una escena que cambia sin moverse la cámara no mejora.
-  const confidence = still > 1e-6 && moved ? Math.max(0, Math.min(1, (still - err) / still)) : 0;
-  return {dx: sx / w, dy: sy / h, residual: err, residualStill: still, confidence, alignment: err / textura};
+  // Sin textura repartida por el encuadre, el desplazamiento no se atribuye a la cámara (confianza 0).
+  const spread = Math.min(textureSpread(a, w, h), textureSpread(b, w, h));
+  const confidence = still > 1e-6 && moved && spread >= MIN_SPREAD ? Math.max(0, Math.min(1, (still - err) / still)) : 0;
+  return {dx: sx / w, dy: sy / h, residual: err, residualStill: still, confidence, alignment: err / textura, spread};
 }
 
 /** La estimación es fiable para alinear (aunque el desplazamiento sea pequeño): confianza y alineamiento suficientes. */

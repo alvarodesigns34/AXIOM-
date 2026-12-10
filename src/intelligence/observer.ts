@@ -8,7 +8,9 @@
 // - Calcula `captureQuality` para que la investigación pondere la calidad real de la captura.
 import {signal} from '@preact/signals';
 import type {Box} from '../core/types.ts';
-import {tracks, latestFrame, lowLight} from '../perception/live.ts';
+import {tracks, latestFrame, lowLight, focus} from '../perception/live.ts';
+import {priorName} from '../perception/experimental.ts';
+import {ProvisionalLedger, type ProvisionalObservation} from './progressive.ts';
 import {getMeta, setMeta} from '../memory/db.ts';
 import type {AggregateMetrics, SessionEvent, SessionRecord, TrajectoryPoint, TrajectoryRecord, ZoneDef} from './types.ts';
 import {analyzePendulum, analyzeRamp, analyzeZones, countLineCrossings, frameChangeScore, pointInBox, robustAnomalyZ} from '../lab/physics.ts';
@@ -70,6 +72,10 @@ export interface ObserverState {
   latestHeadline: string;
   /** Movimiento de la cámara en el último intervalo («paneo a la derecha»…), o null si el encuadre está quieto. */
   cameraMotion?: string | null;
+  /** Observaciones provisionales vigentes (locales, sin confirmar) para el visor. */
+  provisional?: ProvisionalObservation[];
+  /** Últimos eventos registrados (más reciente primero). */
+  recent?: {atSec: number; title: string; kind: SessionEvent['kind']}[];
 }
 
 export const observerState = signal<ObserverState>({
@@ -150,6 +156,12 @@ let referenceReliable = true;
 let lastSensor: {tiltDeg?: number; pitchDeg?: number; rollDeg?: number} | undefined;
 let thumbCount = 0;
 let tickCount = 0;
+let ledger = new ProvisionalLedger();
+/** Lecturas de Mistral durante la grabación (provisionales), añadidas desde fuera del observador. */
+let external: ProvisionalObservation[] = [];
+let lastConceptSec = -10;
+/** Cada cuántos segundos se toma una muestra de conceptos del foco para el análisis progresivo. */
+const CONCEPT_EVERY_SEC = 4;
 let lowLightTicks = 0;
 let recoveringLock: Promise<SessionRecord | null> | null = null;
 
@@ -378,7 +390,15 @@ function pushEvent(ev: Omit<SessionEvent, 'id'>, withThumb = false) {
     ...observerState.value,
     eventCount: events.length,
     latestHeadline: full.title,
+    recent: events.slice(-3).reverse().map(e => ({atSec: e.atSec, title: e.title, kind: e.kind})),
   };
+}
+
+/** Añade observaciones provisionales externas (lectura de Mistral durante la grabación) a la sesión en curso. */
+export function addExternalProvisional(list: ProvisionalObservation[]): void {
+  if (!observerState.value.active || !list.length) return;
+  external.push(...list);
+  observerState.value = {...observerState.value, provisional: [...external.slice(-1), ...ledger.current(3)]};
 }
 
 /** Calcula métricas estrictamente agregadas para sesiones públicas (0 miniaturas, 0 trayectorias individuales). */
@@ -429,6 +449,7 @@ export function finalizeSessionRecord(input: {
   videoMeta?: SessionRecord['videoMeta'];
   captureQuality?: SessionRecord['captureQuality'];
   trimRange?: [number, number];
+  provisional?: ProvisionalObservation[];
 }): SessionRecord {
   const durationSec = Math.max(0.5, Number(((input.endedAt - input.startedAt) / 1000).toFixed(2)));
   const isAgg = input.privacyMode === 'aggregate';
@@ -498,6 +519,7 @@ export function finalizeSessionRecord(input: {
     videoMeta: input.videoMeta,
     captureQuality: quality,
     trimRange: input.trimRange,
+    provisional: input.provisional?.length ? input.provisional : undefined,
     startedAt: input.startedAt,
     endedAt: input.endedAt,
     durationSec,
@@ -568,6 +590,9 @@ export function startObserving(
   thumbCount = 0;
   tickCount = 0;
   lowLightTicks = 0;
+  ledger = new ProvisionalLedger();
+  external = [];
+  lastConceptSec = -10;
 
   void readDeviceTilt().then(s => { if (s) lastSensor = s; });
   const nav = navigator as Navigator & {wakeLock?: {request: (t: string) => Promise<{release: () => Promise<void>}>}};
@@ -779,6 +804,22 @@ export function startObserving(
       if (grid) prevLuma = grid;
     }
 
+    // Análisis progresivo local: cada ~4 s, los conceptos estables del foco (motor de precisión) y el movimiento de la
+    // cámara alimentan observaciones provisionales con intervalo y apoyo. Nada sale del dispositivo aquí.
+    const camDesc = tickShift.n > 0 && Math.hypot(tickShift.dx, tickShift.dy) >= 0.02 ? describeCameraMotion(tickShift) : null;
+    if (camDesc) ledger.addCamera(elapsedSec, camDesc);
+    if (elapsedSec - lastConceptSec >= CONCEPT_EVERY_SEC) {
+      lastConceptSec = elapsedSec;
+      const rec = focus.value?.recognition;
+      const fresh = rec && Date.now() - rec.at < 6000 ? rec : null;
+      const concepts = [
+        ...(fresh?.stable && fresh.name ? [{name: fresh.name, p: 0.9}] : []),
+        ...(fresh?.prior?.classId && fresh.prior.confidence >= 0.5 ? [{name: priorName(fresh.prior.classId), p: fresh.prior.confidence}] : []),
+        ...(fresh?.tags ?? []).map(t => ({name: t.name, p: t.p})),
+      ];
+      ledger.addConcepts(elapsedSec, concepts);
+    }
+
     // Punto de control automático cada ~5 s para poder recuperar sesiones largas (incluso agregadas) sin pérdida de totales
     if (tickCount % 8 === 0) flushDraftCheckpoint();
 
@@ -788,7 +829,8 @@ export function startObserving(
       changeScore: Number(score.toFixed(3)),
       cameraMovedCount,
       referenceReliable,
-      cameraMotion: tickShift.n > 0 && Math.hypot(tickShift.dx, tickShift.dy) >= 0.02 ? describeCameraMotion(tickShift) : null,
+      cameraMotion: camDesc,
+      provisional: [...external.slice(-1), ...ledger.current(3)],
     };
     tickShift = {dx: 0, dy: 0, n: 0};
   }, 600);
@@ -862,6 +904,7 @@ export async function stopObserving(): Promise<SessionRecord | null> {
     events,
     maxChangeScore,
     sensor: lastSensor,
+    provisional: [...ledger.observations(), ...external].sort((a, b) => a.startSec - b.startSec),
     captureQuality: assessCaptureQuality({
       shakeEvents: cameraMovedCount,
       lightShifts: lightShiftCount,

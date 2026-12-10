@@ -83,3 +83,15 @@ test('egomovimiento: el fondo desplazado con la cámara coincide con el fotogram
   assert.ok(despues / movido.length < 0.5, `error tras desplazar ${despues / movido.length}`);
   assert.ok(antes / movido.length > 5, `error sin desplazar ${antes / movido.length}`);
 });
+
+test('egomovimiento: un objeto que se mueve sobre fondo liso no se toma por paneo', () => {
+  // Caso real de la cámara simulada: fondo uniforme y un rectángulo claro que se desplaza; la única textura es el objeto.
+  const marco = (ox: number): LumaGrid => {
+    const data = new Float32Array(48 * 36).fill(110);
+    for (let y = 13; y < 20; y++) for (let x = 6 + ox; x < 15 + ox; x++) data[y * 48 + x] = 225;
+    return {w: 48, h: 36, data};
+  };
+  const s = estimateGlobalShift(marco(0), marco(2));
+  assert.ok((s.spread ?? 1) < 5 / 9, `cobertura ${s.spread}`);
+  assert.equal(isCameraMotion(s, 48, 36), false);
+});
