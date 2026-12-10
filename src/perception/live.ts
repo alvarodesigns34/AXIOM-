@@ -206,7 +206,15 @@ function chooseFocus(current: Track[]): {box: Box; trackId: number | null; label
   }
   if (selectedBox) return {box: selectedBox, trackId: null, label: null};
   // Por defecto: el objeto detectado que más ocupa el visor central, o el propio visor.
-  const inside = current.filter(t => iou(t.box, reticle) > 0.15).sort((a, b) => iou(b.box, reticle) - iou(a.box, reticle))[0];
+  // Cuenta lo que solapa el visor (IoU) y también lo que lo cubre casi entero: un objeto mucho mayor que el visor (un gato que
+  // llena la foto) tiene un IoU pequeño y antes se ignoraba, sin etiqueta.
+  const covers = (t: Track) => {
+    const w = Math.min(t.box.x + t.box.w, reticle.x + reticle.w) - Math.max(t.box.x, reticle.x);
+    const h = Math.min(t.box.y + t.box.h, reticle.y + reticle.h) - Math.max(t.box.y, reticle.y);
+    return Math.max(0, w) * Math.max(0, h) / Math.max(1e-6, reticle.w * reticle.h);
+  };
+  const fit = (t: Track) => Math.max(iou(t.box, reticle), covers(t) >= 0.6 ? 0.16 + covers(t) * 0.1 : 0);
+  const inside = current.filter(t => fit(t) > 0.15).sort((a, b) => fit(b) - fit(a))[0];
   return inside ? {box: inside.box, trackId: inside.id, label: filterDetectionLabel(inside.label, inside.score)} : {box: reticle, trackId: null, label: null};
 }
 
