@@ -129,7 +129,7 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
       storeBriefing(res);
       toast(`Informe elaborado por ${res.model ?? 'Mistral Large 4'}.`, 'success');
     } catch (err) {
-      setError((err as Error).message || 'No se pudo generar el informe con Mistral Large 4.');
+      setError((err as Error).message || 'No se pudo hacer el informe con Mistral.');
     } finally {
       setBusy(false);
       setProgress('');
@@ -146,7 +146,7 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
       });
       setRemoteBrief(res);
       storeBriefing(res);
-      toast(`Informe final elaborado con el ${Math.round((res.coverage?.fraction ?? 0) * 100)} % de la grabación revisado.`, 'success');
+      toast(`Informe final listo (${res.coverage?.segmentsDone ?? 0} tramos revisados).`, 'success');
     } catch (err) {
       setError((err as Error).message || 'No se pudo redactar el informe final.');
     }
@@ -157,7 +157,7 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
   if (!sessions.length) {
     return (
       <div class="card hero-card">
-        <span class="eyebrow">Inteligencia y síntesis</span>
+        <span class="eyebrow">Informes</span>
         <p class="answer-title">Informes automáticos y grafo de relaciones</p>
         <p class="muted">
           Importa un vídeo de calle o experimento, o carga las sesiones de ejemplo para generar un informe ejecutivo con métricas de flujo, anomalías citables al segundo y grafo ontológico interactivo.
@@ -172,7 +172,7 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
   return (
     <div class="section">
       <div class="row-between">
-        <div class="segmented" role="group" aria-label="Vista de inteligencia" style={{minWidth: '240px'}}>
+        <div class="segmented" role="group" aria-label="Vista del informe" style={{minWidth: '240px'}}>
           <button type="button" aria-pressed={view === 'briefing'} onClick={() => setView('briefing')}>
             Informe
           </button>
@@ -213,7 +213,7 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
         <div class="card">
           <div class="row-between">
             <div>
-              <span class="eyebrow"><IconGraph /> Grafo ontológico vivo</span>
+              <span class="eyebrow"><IconGraph /> Relaciones</span>
               <p class="answer-title">Entidades, medidas y procedencia</p>
             </div>
             <span class="status num">{graph.nodes.length} nodos · {graph.summary.edges} vínculos</span>
@@ -224,7 +224,7 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
             selectedSessionId={activeSession?.id ?? null}
             onSelectSession={id => {
               onSelectSession(id);
-              onJump({sessionId: id, sessionTitle: sessions.find(s => s.id === id)?.title ?? 'Sesión', note: 'Abierta desde el grafo ontológico'});
+              onJump({sessionId: id, sessionTitle: sessions.find(s => s.id === id)?.title ?? 'Sesión', note: 'Abierta desde el mapa de relaciones'});
             }}
           />
         </div>
@@ -239,7 +239,7 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
               <div>
                 <span class="eyebrow"><IconReport /> {activeBrief.source === 'mistral_frontier'
                   ? `Informe de Mistral · ${new Date(activeBrief.createdAt).toLocaleString('es-ES', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}`
-                  : 'Informe de inteligencia local'}</span>
+                  : 'Informe del dispositivo'}</span>
                 <p class="answer-title">{activeBrief.title}</p>
               </div>
               <div class="row">
@@ -257,8 +257,9 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
 
             {activeBrief.coverage && (
               <p class="cov-badge num" role="note">
-                Basado en la revisión de Mistral del {Math.round(activeBrief.coverage.fraction * 100)} % de la grabación
-                ({activeBrief.coverage.framesSent} fotogramas, {activeBrief.coverage.segmentsDone} tramos{activeBrief.coverage.gaps.length ? `, ${activeBrief.coverage.gaps.length} intervalo(s) sin evidencia` : ''}).
+                Basado en {activeBrief.coverage.segmentsDone} de {activeBrief.coverage.segments} tramos revisados por Mistral:
+                {' '}{activeBrief.coverage.framesSent} fotogramas sueltos, cobertura estimada del {Math.round(activeBrief.coverage.fraction * 100)} %
+                {activeBrief.coverage.gaps.length ? `; ${activeBrief.coverage.gaps.length} intervalo(s) sin analizar` : ''}.
               </p>
             )}
             <p style={{fontSize: '15.5px', lineHeight: '1.55'}}>{activeBrief.executiveSummary}</p>
@@ -318,7 +319,7 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
               {remoteBrief && !busy && <button type="button" class="link-inline" onClick={() => setRemoteBrief(null)}>Ver el informe local</button>}
               {progress && <p class="faint num" role="status">{progress}</p>}
               {!canUseCloud && (
-                <p class="faint">Inicia sesión con conexión en Ajustes para elevar este informe con Mistral Large 4 (el informe local ya está listo sin conexión).</p>
+                <p class="faint">Para un informe más completo con Mistral, inicia sesión en Ajustes. Este ya está hecho en el dispositivo.</p>
               )}
               {error && <p style={{color: 'var(--danger)', fontSize: '13px'}}>{error}</p>}
             </div>

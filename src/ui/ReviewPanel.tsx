@@ -18,7 +18,7 @@ export function CoverageStrip({state, cov, onJump}: {state: ReviewState; cov: Co
   const d = Math.max(0.1, state.durationSec);
   const pct = (x: number) => `${(x / d) * 100}%`;
   return (
-    <div class="cov-strip" role="img" aria-label={`Cobertura de la revisión: ${Math.round(cov.fraction * 100)} % de ${fmt(d)}`}>
+    <div class="cov-strip" role="img" aria-label={`Revisión: ${cov.segmentsDone} de ${cov.segments} tramos, cobertura estimada ${Math.round(cov.fraction * 100)} % de ${fmt(d)}`}>
       <div class="cov-track">
         {cov.gaps.map(([a, b], i) => <span key={'g' + i} class="cov-gap" style={{left: pct(a), width: pct(b - a)}} />)}
         {cov.reviewedIntervals.map(([a, b], i) => <span key={'r' + i} class="cov-done" style={{left: pct(a), width: pct(b - a)}} />)}
@@ -81,8 +81,8 @@ export function ReviewPanel({session, onJump, onSaved, onSynthesize, canUseCloud
       });
       const c = coverageOf(fresh);
       toast(fresh.status === 'completa'
-        ? `Revisión completa: ${Math.round(c.fraction * 100)} % de la grabación revisado por Mistral (${formatMicroUsd(c.costMicroUsd)}).`
-        : `Revisión en pausa: ${Math.round(c.fraction * 100)} % revisado. Puedes continuar cuando quieras.`, fresh.status === 'completa' ? 'success' : 'info', 6000);
+        ? `Revisión terminada: ${c.segmentsDone} tramos, ${c.framesSent} fotogramas vistos (${formatMicroUsd(c.costMicroUsd)}).`
+        : `Revisión en pausa: ${c.segmentsDone} de ${c.segments} tramos. Puedes continuar cuando quieras.`, fresh.status === 'completa' ? 'success' : 'info', 6000);
     } catch (err) {
       toast((err as Error).message || 'No se pudo revisar el vídeo.', 'error');
     } finally { setBusy(false); setLabel(''); }
@@ -98,25 +98,29 @@ export function ReviewPanel({session, onJump, onSaved, onSynthesize, canUseCloud
     <section class="card review-card" aria-labelledby="review-title">
       <div class="row-between">
         <div>
-          <span class="eyebrow">Revisión completa del vídeo</span>
-          <h3 id="review-title" class="answer-title">{started ? `Mistral ha revisado el ${Math.round(cov.fraction * 100)} % de la grabación` : 'Que Mistral vea toda la grabación, tramo a tramo'}</h3>
+          <h3 id="review-title" class="answer-title">Revisión completa</h3>
         </div>
         <span class={'status num ' + (state.status === 'completa' ? 'good' : '')}>{state.status === 'completa' ? 'Completa' : state.status === 'pausada' ? 'En pausa' : busy ? 'En curso' : 'Sin empezar'}</span>
       </div>
       <p class="muted">
-        Divide el vídeo en {firstPass.length} {firstPass.length === 1 ? 'tramo' : 'tramos'} con un fotograma cada {state.stepSec.toString().replace('.', ',')} s
-        {state.adaptiveFrames ? ` y ${state.adaptiveFrames} más donde hay movimiento` : ''}. Mistral recuerda lo visto en los tramos anteriores,
-        vuelve sobre lo dudoso y solo cuenta como revisado lo que recibió. Las personas se envían tapadas.
+        Mistral revisa el vídeo en {firstPass.length} {firstPass.length === 1 ? 'tramo' : 'tramos'}, con un fotograma cada {state.stepSec.toString().replace('.', ',')} s
+        {state.adaptiveFrames ? ` y ${state.adaptiveFrames} más donde hay movimiento` : ''}, y vuelve sobre lo que queda dudoso. Las personas se envían tapadas.
       </p>
       <CoverageStrip state={state} cov={cov} onJump={s => onJump(s, 'Tramo de la revisión')} />
       <dl class="cov-stats num">
-        <div><dt>Cobertura</dt><dd>{Math.round(cov.fraction * 100)} %</dd></div>
-        <div><dt>Tramos</dt><dd>{cov.segmentsDone}/{cov.segments}</dd></div>
-        <div><dt>Fotogramas</dt><dd>{cov.framesSent}<small> de {cov.framesPlanned}{cov.framesDiscarded ? ` · ${cov.framesDiscarded} descartados` : ''}</small></dd></div>
-        <div><dt>Sin evidencia</dt><dd>{cov.gaps.length ? `${cov.gaps.length} ${cov.gaps.length === 1 ? 'intervalo' : 'intervalos'}` : 'ninguno'}</dd></div>
+        <div><dt>Duración</dt><dd>{fmt(cov.durationSec)}</dd></div>
+        <div><dt>Tramos revisados</dt><dd>{cov.segmentsDone} de {cov.segments}<small> · {fmt(cov.representedSec)} representados</small></dd></div>
+        <div><dt>Fotogramas vistos</dt><dd>{cov.framesSent}<small>{cov.framesDiscarded ? ` · ${cov.framesDiscarded} sin enviar` : ''}</small></dd></div>
+        <div><dt>Cobertura estimada</dt><dd>{Math.round(cov.fraction * 100)} %<small> (±{cov.radiusSec.toString().replace('.', ',')} s por fotograma)</small></dd></div>
+        <div><dt>Sin analizar</dt><dd>{cov.gaps.length ? cov.gaps.map(([a, b]) => `${fmt(a)}–${fmt(b)}`).join(', ') : 'nada'}</dd></div>
         <div><dt>Coste</dt><dd>{formatMicroUsd(cov.costMicroUsd)}</dd></div>
-        <div><dt>Tiempo</dt><dd>{Math.round(cov.processingMs / 1000)} s</dd></div>
       </dl>
+      {cov.framesSent > 0 && (
+        <p class="faint">
+          Mistral ha visto fotogramas sueltos, no el vídeo continuo: uno cada {cov.meanSpacingSec.toString().replace('.', ',')} s de media y
+          como mucho {cov.maxGapSec.toString().replace('.', ',')} s entre dos. Algo más breve que eso puede no aparecer en ninguno.
+        </p>
+      )}
       {label && <p class="faint" role="status">{label}</p>}
       <div class="row">
         {busy
@@ -128,7 +132,7 @@ export function ReviewPanel({session, onJump, onSaved, onSynthesize, canUseCloud
           )}
         {!busy && cov.segmentsDone > 0 && (
           <button type="button" class={'btn' + (state.status === 'completa' ? ' primary' : '')} onClick={() => void synthesize()}>
-            Redactar el informe final{state.status !== 'completa' ? ` (con el ${Math.round(cov.fraction * 100)} %)` : ''}
+            Redactar el informe final{state.status !== 'completa' ? ` (${cov.segmentsDone} de ${cov.segments} tramos)` : ''}
           </button>
         )}
       </div>

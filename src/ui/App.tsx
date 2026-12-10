@@ -278,7 +278,9 @@ export function App() {
           {sheet.value === 'lab' && lab.value.marks.length >= 4 && <polygon points={lab.value.marks.slice(0, 4).map(m => { const p = map.toScreen({x: m.x, y: m.y, w: 0, h: 0}); return p.x + ',' + p.y; }).join(' ')}
             fill="rgba(10,132,255,.10)" stroke="#0a84ff" stroke-width="1.6" />}
         </svg>}
-        {active && sheet.value !== 'lab' && !(mode === 'record' && state === 'on') && <div class={'reticle' + (locked ? ' locked' : '') + ' tag-' + tagPlacement(focusScreen, dockRef.current?.offsetTop ?? size.H - 240)} style={{left: focusScreen.x + 'px', top: focusScreen.y + 'px', width: focusScreen.w + 'px', height: focusScreen.h + 'px'}}>
+        {active && sheet.value !== 'lab' && !(mode === 'record' && state === 'on') && <div class={'reticle' + (locked ? ' locked' : '') + ' tag-' + tagPlacement(focusScreen, dockRef.current?.offsetTop ?? size.H - 240)} style={{left: focusScreen.x + 'px', top: focusScreen.y + 'px', width: focusScreen.w + 'px', height: focusScreen.h + 'px',
+          // Dentro del recuadro, la etiqueta se sube lo necesario para no quedar bajo el panel inferior (antes lo tapaba y no se podía tocar).
+          '--tag-bottom': Math.max(12, focusScreen.y + focusScreen.h - (dockRef.current?.offsetTop ?? size.H - 240) + 12) + 'px'}}>
           <i /><i /><i /><i />
           <Tag rec={rec} label={focus?.label ?? null} />
         </div>}
@@ -420,11 +422,14 @@ function Tag({rec, label}: {rec: live.Recognition | null; label: string | null})
       {visual.text} <small>{tagSmall}</small>
     </button>;
   }
-  if (rec?.reason === 'prior-only') return label ? <span class="tag">{label}</span> : null;
+  // Etiqueta del detector sin memoria ni sugerencia visual: antes era texto inerte y tocarla no hacía nada.
+  const teachLabel = (name: string) => <button class="tag" aria-label={name + ', guardar en tu memoria o corregir'}
+    onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); open('teach', name); }}>{name}</button>;
+  if (rec?.reason === 'prior-only') return label ? teachLabel(label) : null;
   if (rec?.reason === 'negative-match') return interactive('No es ' + rec.bestName, null, 'responder');
   if (rec && rec.bestName && rec.score > rec.threshold - 0.08) return interactive('No lo conozco', '¿' + rec.bestName + '?', 'responder');
   if (rec) return interactive('No lo conozco', null, 'enseñarle qué es');
-  if (label) return <span class="tag">{label}</span>;
+  if (label) return teachLabel(label);
   return null;
 }
 
@@ -513,12 +518,11 @@ function Intro({
 
       <div class="home-grid">
         <div class="home-lead">
-          <p class="eyebrow-mono">Observatorio · {sessionCount ? `${sessionCount} ${sessionCount === 1 ? 'grabación' : 'grabaciones'}` : 'listo'}</p>
           <h1>{sessionCount ? 'Tus observaciones' : '¿Qué quieres observar?'}</h1>
           <p class="home-sub">
             {sessionCount
               ? `${sessionCount} ${sessionCount === 1 ? 'grabación' : 'grabaciones'} · ${humanDuration(totalSec)} observados · ${totalEvents} ${totalEvents === 1 ? 'evento' : 'eventos'}${anomalyTotal ? ` · ${anomalyTotal} ${anomalyTotal === 1 ? 'anomalía' : 'anomalías'}` : ''}`
-              : 'Apunta la cámara: AXIOM reconoce lo que ve, graba lo que ocurre y redacta un informe con cada prueba enlazada.'}
+              : 'Apunta a un objeto para saber qué es, o graba una escena y revisa después qué ha pasado.'}
           </p>
 
           {hasDraft && (
@@ -552,11 +556,6 @@ function Intro({
             <button class="btn" onClick={() => onInvestigate()}><IconRadar />{sessionCount ? `Investigar (${sessionCount})` : 'Investigar'}</button>
           </div>
 
-          <ol class="flow-steps" aria-label="Cómo funciona">
-            <li><span class="flow-n num">1</span><div><strong>Observa</strong><span>Reconoce objetos en el dispositivo, sin conexión. Las personas solo se cuentan, de forma anónima.</span></div></li>
-            <li><span class="flow-n num">2</span><div><strong>Graba</strong><span>Al detener, AXIOM mide la grabación segundo a segundo y Mistral puede revisarla entera, tramo a tramo.</span></div></li>
-            <li><span class="flow-n num">3</span><div><strong>Investiga</strong><span>Informe con cada afirmación enlazada a su instante, preguntas sobre el vídeo y relaciones entre grabaciones.</span></div></li>
-          </ol>
         </div>
 
         <div class="home-side">
@@ -586,7 +585,7 @@ function Intro({
               </ul>
             ) : (
               <div class="home-empty">
-                <p>Aún no hay grabaciones. En la cámara elige <strong>Grabar</strong>: al detener, AXIOM analiza cada segundo y Mistral redacta el informe.</p>
+                <p>Todavía no hay grabaciones. Abre la cámara y elige <strong>Grabar</strong>.</p>
                 <button type="button" class="link-inline" onClick={() => onInvestigate()}>Ver un ejemplo completo</button>
               </div>
             )}
@@ -604,11 +603,11 @@ function Intro({
                 <button type="button" class="btn small ghost" onClick={() => open('evolution')}><IconPulse />Evolución</button>
               </div>
             </div>
-            {demoCount > 0 && <p class="faint">El ejemplo interactivo ({demoCount} sesiones) está cargado aparte: no cuenta en tus cifras y puedes quitarlo en Investigar.</p>}
+            {demoCount > 0 && <p class="faint">Hay un ejemplo cargado ({demoCount} sesiones). No se suma a tus grabaciones; puedes quitarlo en Investigar.</p>}
             {updatedSaved > 0 && <p class="faint">{updatedSaved} {updatedSaved === 1 ? 'investigación guardada tiene' : 'investigaciones guardadas tienen'} datos nuevos.</p>}
           </section>
 
-          <p class="home-meta num">Procesa en este dispositivo · Mistral solo si lo pides · v{import.meta.env.VITE_APP_VERSION ?? 'dev'}</p>
+          <p class="home-meta num">Funciona en este dispositivo · v{import.meta.env.VITE_APP_VERSION ?? 'dev'}</p>
         </div>
       </div>
     </section>

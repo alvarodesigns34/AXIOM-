@@ -8,7 +8,8 @@
 //     tramos anteriores; Mistral devuelve observaciones fechadas y la memoria actualizada para el siguiente.
 //  3. Segunda revisión, con fotogramas más densos, de los intervalos que Mistral marcó como dudosos.
 //  4. Síntesis global en el informe, con la cobertura real declarada.
-// La cobertura es medible: un instante cuenta como revisado si Mistral recibió un fotograma a menos de `radiusSec`.
+// La cobertura se mide con lo que llegó de verdad a Mistral y se separa en duración, tiempo representado, fotogramas
+// vistos, cobertura estimada (±0,5 s) e intervalos no analizados: nunca se presenta como «vídeo visto al 100 %».
 // El estado se guarda en la sesión tras cada tramo: una grabación larga se puede continuar por fases sin perder contexto.
 import type {SessionRecord, VideoScanSample} from './types.ts';
 import type {ReviewAnswer} from '../cloud/client.ts';
@@ -50,18 +51,32 @@ export interface ReviewState {
   status: 'pendiente' | 'en_curso' | 'pausada' | 'completa';
 }
 
+/**
+ * Cobertura de una revisión, separada en medidas que no se deben confundir:
+ * - duración del vídeo;
+ * - tiempo representado: los tramos revisados, cada fotograma «representa» medio paso a cada lado (no es lo visto);
+ * - fotogramas vistos de verdad por Mistral;
+ * - cobertura estimada: tiempo a menos de ±0,5 s de un fotograma visto (lo que un evento breve no puede esquivar);
+ * - intervalos no analizados: lo que ningún tramo revisado representa (pendientes, fallidos o huecos).
+ */
 export interface Coverage {
   durationSec: number;
   segments: number;
   segmentsDone: number;
+  /** Tiempo representado por los tramos revisados (s) y su fracción de la duración. */
+  representedSec: number;
+  representedFraction: number;
+  /** Cobertura estimada: tiempo a menos de `radiusSec` de un fotograma visto. */
   coveredSec: number;
-  /** 0–1: fracción de la duración a menos de `radiusSec` de un fotograma que Mistral recibió. */
   fraction: number;
   radiusSec: number;
   framesPlanned: number;
   framesSent: number;
   framesDiscarded: number;
-  /** Intervalos sin evidencia visual remota (≥ 0,5 s). */
+  /** Separación media y máxima entre fotogramas vistos (incluidos los bordes del vídeo). */
+  meanSpacingSec: number;
+  maxGapSec: number;
+  /** Intervalos que ningún tramo revisado representa (≥ 0,5 s). */
   gaps: [number, number][];
   reviewedIntervals: [number, number][];
   costMicroUsd: number;
@@ -125,28 +140,40 @@ function union(intervals: [number, number][]): [number, number][] {
   return out;
 }
 
-/** Cobertura medida con lo que llegó de verdad a Mistral; los tramos pendientes o fallidos cuentan como no revisados. */
+/** Radio de la cobertura estimada: un fotograma visto solo «cubre» medio segundo a cada lado. */
+export const COVER_RADIUS_SEC = 0.5;
+
+/** Cobertura medida con lo que llegó de verdad a Mistral; los tramos pendientes o fallidos cuentan como no analizados. */
 export function coverageOf(state: ReviewState): Coverage {
-  const d = state.durationSec, r = state.radiusSec;
+  const d = state.durationSec, r = COVER_RADIUS_SEC;
   const done = state.batches.filter(b => b.status === 'hecho');
-  const sent = done.flatMap(b => b.sent ?? b.times);
+  const sent = [...new Set(done.flatMap(b => b.sent ?? b.times))].sort((a, b) => a - b);
   const covered = union(sent.map(t => [Math.max(0, t - r), Math.min(d, t + r)] as [number, number]));
   const coveredSec = covered.reduce((a, [x, y]) => a + (y - x), 0);
+  // Representado: cada fotograma visto vale medio paso a cada lado, nunca más que el paso del plan.
+  const half = Math.max(r, state.stepSec / 2);
+  const represented = union(sent.map(t => [Math.max(0, t - half), Math.min(d, t + half)] as [number, number]));
+  const representedSec = represented.reduce((a, [x, y]) => a + (y - x), 0);
   const gaps: [number, number][] = [];
   let cursor = 0;
-  for (const [a, b] of covered) { if (a - cursor >= 0.5) gaps.push([r2(cursor), r2(a)]); cursor = b; }
+  for (const [a, b] of represented) { if (a - cursor >= 0.5) gaps.push([r2(cursor), r2(a)]); cursor = b; }
   if (d - cursor >= 0.5) gaps.push([r2(cursor), r2(d)]);
+  const spacings = sent.length ? [sent[0]!, ...sent.slice(1).map((t, i) => t - sent[i]!), d - sent.at(-1)!] : [d];
   const first = state.batches.filter(b => !b.pass);
   return {
     durationSec: d,
     segments: first.length,
     segmentsDone: first.filter(b => b.status === 'hecho').length,
+    representedSec: r2(representedSec),
+    representedFraction: d ? Number(Math.min(1, representedSec / d).toFixed(3)) : 0,
     coveredSec: r2(coveredSec),
     fraction: d ? Number(Math.min(1, coveredSec / d).toFixed(3)) : 0,
     radiusSec: r,
     framesPlanned: state.batches.reduce((a, b) => a + b.times.length, 0),
     framesSent: sent.length,
     framesDiscarded: done.reduce((a, b) => a + (b.sent ? b.times.length - b.sent.length : 0), 0),
+    meanSpacingSec: sent.length ? r2(d / sent.length) : r2(d),
+    maxGapSec: r2(Math.max(...spacings)),
     gaps,
     reviewedIntervals: covered.map(([a, b]) => [r2(a), r2(b)] as [number, number]),
     costMicroUsd: state.batches.reduce((a, b) => a + (b.costMicroUsd ?? 0), 0),
@@ -275,7 +302,8 @@ export function reviewDigest(state: ReviewState) {
   const cov = coverageOf(state);
   return {
     cobertura: {
-      duracion_s: cov.durationSec, cubierto_s: cov.coveredSec, porcentaje: Math.round(cov.fraction * 100),
+      duracion_s: cov.durationSec, representado_s: cov.representedSec, cobertura_estimada_pct: Math.round(cov.fraction * 100),
+      nota: `Mistral vio ${cov.framesSent} fotogramas sueltos (uno cada ${cov.meanSpacingSec} s de media, hueco máximo ${cov.maxGapSec} s). Lo que dure menos que ese hueco puede no aparecer en ninguno.`,
       radio_s: cov.radiusSec, tramos: `${cov.segmentsDone}/${cov.segments}`, fotogramas_enviados: cov.framesSent,
       intervalos_sin_evidencia: cov.gaps,
     },

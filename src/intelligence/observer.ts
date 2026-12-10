@@ -131,12 +131,17 @@ interface ActiveTrackState {
   lastY: number;
   stillSince: number | null;
   stoppedReported: boolean;
+  /** Desplazamiento acumulado en la escena: «se detuvo» solo tiene sentido si antes se movió. */
+  travelled: number;
   inZones: Set<string>;
   points: TrajectoryPoint[];
 }
 
 let unsub: (() => void) | null = null;
 let unsubPeople: (() => void) | null = null;
+/** Objetos ya presentes al empezar: un único evento de inventario inicial en vez de un «apareció» por objeto. */
+let initialSeen: string[] = [];
+let initialReported = false;
 let peopleSeries = new PeopleSeries(5);
 let peoplePeak = 0;
 let ticker: ReturnType<typeof setInterval> | null = null;
@@ -629,6 +634,8 @@ export function startObserving(
 
   peopleSeries = new PeopleSeries(5);
   peoplePeak = 0;
+  initialSeen = [];
+  initialReported = false;
   let lastPeopleAt = 0;
   // Presencia humana: solo cifras agregadas por tramos de 5 s; ni cajas, ni posiciones, ni identificadores.
   unsubPeople = livePeople.subscribe(p => {
@@ -676,11 +683,15 @@ export function startObserving(
           lastY: sy,
           stillSince: null,
           stoppedReported: false,
-          inZones: new Set(),
+          travelled: 0,
+          // Lo que ya está dentro de una zona al aparecer no «entra» en ella: se marca sin evento.
+          inZones: new Set(zones.filter(z => pointInBox(cx, cy, z.box)).map(z => z.id)),
           points: [{t: nowSec, x: sx, y: sy}],
         };
         trackMap.set(tr.id, state);
-        if (privacyMode !== 'aggregate') {
+        if (privacyMode !== 'aggregate' && nowSec < 1.5 && !initialReported) {
+          initialSeen.push(label);
+        } else if (privacyMode !== 'aggregate') {
           pushEvent({
             atSec: nowSec,
             kind: 'appeared',
@@ -694,13 +705,14 @@ export function startObserving(
       } else {
         const dt = nowSec - state.lastSec;
         const dist = Math.hypot(sx - state.lastX, sy - state.lastY);
+        if (dist >= 0.012) state.travelled += dist;
         if (dt >= 0.08 && state.points.length < 300) {
           state.points.push({t: nowSec, x: sx, y: sy});
         }
         if (privacyMode !== 'aggregate' && label !== 'objeto' && state.label === 'objeto') state.label = label;
         if (dist < 0.012) {
           state.stillSince ??= nowSec;
-          if (!state.stoppedReported && nowSec - state.stillSince >= 1.5) {
+          if (!state.stoppedReported && state.travelled >= 0.05 && nowSec - state.stillSince >= 1.5) {
             state.stoppedReported = true;
             if (privacyMode !== 'aggregate') {
               pushEvent({
@@ -780,6 +792,17 @@ export function startObserving(
   ticker = setInterval(() => {
     if (!observerState.value.active) return;
     tickCount++;
+    if (!initialReported && (Date.now() - startedAt) / 1000 >= 1.5) {
+      initialReported = true;
+      if (initialSeen.length && privacyMode !== 'aggregate') {
+        const counts = new Map<string, number>();
+        for (const l of initialSeen) counts.set(l, (counts.get(l) ?? 0) + 1);
+        const list = [...counts].map(([l, n]) => (n > 1 ? `${n} × ${l}` : l)).join(', ');
+        pushEvent({atSec: 0, kind: 'appeared', title: `Al empezar: ${list}`,
+          detail: `${initialSeen.length} ${initialSeen.length === 1 ? 'objeto ya estaba' : 'objetos ya estaban'} a la vista al iniciar la grabación.`,
+          severity: 'info'}, true);
+      }
+    }
     if (lowLight.value.active) lowLightTicks++;
     const elapsedSec = Number(((Date.now() - startedAt) / 1000).toFixed(1));
     let score = observerState.value.changeScore;

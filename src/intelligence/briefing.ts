@@ -246,8 +246,8 @@ export function buildLocalBriefing(
   const cp = targetSessions.length >= 4 ? detectChangePoint(targetSessions.map(s => s.summary.objectCount)) : {found: false, index: -1, beforeMean: 0, afterMean: 0, effectSize: 0};
 
   const title = focus
-    ? `Informe de inteligencia · ${focus.title}`
-    : `Informe global de inteligencia (${targetSessions.length} sesiones)`;
+    ? `Informe · ${focus.title}`
+    : `Informe de ${targetSessions.length} sesiones`;
 
   const keyMetrics: IntelligenceBriefing['keyMetrics'] = [];
   if (flow) {

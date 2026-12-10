@@ -1,0 +1,18 @@
+{
+  "fecha": "2026-12-11",
+  "metodo": "Cámara simulada de Chromium con una imagen fija (sin movimiento), 20 s de grabación en modo personal. Emulación de iPhone 13, no hardware.",
+  "escenas": {
+    "trafico (foto Open Images validación 5423e3ad141e9d16)": {
+      "antes": {"eventos": 78, "aparecio": 30, "desaparecio": 20, "entro_en_zona": 18, "se_detuvo": 10, "trayectorias": 30},
+      "despues": {"eventos": 1, "aparecio": 1, "trayectorias": 10}
+    },
+    "gato (fixture cat.jpg)": {
+      "antes": {"eventos": 6, "aparecio": 3, "desaparecio": 2, "se_detuvo": 1, "trayectorias": 3},
+      "despues": {"eventos": 1, "aparecio": 1, "trayectorias": 1}
+    }
+  },
+  "cambios": [
+    "Seguimiento: misma caja con etiqueta que parpadea = mismo objeto; objeto quieto con hasta 3 s de margen antes de darlo por perdido.",
+    "Observador: «se detuvo» solo si antes se movió; lo que ya está en una zona al aparecer no «entra»; los objetos presentes al empezar forman un único evento."
+  ]
+}
