@@ -53,6 +53,9 @@ def consultar(modo: str, tarea, imagenes: list[str] | None = None, modelo: str =
             ultimo = f"HTTP {e.code}: {cuerpo_error[:300]}"
             if e.code == 429 and "agotado" in cuerpo_error:
                 raise RuntimeError(ultimo)
+            # Deterministas: un corte por longitud o un rechazo del proveedor (4xx) no se arreglan reintentando.
+            if '"finish":"length"' in cuerpo_error or '"providerStatus":4' in cuerpo_error or (400 <= e.code < 500 and e.code != 429):
+                raise RuntimeError(ultimo)
             time.sleep(8 * (intento + 1))
         except Exception as e:  # red
             ultimo = repr(e)

@@ -1,0 +1,40 @@
+# Continuación de la campaña de elevación (2026-12-10)
+
+Documento de relevo de Claude Code. Se actualiza en cada punto de control; si una sesión se corta, la siguiente
+empieza aquí. Las cifras de este documento son **medidas** salvo que se diga lo contrario.
+
+## Estado verificado
+
+| Área | Estado |
+|---|---|
+| Presupuesto Mistral | Autorizados 1,75 USD adicionales. Gasto contado por el servidor antes de la campaña: 0,491184 USD (la cifra documentada de 0,324 USD era incorrecta: `axiom_reserve` borraba las filas al reintentar). Migración v7 aplicada: tabla `axiom_private.usage_archive`, fila de reconciliación, nuevo tope global 2,241184 USD, tope de la fábrica 1,948245 USD. |
+| Cuenta del propietario | Inscrita, `external_enabled=true`; el servidor registra llamadas reales suyas el 2026-12-09 (identificar e investigar). Claude no ha hecho llamadas en su nombre. La cuenta de prueba sigue con `external_enabled=false`. |
+| Flujo de coordinación (#342 y siguientes) | Corregido en la rama: el control de carriles compara con `merge-base origin/main`, y los ONNX de más de 20 MB se sirven en partes de 15 MB (`scripts/dividir-modelo.mjs`, `localParts`). |
+| T6 vocabulario 1.0.0 (en main) | **Entrenado con etiquetas erróneas.** `datos.py` comparaba `conf == "1"` y descartaba los positivos escritos como `"1.0"` (el 85 % del total). Sus métricas publicadas (mAP B 0,696, top-1 78,5 %) quedan **retiradas**. El veto de privacidad también se saltaba esas imágenes: se han vetado y borrado 909 imágenes más con personas. |
+| T6 con etiquetas corregidas | Mitad B (159 clases evaluables): mAP 0,823 → 0,880; top-1 94,2 % → 96,4 %; multietiqueta con umbrales de A: precisión 97,4 %, 1,46 etiquetas por imagen, cobertura 26,5 %. Aún no se ha publicado. |
+| Profesor Mistral | Mismas 32 imágenes de entrenamiento («cmp»), puntuado solo contra etiquetas verificadas vigentes (64 controles). Small 8×448: sensibilidad 0,481, especificidad 0,750, precisión 0,893. Small 2×768: 0,462 / 0,667 / 0,857. **Large 4 4×640: 0,827 / 0,667 / 0,915.** Revisados a mano, varios «falsos positivos» de Large 4 son errores de las propias negativas de Open Images (un vagón de tren como «no vehículo terrestre», una fachada como «no edificio»). Decisión: las etiquetas del profesor **no** se incorporan como supervisión; su precisión medida sigue por debajo de la cabeza (97 %) y la ganancia en conceptos sin verificar no se puede medir sin etiquetas humanas. |
+| Edge Function | **v19 (`axiom-edge-6`)**: en la fábrica, Large 4 va con `reasoning_effort: low` y 2500 tokens más de margen (no admite `none`; con el valor por defecto gastaba todo el máximo razonando). El cliente de la fábrica ya no reintenta cortes por longitud ni errores 4xx. |
+| Hiperparámetros T6 | Rejilla de 7 configuraciones sobre la mitad A con etiquetas corregidas: mAP A entre 0,9039 y 0,9067. Diferencias dentro del ruido; se mantienen los valores por defecto (LR 0,15, λ 0,002, peso débil 0,15, 50 épocas). |
+
+## Coste de los experimentos con Mistral
+
+| Experimento | Coste (µUSD) |
+|---|---|
+| Pilotos del profesor con Small (8×448 y 2×768, 112 imágenes en total) | ≈ 10 220 |
+| Large 4 con el razonamiento por defecto: 4 intentos cortados por longitud (sin respuesta; archivados como reintentos) | 51 288 |
+| Large 4 con razonamiento bajo, 32 imágenes (≈ 2 900 µUSD por imagen) | 105 366 |
+| **Total de la campaña en la fábrica** (198 245 → 365 119) | **166 874** |
+
+## Siguientes pasos
+
+1. Reentrenar con los valores por defecto (la rejilla sobrescribió `cabeza_vocab.npz`).
+2. Añadir los recortes de `train-caja` cuando termine el vectorizador.
+3. Exportar T6 1.1.0 con `exportar_vocab.py`, validar, batería completa y publicar en main con la retractación de 1.0.0.
+4. Auditorías pendientes del mandato: latencia/memoria/ECE de T4–T6, abstención, agente, vídeo adaptativo, las 37 funciones y diseño.
+
+## Reglas que no cambian
+
+- Nunca se consultan los conjuntos sellados para entrenar ni calibrar.
+- No se guardan ni envían fotogramas ni trayectorias individuales de personas.
+- Ningún binario de más de 20 MB ni ningún secreto entra en git.
+- Lo que no se ha medido en un iPhone o iPad físico se declara pendiente.
