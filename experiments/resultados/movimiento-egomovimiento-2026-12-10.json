@@ -1,7 +1,7 @@
 {
   "experimento": "Movimiento de cámara frente a movimiento de objetos (egomovimiento)",
   "fecha": "2026-12-10",
-  "metodo": "src/perception/egomotion.ts: emparejamiento de bloques de grueso a fino sobre luminancia centrada (inmune a cambios de luz globales), refinamiento subcelda parabólico, confianza = mejora relativa del error al desplazar y criterio de alineamiento (error residual / textura ≤ 0,42) que separa paneos de cortes. Cobertura de textura: un desplazamiento solo se atribuye a la cámara si al menos 5 de 9 bloques (rejilla 3×3) tienen textura propia; con fondo liso, el mejor desplazamiento sigue al objeto, no a la cámara (falso «paneo» hallado en la cámara simulada del E2E). Tras añadirlo, la validación no cambia (P 1,000, R 0,950, F1 0,974) y el desarrollo da F1 0,964.",
+  "metodo": "src/perception/egomotion.ts: emparejamiento de bloques de grueso a fino sobre luminancia centrada (inmune a cambios de luz globales), refinamiento subcelda parabólico, confianza = mejora relativa del error al desplazar y criterio de alineamiento (error residual / textura ≤ 0,42) que separa paneos de cortes. Respaldo por bloques (rejilla 3×3): desplazar mejora el error en los bloques que se movieron con la cámara, lo empeora en la textura que siguió quieta y no lo cambia en zonas lisas o con ruido; solo se acepta movimiento de cámara si lo respaldan más bloques de los que lo contradicen.",
   "deteccion_movimiento_camara": {
     "datos": "Pares de ventanas de fotos reales de Open Images validation (v1) con desplazamiento conocido, cambios de luz, objeto pegado que se mueve, cortes de escena y ruido de sensor. 320 casos de desarrollo (semilla 42) y 320 de validación independiente (semilla 4242, otras fotos). El umbral de alineamiento se eligió en desarrollo.",
     "validacion": {
@@ -90,5 +90,68 @@
     "Paneo continuo con objeto: siguen quedando ≈ 10 pistas espurias por vídeo de 6 s según la textura (de 4 a 19).",
     "Datos sintéticos a partir de fotos reales; sin vídeo real etiquetado ni medición en iPhone/iPad.",
     "Sin paralaje: en una escena real con profundidad, la traslación global solo aproxima el movimiento del fondo."
-  ]
+  ],
+  "respaldo_por_bloques": {
+    "motivo": "En la cámara simulada del E2E (fondo liso y un rectángulo que se mueve) el visor anunciaba un «paneo». Primer intento: exigir textura espacial en 5 de 9 bloques; se descartó porque con ruido de sensor (σ 1,5) cualquier fondo liso alcanza 9/9, y además perdía por completo un vídeo con cielo liso (cobertura 1 → 0).",
+    "criterio_final": "respaldo neto > 0 (bloques que mejoran menos bloques que empeoran)",
+    "fotos_validacion": {
+      "precision": 1.0,
+      "recall": 0.95,
+      "F1": 0.974,
+      "cambio": "ninguno"
+    },
+    "videos_24": {
+      "sin_criterio": {
+        "paneo_y_objeto": {
+          "espurias": 3.62,
+          "cobertura": 0.971,
+          "error_escena": 0.039
+        },
+        "fija": {
+          "espurias": 1.25,
+          "cobertura": 0.989
+        },
+        "paneo_con_objeto": {
+          "espurias": 11.0,
+          "cobertura": 0.71,
+          "error_escena": 0.092
+        }
+      },
+      "textura_5_de_9_descartado": {
+        "paneo_y_objeto": {
+          "espurias": 3.38,
+          "cobertura": 0.846,
+          "error_escena": 0.027
+        },
+        "paneo_con_objeto": {
+          "espurias": 9.62,
+          "cobertura": 0.732,
+          "error_escena": 0.076
+        }
+      },
+      "respaldo_neto_final": {
+        "paneo_y_objeto": {
+          "espurias": 3.38,
+          "cobertura": 0.963,
+          "error_escena": 0.039
+        },
+        "fija": {
+          "espurias": 1.25,
+          "cobertura": 0.985
+        },
+        "paneo_con_objeto": {
+          "espurias": 11.25,
+          "cobertura": 0.721,
+          "error_escena": 0.075
+        }
+      }
+    },
+    "barrido_objetos_sobre_fondo_con_textura": {
+      "casos": 360,
+      "falsos_paneos_sin_criterio": 1,
+      "falsos_paneos_con_criterio": 0
+    },
+    "conclusion": "Efecto pequeño: en vídeo, igual que sin criterio dentro del ruido (n = 8 por escenario) salvo el error de escena con paneo y objeto (0,092 → 0,075); evita 1 de 360 falsos paneos. Se mantiene porque no cuesta nada medible.",
+    "limite_conocido": "Con un fondo totalmente liso, un objeto aislado que se mueve y un paneo sobre una escena casi sin textura son indistinguibles en la imagen; se interpreta como movimiento de cámara (lo documenta una prueba unitaria)."
+  }
 }

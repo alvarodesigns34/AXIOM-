@@ -14,6 +14,7 @@ import {extractVideoKeyframes, pickKeyframeTimes} from '../intelligence/video.ts
 import {ensureVideoScan} from '../intelligence/videoscan.ts';
 import {OntologyGraph} from './OntologyGraph.tsx';
 import {ScanLanes} from './ScanLanes.tsx';
+import {AskRecording} from './AskRecording.tsx';
 import {currentUser, formatMicroUsd} from '../cloud/client.ts';
 import {online, toast} from '../app/state.ts';
 import {IconCheck, IconDownload, IconGraph, IconReport} from './icons.tsx';
@@ -398,6 +399,8 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
               </div>
             </div>
           )}
+
+          {activeSession && <AskRecording session={activeSession} brief={activeBrief} onJump={jump} />}
 
           {/* Hitos citables que saltan al fotograma exacto */}
           {activeBrief.timelineHighlights.length > 0 && (
