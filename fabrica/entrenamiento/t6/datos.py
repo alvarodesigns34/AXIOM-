@@ -77,10 +77,15 @@ def elegir(particion: str, cands: set[str], prohibidas: set[str]) -> tuple[dict,
     reserva: dict[str, list[str]] = {}
     k = K[particion]
     etiquetas_archivo = META / ARCHIVOS[particion][0]
+    # Solo imágenes «con cajas»: el bucket público solo sirve esas (las demás dan 404, medido el 2026-12-10: 11 357 de
+    # 20 116 en train), y solo en ellas se aplican el veto de personas por cajas y la comprobación de rotación. Filtrar
+    # antes del muestreo por clase evita que las pérdidas de descarga recorten unas clases más que otras.
+    with open(META / ARCHIVOS[particion][2], newline="") as f:
+        con_cajas = {fila["ImageID"] for fila in csv.DictReader(f)}
     with open(etiquetas_archivo, newline="") as f:
         r = csv.reader(f); next(r)
         for img, _src, lab, conf in r:
-            if lab not in cands or not positiva(conf):
+            if lab not in cands or not positiva(conf) or img not in con_cajas:
                 continue
             n = vistos.get(lab, 0) + 1
             vistos[lab] = n
