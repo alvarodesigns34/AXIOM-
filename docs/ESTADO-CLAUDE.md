@@ -43,10 +43,7 @@
     - descartó la provisional falsa puesta a propósito («piano»);
     - corrigió una detección local («camión» → coche aplastado);
     - usó 8 147 tokens de salida, por eso el margen.
-- **T6 v2** (en curso):
-  - Remuestreo sin el sesgo de confianza de `datos.py`.
-  - La validación ya está vectorizada; falta terminar de descargar el conjunto de entrenamiento, comprobar la contaminación (ids y casi duplicados), reentrenar y comparar con intervalos de confianza.
-  - Las métricas de la 1.2.0 se midieron sobre una mitad B sesgada.
+- **T6 v2:** reentrenado con un remuestreo sin sesgo de confianza y solo con imágenes con cajas (el bucket público da 404 al resto). **No mejora** a la 1.2.0 en la misma mitad B (mAP +0,004, IC95 [−0,001, +0,011]; la cobertura baja 0,008): no se publica. La 1.2.0, medida sin sesgo, mantiene sus cifras (mAP 0,887; top-1 97,0 %). Script: `fabrica/entrenamiento/t6/comparar_cabezas.py`.
 - **Sin probar todavía:**
   - la lectura en directo y las preguntas sobre la grabación con una sesión real de la app; solo se han probado con simulaciones y desde la fábrica;
   - nada de esta etapa se ha probado en un iPhone o iPad físico.
