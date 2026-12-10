@@ -227,6 +227,8 @@ export interface VideoScanSample {
   t: number; luma: number; motion: number; objects: [string, number][]; cut?: boolean; scene?: string[];
   /** Personas visibles en el instante (estimación local y anónima; sin cajas ni identidades). */
   people?: number;
+  /** Relaciones espaciales locales en ese instante («taza encima de mesa (probable)»). */
+  rel?: string[];
   /** Muestra añadida por el refinamiento adaptativo (entre dos muestras uniformes con corte, actividad o cambio de objetos). */
   refined?: boolean;
 }

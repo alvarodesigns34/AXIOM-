@@ -990,3 +990,5 @@ p.warn { color: var(--accent); font-size: 13px; line-height: 1.45; margin: 4px 0
   .home h1 { font-size: 3.1rem; }
   .sheet:not(.studio) { width: 480px; }
 }
+
+.plain-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 15px; }

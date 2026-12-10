@@ -11,6 +11,7 @@ import {bitmap, draw} from '../camera/camera.ts';
 import {timing} from '../core/diagnostics.ts';
 import {explore, type Exploration} from '../perception/explore.ts';
 import {num} from '../intelligence/es.ts';
+import {sceneRelations, describeRelation} from '../perception/relations.ts';
 
 /** Posición legible de una caja normalizada en el encuadre. */
 const place = (b: {x: number; y: number; w: number; h: number}) => {
@@ -120,9 +121,24 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
     } finally { setBusy(''); setOcrProgress(0); }
   }
 
+  // Lo que se ve ahora y cómo está colocado (cajas del detector local; sin personas).
+  const visible = tracks.value.filter(t => t.name).map(t => ({label: t.name, box: t.box}));
+  const relations = sceneRelations(visible, 6);
   const ranked = depth?.objects.filter(o => o.closeness !== null).sort((a, b) => b.closeness! - a.closeness!) ?? [];
   return (
     <Sheet title="Escena">
+      <div class="section">
+        <h3>Qué hay y cómo está colocado</h3>
+        {visible.length === 0
+          ? <p class="faint">No veo objetos reconocibles ahora mismo.</p>
+          : <>
+            <p class="muted">{[...new Set(visible.map(v => v.label))].join(', ')}</p>
+            {relations.length > 0
+              ? <ul class="plain-list">{relations.map(r => <li key={describeRelation(r)}>{describeRelation(r)}</li>)}</ul>
+              : <p class="faint">No hay relaciones claras entre ellos.</p>}
+            {relations.some(r => r.confidence === 'probable') && <p class="faint">«Probable»: en pruebas acierta unas 6 de cada 10 veces.</p>}
+          </>}
+      </div>
       <div class="section">
         <h3>Buscar lo que conoce</h3>
         <p class="muted">Recorre todo el encuadre a varias escalas buscando lo que le has enseñado, aunque el detector no lo vea.</p>
