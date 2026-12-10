@@ -105,3 +105,14 @@ test('con muestreo la cobertura estimada nunca es del 100 %: se separa de lo rep
   assert.equal(cov.maxGapSec, 1.5);
   assert.deepEqual(cov.gaps, []);
 });
+
+test('los tramos sin cambios medidos en local se aclaran (1 de cada 3) y siguen representados', () => {
+  // 60 s: quieto salvo movimiento entre 20 y 25 s.
+  const samples = Array.from({length: 60}, (_, i) => ({t: i + 0.5, luma: 0.5, motion: i >= 20 && i < 25 ? 0.2 : 0.001, objects: [['coche', 1]] as [string, number][]}));
+  const full = planReview(60, samples, {thinStatic: false});
+  const thin = planReview(60, samples);
+  assert.ok(thin.staticSkipped! >= 30, String(thin.staticSkipped));
+  const t = thin.batches.flatMap(b => b.times);
+  assert.ok(t.filter(x => x >= 19 && x <= 26).length >= full.batches.flatMap(b => b.times).filter(x => x >= 19 && x <= 26).length - 1);
+  for (let i = 1; i < t.length; i++) assert.ok(t[i]! - t[i - 1]! <= 3.01, `hueco ${t[i - 1]}–${t[i]}`);
+});
