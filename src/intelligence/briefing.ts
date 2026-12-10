@@ -252,10 +252,10 @@ export function buildLocalBriefing(
   const keyMetrics: IntelligenceBriefing['keyMetrics'] = [];
   if (flow) {
     keyMetrics.push(
-      {label: 'Elementos detectados', value: String(flow.totalElements), context: deci(`${flow.flowRatePerMin} / min en ${flow.durationSec} s (${flow.privacyMode === 'aggregate' ? 'agregado privado' : 'seguimiento local'})`)},
-      {label: 'Flujo predominante', value: flow.dominantDirection, context: flow.peakWindow ? deci(`Pico entre ${flow.peakWindow.startSec} s y ${flow.peakWindow.endSec} s (${flow.peakWindow.count})`) : 'Sin pico concentrado'},
-      {label: 'Ritmo y ráfagas', value: `CV ${flow.congestionIndex}`, context: flow.congestionIndex >= 0.6 ? 'Actividad por ráfagas / congestión' : 'Flujo relativamente estable'},
-      {label: 'Calidad de captura', value: flow.captureGrade, context: focus?.captureQuality?.note ?? 'Referencia visual local'},
+      {label: 'Elementos detectados', value: String(flow.totalElements), context: deci(`${flow.flowRatePerMin} por minuto en ${flow.durationSec} s`)},
+      {label: 'Dirección principal', value: flow.dominantDirection, context: flow.peakWindow ? deci(`Pico entre ${flow.peakWindow.startSec} s y ${flow.peakWindow.endSec} s (${flow.peakWindow.count})`) : 'Sin pico concentrado'},
+      {label: 'Ritmo', value: flow.congestionIndex >= 0.6 ? 'A ráfagas' : 'Constante', context: deci(`Variación ${flow.congestionIndex} (más de 0,6 es a ráfagas)`)},
+      {label: 'Calidad de captura', value: flow.captureGrade, context: focus?.captureQuality?.note ?? 'Estimada en el dispositivo'},
     );
   }
   const focusTraj = focus?.trajectories[0];
@@ -265,11 +265,11 @@ export function buildLocalBriefing(
     if (pend.valid && pend.periodZeroCross > 0) {
       keyMetrics.push({label: 'Período oscilatorio', value: deci(`${pend.periodZeroCross.toFixed(2)} s`), context: deci(`${pend.cycles} ciclos (${pend.frequencyHz.toFixed(2)} Hz)`)});
     } else if (ramp.valid && ramp.speedRobust > 0) {
-      const unitLbl = ramp.unit === 'm' ? 'm/s' : 'u/s';
+      const unitLbl = ramp.unit === 'm' ? 'm/s' : 'anchos de imagen/s';
       keyMetrics.push({label: 'Velocidad medida', value: deci(`${ramp.speedRobust.toFixed(2)} ${unitLbl}`), context: `${focus!.trajectories.length} trayectorias (${ramp.driftedBeforeEnd ? 'con desvío final' : 'trayectoria estable'})`});
     }
   }
-  keyMetrics.push({label: 'Cobertura del dossier', value: `${targetSessions.length} ses. · ${graph.summary.edges} vínculos`, context: deci(`${totalObjs} elementos, ${totalAnoms} anomalías en ${totalDur.toFixed(1)} s`)});
+  keyMetrics.push({label: 'Datos usados', value: `${targetSessions.length} ${targetSessions.length === 1 ? 'grabación' : 'grabaciones'}`, context: deci(`${totalObjs} elementos y ${totalAnoms} anomalías en ${totalDur.toFixed(1)} s`)});
 
   const timelineHighlights: IntelligenceBriefing['timelineHighlights'] = [];
   const anomalies: IntelligenceBriefing['anomalies'] = [];
