@@ -282,3 +282,29 @@ Notas sobre las pruebas:
 ## 9. Prompt inicial para la sesión nueva
 
 El texto que se envió como primer mensaje de la sesión nueva está en [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md).
+
+## 10. Segunda sesión (2026-12-10, tarde): verificación y avance
+
+**Verificado al empezar** (coincidía con este relevo):
+- `origin/main` = `925fc46`;
+- presupuesto: global 2 241 184 µUSD, gastado 710 974, margen 1 530 210, 0 reservas pendientes;
+- Edge v21 idéntica byte a byte al repositorio;
+- 165/165 pruebas unitarias, 12/12 legacy, build correcta y E2E con 42 pasadas y 2 omitidas.
+
+**Cambios** (rama `claude/horizonte`):
+- **Personas anónimas** (§5.2):
+  - conteo, densidad y reparto por tercios agregados por tramos de 5 s;
+  - tapado denso de personas en toda imagen hacia Mistral;
+  - medido en 200 imágenes de la validación de Open Images: especificidad 0,90, error de conteo 0,96, y el 91 % de las
+    personas tapadas al 90 % o más.
+  - Calle agregada sigue sin enviar fotogramas, porque un 9 % de las personas se escapa al tapado.
+- **Revisión temporal exhaustiva** (§4.3):
+  - `src/intelligence/review.ts`, `src/ui/ReviewPanel.tsx` y Edge v22 `axiom-edge-8` con el modo `review` (fábrica:
+    `revision`);
+  - la documentación oficial de Mistral confirma un máximo de 8 imágenes por petición, que no hay entrada de vídeo en
+    los modelos de chat y que Clipstral solo produce *embeddings*.
+- **Fallo corregido**: al importar un vídeo solo se analizaban los primeros 30 s y la sesión quedaba en 30 s sin avisar.
+- **Rediseño en curso**: identidad «Observatorio» por tokens (tema oscuro, WCAG AA con axe) y portada nueva. Detalle en
+  `docs/horizonte/auditoria-visual.md`.
+- **Token de la fábrica**: se regeneró (hash en `axiom_private.config`; el token en claro está en
+  `local/t6/.fabrica_token`, fuera de git) y se invalidó el anterior.

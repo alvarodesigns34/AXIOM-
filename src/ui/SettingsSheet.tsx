@@ -59,13 +59,13 @@ export function SettingsSheet() {
                   aria-pressed={settings.value.visionEngine === 'precision'}
                   onClick={() => setSetting('visionEngine', 'precision')}
                 >
-                  Alta precisión · SigLIP 2
+                  Preciso · 63 MB
                 </button>
               </div>
               <p class="faint">
                 {settings.value.visionEngine === 'precision'
-                  ? 'SigLIP 2 B/16 Q4 (63 MB, Apache-2.0): hasta 3× más acierto en escenas reales con verificación SHA-256.'
-                  : 'T4 v3 (23 MB): ágil en cámara continua y ligero en batería.'}
+                  ? 'Reconoce muchas más cosas (unos 1 400 conceptos) y describe la escena; descarga más y gasta algo más de batería.'
+                  : 'Responde más deprisa con la cámara en marcha y gasta menos batería; reconoce menos tipos de objeto.'}
               </p>
             </div>
           )}
