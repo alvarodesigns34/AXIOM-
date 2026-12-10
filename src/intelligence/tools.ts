@@ -179,6 +179,7 @@ export function runTool(
             const pm = sessionPrimaryMetric(s);
             return {
               id: s.id, title: s.title, sceneTag: s.sceneTag, mode: s.mode, privacyMode: s.privacyMode ?? 'personal',
+              ...(s.id.startsWith('demo-') ? {ejemplo: 'Dato de ejemplo cargado por el usuario; no es una medición suya.'} : {}),
               durationSec: s.durationSec, objects: s.summary.objectCount,
               anomalies: s.summary.anomalyCount, changeScore: s.summary.changeScore,
               tiltDeg: s.sensor?.tiltDeg ?? null,
@@ -1031,8 +1032,10 @@ export function buildAgentOverview(ctx: ToolContext): Record<string, unknown> {
     cur.lastTitle = s.title;
     scenes.set(s.sceneTag, cur);
   }
+  const demo = active.filter(s => s.id.startsWith('demo-')).length;
   return {
     total_sesiones: active.length,
+    ...(demo ? {sesiones_de_ejemplo: `${demo} de ${active.length} son datos de ejemplo cargados por el usuario (id «demo-…»), no mediciones suyas: dilo si los citas.`} : {}),
     escenas: [...scenes.entries()].map(([tag, v]) => ({escena: tag, sesiones: v.count, anomalias: v.anomalies, ultima: v.lastTitle})),
     fuentes_csv: ctx.sources.filter(s => !s.deleted).map(s => ({nombre: s.name, filas: s.rows.length, columnas: s.columns})),
     reglas: ctx.rules.filter(r => !r.deleted).map(r => ({id: r.id, nombre: r.name, activa: r.enabled})),

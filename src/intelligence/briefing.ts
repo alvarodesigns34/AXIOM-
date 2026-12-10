@@ -419,6 +419,7 @@ export async function generateFrontierBriefing(
     sesiones_disponibles: active.slice(-8).map(s => ({
       session_id: s.id,
       titulo: s.title,
+      ...(s.id.startsWith('demo-') ? {ejemplo: true} : {}),
       escena: s.sceneTag,
       modo: s.mode,
       privacidad: s.privacyMode ?? 'standard',

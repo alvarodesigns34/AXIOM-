@@ -331,6 +331,7 @@ export function InvestigateSheet() {
                     >
                       <div class="row" style={{justifyContent: 'space-between', flexWrap: 'nowrap'}}>
                         <strong class="rail-title">{s.title}</strong>
+                        {s.id.startsWith('demo-') && <span class="pill-tag demo-tag">Ejemplo</span>}
                         {s.summary.anomalyCount > 0 && <span class="tl-dot anomaly" aria-label="Con anomalía" />}
                       </div>
                       <span class="faint num">
