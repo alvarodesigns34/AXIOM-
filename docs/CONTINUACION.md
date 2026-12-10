@@ -25,6 +25,8 @@ empieza aquí. Las cifras de este documento son **medidas** salvo que se diga lo
 | Large 4 con razonamiento bajo, 32 imágenes (≈ 2 900 µUSD por imagen) | 105 366 |
 | **Total de la campaña en la fábrica** (198 245 → 365 119) | **166 874** |
 
+Gasto global contado por el servidor el 2026-12-10 a las 01:50 UTC: **658 058 µUSD** (propietario 577 428 + cuenta de prueba 80 630) sobre el tope de 2 241 184. Quedan **1 583 126 µUSD** de la ampliación de 1,75 USD.
+
 ## Siguientes pasos
 
 1. Reentrenar con los valores por defecto (la rejilla sobrescribió `cabeza_vocab.npz`).
