@@ -29,6 +29,13 @@ export interface AgentRunResult {
 
 const VALID_TOOLS = new Set<string>(TOOL_CATALOG.map(t => t.name));
 
+/** Argumentos en forma canónica (claves ordenadas) para reconocer llamadas repetidas aunque cambie el orden. */
+export function canonicalArgs(raw: string): string {
+  const sort = (v: unknown): unknown => Array.isArray(v) ? v.map(sort)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v as object).sort().map(k => [k, sort((v as Record<string, unknown>)[k])])) : v;
+  return JSON.stringify(sort(parseArgs(raw)));
+}
+
 function parseArgs(raw: string): Record<string, unknown> {
   try {
     const parsed = JSON.parse(raw || '{}');
@@ -64,12 +71,15 @@ export async function runMistralAgent(
   let correctionRequested = false;
   let forceFinal = false;
   let pendingImages: {dataUrl: string; t: number; sessionId: string}[] = [];
+  const executed = new Map<string, (typeof trace)[number]>();
 
   // Evidencia local previa (0 USD): las herramientas que el planificador local elegiría para esta pregunta.
   for (const planned of planLocalTools(question, ctx).slice(0, 3)) {
     const out: ToolOutput = runTool(planned.name, planned.args, ctx);
     toolsUsed.push({name: out.tool, summary: out.summary});
-    trace.push({paso: 0, herramienta: out.tool, razon: 'Evidencia local previa (0 USD)', ok: out.ok, resumen: out.summary, datos: out.data, incertidumbre: out.uncertainty});
+    const entry = {paso: 0, herramienta: out.tool, razon: 'Evidencia local previa (0 USD)', ok: out.ok, resumen: out.summary, datos: out.data, incertidumbre: out.uncertainty};
+    trace.push(entry);
+    executed.set(planned.name + ' ' + canonicalArgs(JSON.stringify(planned.args ?? {})), entry);
     for (const ev of out.evidence) localEvidence.push(ev);
   }
 
@@ -127,8 +137,18 @@ export async function runMistralAgent(
     }
 
     if (ans.action === 'call_tools' && ans.tool_calls.length > 0 && step < maxSteps && !forceFinal) {
+      let fresh = 0;
       for (const tc of ans.tool_calls.slice(0, 3)) {
         if (!VALID_TOOLS.has(tc.name)) continue;
+        // Llamada repetida (misma herramienta y argumentos): no se vuelve a ejecutar; se recuerda su resultado. Si todo el
+        // paso es repetido, el siguiente será el último, para no gastar consultas de Mistral dando vueltas.
+        const key = tc.name + ' ' + canonicalArgs(tc.args_json);
+        const previous = executed.get(key);
+        if (previous) {
+          trace.push({...previous, paso: step, razon: `Repetida: ya se ejecutó en el paso ${previous.paso}; se reutiliza su resultado.`});
+          continue;
+        }
+        fresh++;
         options?.onProgress?.(`Ejecutando ${tc.name} localmente…`);
         const out: ToolOutput = runTool(tc.name as ToolName, parseArgs(tc.args_json), ctx);
         if (out.tool === 'view_frames' && out.ok && options?.frames) {
@@ -144,7 +164,7 @@ export async function runMistralAgent(
           out.summary = 'Fotogramas no disponibles en este contexto.';
         }
         toolsUsed.push({name: out.tool, summary: out.summary});
-        trace.push({
+        const entry = {
           paso: step,
           herramienta: out.tool,
           razon: tc.reason,
@@ -152,9 +172,12 @@ export async function runMistralAgent(
           resumen: out.summary,
           datos: out.data,
           incertidumbre: out.uncertainty,
-        });
+        };
+        trace.push(entry);
+        if (out.tool !== 'view_frames') executed.set(key, entry); // los fotogramas sí se pueden volver a pedir
         for (const ev of out.evidence) localEvidence.push(ev);
       }
+      if (!fresh) forceFinal = true;
       continue;
     }
 

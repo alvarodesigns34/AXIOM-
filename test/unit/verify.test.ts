@@ -74,3 +74,24 @@ test('si la cifra sigue sin respaldo tras corregir, se avisa al usuario en la in
   assert.deepEqual(out.result.verification?.unsupported, ['37,5']);
   assert.match(out.result.uncertainty ?? '', /sin respaldo.*37,5/);
 });
+
+test('el agente no repite herramientas ya ejecutadas y cierra si un paso es todo repetición', async () => {
+  const sessions = [session('s-1', 14), session('s-2', 13)];
+  const contexts: {es_ultimo_paso: boolean; traza_herramientas: {herramienta: string; razon: string}[]}[] = [];
+  const pedir = {action: 'call_tools' as const, tool_calls: [{name: 'list_sessions', args_json: '{"b":1,"a":2}', reason: 'ver sesiones'}],
+    answer: '', confidence: 'baja' as const, findings: [], evidence_refs: [], uncertainty: '', hypotheses: [], next_observation: '', refusal: ''};
+  const repetir = {...pedir, tool_calls: [{name: 'list_sessions', args_json: '{"a":2,"b":1}', reason: 'otra vez'}]};
+  const final = {...pedir, action: 'final' as const, tool_calls: [], answer: 'Hay dos sesiones.', uncertainty: 'Pocas sesiones.'};
+  const caller = async (_q: string, ctx: unknown) => {
+    contexts.push(ctx as (typeof contexts)[number]);
+    const n = contexts.length;
+    // Tras forzar el cierre, el agente que obedece responde final; si pidiera herramientas otra vez, no se ejecutarían.
+    return {model: 'mistral-large-4-0', cached: false, cost: 100, answer: n === 1 ? pedir : n === 2 ? repetir : final};
+  };
+  const out = await runMistralAgent('¿Cuántas sesiones hay?', {sessions, sources: [], rules: [], hypotheses: []}, {caller, maxSteps: 5});
+  assert.equal(contexts.length, 3, 'tras un paso repetido, el siguiente es el último');
+  assert.equal(contexts[2]!.es_ultimo_paso, true);
+  const ejecutadas = out.result.toolsUsed?.filter(t => t.name === 'list_sessions') ?? [];
+  assert.equal(ejecutadas.length, 1, 'list_sessions se ejecuta una sola vez');
+  assert.ok(contexts[2]!.traza_herramientas.some(t => /Repetida/.test(t.razon)), 'Mistral ve que la llamada se reutilizó');
+});
