@@ -181,6 +181,11 @@ def main():
     X = torch.tensor(xtr)
     Y = torch.tensor(ytr)
     peso = torch.where(Y != 0, torch.tensor(1.0), torch.tensor(float(os.environ.get("PESO_DEBIL", "0.15"))))
+    # PESO_CAJAS reduce la influencia de los recortes frente a las imágenes completas. 0,5 se eligió en la mitad A
+    # (máximo top-1 en recortes sin salir de la banda de ruido del mAP de imágenes); la mitad B solo se usa para informar.
+    peso_cajas = float(os.environ.get("PESO_CAJAS", "0.5"))
+    if len(xtr_c) and peso_cajas != 1:
+        peso[len(xtr_i):] *= peso_cajas
     objetivo = (Y > 0).float()
     lam = float(os.environ.get("LAMBDA", "0.002"))
     opt = torch.optim.AdamW([W, b], lr=float(os.environ.get("LR", "0.15")), weight_decay=0.0)
@@ -247,7 +252,7 @@ def main():
     informe = {
         "fecha": time.strftime("%Y-%m-%d"),
         "conceptos": C,
-        "entrenamiento": {"ejemplos": int(len(xtr)), "imagenes": int(len(xtr_i)), "cajas": int(len(xtr_c)), "mejor_epoca": mejor[3],
+        "entrenamiento": {"ejemplos": int(len(xtr)), "imagenes": int(len(xtr_i)), "cajas": int(len(xtr_c)), "peso_cajas": peso_cajas if len(xtr_c) else None, "mejor_epoca": mejor[3],
                           "lr": float(os.environ.get("LR", "0.15")), "umbral_base_cuantil": base_q, "clases_calibradas": int(calibradas.sum()),
                           "precision_objetivo": float(os.environ.get("PRECISION_OBJETIVO", "0.8")),
                           "precision_global_A": objetivo_global,
