@@ -225,6 +225,15 @@ test('validación de respuestas: esquema estricto y límites', () => {
   };
   assert.equal(validateAnswer('briefing', briefAns).title, 'Informe calle');
   assert.equal(validateAnswer('briefing', {...briefAns, confidence: 'segurisimo'}), null);
+  // Bloques añadidos después: una respuesta anterior sin ellos sigue siendo válida (listas vacías)…
+  assert.deepEqual(validateAnswer('briefing', briefAns).claims, []);
+  assert.deepEqual(validateAnswer('briefing', briefAns).provisional_review, []);
+  // …y, si vienen, se validan: tipo epistémico y veredicto dentro de su enumeración.
+  const claim = {statement: 'Una taza sobre la mesa', kind: 'observacion', start_sec: '4', end_sec: '9', evidence: 'viñeta del segundo 6'};
+  const review = {text: 'Se ve: taza', verdict: 'confirmada', at_sec: '6', reason: 'Visible en la viñeta 3'};
+  assert.equal(validateAnswer('briefing', {...briefAns, claims: [claim], provisional_review: [review]}).claims[0].kind, 'observacion');
+  assert.equal(validateAnswer('briefing', {...briefAns, claims: [{...claim, kind: 'certeza'}]}), null);
+  assert.equal(validateAnswer('briefing', {...briefAns, provisional_review: [{...review, verdict: 'quizas'}]}), null);
 });
 
 test('handler: origen, sesión, membresía y presupuesto antes de contactar con Mistral', async () => {

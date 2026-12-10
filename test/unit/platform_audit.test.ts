@@ -717,12 +717,26 @@ test('auditoría 16: análisis de flujo, informe de inteligencia local, protecci
         anomalies: [{title: 'Contraluz', explanation: 'Bajada de 445 a 120 lux', session_id: 'pasillo-4', at_sec: '45'}],
         causal_hypotheses: [{title: 'Contraluz', statement: 'Reduce contraste de detección', status: 'principal'}],
         recommended_actions: ['Repetir prueba a las 12:00 con foco lateral'],
+        claims: [
+          {statement: 'El recuento baja con el contraluz', kind: 'inferencia', start_sec: '40', end_sec: '60', evidence: 'cronología local'},
+          {statement: 'Pasaron 999 elementos', kind: 'confirmado', start_sec: '10', end_sec: '20', evidence: 'viñeta 2'},
+          {statement: 'Se repetirá mañana', kind: 'prediccion', start_sec: '9999', end_sec: '9999', evidence: 'patrón diario'},
+        ],
+        provisional_review: [{text: 'Se ve: carrito', verdict: 'descartada', at_sec: '12', reason: 'Es una papelera'}],
         uncertainty: 'Falta aislar volumen real de tránsito.',
         confidence: 'alta',
         refusal: '',
       },
     };
   });
+  // Afirmaciones: un «confirmado» con una cifra sin respaldo se rebaja a inferencia; un intervalo fuera de la duración se descarta.
+  assert.equal(frontier.claims?.length, 3);
+  assert.equal(frontier.claims![0]!.checked, true);
+  assert.equal(frontier.claims![1]!.kind, 'inferencia', 'un «confirmado» con 999 (cifra inexistente) no puede quedar confirmado');
+  assert.equal(frontier.claims![1]!.checked, false);
+  assert.equal(frontier.claims![2]!.startSec, undefined);
+  assert.equal(frontier.claims![2]!.kind, 'prediccion');
+  assert.equal(frontier.provisionalReview?.[0]?.verdict, 'descartada');
   assert.equal(frontier.source, 'mistral_frontier');
   assert.equal(frontier.model, 'mistral-large-4-0');
   assert.equal(frontier.timelineHighlights[0]!.atSec, 45);
@@ -732,6 +746,8 @@ test('auditoría 16: análisis de flujo, informe de inteligencia local, protecci
   assert.ok(html.includes('Informe frontera · Pasillo') && html.includes('mistral-large-4-0'));
   const md = exportBriefingMarkdown(frontier);
   assert.ok(md.includes('# Informe frontera · Pasillo') && md.includes('Contraluz'));
+  assert.ok(md.includes('## Afirmaciones y su respaldo') && md.includes('**Predicción · sin intervalo:**'));
+  assert.ok(html.includes('Revisión de lo anotado en directo') && html.includes('Descartada'));
 });
 
 test('auditoría 17: cabeza SigLIP 2 ViT-B/16 Q4 (768D) carga íntegra y puntúa vectores unitarios 768D', async () => {

@@ -176,6 +176,9 @@ export interface AgentStepAnswer {
   refusal: string;
 }
 
+/** Tipo epistémico de una afirmación del informe. */
+export type ClaimKind = 'observacion' | 'inferencia' | 'hipotesis' | 'prediccion' | 'confirmado';
+
 export interface BriefingAnswer {
   title: string;
   executive_summary: string;
@@ -185,6 +188,8 @@ export interface BriefingAnswer {
   object_inventory?: {name: string; first_sec: string; last_sec: string; presence: string; note: string}[];
   visual_observations?: {at_sec: string; observation: string; source: 'fotograma' | 'datos' | 'ambos'}[];
   data_gaps?: string[];
+  claims?: {statement: string; kind: ClaimKind; start_sec: string; end_sec: string; evidence: string}[];
+  provisional_review?: {text: string; verdict: 'confirmada' | 'descartada' | 'sin_datos'; at_sec: string; reason: string}[];
   key_metrics: {label: string; value: string; context: string}[];
   timeline_highlights: {session_id: string; at_sec: string; title: string; detail: string; severity: 'info' | 'notable' | 'anomaly'}[];
   anomalies: {title: string; explanation: string; session_id: string; at_sec: string}[];

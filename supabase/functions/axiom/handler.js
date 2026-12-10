@@ -1,7 +1,7 @@
 // AXIOM · intermediario seguro entre la PWA y Mistral.
 // Sin dependencias: se ejecuta igual en Supabase Edge (Deno) y en las pruebas de Node.
 
-export const handlerVersion = 'axiom-edge-6';
+export const handlerVersion = 'axiom-edge-7';
 const maxBody = 3_400_000;
 const maxImageChars = 760_000;
 const mistralUrl = 'https://api.mistral.ai/v1';
@@ -192,7 +192,7 @@ const schemas = {
     type: 'object', additionalProperties: false,
     required: ['title', 'executive_summary', 'situation_picture', 'scene_description', 'chapters', 'object_inventory',
       'visual_observations', 'key_metrics', 'timeline_highlights', 'anomalies', 'causal_hypotheses', 'recommended_actions',
-      'data_gaps', 'confidence', 'uncertainty', 'refusal'],
+      'data_gaps', 'claims', 'provisional_review', 'confidence', 'uncertainty', 'refusal'],
     properties: {
       title: text(120),
       executive_summary: text(2400),
@@ -238,6 +238,24 @@ const schemas = {
       }, 5),
       recommended_actions: list(text(260), 6),
       data_gaps: list(text(220), 5),
+      claims: list({
+        type: 'object', additionalProperties: false,
+        required: ['statement', 'kind', 'start_sec', 'end_sec', 'evidence'],
+        properties: {
+          statement: text(260),
+          kind: {type: 'string', enum: ['observacion', 'inferencia', 'hipotesis', 'prediccion', 'confirmado']},
+          start_sec: text(30), end_sec: text(30), evidence: text(200)
+        }
+      }, 14),
+      provisional_review: list({
+        type: 'object', additionalProperties: false,
+        required: ['text', 'verdict', 'at_sec', 'reason'],
+        properties: {
+          text: text(160),
+          verdict: {type: 'string', enum: ['confirmada', 'descartada', 'sin_datos']},
+          at_sec: text(30), reason: text(220)
+        }
+      }, 12),
       confidence: {type: 'string', enum: ['baja', 'media', 'alta']},
       uncertainty: text(500),
       refusal: text(240)
@@ -269,7 +287,15 @@ function validate(value, schema) {
   return output;
 }
 
+/** Bloques añadidos al informe después de su primera versión: una respuesta anterior sin ellos sigue siendo válida. */
+const briefingAdded = ['claims', 'provisional_review'];
+
 export function validateAnswer(mode, value) {
+  if ((mode === 'briefing') && value && typeof value === 'object' && !Array.isArray(value)) {
+    const filled = {...value};
+    for (const key of briefingAdded) if (filled[key] === undefined) filled[key] = [];
+    return validate(filled, schemas[mode]) ?? null;
+  }
   return validate(value, schemas[mode]) ?? null;
 }
 
@@ -325,6 +351,8 @@ Reglas obligatorias:
 - Enfoque estrictamente civil y no personal: jamás identifiques personas, rostros, biometría ni matrículas. Si aparecen personas, menciónalas solo como "personas" de forma agregada. Si el usuario pide vigilancia o identificación personal, recházalo en "refusal".
 - Si la calidad de captura indica poca luz, sacudidas o encuadre cambiante, explica qué conclusiones son menos fiables y qué observación las confirmaría. Declara en "data_gaps" qué faltaba para responder mejor.
 - Sé denso y concreto: frases cortas, sin relleno y sin repetir la misma idea en varios campos; cada capítulo, objeto u observación en una o dos frases.
+- "claims": las afirmaciones centrales del informe, una por elemento, con su tipo epistémico: "observacion" (se ve en una viñeta o consta en los datos), "inferencia" (se deduce de varias observaciones), "hipotesis" (explicación posible aún sin comprobar), "prediccion" (lo que cabe esperar después; nunca velocidades físicas a partir de píxeles) o "confirmado" (lo sostienen a la vez imagen y datos locales). Cada una con su intervalo en segundos y la evidencia concreta (viñeta, segundo, métrica).
+- "provisional_review": para cada elemento de "observaciones_provisionales" del contexto (lo que AXIOM anotó en directo), di si las imágenes y los datos lo confirman ("confirmada"), lo contradicen ("descartada") o no permiten decidir ("sin_datos"), con el segundo y el motivo. Si no hay observaciones provisionales, deja la lista vacía.
 - Redacta con calidad de analista profesional: resumen ejecutivo directo, panorama, métricas con contexto, hitos citables, anomalías, hipótesis rivales con su estado y próximos pasos accionables.`;
 
 export function buildMessages(data) {
