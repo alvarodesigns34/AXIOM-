@@ -29,10 +29,11 @@ Gasto global contado por el servidor el 2026-12-10 a las 01:50 UTC: **658 058 µ
 
 ## Siguientes pasos
 
-1. Reentrenar con los valores por defecto (la rejilla sobrescribió `cabeza_vocab.npz`).
-2. Añadir los recortes de `train-caja` cuando termine el vectorizador.
-3. Exportar T6 1.1.0 con `exportar_vocab.py`, validar, batería completa y publicar en main con la retractación de 1.0.0.
-4. Auditorías pendientes del mandato: latencia/memoria/ECE de T4–T6, abstención, agente, vídeo adaptativo, las 37 funciones y diseño.
+Etapa 19 publicada en main el 2026-12-10 (`d579843`) con la batería completa en verde. Incluye T6 1.1.0 (etiquetas corregidas), Edge Function v19, el muestreo adaptativo de vídeo, el agente sin llamadas repetidas, la naturaleza de las hipótesis y la etiqueta de los datos de ejemplo.
+
+1. Cuando el vectorizador termine `train-caja` (`local/t6/vectorizar.log`), entrenar con recortes (`HILOS=1 python3 -I fabrica/entrenamiento/t6/entrenar_vocab.py`) y comparar en B con `eval_publicada.py` contra la 1.1.0. Publicar la 1.2.0 solo si mejora.
+2. Confirmar que la CI de main y el despliegue en GitHub Pages terminan en verde.
+3. Auditorías pendientes del mandato: latencia y memoria de T4/T5 (con la CPU libre), las 37 funciones y el diseño en iPhone 13, iPad horizontal y escritorio.
 
 ## Reglas que no cambian
 
