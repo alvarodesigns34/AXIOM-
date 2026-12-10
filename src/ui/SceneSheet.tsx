@@ -12,6 +12,7 @@ import {timing} from '../core/diagnostics.ts';
 import {explore, type Exploration} from '../perception/explore.ts';
 import {num} from '../intelligence/es.ts';
 import {sceneRelations, describeRelation} from '../perception/relations.ts';
+import {VerifyBox} from './VerifyBox.tsx';
 
 /** Posición legible de una caja normalizada en el encuadre. */
 const place = (b: {x: number; y: number; w: number; h: number}) => {
@@ -138,6 +139,7 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
               : <p class="faint">No hay relaciones claras entre ellos.</p>}
             {relations.some(r => r.confidence === 'probable') && <p class="faint">«Probable»: en pruebas acierta unas 6 de cada 10 veces.</p>}
           </>}
+        <VerifyBox />
       </div>
       <div class="section">
         <h3>Buscar lo que conoce</h3>

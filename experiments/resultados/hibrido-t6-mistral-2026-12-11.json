@@ -1,0 +1,77 @@
+{
+ "fecha": "2026-12-11",
+ "metodo": "experiments/hibrido/evaluar.mjs: T6 1.2.0 en Chromium (SigLIP 2 Q4) + Mistral Large 4 verificando candidatos (ruta etiquetar). 80 imágenes de Open Images V7 validación sin personas anotadas, tapado de personas aplicado. Verdad: etiquetas verificadas por humanos.",
+ "base": {
+  "fecha": "2026-12-10T21:31:11.682Z",
+  "imagenes": 80,
+  "banda_duda": 1.5,
+  "max_candidatos": 10,
+  "banco": "Open Images V7 validación sin personas anotadas; verdad = etiquetas verificadas por humanos",
+  "solo_t6": {
+   "pares": 1131,
+   "tp": 95,
+   "fp": 3,
+   "fn": 637,
+   "precision": 0.969,
+   "recall": 0.13,
+   "f1": 0.229
+  },
+  "hibrido_mistral_verifica": {
+   "pares": 1131,
+   "tp": 159,
+   "fp": 7,
+   "fn": 573,
+   "precision": 0.958,
+   "recall": 0.217,
+   "f1": 0.354
+  },
+  "union_t6_o_mistral": {
+   "pares": 1131,
+   "tp": 162,
+   "fp": 8,
+   "fn": 570,
+   "precision": 0.953,
+   "recall": 0.221,
+   "f1": 0.359
+  },
+  "controles_marcados": "4 de 160",
+  "coste_microusd": 135099
+ },
+ "amplio": {
+  "fecha": "2026-12-10T21:39:24.641Z",
+  "imagenes": 80,
+  "banda_duda": 3,
+  "max_candidatos": 15,
+  "banco": "Open Images V7 validación sin personas anotadas; verdad = etiquetas verificadas por humanos",
+  "solo_t6": {
+   "pares": 1131,
+   "tp": 95,
+   "fp": 3,
+   "fn": 637,
+   "precision": 0.969,
+   "recall": 0.13,
+   "f1": 0.229
+  },
+  "hibrido_mistral_verifica": {
+   "pares": 1131,
+   "tp": 194,
+   "fp": 11,
+   "fn": 538,
+   "precision": 0.946,
+   "recall": 0.265,
+   "f1": 0.414
+  },
+  "union_t6_o_mistral": {
+   "pares": 1131,
+   "tp": 198,
+   "fp": 12,
+   "fn": 534,
+   "precision": 0.943,
+   "recall": 0.27,
+   "f1": 0.42
+  },
+  "controles_marcados": "3 de 158",
+  "coste_microusd": 185609
+ },
+ "decision": "Se adopta la variante amplia (banda 3, 15 candidatos) para «Comprobar con Mistral»: F1 0,229 → 0,414, precisión 0,969 → 0,946, controles falsos marcados 3 de 158. Coste ≈ 0,0023 USD por imagen."
+}

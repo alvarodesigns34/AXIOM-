@@ -342,3 +342,11 @@ test('presupuesto: un reintento archiva la fila incierta en vez de perder su aud
   assert.deepEqual(arch.map(r => [r.reason, Number(r.total_microusd)]), [['reintento', spent]]);
   assert.equal(Number((await db.query("select value #>> '{}' as v from axiom_private.config where key='global_budget_microusd'")).rows[0].v), 2241184);
 });
+
+test('axiom-edge-9: el modo verify exige imagen y valida solo listas cerradas', async () => {
+  const {parseAnalyze, validateAnswer} = await import('../supabase/functions/axiom/handler.js');
+  assert.throws(() => parseAnalyze({consent: true, mode: 'verify', question: 'Comprueba'}), /image required/);
+  const ok = validateAnswer('verify', {presentes: ['taza'], dudosos: [], principal: 'taza', escena: 'cocina', nota: '', refusal: ''});
+  assert.deepEqual(ok.presentes, ['taza']);
+  assert.equal(validateAnswer('verify', {presentes: 'taza'}), null);
+});
