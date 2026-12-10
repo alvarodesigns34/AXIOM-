@@ -33,6 +33,22 @@
   - Varios «falsos positivos» de Large 4 son errores de las propias negativas de Open Images: un vagón de tren como «no vehículo terrestre», una fachada como «no edificio».
   - **Decisión:** las respuestas del profesor no se usan como verdad ni como supervisión. Su precisión medida sigue por debajo de la de la cabeza en clases verificadas, y la ganancia en conceptos sin verificar no se puede medir sin etiquetas humanas.
   - Gasto de la campaña en la fábrica: **0,166874 USD**. Incluye 0,051288 USD de cuatro intentos de Large 4 que razonaron hasta agotar el máximo de tokens; desde entonces, la fábrica no reintenta cortes por longitud ni errores 4xx.
+- **T6 1.1.0 publicada** ([`public/models/cabezas/t6-vocab-siglip2-1.1.0.json`](../public/models/cabezas/t6-vocab-siglip2-1.1.0.json), informe en [`experiments/resultados/t6-vocab-siglip2-1.1.0.json`](../experiments/resultados/t6-vocab-siglip2-1.1.0.json)):
+  - Reentrenada con las etiquetas corregidas, solo con imágenes completas.
+  - El umbral base es el más bajo que da un 97 % de precisión multietiqueta global en la mitad A.
+  - Comparación en la mitad B, con las etiquetas corregidas y el mismo script para ambas:
+
+    | Métrica | 1.0.0 (retirada) | 1.1.0 |
+    |---|---|---|
+    | mAP (159 clases) | 0,860 | **0,880** |
+    | Acierto top-1 | 96,2 % | **96,4 %** |
+    | AUROC macro | 0,803 | **0,825** |
+    | ECE | 0,344 | **0,205** |
+    | «También veo»: precisión | 95,6 % | **96,7 %** |
+    | «También veo»: cobertura | 0,207 | **0,299** |
+    | «También veo»: etiquetas por imagen | 1,14 | 1,70 |
+
+  - Las probabilidades no están calibradas: la app usa solo los umbrales y no muestra la probabilidad.
 - **Servidor:** Edge Function `axiom` **v19** (`axiom-edge-6`). En la fábrica, Large 4 va con `reasoning_effort: low` y 2500 tokens más de margen; el proveedor no admite `none`.
 - **Flujo de coordinación** (fallo #342 y siguientes), arreglado sin reescribir el historial:
   - el control de carriles compara con `merge-base origin/main` y no con la rama de integración desfasada;
@@ -56,7 +72,7 @@
 > se midieron con etiquetas corrompidas por el error de `datos.py` descrito en la Etapa 19 y **no son válidas**. Lo mismo vale
 > para la frase de la Fase D y el gasto de 0,324 USD. Se conservan solo como registro histórico.
 
-- **Cabeza T6 entrenada y publicada** ([`public/models/cabezas/t6-vocab-siglip2-1.0.0.json`](../public/models/cabezas/t6-vocab-siglip2-1.0.0.json), 3,1 MB, formato `axiom3-cabeza-2` con su contrato [`coordinacion/contratos/cabeza-vocab.schema.json`](../coordinacion/contratos/cabeza-vocab.schema.json)):
+- **Cabeza T6 entrenada y publicada** (`public/models/cabezas/t6-vocab-siglip2-1.0.0.json`, retirada el 2026-12-10 y sustituida por la 1.1.0; sigue en el historial de git para volver atrás; 3,1 MB, formato `axiom3-cabeza-2` con su contrato [`coordinacion/contratos/cabeza-vocab.schema.json`](../coordinacion/contratos/cabeza-vocab.schema.json)):
   - 1449 conceptos cotidianos sobre el pooler 768-D de SigLIP 2, sin conceptos de personas.
   - Es multietiqueta, con umbral propio por clase. Pesos en float16 con SHA-256.
   - Parte de los embeddings de texto de SigLIP 2 (zero-shot) y se ajusta con las etiquetas verificadas de 15 412 imágenes de Open Images V7 *train*.
