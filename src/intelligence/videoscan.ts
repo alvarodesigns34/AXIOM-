@@ -22,6 +22,8 @@ export interface ScanOptions {
   onProgress?: (fraction: number, label: string) => void;
   /** Inyectable en pruebas: detector sobre un lienzo → etiquetas en español. */
   detector?: (canvas: HTMLCanvasElement) => Promise<{label: string; score: number}[]>;
+  /** Muestras extra del refinamiento adaptativo (por defecto el 25 % de las uniformes, hasta 30; 0 lo desactiva). */
+  refineSamples?: number;
   /** Inyectable en pruebas: conceptos de escena del fotograma completo (vocabulario abierto). Null = sin vocabulario. */
   tagger?: ((canvas: HTMLCanvasElement) => Promise<string[]>) | null;
 }
@@ -65,22 +67,40 @@ export function segmentTimeline(samples: VideoScanSample[]): VideoScan['segments
   return out;
 }
 
-/** Inventario: para cada etiqueta, primera y última aparición, presencia (fracción de muestras) y máximo simultáneo. */
-export function buildInventory(samples: VideoScanSample[]): VideoScan['inventory'] {
-  const map = new Map<string, {label: string; firstSec: number; lastSec: number; frames: number; maxCount: number}>();
-  for (const s of samples) {
+/**
+ * Tiempo que representa cada muestra: la mitad del hueco con cada vecina. Con muestreo uniforme todas pesan lo mismo;
+ * con refinamiento adaptativo las muestras densas de un tramo agitado no inflan la presencia de lo que se ve en él.
+ */
+export function sampleWeights(samples: VideoScanSample[], durationSec?: number): number[] {
+  const n = samples.length;
+  if (n <= 1) return samples.map(() => 1);
+  const end = durationSec && durationSec >= samples[n - 1]!.t ? durationSec : null;
+  return samples.map((s, i) => {
+    // Bordes: hasta el inicio y el final del vídeo si se conoce su duración; si no, el reflejo del hueco vecino.
+    const left = i > 0 ? (s.t - samples[i - 1]!.t) / 2 : end !== null ? s.t : (samples[1]!.t - s.t) / 2;
+    const right = i < n - 1 ? (samples[i + 1]!.t - s.t) / 2 : end !== null ? end - s.t : (s.t - samples[n - 2]!.t) / 2;
+    return Math.max(0, left) + Math.max(0, right);
+  });
+}
+
+/** Inventario: para cada etiqueta, primera y última aparición, presencia (fracción del tiempo muestreado) y máximo simultáneo. */
+export function buildInventory(samples: VideoScanSample[], durationSec?: number): VideoScan['inventory'] {
+  const map = new Map<string, {label: string; firstSec: number; lastSec: number; frames: number; maxCount: number; time: number}>();
+  const weights = sampleWeights(samples, durationSec);
+  for (const [i, s] of samples.entries()) {
+    const w = weights[i]!;
     const labels: [string, number][] = [...s.objects];
     for (const tag of s.scene ?? []) if (!labels.some(([l]) => l === tag)) labels.push([tag, 1]);
     for (const [label, count] of labels) {
       const cur = map.get(label);
-      if (!cur) map.set(label, {label, firstSec: s.t, lastSec: s.t, frames: 1, maxCount: count});
-      else { cur.lastSec = s.t; cur.frames++; cur.maxCount = Math.max(cur.maxCount, count); }
+      if (!cur) map.set(label, {label, firstSec: s.t, lastSec: s.t, frames: 1, maxCount: count, time: w});
+      else { cur.lastSec = s.t; cur.frames++; cur.maxCount = Math.max(cur.maxCount, count); cur.time += w; }
     }
   }
-  const n = Math.max(1, samples.length);
+  const total = weights.reduce((a, b) => a + b, 0) || 1;
   return [...map.values()]
-    .map(v => ({...v, presence: Number((v.frames / n).toFixed(2))}))
-    .sort((a, b) => b.frames - a.frames || a.firstSec - b.firstSec);
+    .map(({time, ...v}) => ({...v, presence: Number(Math.min(1, time / total).toFixed(2))}))
+    .sort((a, b) => b.presence - a.presence || b.frames - a.frames || a.firstSec - b.firstSec);
 }
 
 /**
@@ -101,6 +121,26 @@ export function pickContactTimes(durationSec: number, count: number, extra: numb
   for (const t of extra.slice(priority.length)) tryAdd(t);
   for (let i = 0; chosen.length < count && i < count * 4; i++) tryAdd(((i + 0.25) / (count * 4)) * d);
   return chosen.sort((a, b) => a - b);
+}
+
+/**
+ * Huecos entre muestras uniformes consecutivas que merecen una muestra más, por prioridad: corte de plano (3),
+ * movimiento por encima de 2,5 veces el fondo de la grabación (1) y cambio en el conjunto de objetos detectados (1).
+ * Solo huecos de al menos 0,4 s; devuelve como mucho `budget` pares.
+ */
+export function pickRefinements(samples: VideoScanSample[], budget: number): [VideoScanSample, VideoScanSample][] {
+  if (budget <= 0 || samples.length < 2) return [];
+  const motions = samples.map(s => s.motion).sort((a, b) => a - b);
+  const active = Math.max(0.015, (motions[Math.floor(motions.length * 0.3)] ?? 0) * 2.5);
+  const key = (s: VideoScanSample) => s.objects.map(([l]) => l).sort().join('|');
+  const scored: {pair: [VideoScanSample, VideoScanSample]; score: number}[] = [];
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i - 1]!, b = samples[i]!;
+    if (b.t - a.t < 0.4) continue;
+    const score = (b.cut ? 3 : 0) + (b.motion >= active ? 1 : 0) + (key(a) !== key(b) ? 1 : 0);
+    if (score > 0) scored.push({pair: [a, b], score: score + b.motion});
+  }
+  return scored.sort((x, y) => y.score - x.score).slice(0, budget).map(x => x.pair);
 }
 
 async function openVideo(url: string) {
@@ -171,9 +211,14 @@ export async function scanSessionVideo(session: SessionRecord, options: ScanOpti
   if (typeof document === 'undefined' || session.privacyMode === 'aggregate') return null;
   const {url} = await hydrateSessionVideo(session.id);
   if (!url) return null;
+  return scanVideoUrl(url, session.durationSec, options);
+}
+
+/** Escanea un vídeo ya disponible como URL (de la sesión o, en pruebas, generado en el navegador). */
+export async function scanVideoUrl(url: string, durationHint: number, options: ScanOptions = {}): Promise<VideoScan | null> {
   const video = await openVideo(url);
   if (!video) return null;
-  const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : session.durationSec;
+  const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : durationHint;
   const maxSamples = Math.max(4, Math.min(options.maxSamples ?? 90, 240));
   const n = Math.max(4, Math.min(maxSamples, Math.ceil(duration)));
   const step = duration / n;
@@ -186,24 +231,24 @@ export async function scanSessionVideo(session: SessionRecord, options: ScanOpti
   const dctx = det.getContext('2d', {willReadFrequently: true})!;
   const detector = options.detector ?? defaultDetector;
   const samples: VideoScanSample[] = [];
-  let prev: Uint8ClampedArray | null = null;
   let detectorBroken = options.detectObjects === false;
   let tagger = options.tagger === undefined ? await defaultTagger().catch(() => null) : options.tagger;
   const tagEvery = Math.max(1, Math.ceil(n / MAX_TAGGED));
-  for (let i = 0; i < n; i++) {
-    const t = Number(((i + 0.5) * step).toFixed(2));
-    if (!(await seek(video, t))) continue; // muestra no verificable: se omite en vez de duplicar la anterior
+  const thumbs = new Map<number, Uint8ClampedArray>();
+  // Mide un instante: luz, movimiento respecto a `ref`, objetos y (si toca) conceptos de escena. Null si el salto falla.
+  const measure = async (t: number, ref: Uint8ClampedArray | null, tagIt: boolean): Promise<VideoScanSample | null> => {
+    if (!(await seek(video, t))) return null; // muestra no verificable: se omite en vez de duplicar la anterior
     sctx.drawImage(video, 0, 0, small.width, small.height);
     const px = sctx.getImageData(0, 0, small.width, small.height).data;
     let luma = 0, diff = 0;
     for (let k = 0; k < px.length; k += 4) {
       const y = (0.2126 * px[k]! + 0.7152 * px[k + 1]! + 0.0722 * px[k + 2]!) / 255;
       luma += y;
-      if (prev) diff += Math.abs(y - (0.2126 * prev[k]! + 0.7152 * prev[k + 1]! + 0.0722 * prev[k + 2]!) / 255);
+      if (ref) diff += Math.abs(y - (0.2126 * ref[k]! + 0.7152 * ref[k + 1]! + 0.0722 * ref[k + 2]!) / 255);
     }
     const count = px.length / 4;
-    const motion = prev ? diff / count : 0;
-    prev = px.slice();
+    const motion = ref ? diff / count : 0;
+    thumbs.set(t, px.slice());
     const objects: [string, number][] = [];
     if (!detectorBroken) {
       try {
@@ -220,7 +265,7 @@ export async function scanSessionVideo(session: SessionRecord, options: ScanOpti
       }
     }
     let scene: string[] | undefined;
-    if (tagger && i % tagEvery === 0) {
+    if (tagger && tagIt) {
       try {
         if (detectorBroken) dctx.drawImage(video, 0, 0, det.width, det.height);
         scene = await tagger(det);
@@ -228,10 +273,28 @@ export async function scanSessionVideo(session: SessionRecord, options: ScanOpti
         tagger = null; // sin SigLIP 2: la cronología sigue sin conceptos de escena
       }
     }
-    samples.push({t, luma: Number((luma / count).toFixed(3)), motion: Number(motion.toFixed(4)), objects, cut: motion > 0.22,
-      ...(scene?.length ? {scene} : {})});
-    options.onProgress?.((i + 1) / n * 0.8, `Analizando la grabación ${Math.round((i + 1) / n * 100)} %`);
+    return {t, luma: Number((luma / count).toFixed(3)), motion: Number(motion.toFixed(4)), objects, cut: motion > 0.22,
+      ...(scene?.length ? {scene} : {})};
+  };
+  const refineBudget = Math.max(0, Math.min(options.refineSamples ?? Math.round(n * 0.25), 30));
+  const uniformShare = refineBudget ? 0.7 : 0.8;
+  for (let i = 0; i < n; i++) {
+    const t = Number(((i + 0.5) * step).toFixed(2));
+    const sample = await measure(t, samples.length ? thumbs.get(samples.at(-1)!.t) ?? null : null, i % tagEvery === 0);
+    if (sample) samples.push(sample);
+    options.onProgress?.((i + 1) / n * uniformShare, `Analizando la grabación ${Math.round((i + 1) / n * 100)} %`);
   }
+  // Refinamiento adaptativo: una muestra más en el punto medio de los huecos donde pasa algo (corte de plano, actividad
+  // por encima del fondo o cambio en los objetos detectados). Los instantes se miden de verdad, no se interpolan.
+  const gaps = pickRefinements(samples, refineBudget);
+  let refinedCount = 0;
+  for (const [k, [a, b]] of gaps.entries()) {
+    const t = Number(((a.t + b.t) / 2).toFixed(2));
+    const sample = await measure(t, thumbs.get(a.t) ?? null, false);
+    if (sample) { samples.push({...sample, refined: true}); refinedCount++; }
+    options.onProgress?.(uniformShare + (k + 1) / gaps.length * (0.8 - uniformShare), 'Afinando los tramos con actividad');
+  }
+  samples.sort((x, y) => x.t - y.t);
   video.removeAttribute('src');
   video.load();
   return {
@@ -241,8 +304,9 @@ export async function scanSessionVideo(session: SessionRecord, options: ScanOpti
     stepSec: Number(step.toFixed(3)),
     detector: detectorBroken ? 'ninguno' : 'efficientdet-lite0-coco-sin-personas',
     ...(samples.some(x => x.scene) ? {tagger: 't6-vocab-siglip2'} : {}),
+    ...(refinedCount ? {refinedCount} : {}),
     samples,
-    inventory: buildInventory(samples),
+    inventory: buildInventory(samples, duration),
     segments: segmentTimeline(samples),
   };
 }
@@ -349,6 +413,7 @@ export function scanForModel(scan: VideoScan) {
   return {
     duracion_s: scan.durationSec,
     paso_s: scan.stepSec,
+    ...(scan.refinedCount ? {muestras_refinadas: `${scan.refinedCount} instantes extra medidos entre muestras con corte, actividad o cambio de objetos`} : {}),
     detector: scan.detector,
     tramos: scan.segments.slice(0, 40).map(s => ({desde_s: s.startSec, hasta_s: s.endSec, tipo: s.kind})),
     inventario: scan.inventory.slice(0, 25).map(i => ({objeto: i.label, primera_s: i.firstSec, ultima_s: i.lastSec, presencia: i.presence, max_simultaneos: i.maxCount})),

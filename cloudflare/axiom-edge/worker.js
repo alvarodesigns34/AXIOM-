@@ -35,6 +35,7 @@ export function cachePolicy(pathname) {
   }
   if (
     pathname.endsWith('.onnx') ||
+    /\.onnx\.part\d+$/.test(pathname) || // partes de 15 MB de los ONNX grandes (se verifican por SHA-256 al unirlas)
     pathname.endsWith('.tflite') ||
     pathname.endsWith('.wasm') ||
     pathname.endsWith('.traineddata.gz') ||
