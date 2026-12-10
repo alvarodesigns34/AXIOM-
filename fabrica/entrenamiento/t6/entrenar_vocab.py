@@ -88,6 +88,40 @@ def ap_por_clase(s: np.ndarray, y: np.ndarray, minimo: int = 5):
     return res
 
 
+def auroc_por_clase(s: np.ndarray, y: np.ndarray, minimo: int = 5):
+    """AUROC por clase solo con etiquetas verificadas (Mann-Whitney con rangos medios)."""
+    res = {}
+    for j in range(s.shape[1]):
+        m = y[:, j] != 0
+        yy = y[m, j] > 0
+        npos, nneg = int(yy.sum()), int((~yy).sum())
+        if npos < minimo or nneg < minimo:
+            continue
+        sc = s[m, j]
+        orden = np.argsort(sc, kind="mergesort")
+        rangos = np.empty(len(sc))
+        rangos[orden] = np.arange(1, len(sc) + 1)
+        _, inv, cuenta = np.unique(sc, return_inverse=True, return_counts=True)
+        suma = np.bincount(inv, weights=rangos)
+        rangos = (suma / cuenta)[inv]
+        res[j] = float((rangos[yy].sum() - npos * (npos + 1) / 2) / (npos * nneg))
+    return res
+
+
+def ece(s: np.ndarray, y: np.ndarray, cajas: int = 15):
+    """Error de calibración esperado de sigmoid(logit) sobre todas las entradas verificadas."""
+    m = y != 0
+    p = 1 / (1 + np.exp(-s[m]))
+    yy = (y[m] > 0).astype(np.float64)
+    idx = np.minimum((p * cajas).astype(int), cajas - 1)
+    total = 0.0
+    for k in range(cajas):
+        sel = idx == k
+        if sel.any():
+            total += sel.sum() * abs(p[sel].mean() - yy[sel].mean())
+    return float(total / max(1, len(p)))
+
+
 def top1(s: np.ndarray, y: np.ndarray):
     v = y[np.arange(len(y)), s.argmax(1)]
     verif = (v != 0).sum()
@@ -222,6 +256,12 @@ def main():
             "mAP_entrenada": float(np.mean([ap_b[j] for j in comunes])),
             "top1_zero_shot": top1(sb0, yb), "top1_entrenada": top1(sb, yb),
             "multietiqueta_umbrales_A": multi(sb, yb, umbrales),
+            "AUROC_macro_zero_shot": float(np.mean(list(auroc_por_clase(sb0, yb).values()))),
+            "AUROC_macro_entrenada": float(np.mean(list(auroc_por_clase(sb, yb).values()))),
+            "ECE_zero_shot": ece(sb0, yb), "ECE_entrenada": ece(sb, yb),
+            "peores_clases_AP": [{"id": ids_c[j], "es": es[j], "AP": round(ap_b[j], 3), "AP_zero_shot": round(ap_b0[j], 3)}
+                                 for j in sorted(comunes, key=lambda j: ap_b[j])[:10]],
+            "AP_por_clase": {ids_c[j]: round(ap_b[j], 4) for j in comunes},
         },
         "segundos": round(time.time() - t0, 1),
     }

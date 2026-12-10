@@ -23,6 +23,8 @@ test('cloudflare edge: aplica caché inmutable en assets, larga en ONNX y fresca
   assert.match(cachePolicy('/models/siglip2-b16-vision-q4.onnx.part0').cacheControl, /immutable/);
   assert.equal(cachePolicy('/depth/model.onnx').edgeTtl, 86400);
   assert.equal(cachePolicy('/models/dinov2s-t3-q8.onnx').edgeTtl, 86400);
+  assert.equal(cachePolicy('/models/dinov2s-t3-q8.onnx.part1').edgeTtl, 86400);
+  assert.equal(cachePolicy('/depth/model.onnx.part0').edgeTtl, 86400);
   assert.equal(cachePolicy('/models/cabezas/t4-cabeza-v2-2.0.0.json').edgeTtl, 3600);
   assert.equal(cachePolicy('/').cacheControl, 'no-cache');
   assert.equal(cachePolicy('/sw.js').cacheControl, 'no-cache');

@@ -213,7 +213,11 @@ export interface SessionRecord {
  * Una muestra de la cronología de vídeo: instante, luz media (0–1), movimiento (0–1), objetos detectados [etiqueta, número]
  * y, si el motor de precisión está activo, conceptos de escena del vocabulario abierto (hipótesis sobre el fotograma entero).
  */
-export interface VideoScanSample {t: number; luma: number; motion: number; objects: [string, number][]; cut?: boolean; scene?: string[]}
+export interface VideoScanSample {
+  t: number; luma: number; motion: number; objects: [string, number][]; cut?: boolean; scene?: string[];
+  /** Muestra añadida por el refinamiento adaptativo (entre dos muestras uniformes con corte, actividad o cambio de objetos). */
+  refined?: boolean;
+}
 
 export interface VideoScan {
   version: 1;
@@ -223,6 +227,8 @@ export interface VideoScan {
   detector: string;
   /** Vocabulario abierto usado para `scene`, si lo hubo. */
   tagger?: string;
+  /** Muestras añadidas por el refinamiento adaptativo (las demás son uniformes, cada `stepSec`). */
+  refinedCount?: number;
   samples: VideoScanSample[];
   inventory: {label: string; firstSec: number; lastSec: number; frames: number; maxCount: number; presence: number}[];
   segments: {startSec: number; endSec: number; kind: 'actividad' | 'calma' | 'oscuro' | 'corte'}[];

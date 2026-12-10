@@ -3,7 +3,7 @@
 // herramientas de vídeo del agente (cronología, inventario, búsqueda entre grabaciones y fotogramas).
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {buildInventory, pickContactTimes, scanForModel, segmentTimeline, stampFor} from '../../src/intelligence/videoscan.ts';
+import {buildInventory, pickContactTimes, pickRefinements, sampleWeights, scanForModel, segmentTimeline, stampFor} from '../../src/intelligence/videoscan.ts';
 import {runTool, TOOL_CATALOG} from '../../src/intelligence/tools.ts';
 import {localVideoSections} from '../../src/intelligence/briefing.ts';
 import type {SessionRecord, VideoScan, VideoScanSample} from '../../src/intelligence/types.ts';
@@ -121,4 +121,26 @@ test('Preguntar localiza en local «¿dónde aparece…?» en todas las grabacio
   assert.match(res.answer, /gato/);
   assert.equal(res.toolsUsed?.[0]?.name, 'search_all_recordings');
   assert.ok(res.evidence.some(e => e.atSec === 2.5));
+});
+
+test('Muestreo adaptativo: refina primero cortes y actividad, y la presencia se pondera por tiempo', () => {
+  const pares = pickRefinements(samples, 2);
+  assert.equal(pares.length, 2);
+  assert.deepEqual(pares[0]!.map(s => s.t), [4.5, 5.5], 'el corte de plano va primero');
+  assert.ok(pares.every(([a, b]) => b.t - a.t >= 0.4));
+  assert.deepEqual(pickRefinements(samples, 0), []);
+  // Calma total sin cambios de objetos: nada que refinar.
+  const quieto = [0.5, 1.5, 2.5].map(t => ({t, luma: 0.5, motion: 0.001, objects: [['taza', 1]] as [string, number][]}));
+  assert.deepEqual(pickRefinements(quieto, 5), []);
+  // Uniforme: todas las muestras pesan igual; con una muestra extra en 5,0 s, la del tramo denso pesa menos.
+  assert.deepEqual(sampleWeights(samples), [1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(sampleWeights(samples, 6), [1, 1, 1, 1, 1, 1]);
+  const densas = [...samples, {t: 5, luma: 0.5, motion: 0.2, objects: [['silla', 1]] as [string, number][], refined: true}]
+    .sort((a, b) => a.t - b.t);
+  const w = sampleWeights(densas, 6);
+  assert.deepEqual(w.map(x => Number(x.toFixed(2))), [1, 1, 1, 1, 0.75, 0.5, 0.75]);
+  // La silla ocupa 1,25 de 6 segundos muestreados, no 2 de 7 muestras.
+  const silla = buildInventory(densas, 6).find(i => i.label === 'silla')!;
+  assert.equal(silla.frames, 2);
+  assert.equal(silla.presence, Number((1.25 / 6).toFixed(2)));
 });
