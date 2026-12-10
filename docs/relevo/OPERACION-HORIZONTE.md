@@ -309,20 +309,24 @@ El texto que se envió como primer mensaje de la sesión nueva está en [`PROMPT
 - **Token de la fábrica**: se regeneró (hash en `axiom_private.config`; el token en claro está en
   `local/t6/.fabrica_token`, fuera de git) y se invalidó el anterior.
 
-**Real test of the full review** (`experiments/resultados/revision-temporal-real-2026-12-10.json`; 90 s montage made from
-Open Images photos with known ground truth; **a single case, not conclusive**):
+**Prueba real de la revisión completa** (`experiments/resultados/revision-temporal-real-2026-12-10.json`). Se hizo con
+un montaje de 90 s a partir de fotos de Open Images, con la verdad conocida. **Es un solo caso y no es concluyente.**
 
-| | Previous method (3 sheets + report) | Full review |
+| | Método anterior (3 hojas + informe) | Revisión completa |
 |---|---|---|
-| Visual coverage (±1 s) | 69 % | 100 % |
-| Frames seen | 36 | 104 |
-| Cuts located (±2.5 s) | 5/5 | 5/5 |
-| Cat appearing / disappearing | ✓ / ✗ | ✓ / ✓ |
-| Cost | 42 041 µUSD | 136 709 µUSD |
+| Cobertura visual (±1 s) | 69 % | 100 % |
+| Fotogramas vistos | 36 | 104 |
+| Cortes localizados (±2,5 s) | 5/5 | 5/5 |
+| Aparición y desaparición del gato | ✓ / ✗ | ✓ / ✓ |
+| Coste | 42 041 µUSD | 136 709 µUSD |
 
-**Budget after the session** (queried in Supabase): global spend 1 084 781 µUSD; headroom **1 156 403 µUSD**;
-0 reservations. This session spent 373 807 µUSD, all on the two real review runs: the first one exposed the 30 s
-truncation on import. The headroom is still above 0.75 USD, so no extension applies.
+**Presupuesto tras la sesión** (consultado en Supabase):
+- gasto global: 1 084 781 µUSD;
+- margen: **1 156 403 µUSD**;
+- reservas pendientes: 0.
+
+Esta sesión gastó 373 807 µUSD, todo en las dos ejecuciones reales de la revisión; la primera destapó el recorte de 30 s
+al importar. El margen sigue por encima de 0,75 USD, así que no se amplía.
 
 **Publicado en `main`**: `9f11550`, por avance rápido desde `925fc46`. La CI de GitHub quedó en verde: AXIOM (verificación
 y publicación) y coordinación. Para volver atrás, se vuelve a publicar `925fc46` y se despliega la Edge v21 desde git.
