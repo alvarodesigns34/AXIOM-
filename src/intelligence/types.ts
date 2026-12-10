@@ -1,3 +1,4 @@
+import type {ProvisionalObservation} from './progressive.ts';
 // Contratos de la plataforma de inteligencia experimental de AXIOM:
 // sesiones de observación, trayectorias crudas re-interrogables, reglas sin código,
 // fuentes externas (CSV/sensores), hipótesis verificables y ciclos de mejora auditados.
@@ -205,6 +206,8 @@ export interface SessionRecord {
   };
   /** Cronología local de la grabación (luz, movimiento y objetos por instante), calculada en el dispositivo. */
   videoScan?: VideoScan;
+  /** Observaciones provisionales acumuladas durante la grabación (locales, sin confirmar; el informe las contrasta). */
+  provisional?: ProvisionalObservation[];
   updatedAt: number;
   deleted?: boolean;
 }

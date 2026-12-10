@@ -853,6 +853,21 @@ p.warn { color: var(--accent); font-size: 13px; line-height: 1.45; margin: 4px 0
   -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
 }
 
+.rec-notes { list-style: none; margin: 0; padding: 0; display: grid; justify-items: center; gap: 4px; max-width: min(340px, 100%); }
+.rec-notes li {
+  display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 12px 4px 5px; border-radius: 999px;
+  font-size: 12.5px; line-height: 1.3; font-weight: 500; color: var(--ink); white-space: nowrap;
+  background: var(--glass-strong); border: 1px solid var(--hairline);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+}
+.rec-notes .rec-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rec-tag {
+  flex: none; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--ink-muted); border: 1px dashed currentColor;
+}
+.rec-notes li.is-remote .rec-tag { color: var(--accent-text, var(--accent)); }
+.rec-since { flex: none; color: var(--ink-muted); font-size: 11.5px; }
+
 /* Aviso de poca luz con realce activo */
 .chip.night { color: var(--ink); }
 .chip.night svg { width: 14px; height: 14px; color: var(--accent); }

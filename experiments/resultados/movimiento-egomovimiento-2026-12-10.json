@@ -1,94 +1,94 @@
 {
- "experimento": "Movimiento de cámara frente a movimiento de objetos (egomovimiento)",
- "fecha": "2026-12-10",
- "metodo": "src/perception/egomotion.ts: emparejamiento de bloques de grueso a fino sobre luminancia centrada (inmune a cambios de luz globales), refinamiento subcelda parabólico, confianza = mejora relativa del error al desplazar y criterio de alineamiento (error residual / textura ≤ 0,42) que separa paneos de cortes.",
- "deteccion_movimiento_camara": {
-  "datos": "Pares de ventanas de fotos reales de Open Images validation (v1) con desplazamiento conocido, cambios de luz, objeto pegado que se mueve, cortes de escena y ruido de sensor. 320 casos de desarrollo (semilla 42) y 320 de validación independiente (semilla 4242, otras fotos). El umbral de alineamiento se eligió en desarrollo.",
-  "validacion": {
-   "anterior_sacudida": {
-    "precision": 0.333,
-    "recall": 0.119,
-    "F1": 0.175,
-    "cortes_tomados_por_camara": 0.95
-   },
-   "nuevo": {
-    "precision": 1.0,
-    "recall": 0.95,
-    "F1": 0.974,
-    "cortes_tomados_por_camara": 0.0,
-    "error_desplazamiento_mediana": 0.0028,
-    "error_desplazamiento_p90": 0.0052
-   }
+  "experimento": "Movimiento de cámara frente a movimiento de objetos (egomovimiento)",
+  "fecha": "2026-12-10",
+  "metodo": "src/perception/egomotion.ts: emparejamiento de bloques de grueso a fino sobre luminancia centrada (inmune a cambios de luz globales), refinamiento subcelda parabólico, confianza = mejora relativa del error al desplazar y criterio de alineamiento (error residual / textura ≤ 0,42) que separa paneos de cortes. Cobertura de textura: un desplazamiento solo se atribuye a la cámara si al menos 5 de 9 bloques (rejilla 3×3) tienen textura propia; con fondo liso, el mejor desplazamiento sigue al objeto, no a la cámara (falso «paneo» hallado en la cámara simulada del E2E). Tras añadirlo, la validación no cambia (P 1,000, R 0,950, F1 0,974) y el desarrollo da F1 0,964.",
+  "deteccion_movimiento_camara": {
+    "datos": "Pares de ventanas de fotos reales de Open Images validation (v1) con desplazamiento conocido, cambios de luz, objeto pegado que se mueve, cortes de escena y ruido de sensor. 320 casos de desarrollo (semilla 42) y 320 de validación independiente (semilla 4242, otras fotos). El umbral de alineamiento se eligió en desarrollo.",
+    "validacion": {
+      "anterior_sacudida": {
+        "precision": 0.333,
+        "recall": 0.119,
+        "F1": 0.175,
+        "cortes_tomados_por_camara": 0.95
+      },
+      "nuevo": {
+        "precision": 1.0,
+        "recall": 0.95,
+        "F1": 0.974,
+        "cortes_tomados_por_camara": 0.0,
+        "error_desplazamiento_mediana": 0.0028,
+        "error_desplazamiento_p90": 0.0052
+      }
+    },
+    "reproducir": "python3 -I experiments/movimiento/casos_ego.py [4242] && node --experimental-strip-types experiments/movimiento/bench_ego.mts casos_ego_val"
   },
-  "reproducir": "python3 -I experiments/movimiento/casos_ego.py [4242] && node --experimental-strip-types experiments/movimiento/bench_ego.mts casos_ego_val"
- },
- "analisis_de_video": {
-  "datos": "24 vídeos WebM deterministas (8 semillas × 3 escenarios) generados con fotos reales: paneo y después objeto con cámara quieta; cámara fija con objeto; paneo continuo con objeto que se mueve en la escena. Mismos archivos para ambas versiones.",
-  "metricas": "espurias = pistas que no siguen al objeto real ni en coordenadas de imagen ni de escena; cobertura = fracción del tiempo con objeto en que alguna pista está a < 0,12 de él; error_escena = distancia media de las pistas reales a la posición del objeto en coordenadas de escena.",
-  "publicada_7b39d41": {
-   "paneo_y_objeto": {
-    "espurias": 11.125,
-    "segundos_espurios": 21.336,
-    "cobertura": 0.721,
-    "eventos_zona": 16.125,
-    "eventos_camara": 0,
-    "cambios_escena": 0.25,
-    "error_escena": 0.443
-   },
-   "fija": {
-    "espurias": 1.125,
-    "segundos_espurios": 6.293,
-    "cobertura": 0.985,
-    "eventos_zona": 5,
-    "eventos_camara": 0,
-    "cambios_escena": 0,
-    "error_escena": 0.019
-   },
-   "paneo_con_objeto": {
-    "espurias": 13.75,
-    "segundos_espurios": 20.503,
-    "cobertura": 0.614,
-    "eventos_zona": 19.75,
-    "eventos_camara": 0,
-    "cambios_escena": 0.25,
-    "error_escena": 0.436
-   }
+  "analisis_de_video": {
+    "datos": "24 vídeos WebM deterministas (8 semillas × 3 escenarios) generados con fotos reales: paneo y después objeto con cámara quieta; cámara fija con objeto; paneo continuo con objeto que se mueve en la escena. Mismos archivos para ambas versiones.",
+    "metricas": "espurias = pistas que no siguen al objeto real ni en coordenadas de imagen ni de escena; cobertura = fracción del tiempo con objeto en que alguna pista está a < 0,12 de él; error_escena = distancia media de las pistas reales a la posición del objeto en coordenadas de escena.",
+    "publicada_7b39d41": {
+      "paneo_y_objeto": {
+        "espurias": 11.125,
+        "segundos_espurios": 21.336,
+        "cobertura": 0.721,
+        "eventos_zona": 16.125,
+        "eventos_camara": 0,
+        "cambios_escena": 0.25,
+        "error_escena": 0.443
+      },
+      "fija": {
+        "espurias": 1.125,
+        "segundos_espurios": 6.293,
+        "cobertura": 0.985,
+        "eventos_zona": 5,
+        "eventos_camara": 0,
+        "cambios_escena": 0,
+        "error_escena": 0.019
+      },
+      "paneo_con_objeto": {
+        "espurias": 13.75,
+        "segundos_espurios": 20.503,
+        "cobertura": 0.614,
+        "eventos_zona": 19.75,
+        "eventos_camara": 0,
+        "cambios_escena": 0.25,
+        "error_escena": 0.436
+      }
+    },
+    "nueva": {
+      "paneo_y_objeto": {
+        "espurias": 3.5,
+        "segundos_espurios": 5.353,
+        "cobertura": 0.941,
+        "eventos_zona": 3.25,
+        "eventos_camara": 2,
+        "cambios_escena": 0,
+        "error_escena": 0.041
+      },
+      "fija": {
+        "espurias": 1.25,
+        "segundos_espurios": 2.916,
+        "cobertura": 0.985,
+        "eventos_zona": 5.125,
+        "eventos_camara": 0,
+        "cambios_escena": 0,
+        "error_escena": 0.018
+      },
+      "paneo_con_objeto": {
+        "espurias": 10.625,
+        "segundos_espurios": 17.24,
+        "cobertura": 0.743,
+        "eventos_zona": 8.125,
+        "eventos_camara": 3,
+        "cambios_escena": 0,
+        "error_escena": 0.086
+      }
+    },
+    "reproducir": "python3 -I experiments/movimiento/gen_videos.py && node experiments/movimiento/bench_video_det.mjs <puerto del servidor de desarrollo>"
   },
-  "nueva": {
-   "paneo_y_objeto": {
-    "espurias": 3.5,
-    "segundos_espurios": 5.353,
-    "cobertura": 0.941,
-    "eventos_zona": 3.25,
-    "eventos_camara": 2,
-    "cambios_escena": 0,
-    "error_escena": 0.041
-   },
-   "fija": {
-    "espurias": 1.25,
-    "segundos_espurios": 2.916,
-    "cobertura": 0.985,
-    "eventos_zona": 5.125,
-    "eventos_camara": 0,
-    "cambios_escena": 0,
-    "error_escena": 0.018
-   },
-   "paneo_con_objeto": {
-    "espurias": 10.625,
-    "segundos_espurios": 17.24,
-    "cobertura": 0.743,
-    "eventos_zona": 8.125,
-    "eventos_camara": 3,
-    "cambios_escena": 0,
-    "error_escena": 0.086
-   }
-  },
-  "reproducir": "python3 -I experiments/movimiento/gen_videos.py && node experiments/movimiento/bench_video_det.mjs <puerto del servidor de desarrollo>"
- },
- "limites": [
-  "Solo traslación: zoom y giro no se modelan (bajan la confianza y no se compensan).",
-  "Paneo continuo con objeto: siguen quedando ≈ 10 pistas espurias por vídeo de 6 s según la textura (de 4 a 19).",
-  "Datos sintéticos a partir de fotos reales; sin vídeo real etiquetado ni medición en iPhone/iPad.",
-  "Sin paralaje: en una escena real con profundidad, la traslación global solo aproxima el movimiento del fondo."
- ]
+  "limites": [
+    "Solo traslación: zoom y giro no se modelan (bajan la confianza y no se compensan).",
+    "Paneo continuo con objeto: siguen quedando ≈ 10 pistas espurias por vídeo de 6 s según la textura (de 4 a 19).",
+    "Datos sintéticos a partir de fotos reales; sin vídeo real etiquetado ni medición en iPhone/iPad.",
+    "Sin paralaje: en una escena real con profundidad, la traslación global solo aproxima el movimiento del fondo."
+  ]
 }

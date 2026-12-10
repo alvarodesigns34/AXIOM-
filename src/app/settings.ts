@@ -23,11 +23,13 @@ export interface Settings {
   recordVideo: boolean;
   /** Realce automático con poca luz (noche, farolas): ganancia, gamma y balance de blancos antes de detectar y reconocer. */
   lowLight: 'auto' | 'off';
+  /** Lectura provisional de Mistral durante la grabación (hasta 2 consultas por grabación; desactivada por defecto). */
+  liveMistral?: boolean;
   /** Versión de migración de preferencias locales. */
   settingsVersion?: number;
 }
 
-const defaults: Settings = {saveThumbs: true, shareMemoryContext: true, saver: false, showPerf: false, autoSync: true, autoPolicy: false, experimentalModels: true, visionEngine: 'fast', recordVideo: true, lowLight: 'auto', settingsVersion: 2};
+const defaults: Settings = {saveThumbs: true, shareMemoryContext: true, saver: false, showPerf: false, autoSync: true, autoPolicy: false, experimentalModels: true, visionEngine: 'fast', recordVideo: true, lowLight: 'auto', liveMistral: false, settingsVersion: 2};
 export const settings = signal<Settings>(defaults);
 let ready = false;
 let lastExperimental = defaults.experimentalModels;

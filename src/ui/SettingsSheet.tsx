@@ -100,6 +100,7 @@ export function SettingsSheet() {
         <div class="panel-body">
           <Toggle k="saveThumbs" label="Guardar miniaturas de lo enseñado" hint="Permite actualizar el motor local sin volver a enseñar." />
           <Toggle k="shareMemoryContext" label="Contexto de memoria al preguntar" hint="Incluye hechos confirmados al consultar a Mistral." />
+          <Toggle k="liveMistral" label="Lectura de Mistral durante la grabación" hint="Hasta 2 consultas por grabación, con un fotograma reducido (ninguno en Calle agregada). Gasta presupuesto; el resultado es provisional." />
           {user && <Toggle k="autoPolicy" label="Adoptar mejoras de política sin preguntar" />}
           <Toggle k="showPerf" label="Mostrar rendimiento en directo" />
           <p class="faint num">Detección {perf.value.detectMs} ms · vector {perf.value.embedMs} ms · almacenamiento {storage?.usage != null ? mb(storage.usage) : '—'}{storage?.quota ? ' de ' + mb(storage.quota) : ''}{storage?.persisted ? ' · persistente' : ''}</p>

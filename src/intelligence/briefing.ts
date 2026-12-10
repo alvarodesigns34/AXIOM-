@@ -285,6 +285,19 @@ export function buildLocalBriefing(
     }
   }
 
+  // Observaciones provisionales de la grabación enfocada: se listan marcadas como tales (el informe local no las confirma).
+  for (const o of (focus?.provisional ?? []).filter(o => o.kind === 'concepto').sort((a, b) => b.support - a.support).slice(0, 3)) {
+    if (timelineHighlights.length >= 10 || !focus) break;
+    timelineHighlights.push({
+      sessionId: focus.id,
+      sessionTitle: focus.title,
+      atSec: o.startSec,
+      title: `${o.text} (provisional)`,
+      detail: deci(`Anotado en directo entre ${o.startSec.toFixed(0)} s y ${o.endSec.toFixed(0)} s, con ${o.support} muestras locales. Sin confirmar.`),
+      severity: 'info',
+    });
+  }
+
   if (cp.found && targetSessions[cp.index]) {
     const pivot = targetSessions[cp.index]!;
     anomalies.unshift({
@@ -439,6 +452,11 @@ export async function generateFrontierBriefing(
     reglas_activas: opts.rules.filter(r => !r.deleted && r.enabled).map(r => r.name),
     sesion_principal: focus ? {session_id: focus.id, titulo: focus.title, duracion_s: focus.durationSec} : null,
     cronologia_video: scan ? (await import('./videoscan.ts')).scanForModel(scan) : null,
+    // Lo que el motor local anotó durante la grabación. Son PROVISIONALES: el informe debe confirmarlas o descartarlas
+    // con lo que se ve en las imágenes, nunca darlas por ciertas.
+    observaciones_provisionales: focus?.provisional?.slice(0, 24).map(o => ({
+      texto: o.text, desde_s: o.startSec, hasta_s: o.endSec, apoyo: `${o.support} muestras`, estado: 'provisional',
+    })) ?? [],
     hojas_de_contacto: sheets.length,
     fotogramas_adjuntos: frames.length,
     orden_imagenes: [
@@ -450,7 +468,7 @@ export async function generateFrontierBriefing(
 
   const question = (opts.customFocus?.trim())
     || (focus
-      ? `Elabora un informe de inteligencia exhaustivo y verificable sobre «${focus.title}» (escena «${focus.sceneTag}»). ${sheets.length ? 'Mira las hojas de contacto: describe lo que se ve, divide la grabación en capítulos y haz inventario de objetos con su segundo, contrastándolo con la cronología local. ' : ''}Incluye dinámica observada, anomalías citadas al segundo exacto, hipótesis rivales, lagunas de datos y acciones concretas.`
+      ? `Elabora un informe de inteligencia exhaustivo y verificable sobre «${focus.title}» (escena «${focus.sceneTag}»). ${sheets.length ? 'Mira las hojas de contacto: describe lo que se ve, divide la grabación en capítulos y haz inventario de objetos con su segundo, contrastándolo con la cronología local. ' : ''}${focus.provisional?.length ? 'Confirma o descarta, con el segundo y la imagen que lo prueban, cada observación provisional anotada durante la grabación. ' : ''}Incluye dinámica observada, anomalías citadas al segundo exacto, hipótesis rivales, lagunas de datos y acciones concretas.`
       : 'Elabora un informe de inteligencia ejecutivo y verificable del conjunto de sesiones disponibles.');
 
   const res = await remoteCaller(question, contextPayload, images.length ? images : undefined);
