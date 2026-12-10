@@ -10,6 +10,10 @@ import type {BriefingAnswer, BriefingResponse} from '../cloud/client.ts';
 import {auditNumbers, buildVerificationReport, collectKnownNumbers} from './verify.ts';
 import {cleanJpegSegments} from './jpeg.ts';
 
+
+/** Coma decimal en los textos del informe («2,8 s», «0,27 m/s»): los datos numéricos siguen siendo números. */
+export const deci = (text: string) => text.replace(/(\d)\.(\d)/g, '$1,$2');
+
 export interface FlowDynamics {
   sessionId: string;
   sessionTitle: string;
@@ -200,7 +204,7 @@ export function localVideoSections(scan: NonNullable<SessionRecord['videoScan']>
   const chapters = merged.slice(0, 12).map(m => {
     const objs = objectsIn(m.startSec, m.endSec);
     return {startSec: m.startSec, endSec: m.endSec, title: names[m.kind],
-      summary: `${(m.endSec - m.startSec + scan.stepSec).toFixed(1)} s${objs.length ? ` · se ve: ${objs.join(', ')}` : ''}.`};
+      summary: deci(`${(m.endSec - m.startSec + scan.stepSec).toFixed(1)} s${objs.length ? ` · se ve: ${objs.join(', ')}` : ''}.`)};
   });
   return {
     chapters,
@@ -238,8 +242,8 @@ export function buildLocalBriefing(
   const keyMetrics: IntelligenceBriefing['keyMetrics'] = [];
   if (flow) {
     keyMetrics.push(
-      {label: 'Elementos detectados', value: String(flow.totalElements), context: `${flow.flowRatePerMin} / min en ${flow.durationSec} s (${flow.privacyMode === 'aggregate' ? 'agregado privado' : 'seguimiento local'})`},
-      {label: 'Flujo predominante', value: flow.dominantDirection, context: flow.peakWindow ? `Pico entre ${flow.peakWindow.startSec} s y ${flow.peakWindow.endSec} s (${flow.peakWindow.count})` : 'Sin pico concentrado'},
+      {label: 'Elementos detectados', value: String(flow.totalElements), context: deci(`${flow.flowRatePerMin} / min en ${flow.durationSec} s (${flow.privacyMode === 'aggregate' ? 'agregado privado' : 'seguimiento local'})`)},
+      {label: 'Flujo predominante', value: flow.dominantDirection, context: flow.peakWindow ? deci(`Pico entre ${flow.peakWindow.startSec} s y ${flow.peakWindow.endSec} s (${flow.peakWindow.count})`) : 'Sin pico concentrado'},
       {label: 'Ritmo y ráfagas', value: `CV ${flow.congestionIndex}`, context: flow.congestionIndex >= 0.6 ? 'Actividad por ráfagas / congestión' : 'Flujo relativamente estable'},
       {label: 'Calidad de captura', value: flow.captureGrade, context: focus?.captureQuality?.note ?? 'Referencia visual local'},
     );
@@ -249,13 +253,13 @@ export function buildLocalBriefing(
     const pend = focusTraj.pendulum ?? analyzePendulum(focusTraj.points);
     const ramp = focusTraj.ramp ?? analyzeRamp(focusTraj.points);
     if (pend.valid && pend.periodZeroCross > 0) {
-      keyMetrics.push({label: 'Período oscilatorio', value: `${pend.periodZeroCross.toFixed(2)} s`, context: `${pend.cycles} ciclos (${pend.frequencyHz.toFixed(2)} Hz)`});
+      keyMetrics.push({label: 'Período oscilatorio', value: deci(`${pend.periodZeroCross.toFixed(2)} s`), context: deci(`${pend.cycles} ciclos (${pend.frequencyHz.toFixed(2)} Hz)`)});
     } else if (ramp.valid && ramp.speedRobust > 0) {
       const unitLbl = ramp.unit === 'm' ? 'm/s' : 'u/s';
-      keyMetrics.push({label: 'Velocidad medida', value: `${ramp.speedRobust.toFixed(2)} ${unitLbl}`, context: `${focus!.trajectories.length} trayectorias (${ramp.driftedBeforeEnd ? 'con desvío final' : 'trayectoria estable'})`});
+      keyMetrics.push({label: 'Velocidad medida', value: deci(`${ramp.speedRobust.toFixed(2)} ${unitLbl}`), context: `${focus!.trajectories.length} trayectorias (${ramp.driftedBeforeEnd ? 'con desvío final' : 'trayectoria estable'})`});
     }
   }
-  keyMetrics.push({label: 'Cobertura del dossier', value: `${targetSessions.length} ses. · ${graph.summary.edges} vínculos`, context: `${totalObjs} elementos, ${totalAnoms} anomalías en ${totalDur.toFixed(1)} s`});
+  keyMetrics.push({label: 'Cobertura del dossier', value: `${targetSessions.length} ses. · ${graph.summary.edges} vínculos`, context: deci(`${totalObjs} elementos, ${totalAnoms} anomalías en ${totalDur.toFixed(1)} s`)});
 
   const timelineHighlights: IntelligenceBriefing['timelineHighlights'] = [];
   const anomalies: IntelligenceBriefing['anomalies'] = [];
@@ -284,12 +288,12 @@ export function buildLocalBriefing(
     const pivot = targetSessions[cp.index]!;
     anomalies.unshift({
       title: `Cambio de régimen en «${pivot.sceneTag}»`,
-      explanation: `La media de elementos pasó de ${cp.beforeMean.toFixed(1)} a ${cp.afterMean.toFixed(1)} a partir de «${pivot.title}».`,
+      explanation: deci(`La media de elementos pasó de ${cp.beforeMean.toFixed(1)} a ${cp.afterMean.toFixed(1)} a partir de «${pivot.title}».`),
       sessionId: pivot.id,
       sessionTitle: pivot.title,
       atSec: pivot.events[0]?.atSec,
     });
-    evidence.unshift({sessionId: pivot.id, sessionTitle: pivot.title, atSec: pivot.events[0]?.atSec, note: `Cambio de régimen: ${cp.beforeMean.toFixed(1)} → ${cp.afterMean.toFixed(1)}`});
+    evidence.unshift({sessionId: pivot.id, sessionTitle: pivot.title, atSec: pivot.events[0]?.atSec, note: deci(`Cambio de régimen: ${cp.beforeMean.toFixed(1)} → ${cp.afterMean.toFixed(1)}`)});
   }
 
   const causalHypotheses: IntelligenceBriefing['causalHypotheses'] = [];
@@ -300,7 +304,7 @@ export function buildLocalBriefing(
     const top = corrs[0]!;
     causalHypotheses.push({
       title: `Correlación con ${top.column}`,
-      statement: `«${top.column}» (${top.sourceName}) correlaciona con r=${top.r.toFixed(2)} (n=${top.n}) con «${top.metric}». Conviene contrastar si es causa directa o factor concurrente.`,
+      statement: deci(`«${top.column}» (${top.sourceName}) correlaciona con r=${top.r.toFixed(2)} (n=${top.n}) con «${top.metric}». Conviene contrastar si es causa directa o factor concurrente.`),
       status: 'principal',
     });
   }
@@ -320,11 +324,11 @@ export function buildLocalBriefing(
   }
 
   const executiveSummary = focus && flow
-    ? `Análisis de «${focus.title}» (${flow.durationSec} s, escena «${focus.sceneTag}»): se registraron ${flow.totalElements} elementos (${flow.flowRatePerMin}/min) con flujo ${flow.dominantDirection} y ${focus.summary.anomalyCount} anomalía(s). ${flow.peakWindow ? `El tramo de mayor actividad ocurrió entre ${flow.peakWindow.startSec} s y ${flow.peakWindow.endSec} s.` : ''} ${cp.found && targetSessions[cp.index] ? `En el histórico de la escena destaca un cambio de régimen desde «${targetSessions[cp.index]!.title}» (${cp.beforeMean.toFixed(1)} → ${cp.afterMean.toFixed(1)}).` : ''}`.trim()
+    ? deci(`Análisis de «${focus.title}» (${flow.durationSec} s, escena «${focus.sceneTag}»): ${flow.totalElements === 1 ? 'se registró 1 elemento' : `se registraron ${flow.totalElements} elementos`} (${flow.flowRatePerMin}/min) con flujo ${flow.dominantDirection} y ${focus.summary.anomalyCount} anomalía(s). ${flow.peakWindow ? `El tramo de mayor actividad ocurrió entre ${flow.peakWindow.startSec} s y ${flow.peakWindow.endSec} s.` : ''} ${cp.found && targetSessions[cp.index] ? `En el histórico de la escena destaca un cambio de régimen desde «${targetSessions[cp.index]!.title}» (${cp.beforeMean.toFixed(1)} → ${cp.afterMean.toFixed(1)}).` : ''}`.trim())
     : 'Todavía no hay sesiones grabadas o importadas. Importa un vídeo o graba una observación para generar un informe completo.';
 
   const situationPicture = focus && flow
-    ? `Modo ${flow.privacyMode === 'aggregate' ? 'agregado privado (sin rostros, matrículas ni trayectorias individuales)' : 'seguimiento local de objetos'}. Velocidad media relativa ${flow.meanSpeed} ${flow.speedUnit} (pico ${flow.peakSpeed}), permanencia media ${flow.meanDwellSec} s, paradas detectadas: ${flow.stopsCount}. Grafo activo con ${graph.nodes.length} entidades y ${graph.summary.edges} relaciones verificables.`
+    ? deci(`Modo ${flow.privacyMode === 'aggregate' ? 'agregado privado (sin rostros, matrículas ni trayectorias individuales)' : 'seguimiento local de objetos'}. Velocidad media relativa ${flow.meanSpeed} ${flow.speedUnit} (pico ${flow.peakSpeed}), permanencia media ${flow.meanDwellSec} s, paradas detectadas: ${flow.stopsCount}. Grafo activo con ${graph.nodes.length} entidades y ${graph.summary.edges} relaciones verificables.`)
     : 'Sin datos activos.';
 
   const recommendedActions: string[] = [];

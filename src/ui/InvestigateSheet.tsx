@@ -74,6 +74,11 @@ const HYPOTHESIS_KIND = {
   causal: {label: 'Causa por comprobar', hint: 'Explicación posible; solo un ensayo que cambie una sola variable la confirmaría.'},
 } as const;
 
+/** Tipo de entidad del grafo en singular y en español (los identificadores internos están en inglés). */
+const NODE_KIND_ES: Record<string, string> = {
+  scene: 'escena', session: 'sesión', object: 'objeto', source: 'fuente', rule: 'regla', hypothesis: 'hipótesis',
+};
+
 const PREDICTION_METRIC: Record<string, string> = {
   speed: 'velocidad', period: 'período', transit_time: 'tiempo de paso', anomaly_count: 'anomalías', lateral_drift: 'desviación lateral',
 };
@@ -830,7 +835,7 @@ function ExploreCenter({
                   {active.summary.anomalyCount > 0 ? `${active.summary.anomalyCount} anomalía(s)` : 'normal'}
                 </span>
                 <button type="button" class="btn small primary" onClick={onOpenBriefing}>
-                  <IconReport />Informe IA
+                  <IconReport />Informe
                 </button>
                 {allSessions.length >= 2 && (
                   <button type="button" class="btn ghost small" onClick={onCompareWith}>
@@ -1783,7 +1788,7 @@ function DataTab({
           <div class="quick-chips">
             {graph.nodes.slice(0, 12).map(e => (
               <span key={e.id} class="pill">
-                <strong style={{color: 'var(--accent)'}}>{e.kind}</strong> {e.label}
+                <strong style={{color: 'var(--accent)'}}>{NODE_KIND_ES[e.kind] ?? e.kind}</strong> {e.label}
               </span>
             ))}
           </div>
