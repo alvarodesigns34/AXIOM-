@@ -1,0 +1,184 @@
+{
+  "fecha": "2026-12-10T19:23:09.276Z",
+  "video": "Montaje de 90 s con 6 fotos reales de la validación de Open Images (paneo lento), cortes a 15/30/45/60/75 s, gato superpuesto 50–56 s, la última escena repite la primera. NO es una grabación real de cámara.",
+  "modelo": "mistral-large-4-0 (ruta de la fábrica; mismos prompts y esquemas que la app)",
+  "antes": {
+    "metodo": "3 hojas de contacto (app) + 1 informe",
+    "fotogramas": 36,
+    "cobertura_1s": 0.694,
+    "coste": 42041,
+    "puntuacion": {
+      "cortes_detectados": 5,
+      "cortes_total": 5,
+      "cortes": [
+        {
+          "t": 15,
+          "ok": true
+        },
+        {
+          "t": 30,
+          "ok": true
+        },
+        {
+          "t": 45,
+          "ok": true
+        },
+        {
+          "t": 60,
+          "ok": true
+        },
+        {
+          "t": 75,
+          "ok": true
+        }
+      ],
+      "gato_mencionado": true,
+      "gato_aparicion_ok": true,
+      "gato_desaparicion_ok": false,
+      "repeticion_detectada": true
+    }
+  },
+  "despues": {
+    "metodo": "revisión por tramos con memoria + 2.ª pasada + síntesis",
+    "cobertura": {
+      "durationSec": 90,
+      "segments": 2,
+      "segmentsDone": 2,
+      "coveredSec": 90,
+      "fraction": 1,
+      "radiusSec": 1,
+      "framesPlanned": 104,
+      "framesSent": 104,
+      "framesDiscarded": 0,
+      "gaps": [],
+      "reviewedIntervals": [
+        [
+          0,
+          90
+        ]
+      ],
+      "costMicroUsd": 86533,
+      "processingMs": 236789
+    },
+    "coste_revision": 86533,
+    "coste_sintesis": 50176,
+    "tramos": 4,
+    "segunda_pasada": 2,
+    "no_detectado_localmente": [
+      "Edificio de ladrillo rojo",
+      "Perro",
+      "Paisaje nevado",
+      "nieve",
+      "edificio de ladrillo",
+      "Edificio de ladrillo (fondo)"
+    ],
+    "puntuacion": {
+      "cortes_detectados": 5,
+      "cortes_total": 5,
+      "cortes": [
+        {
+          "t": 15,
+          "ok": true
+        },
+        {
+          "t": 30,
+          "ok": true
+        },
+        {
+          "t": 45,
+          "ok": true
+        },
+        {
+          "t": 60,
+          "ok": true
+        },
+        {
+          "t": 75,
+          "ok": true
+        }
+      ],
+      "gato_mencionado": true,
+      "gato_aparicion_ok": true,
+      "gato_desaparicion_ok": true,
+      "repeticion_detectada": true
+    }
+  },
+  "escaneo_local": {
+    "samples": 111,
+    "people": 72
+  },
+  "llamadas": [
+    {
+      "modo": "informe",
+      "status": 200,
+      "coste": 42041,
+      "uso": {
+        "input": 10338,
+        "output": 6694
+      },
+      "ms": 81115,
+      "gastado": 645290,
+      "tope": 1948245
+    },
+    {
+      "modo": "revision",
+      "status": 200,
+      "coste": 27078,
+      "uso": {
+        "input": 5772,
+        "output": 4600
+      },
+      "ms": 45377,
+      "gastado": 672368,
+      "tope": 1948245
+    },
+    {
+      "modo": "revision",
+      "status": 200,
+      "coste": 23964,
+      "uso": {
+        "input": 3952,
+        "output": 4447
+      },
+      "ms": 45138,
+      "gastado": 696332,
+      "tope": 1948245
+    },
+    {
+      "modo": "revision",
+      "status": 200,
+      "coste": 17884,
+      "uso": {
+        "input": 3167,
+        "output": 3248
+      },
+      "ms": 36683,
+      "gastado": 714216,
+      "tope": 1948245
+    },
+    {
+      "modo": "revision",
+      "status": 200,
+      "coste": 17607,
+      "uso": {
+        "input": 2112,
+        "output": 3525
+      },
+      "ms": 37959,
+      "gastado": 731823,
+      "tope": 1948245
+    },
+    {
+      "modo": "informe",
+      "status": 200,
+      "coste": 50176,
+      "uso": {
+        "input": 12020,
+        "output": 8093
+      },
+      "ms": 81146,
+      "gastado": 781999,
+      "tope": 1948245
+    }
+  ]
+}
