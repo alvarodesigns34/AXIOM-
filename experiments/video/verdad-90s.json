@@ -1,0 +1,3 @@
+{"duracion_s": 90, "cortes_s": [15, 30, 45, 60, 75], "objeto_insertado": {"nombre": "gato", "aparece_s": 50, "desaparece_s": 56},
+ "escenas": ["edificio de ladrillo con jardín y personas", "atasco de vehículos y furgonetas", "coche deportivo rojo en césped con personas", "coche plateado aparcado ante una casa", "perros tirando de un trineo en la nieve con una persona", "repite la escena 1"],
+ "repeticion": {"escena": 1, "vuelve_s": 75}, "personas_en_escenas": [1, 2, 3, 5]}
