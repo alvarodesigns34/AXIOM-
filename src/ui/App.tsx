@@ -326,6 +326,7 @@ export function App() {
             {obs.eventCount} {obs.eventCount === 1 ? 'evento' : 'eventos'}
             {obs.privacyMode === 'aggregate' ? ' · sin vídeo' : recState.active ? ' · vídeo local' : recState.capped ? ' · vídeo al tope' : ''}
             {obs.cameraMotion ? ` · ${obs.cameraMotion}` : !obs.referenceReliable ? ' · cámara movida' : ''}
+            {obs.peopleNow ? ` · ${obs.peopleNow} ${obs.peopleNow === 1 ? 'persona' : 'personas'} (anónimo)` : ''}
           </span>
           {liveCheck.value.running && <span class="rec-meta">Consultando a Mistral…</span>}
           {(obs.provisional?.some(o => o.kind !== 'camara') ?? false) && (

@@ -96,6 +96,9 @@ export async function keyframeFrom(frame: HTMLCanvasElement | null): Promise<str
     c.width = Math.max(32, Math.round(frame.width * scale));
     c.height = Math.max(32, Math.round(frame.height * scale));
     c.getContext('2d')?.drawImage(frame, 0, 0, c.width, c.height);
+    // Ninguna imagen sale con personas reconocibles: si no se puede comprobar, no se envía.
+    const {anonymizeCanvas} = await import('../perception/people.ts');
+    if (!(await anonymizeCanvas(c))) return undefined;
     const {cleanJpegSegments} = await import('./jpeg.ts');
     return cleanJpegSegments(c.toDataURL('image/jpeg', 0.78));
   } catch {

@@ -4,8 +4,9 @@
 //  2) un inventario de objetos con su primera y última aparición,
 //  3) tramos (actividad, calma, oscuridad, cambio brusco de plano) y
 //  4) hojas de contacto: mosaicos JPEG con la marca de tiempo impresa en cada viñeta, para que Mistral «vea» el vídeo.
-// Todo ocurre en el dispositivo (0 USD). Nunca se ejecuta en Calle agregada (allí no existe vídeo) y el detector
-// excluye «person» en su propio worker: no hay reconocimiento ni seguimiento de personas.
+// Todo ocurre en el dispositivo (0 USD). Nunca se ejecuta en Calle agregada (allí no existe vídeo). Las personas solo se
+// cuentan de forma agregada y anónima (cuántas hay en cada instante) y se tapan en toda imagen que salga hacia Mistral:
+// no hay reconocimiento, identificación ni seguimiento de personas.
 import type {SessionRecord, VideoScan, VideoScanSample} from './types.ts';
 import {hydrateSessionVideo} from './video.ts';
 import {liveSessions, updateSessionRecord} from './store.ts';
@@ -20,8 +21,8 @@ export interface ScanOptions {
   /** Detectar objetos en cada muestra (más lento; por defecto sí). */
   detectObjects?: boolean;
   onProgress?: (fraction: number, label: string) => void;
-  /** Inyectable en pruebas: detector sobre un lienzo → etiquetas en español. */
-  detector?: (canvas: HTMLCanvasElement) => Promise<{label: string; score: number}[]>;
+  /** Inyectable en pruebas: detector sobre un lienzo → etiquetas en español (y, opcionalmente, cuántas personas hay). */
+  detector?: (canvas: HTMLCanvasElement) => Promise<{label: string; score: number}[] | {objects: {label: string; score: number}[]; people: number}>;
   /** Muestras extra del refinamiento adaptativo (por defecto el 25 % de las uniformes, hasta 30; 0 lo desactiva). */
   refineSamples?: number;
   /** Inyectable en pruebas: conceptos de escena del fotograma completo (vocabulario abierto). Null = sin vocabulario. */
@@ -199,8 +200,31 @@ function paintedFrame(video: HTMLVideoElement): Promise<void> {
 async function defaultDetector(canvas: HTMLCanvasElement) {
   const [{detect}, {spanishLabel}] = await Promise.all([import('../perception/workers.ts'), import('../perception/labels.ts')]);
   const bitmap = await createImageBitmap(canvas);
-  const {detections} = await detect(bitmap, 8000);
-  return detections.filter(d => d.score >= 0.4).map(d => ({label: spanishLabel(d.label), score: d.score}));
+  const [{detections, people}, {aggregatePeople}] = await Promise.all([detect(bitmap, 8000), import('../perception/people.ts')]);
+  return {
+    objects: detections.filter(d => d.score >= 0.4).map(d => ({label: spanishLabel(d.label), score: d.score})),
+    people: aggregatePeople(people).count,
+  };
+}
+
+/**
+ * Tapa las personas de `target` antes de que salga del dispositivo. Detecta sobre el fotograma original a 1280 px con mosaicos (en una
+ * viñeta pequeña se escapan las personas lejanas) y tapa con las cajas normalizadas. False si no se pudo comprobar.
+ */
+const probe = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+async function maskForRemote(target: HTMLCanvasElement, source?: HTMLVideoElement): Promise<boolean> {
+  const {anonymizeCanvas, maskPeople} = await import('../perception/people.ts');
+  if (!source || !probe || !source.videoWidth) return Boolean(await anonymizeCanvas(target));
+  try {
+    const scale = Math.min(1, 1280 / Math.max(source.videoWidth, source.videoHeight));
+    probe.width = Math.round(source.videoWidth * scale); probe.height = Math.round(source.videoHeight * scale);
+    probe.getContext('2d')!.drawImage(source, 0, 0, probe.width, probe.height);
+    const {detectPeopleDense} = await import('../perception/workers.ts');
+    maskPeople(target, await detectPeopleDense(await createImageBitmap(probe)));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -250,13 +274,16 @@ export async function scanVideoUrl(url: string, durationHint: number, options: S
     const motion = ref ? diff / count : 0;
     thumbs.set(t, px.slice());
     const objects: [string, number][] = [];
+    let peopleHere: number | undefined;
     if (!detectorBroken) {
       try {
         dctx.drawImage(video, 0, 0, det.width, det.height);
         const img = dctx.getImageData(0, 0, det.width, det.height);
         const plan = planEnhancement(measureLuma(img.data, det.width, det.height, 3));
         if (plan.active) { applyEnhancement(img.data, det.width, det.height, plan); dctx.putImageData(img, 0, 0); }
-        const found = await detector(det);
+        const raw = await detector(det);
+        const found = Array.isArray(raw) ? raw : raw.objects;
+        if (!Array.isArray(raw)) peopleHere = raw.people;
         const counts = new Map<string, number>();
         for (const f of found) counts.set(f.label, (counts.get(f.label) ?? 0) + 1);
         objects.push(...[...counts.entries()].sort((a, b) => b[1] - a[1]));
@@ -274,7 +301,7 @@ export async function scanVideoUrl(url: string, durationHint: number, options: S
       }
     }
     return {t, luma: Number((luma / count).toFixed(3)), motion: Number(motion.toFixed(4)), objects, cut: motion > 0.22,
-      ...(scene?.length ? {scene} : {})};
+      ...(scene?.length ? {scene} : {}), ...(peopleHere !== undefined ? {people: peopleHere} : {})};
   };
   const refineBudget = Math.max(0, Math.min(options.refineSamples ?? Math.round(n * 0.25), 30));
   const uniformShare = refineBudget ? 0.7 : 0.8;
@@ -302,7 +329,7 @@ export async function scanVideoUrl(url: string, durationHint: number, options: S
     createdAt: Date.now(),
     durationSec: Number(duration.toFixed(2)),
     stepSec: Number(step.toFixed(3)),
-    detector: detectorBroken ? 'ninguno' : 'efficientdet-lite0-coco-sin-personas',
+    detector: detectorBroken ? 'ninguno' : 'efficientdet-lite0-coco-personas-anonimas',
     ...(samples.some(x => x.scene) ? {tagger: 't6-vocab-siglip2'} : {}),
     ...(refinedCount ? {refinedCount} : {}),
     samples,
@@ -354,6 +381,8 @@ export async function buildContactSheets(
       const img = cctx.getImageData(0, 0, cellW, cellH);
       const plan = planEnhancement(measureLuma(img.data, cellW, cellH, 3));
       if (plan.active) { applyEnhancement(img.data, cellW, cellH, plan); cctx.putImageData(img, 0, 0); }
+      // Personas tapadas antes de componer la hoja; una viñeta que no se pudo comprobar no se envía.
+      if (!(await maskForRemote(cell, video))) { failed.add(t); continue; }
       const x = (i % cols) * cellW, y = Math.floor(i / cols) * cellH;
       ctx.drawImage(cell, x, y);
       // Marca de tiempo legible por el modelo: texto blanco sobre caja negra en la esquina superior izquierda.
@@ -397,6 +426,7 @@ export async function framesAt(session: SessionRecord, seconds: number[], side =
     const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const plan = planEnhancement(measureLuma(img.data, canvas.width, canvas.height, 3));
     if (plan.active) { applyEnhancement(img.data, canvas.width, canvas.height, plan); ctx.putImageData(img, 0, 0); }
+    if (!(await maskForRemote(canvas, video))) continue;
     const label = stampFor(t);
     ctx.font = '600 20px -apple-system, system-ui, sans-serif';
     ctx.fillStyle = 'rgba(0,0,0,0.78)'; ctx.fillRect(6, 6, ctx.measureText(label).width + 16, 30);
@@ -418,7 +448,7 @@ export function scanForModel(scan: VideoScan) {
     tramos: scan.segments.slice(0, 40).map(s => ({desde_s: s.startSec, hasta_s: s.endSec, tipo: s.kind})),
     inventario: scan.inventory.slice(0, 25).map(i => ({objeto: i.label, primera_s: i.firstSec, ultima_s: i.lastSec, presencia: i.presence, max_simultaneos: i.maxCount})),
     cronologia: scan.samples.map(s => ({t: s.t, luz: s.luma, mov: s.motion, ...(s.objects.length ? {obj: s.objects.map(([l, c]) => c > 1 ? `${l}×${c}` : l).join(', ')} : {}),
-      ...(s.scene?.length ? {escena: s.scene.join(', ')} : {}), ...(s.cut ? {corte: true} : {})})),
+      ...(s.scene?.length ? {escena: s.scene.join(', ')} : {}), ...(s.people ? {personas: s.people} : {}), ...(s.cut ? {corte: true} : {})})),
   };
 }
 

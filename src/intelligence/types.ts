@@ -208,6 +208,11 @@ export interface SessionRecord {
   videoScan?: VideoScan;
   /** Observaciones provisionales acumuladas durante la grabación (locales, sin confirmar; el informe las contrasta). */
   provisional?: ProvisionalObservation[];
+  /**
+   * Presencia humana agregada y anónima por tramos (mandato §5.2): cuántas personas, densidad y reparto por tercios.
+   * Nunca contiene posiciones, cajas, trayectorias ni identificadores.
+   */
+  people?: import('../perception/people.ts').PeopleBucket[];
   updatedAt: number;
   deleted?: boolean;
 }
@@ -218,6 +223,8 @@ export interface SessionRecord {
  */
 export interface VideoScanSample {
   t: number; luma: number; motion: number; objects: [string, number][]; cut?: boolean; scene?: string[];
+  /** Personas visibles en el instante (estimación local y anónima; sin cajas ni identidades). */
+  people?: number;
   /** Muestra añadida por el refinamiento adaptativo (entre dos muestras uniformes con corte, actividad o cambio de objetos). */
   refined?: boolean;
 }

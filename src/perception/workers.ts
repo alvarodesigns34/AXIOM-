@@ -56,10 +56,19 @@ class WorkerClient {
 const vision = new WorkerClient(() => new Worker(new URL('workers/vision-worker.js', document.baseURI)), 'El motor de detección');
 
 export interface Detection {label: string; score: number; box: Box}
+/** Persona genérica y anónima: solo una caja efímera, sin etiqueta, identificador ni rasgos. */
+export interface PersonBox {score: number; box: Box}
 
 export async function detect(frame: ImageBitmap, timeout = 15000) {
-  const {result, ms} = await vision.call<{result: Detection[]; ms: number}>({task: 'detect', frame}, [frame], timeout);
-  return {detections: result, ms};
+  const {result, ms} = await vision.call<{result: {objects: Detection[]; people: PersonBox[]} | Detection[]; ms: number}>({task: 'detect', frame}, [frame], timeout);
+  // Compatibilidad con un worker antiguo en caché (devolvía solo la lista de objetos).
+  if (Array.isArray(result)) return {detections: result, people: [] as PersonBox[], ms};
+  return {detections: result.objects, people: result.people ?? [], ms};
+}
+
+/** Personas para anonimizar (fotograma completo + mosaicos, umbral bajo): solo cajas, sin etiqueta. */
+export async function detectPeopleDense(frame: ImageBitmap, timeout = 20000) {
+  return (await vision.call<{result: PersonBox[]}>({task: 'people-dense', frame, options: {}}, [frame], timeout)).result;
 }
 
 export async function segment(frame: ImageBitmap, point: {x: number; y: number}) {

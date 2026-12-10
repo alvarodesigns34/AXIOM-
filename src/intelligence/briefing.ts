@@ -464,6 +464,12 @@ export async function generateFrontierBriefing(
     observaciones_provisionales: focus?.provisional?.slice(0, 8).map(o => ({
       texto: o.text, desde_s: o.startSec, hasta_s: o.endSec, apoyo: `${o.support} muestras`, estado: 'provisional',
     })) ?? [],
+    // Presencia humana: solo estadística agregada y anónima por tramos (sin imágenes, posiciones ni identidades).
+    presencia_humana_agregada: focus?.people?.length ? {
+      nota: 'Estimación local del detector; cuenta de menos en multitudes y oclusiones (error medio ≈ 1 persona por imagen).',
+      resumen: (await import('../perception/people.ts')).summarizePeople(focus.people),
+      tramos: focus.people.slice(0, 60).map(b => ({desde_s: b.startSec, hasta_s: b.endSec, media: b.mean, max: b.max, densidad: b.density})),
+    } : null,
     hojas_de_contacto: sheets.length,
     fotogramas_adjuntos: frames.length,
     orden_imagenes: [

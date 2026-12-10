@@ -8,7 +8,8 @@
 // - Calcula `captureQuality` para que la investigación pondere la calidad real de la captura.
 import {signal} from '@preact/signals';
 import type {Box} from '../core/types.ts';
-import {tracks, latestFrame, lowLight, focus} from '../perception/live.ts';
+import {tracks, latestFrame, lowLight, focus, people as livePeople} from '../perception/live.ts';
+import {PeopleSeries, type PeopleBucket} from '../perception/people.ts';
 import {priorName} from '../perception/experimental.ts';
 import {ProvisionalLedger, type ProvisionalObservation} from './progressive.ts';
 import {getMeta, setMeta} from '../memory/db.ts';
@@ -74,6 +75,9 @@ export interface ObserverState {
   cameraMotion?: string | null;
   /** Observaciones provisionales vigentes (locales, sin confirmar) para el visor. */
   provisional?: ProvisionalObservation[];
+  /** Personas visibles ahora (estimación local y anónima) y máximo en la grabación. */
+  peopleNow?: number;
+  peoplePeak?: number;
   /** Últimos eventos registrados (más reciente primero). */
   recent?: {atSec: number; title: string; kind: SessionEvent['kind']}[];
 }
@@ -132,6 +136,9 @@ interface ActiveTrackState {
 }
 
 let unsub: (() => void) | null = null;
+let unsubPeople: (() => void) | null = null;
+let peopleSeries = new PeopleSeries(5);
+let peoplePeak = 0;
 let ticker: ReturnType<typeof setInterval> | null = null;
 let visHandler: (() => void) | null = null;
 let wakeLock: {release: () => Promise<void>} | null = null;
@@ -450,6 +457,7 @@ export function finalizeSessionRecord(input: {
   captureQuality?: SessionRecord['captureQuality'];
   trimRange?: [number, number];
   provisional?: ProvisionalObservation[];
+  people?: PeopleBucket[];
 }): SessionRecord {
   const durationSec = Math.max(0.5, Number(((input.endedAt - input.startedAt) / 1000).toFixed(2)));
   const isAgg = input.privacyMode === 'aggregate';
@@ -520,6 +528,7 @@ export function finalizeSessionRecord(input: {
     captureQuality: quality,
     trimRange: input.trimRange,
     provisional: input.provisional?.length ? input.provisional : undefined,
+    people: input.people?.some(b => b.frames > 0) ? input.people : undefined,
     startedAt: input.startedAt,
     endedAt: input.endedAt,
     durationSec,
@@ -617,6 +626,20 @@ export function startObserving(
     visHandler = () => { if (document.hidden) flushDraftCheckpoint(); };
     document.addEventListener('visibilitychange', visHandler);
   }
+
+  peopleSeries = new PeopleSeries(5);
+  peoplePeak = 0;
+  let lastPeopleAt = 0;
+  // Presencia humana: solo cifras agregadas por tramos de 5 s; ni cajas, ni posiciones, ni identificadores.
+  unsubPeople = livePeople.subscribe(p => {
+    if (!observerState.value.active || !p.at || p.at === lastPeopleAt) return;
+    lastPeopleAt = p.at;
+    peopleSeries.add((p.at - startedAt) / 1000, p);
+    peoplePeak = Math.max(peoplePeak, p.count);
+    if (observerState.value.peopleNow !== p.count || observerState.value.peoplePeak !== peoplePeak) {
+      observerState.value = {...observerState.value, peopleNow: p.count, peoplePeak};
+    }
+  });
 
   unsub = tracks.subscribe(list => {
     if (!observerState.value.active) return;
@@ -860,6 +883,8 @@ export async function stopObserving(): Promise<SessionRecord | null> {
   if (!observerState.value.active) return null;
   unsub?.();
   unsub = null;
+  unsubPeople?.();
+  unsubPeople = null;
   if (ticker) { clearInterval(ticker); ticker = null; }
   if (visHandler && typeof document !== 'undefined') {
     document.removeEventListener('visibilitychange', visHandler);
@@ -905,6 +930,7 @@ export async function stopObserving(): Promise<SessionRecord | null> {
     maxChangeScore,
     sensor: lastSensor,
     provisional: [...ledger.observations(), ...external].sort((a, b) => a.startSec - b.startSec),
+    people: peopleSeries.toJSON(),
     captureQuality: assessCaptureQuality({
       shakeEvents: cameraMovedCount,
       lightShifts: lightShiftCount,
