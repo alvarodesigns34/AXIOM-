@@ -162,7 +162,9 @@ def main():
 
     imtr, imva = conjunto["train"]["imagenes"], conjunto["validation"]["imagenes"]
     xtr_i, itr_i, etr_i = vigentes(*cargar_vectores("train-imagen-*.npz"), imtr)
-    xtr_c, itr_c, etr_c = vigentes(*cargar_vectores("train-caja-*.npz"), imtr)
+    # CAJAS=0 entrena solo con imágenes completas (ablación); por defecto se añaden los recortes de caja.
+    patron_cajas = "train-caja-*.npz" if os.environ.get("CAJAS", "1") != "0" else "__sin_cajas__*.npz"
+    xtr_c, itr_c, etr_c = vigentes(*cargar_vectores(patron_cajas), imtr)
     xtr = np.concatenate([xtr_i, xtr_c]) if len(xtr_c) else xtr_i
     ytr = matriz_objetivo(itr_i + itr_c, etr_i + etr_c, conjunto["train"]["imagenes"], col)
     xva, iva, eva = vigentes(*cargar_vectores("validation-imagen-*.npz"), imva)
@@ -218,23 +220,9 @@ def main():
     yb = yva[B]
     ap_b, ap_b0 = ap_por_clase(sb, yb), ap_por_clase(sb0, yb)
     comunes = sorted(set(ap_b) & set(ap_b0))
-    # Umbral global de abstención (top-1) y umbrales por clase calibrados en A con precisión objetivo del 90 %.
-    # Umbral base para las clases sin datos de calibración: el cuantil más bajo cuyas predicciones de esas clases alcanzan
-    # una precisión del 80 % en A (solo etiquetas verificadas). Se elige en A; B sigue intacta para el informe.
-    calibradas = np.array([((ya[:, j] > 0).sum() >= 8) for j in range(C)])
-    base_q = 0.95
-    for q in (0.05, 0.1, 0.15, 0.25, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95):
-        u = float(np.quantile(sa.max(1), q))
-        pred = (sa >= u) & ~calibradas[None, :]
-        v = ya[pred]
-        verif = (v != 0).sum()
-        if verif >= 20 and (v == 1).sum() / verif >= float(os.environ.get("PRECISION_BASE", "0.75")):
-            base_q = q
-            break
-    base = np.full(C, float(np.quantile(sa.max(1), base_q)))
-    print(f"umbral base: cuantil {base_q} · clases calibradas {int(calibradas.sum())} de {C}", flush=True)
-    umbrales = umbrales_por_clase(sa, ya, base, precision_objetivo=float(os.environ.get("PRECISION_OBJETIVO", "0.8")))
-
+    # Umbrales por clase calibrados en A (precisión objetivo PRECISION_OBJETIVO) y umbral base para las clases sin datos.
+    # El umbral base es el cuantil más bajo de la puntuación máxima con el que la precisión multietiqueta global en A
+    # (solo etiquetas verificadas) alcanza PRECISION_GLOBAL. Todo se elige en A; B sigue intacta para el informe.
     def multi(s, y, u):
         pred = s >= u[None, :]
         v = y[pred]
@@ -242,13 +230,27 @@ def main():
                 "cobertura": float((pred & (y == 1)).sum() / max(1, (y == 1).sum())),
                 "verificadas": float((v != 0).mean() if len(v) else 0)}
 
+    calibradas = np.array([((ya[:, j] > 0).sum() >= 8) for j in range(C)])
+    objetivo_clase = float(os.environ.get("PRECISION_OBJETIVO", "0.8"))
+    objetivo_global = float(os.environ.get("PRECISION_GLOBAL", "0.97"))
+    base_q, umbrales = 0.95, None
+    for q in (0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95):
+        base = np.full(C, float(np.quantile(sa.max(1), q)))
+        u = umbrales_por_clase(sa, ya, base, precision_objetivo=objetivo_clase)
+        if multi(sa, ya, u)["precision"] >= objetivo_global:
+            base_q, umbrales = q, u
+            break
+    if umbrales is None:
+        umbrales = umbrales_por_clase(sa, ya, np.full(C, float(np.quantile(sa.max(1), base_q))), precision_objetivo=objetivo_clase)
+    print(f"umbral base: cuantil {base_q} · clases calibradas {int(calibradas.sum())} de {C} · A {multi(sa, ya, umbrales)}", flush=True)
+
     informe = {
         "fecha": time.strftime("%Y-%m-%d"),
         "conceptos": C,
         "entrenamiento": {"ejemplos": int(len(xtr)), "imagenes": int(len(xtr_i)), "cajas": int(len(xtr_c)), "mejor_epoca": mejor[3],
                           "lr": float(os.environ.get("LR", "0.15")), "umbral_base_cuantil": base_q, "clases_calibradas": int(calibradas.sum()),
                           "precision_objetivo": float(os.environ.get("PRECISION_OBJETIVO", "0.8")),
-                          "precision_base": float(os.environ.get("PRECISION_BASE", "0.75")),
+                          "precision_global_A": objetivo_global,
                           "lambda": lam, "peso_debil": float(os.environ.get("PESO_DEBIL", "0.15"))},
         "validacion_B": {
             "imagenes": int(B.sum()), "clases_evaluables": len(comunes),

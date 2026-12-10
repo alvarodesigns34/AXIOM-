@@ -49,8 +49,9 @@ def main():
         "sesgo": base64.b64encode(cabeza["b"].astype("<f4").tobytes()).decode(),
         "umbrales": base64.b64encode(cabeza["umbrales"].astype("<f4").tobytes()).decode(),
         "procedencia": {"receta": "fabrica/entrenamiento/t6/entrenar_vocab.py", "commit": commit,
-                        "datos": "Open Images V7 train (etiquetas verificadas y cajas); validación dividida en mitades A (calibración) y B (informe); sin test ni conjuntos sellados"},
-        "metricas": informe["validacion_B"],
+                        "datos": "Open Images V7 train (etiquetas verificadas y cajas; confianza leída como número desde la corrección del 2026-12-10, con el veto de privacidad reaplicado); validación dividida en mitades A (calibración) y B (informe); sin test ni conjuntos sellados"},
+        # El detalle por clase va al informe de experiments/resultados, no al modelo que descarga la app.
+        "metricas": {k: v for k, v in informe["validacion_B"].items() if k not in ("AP_por_clase", "peores_clases_AP")},
     }
     destino = RAIZ / "public" / "models" / "cabezas" / f"t6-vocab-siglip2-{version}.json"
     destino.write_text(json.dumps(salida, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
