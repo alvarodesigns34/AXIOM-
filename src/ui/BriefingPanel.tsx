@@ -155,7 +155,7 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
       <div class="row-between">
         <div class="segmented" role="group" aria-label="Vista de inteligencia" style={{minWidth: '240px'}}>
           <button type="button" aria-pressed={view === 'briefing'} onClick={() => setView('briefing')}>
-            Informe IA
+            Informe
           </button>
           <button type="button" aria-pressed={view === 'graph'} onClick={() => setView('graph')}>
             Grafo ({graph.nodes.length})

@@ -69,7 +69,7 @@ export function buildDemoBundle(): {
     const events: SessionRecord['events'] = [
       {id: spec.id + '-e1', atSec: 0.15, kind: 'zone_enter', title: 'Entrada en Zona A', detail: `Coche entra en Zona A (inclinación ${spec.tilt}°).`, severity: 'info', trackId: 1, zoneId: 'z-inicio', box: zones[0]!.box},
       {id: spec.id + '-e2', atSec: Number((pts.at(-1)!.t * 0.75).toFixed(2)), kind: 'moved', title: 'Tramo final del recorrido', detail: `Velocidad OLS ${ramp.speedOls.toFixed(2)} m/s · Theil-Sen ${ramp.speedRobust.toFixed(2)} m/s (${ramp.methodAgreement}).`, severity: 'notable', trackId: 1},
-      {id: spec.id + '-e3', atSec: pts.at(-1)!.t, kind: spec.anomaly ? 'anomaly' : 'zone_enter', title: spec.anomaly ? 'Anomalía de tránsito (más lento de lo habitual)' : 'Llegada a Final', detail: spec.anomaly ? `Tardó ${pts.at(-1)!.t.toFixed(2)} s (z = +3,1 respecto a ensayos previos en 15°).` : `Llegada en ${pts.at(-1)!.t.toFixed(2)} s.`, severity: spec.anomaly ? 'anomaly' : 'info', trackId: 1, zoneId: 'z-final', metricValue: pts.at(-1)!.t, metricUnit: 's', zScore: spec.anomaly ? 3.1 : undefined, box: zones[1]!.box},
+      {id: spec.id + '-e3', atSec: pts.at(-1)!.t, kind: spec.anomaly ? 'anomaly' : 'zone_enter', title: spec.anomaly ? 'Anomalía de tránsito (más lento de lo habitual)' : 'Llegada a Final', detail: spec.anomaly ? `Tardó ${pts.at(-1)!.t.toFixed(2).replace('.', ',')} s (z = +3,1 respecto a ensayos previos en 15°).` : `Llegada en ${pts.at(-1)!.t.toFixed(2).replace('.', ',')} s.`, severity: spec.anomaly ? 'anomaly' : 'info', trackId: 1, zoneId: 'z-final', metricValue: pts.at(-1)!.t, metricUnit: 's', zScore: spec.anomaly ? 3.1 : undefined, box: zones[1]!.box},
     ];
     return {
       id: spec.id,
