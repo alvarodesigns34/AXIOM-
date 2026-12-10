@@ -242,20 +242,20 @@ const schemas = {
         type: 'object', additionalProperties: false,
         required: ['statement', 'kind', 'start_sec', 'end_sec', 'evidence'],
         properties: {
-          statement: text(260),
+          statement: text(200),
           kind: {type: 'string', enum: ['observacion', 'inferencia', 'hipotesis', 'prediccion', 'confirmado']},
-          start_sec: text(30), end_sec: text(30), evidence: text(200)
+          start_sec: text(30), end_sec: text(30), evidence: text(140)
         }
-      }, 14),
+      }, 8),
       provisional_review: list({
         type: 'object', additionalProperties: false,
         required: ['text', 'verdict', 'at_sec', 'reason'],
         properties: {
-          text: text(160),
+          text: text(120),
           verdict: {type: 'string', enum: ['confirmada', 'descartada', 'sin_datos']},
-          at_sec: text(30), reason: text(220)
+          at_sec: text(30), reason: text(160)
         }
-      }, 12),
+      }, 8),
       confidence: {type: 'string', enum: ['baja', 'media', 'alta']},
       uncertainty: text(500),
       refusal: text(240)
@@ -351,8 +351,8 @@ Reglas obligatorias:
 - Enfoque estrictamente civil y no personal: jamás identifiques personas, rostros, biometría ni matrículas. Si aparecen personas, menciónalas solo como "personas" de forma agregada. Si el usuario pide vigilancia o identificación personal, recházalo en "refusal".
 - Si la calidad de captura indica poca luz, sacudidas o encuadre cambiante, explica qué conclusiones son menos fiables y qué observación las confirmaría. Declara en "data_gaps" qué faltaba para responder mejor.
 - Sé denso y concreto: frases cortas, sin relleno y sin repetir la misma idea en varios campos; cada capítulo, objeto u observación en una o dos frases.
-- "claims": las afirmaciones centrales del informe, una por elemento, con su tipo epistémico: "observacion" (se ve en una viñeta o consta en los datos), "inferencia" (se deduce de varias observaciones), "hipotesis" (explicación posible aún sin comprobar), "prediccion" (lo que cabe esperar después; nunca velocidades físicas a partir de píxeles) o "confirmado" (lo sostienen a la vez imagen y datos locales). Cada una con su intervalo en segundos y la evidencia concreta (viñeta, segundo, métrica).
-- "provisional_review": para cada elemento de "observaciones_provisionales" del contexto (lo que AXIOM anotó en directo), di si las imágenes y los datos lo confirman ("confirmada"), lo contradicen ("descartada") o no permiten decidir ("sin_datos"), con el segundo y el motivo. Si no hay observaciones provisionales, deja la lista vacía.
+- "claims": hasta 8 afirmaciones centrales del informe (no repitas los capítulos), una por elemento y en una frase, con su tipo epistémico: "observacion" (se ve en una viñeta o consta en los datos), "inferencia" (se deduce de varias observaciones), "hipotesis" (explicación posible aún sin comprobar), "prediccion" (lo que cabe esperar después; nunca velocidades físicas a partir de píxeles) o "confirmado" (lo sostienen a la vez imagen y datos locales). Cada una con su intervalo en segundos y la evidencia concreta (viñeta, segundo, métrica).
+- "provisional_review": para cada elemento (hasta 8) de "observaciones_provisionales" del contexto (lo que AXIOM anotó en directo), di si las imágenes y los datos lo confirman ("confirmada"), lo contradicen ("descartada") o no permiten decidir ("sin_datos"), con el segundo y el motivo. Si no hay observaciones provisionales, deja la lista vacía.
 - Redacta con calidad de analista profesional: resumen ejecutivo directo, panorama, métricas con contexto, hitos citables, anomalías, hipótesis rivales con su estado y próximos pasos accionables.`;
 
 export function buildMessages(data) {
@@ -420,7 +420,7 @@ export function parseFabrica(body) {
     }
     const reasoning = ['none', 'low', 'medium', 'high'].includes(body.razonamiento) ? body.razonamiento : undefined;
     return {mode: body.modo, model, task: JSON.stringify({question, context, reasoning}), question, context, images, reasoning,
-      maxTokens: body.modo === 'informe' ? 8000 : 3400};
+      maxTokens: body.modo === 'informe' ? 10000 : 3400};
   }
   const task = clean(typeof body.tarea === 'string' ? body.tarea : JSON.stringify(body.tarea ?? ''), 24000);
   if (!task) throw Error('invalid job');
@@ -693,8 +693,9 @@ export function createHandler({get, fetcher = fetch, now = () => Date.now()}) {
     try {
       // Informe: razonamiento bajo. Con «medium» (o el valor por defecto) Large 4 gastaba los 8000 tokens de salida pensando y
       // no llegaba a escribir el JSON (medido el 2026-12-09); con «low» entrega el informe completo en unos 6900 tokens.
+      // Con afirmaciones y revisión de lo provisional (axiom-edge-7) usó 8147 tokens en una prueba real: margen 10000.
       const reasoningEffort = (data.mode === 'agent_step' || data.mode === 'investigate') ? 'medium' : 'low';
-      const maxTokens = data.mode === 'briefing' ? 8000 : (data.mode === 'agent_step' || data.mode === 'investigate') ? 3400 : 2200;
+      const maxTokens = data.mode === 'briefing' ? 10000 : (data.mode === 'agent_step' || data.mode === 'investigate') ? 3400 : 2200;
       const reqPayload = {
         model, temperature: 0.15, max_tokens: maxTokens,
         response_format: {type: 'json_schema', json_schema: {name: 'axiom_' + data.mode, strict: true, schema: schemas[data.mode]}},

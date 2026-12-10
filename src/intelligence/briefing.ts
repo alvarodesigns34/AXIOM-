@@ -461,7 +461,7 @@ export async function generateFrontierBriefing(
     cronologia_video: scan ? (await import('./videoscan.ts')).scanForModel(scan) : null,
     // Lo que el motor local anotó durante la grabación. Son PROVISIONALES: el informe debe confirmarlas o descartarlas
     // con lo que se ve en las imágenes, nunca darlas por ciertas.
-    observaciones_provisionales: focus?.provisional?.slice(0, 24).map(o => ({
+    observaciones_provisionales: focus?.provisional?.slice(0, 8).map(o => ({
       texto: o.text, desde_s: o.startSec, hasta_s: o.endSec, apoyo: `${o.support} muestras`, estado: 'provisional',
     })) ?? [],
     hojas_de_contacto: sheets.length,
