@@ -927,4 +927,12 @@ p.warn { color: var(--accent); font-size: 13px; line-height: 1.45; margin: 4px 0
 }
 .inventory-row strong { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
 .inventory-row:hover { border-color: rgba(0, 102, 204, 0.4); background: #ffffff; }
+.claim-kind {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted);
+  padding: 1px 8px; border-radius: 999px; border: 1px solid var(--hairline);
+}
+/* Solo lo confirmado lleva el acento; lo hipotético y lo predicho van en trazo discontinuo. */
+.claim[data-kind="confirmado"] .claim-kind { color: var(--accent-text); border-color: currentColor; }
+.claim[data-kind="hipotesis"] .claim-kind, .claim[data-kind="prediccion"] .claim-kind { border-style: dashed; }
+.status[data-verdict="descartada"] { color: #b3261e; }
 @media (max-width: 480px) { .chapter-btn { grid-template-columns: 1fr; gap: 2px; } }

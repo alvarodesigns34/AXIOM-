@@ -7,7 +7,7 @@ import {useEffect, useMemo, useState} from 'preact/hooks';
 import type {DataSourceRecord, EvidenceRef, HypothesisRecord, SessionRecord, WatchRule} from '../intelligence/types.ts';
 import {
   buildLocalBriefing, exportBriefingHtml, exportBriefingMarkdown, generateFrontierBriefing,
-  selectCleanKeyframes, type IntelligenceBriefing,
+  selectCleanKeyframes, type IntelligenceBriefing, CLAIM_LABEL, VERDICT_LABEL, intervalText,
 } from '../intelligence/briefing.ts';
 import {buildKnowledgeGraph} from '../intelligence/ontology.ts';
 import {extractVideoKeyframes, pickKeyframeTimes} from '../intelligence/video.ts';
@@ -357,6 +357,42 @@ export function BriefingPanel({sessions, activeSession, sources, rules, hypothes
                       <span class="status">{v.source === 'fotograma' ? 'visto en el vídeo' : v.source === 'datos' ? 'según los datos' : 'vídeo y datos'}</span>
                     </div>
                     <span style={{fontSize: '14px'}}>{v.observation}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(activeBrief.claims?.length ?? 0) > 0 && (
+            <div class="card">
+              <h3>Afirmaciones y su respaldo ({activeBrief.claims!.length})</h3>
+              <p class="faint" style={{marginTop: 0}}>Cada afirmación lleva su tipo: lo visto, lo deducido, lo posible y lo esperable no pesan igual.</p>
+              <div class="evidence-list">
+                {activeBrief.claims!.map((c, i) => (
+                  <button key={i} type="button" class="evidence-btn claim" data-kind={c.kind} onClick={() => jump(c.startSec, c.statement)}>
+                    <div class="row-between">
+                      <span class="claim-kind">{CLAIM_LABEL[c.kind]}</span>
+                      <span class="faint num">{intervalText(c.startSec, c.endSec)}</span>
+                    </div>
+                    <span style={{fontSize: '14px'}}>{c.statement}</span>
+                    <span class="faint" style={{fontSize: '12.5px'}}>Evidencia: {c.evidence || '—'}{c.checked ? '' : ' · sin comprobar localmente'}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(activeBrief.provisionalReview?.length ?? 0) > 0 && (
+            <div class="card">
+              <h3>Revisión de lo anotado en directo</h3>
+              <div class="evidence-list">
+                {activeBrief.provisionalReview!.map((r, i) => (
+                  <button key={i} type="button" class="evidence-btn" onClick={() => jump(r.atSec, `${r.text}: ${r.reason}`)}>
+                    <div class="row-between">
+                      <strong>{r.text}</strong>
+                      <span class="status" data-verdict={r.verdict}>{VERDICT_LABEL[r.verdict]}</span>
+                    </div>
+                    <span class="muted" style={{fontSize: '13.5px'}}>{r.reason}</span>
                   </button>
                 ))}
               </div>

@@ -72,6 +72,13 @@ export interface IntelligenceBriefing {
   visualObservations?: {atSec?: number; observation: string; source: 'fotograma' | 'datos' | 'ambos'}[];
   /** Datos que faltarían para concluir con más seguridad. */
   dataGaps?: string[];
+  /**
+   * Afirmaciones centrales con su tipo epistémico, intervalo y evidencia. `checked` indica si AXIOM pudo comprobar
+   * localmente el intervalo y las cifras; si no, la afirmación se muestra rebajada.
+   */
+  claims?: {statement: string; kind: import('../cloud/client.ts').ClaimKind; startSec?: number; endSec?: number; evidence: string; checked: boolean}[];
+  /** Revisión de las observaciones provisionales anotadas durante la grabación. */
+  provisionalReview?: {text: string; verdict: 'confirmada' | 'descartada' | 'sin_datos'; atSec?: number; reason: string}[];
   /** Sesión principal del informe. */
   sessionId?: string;
 }
@@ -527,6 +534,18 @@ export async function generateFrontierBriefing(
   const visualObservations = (a.visual_observations ?? []).map(v => ({atSec: parseSec(v.at_sec, focusDur), observation: v.observation, source: v.source}))
     .filter(v => v.observation.trim());
   if (focus) for (const v of visualObservations) if (v.atSec !== undefined) evidence.push({sessionId: focus.id, sessionTitle: focus.title, atSec: v.atSec, note: v.observation});
+  // Afirmaciones: el intervalo debe caer en la grabación y las cifras deben constar en los datos; si no, se marcan sin
+  // comprobar y un «confirmado» se rebaja a «inferencia» (AXIOM no da por confirmado lo que no puede respaldar).
+  const claims = (a.claims ?? []).filter(c => c.statement.trim()).map(c => {
+    const startSec = parseSec(c.start_sec, focusDur);
+    const endSec = parseSec(c.end_sec, focusDur);
+    const numbersOk = auditNumbers([c.statement], known, question).unsupported.length === 0;
+    const checked = startSec !== undefined && numbersOk && (endSec === undefined || endSec >= startSec);
+    const kind = c.kind === 'confirmado' && !checked ? 'inferencia' as const : c.kind;
+    return {statement: c.statement, kind, startSec, endSec, evidence: c.evidence, checked};
+  });
+  const provisionalReview = (a.provisional_review ?? []).filter(r => r.text.trim())
+    .map(r => ({text: r.text, verdict: r.verdict, atSec: parseSec(r.at_sec, focusDur), reason: r.reason}));
 
   return {
     id: `brf:${Date.now().toString(36)}`,
@@ -538,6 +557,8 @@ export async function generateFrontierBriefing(
     chapters,
     objectInventory,
     visualObservations,
+    claims: claims.length ? claims : undefined,
+    provisionalReview: provisionalReview.length ? provisionalReview : undefined,
     dataGaps: (a.data_gaps ?? []).filter(x => x.trim()),
     model: res.model,
     costMicroUsd: res.cost,
@@ -561,6 +582,18 @@ export async function generateFrontierBriefing(
   };
 }
 
+/** Nombres legibles del tipo epistémico y del veredicto. */
+export const CLAIM_LABEL: Record<import('../cloud/client.ts').ClaimKind, string> = {
+  observacion: 'Observación', inferencia: 'Inferencia', hipotesis: 'Hipótesis', prediccion: 'Predicción', confirmado: 'Confirmado',
+};
+export const VERDICT_LABEL = {confirmada: 'Confirmada', descartada: 'Descartada', sin_datos: 'Sin datos'} as const;
+
+/** Intervalo legible («4–9 s», «12 s» o «sin intervalo»). */
+export function intervalText(start?: number, end?: number): string {
+  if (start === undefined) return 'sin intervalo';
+  return end !== undefined && end !== start ? deci(`${start}–${end} s`) : deci(`${start} s`);
+}
+
 /** Exporta el informe en Markdown limpio listo para compartir o archivar. */
 export function exportBriefingMarkdown(b: IntelligenceBriefing): string {
   const lines = [
@@ -581,6 +614,8 @@ export function exportBriefingMarkdown(b: IntelligenceBriefing): string {
     ...(b.chapters?.length ? ['## Capítulos', ...b.chapters.map(c => `- **${c.startSec ?? '?'}–${c.endSec ?? '?'} s · ${c.title}:** ${c.summary}`), ''] : []),
     ...(b.objectInventory?.length ? ['## Objetos en la grabación', ...b.objectInventory.map(o => `- **${o.name}** (${o.firstSec ?? '?'}–${o.lastSec ?? '?'} s): ${[o.presence, o.note].filter(Boolean).join(' · ')}`), ''] : []),
     ...(b.visualObservations?.length ? ['## Observaciones visuales', ...b.visualObservations.map(v => `- **${v.atSec ?? '?'} s** (${v.source}): ${v.observation}`), ''] : []),
+    ...(b.claims?.length ? ['## Afirmaciones y su respaldo', ...b.claims.map(c => `- **${CLAIM_LABEL[c.kind]} · ${intervalText(c.startSec, c.endSec)}:** ${c.statement} _(evidencia: ${c.evidence || '—'}${c.checked ? '' : '; sin comprobar localmente'})_`), ''] : []),
+    ...(b.provisionalReview?.length ? ['## Revisión de lo anotado en directo', ...b.provisionalReview.map(r => `- **${VERDICT_LABEL[r.verdict]}** · ${r.text} (${intervalText(r.atSec)}): ${r.reason}`), ''] : []),
     '## Métricas clave',
     ...b.keyMetrics.map(m => `- **${m.label}:** ${m.value} — ${m.context}`),
     '',
@@ -644,6 +679,8 @@ export function exportBriefingHtml(b: IntelligenceBriefing): string {
   ${b.chapters?.length ? `<h2>Capítulos</h2><ul>${b.chapters.map(c => `<li><strong>${c.startSec ?? '?'}–${c.endSec ?? '?'} s · ${esc(c.title)}:</strong> ${esc(c.summary)}</li>`).join('')}</ul>` : ''}
   ${b.objectInventory?.length ? `<h2>Objetos en la grabación</h2><ul>${b.objectInventory.map(o => `<li><strong>${esc(o.name)}</strong> (${o.firstSec ?? '?'}–${o.lastSec ?? '?'} s): ${esc([o.presence, o.note].filter(Boolean).join(' · '))}</li>`).join('')}</ul>` : ''}
   ${b.visualObservations?.length ? `<h2>Observaciones visuales</h2><ul>${b.visualObservations.map(v => `<li><strong>${v.atSec ?? '?'} s</strong> (${esc(v.source)}): ${esc(v.observation)}</li>`).join('')}</ul>` : ''}
+  ${b.claims?.length ? `<h2>Afirmaciones y su respaldo</h2><ul>${b.claims.map(c => `<li><strong>${CLAIM_LABEL[c.kind]} · ${esc(intervalText(c.startSec, c.endSec))}:</strong> ${esc(c.statement)} <em>(evidencia: ${esc(c.evidence || '—')}${c.checked ? '' : '; sin comprobar localmente'})</em></li>`).join('')}</ul>` : ''}
+  ${b.provisionalReview?.length ? `<h2>Revisión de lo anotado en directo</h2><ul>${b.provisionalReview.map(r => `<li><strong>${VERDICT_LABEL[r.verdict]}</strong> · ${esc(r.text)} (${esc(intervalText(r.atSec))}): ${esc(r.reason)}</li>`).join('')}</ul>` : ''}
   <h2>Métricas clave</h2>
   <div class="grid">${b.keyMetrics.map(m => `<div class="kpi"><small>${esc(m.label)}</small><b>${esc(m.value)}</b><small>${esc(m.context)}</small></div>`).join('')}</div>
   <h2>Hitos temporales</h2>
