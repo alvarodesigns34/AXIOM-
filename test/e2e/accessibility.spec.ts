@@ -4,6 +4,9 @@ import AxeBuilder from '@axe-core/playwright';
 import {photo, teach, settledTag} from './helpers.ts';
 
 const audit = async (page: import('@playwright/test').Page) => {
+  // axe no puede medir el contraste de un elemento a media animación de entrada (opacidad < 1): se esperan las
+  // animaciones finitas, sin relajar ninguna regla.
+  await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
   const result = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   return result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`);
 };

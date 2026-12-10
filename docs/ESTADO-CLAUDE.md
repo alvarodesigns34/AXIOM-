@@ -33,7 +33,25 @@
   - Varios «falsos positivos» de Large 4 son errores de las propias negativas de Open Images: un vagón de tren como «no vehículo terrestre», una fachada como «no edificio».
   - **Decisión:** las respuestas del profesor no se usan como verdad ni como supervisión. Su precisión medida sigue por debajo de la de la cabeza en clases verificadas, y la ganancia en conceptos sin verificar no se puede medir sin etiquetas humanas.
   - Gasto de la campaña en la fábrica: **0,166874 USD**. Incluye 0,051288 USD de cuatro intentos de Large 4 que razonaron hasta agotar el máximo de tokens; desde entonces, la fábrica no reintenta cortes por longitud ni errores 4xx.
-- **T6 1.1.0 publicada** ([`public/models/cabezas/t6-vocab-siglip2-1.1.0.json`](../public/models/cabezas/t6-vocab-siglip2-1.1.0.json), informe en [`experiments/resultados/t6-vocab-siglip2-1.1.0.json`](../experiments/resultados/t6-vocab-siglip2-1.1.0.json)):
+- **T6 1.2.0 publicada (02:40 UTC; sustituye a la 1.1.0)** ([`public/models/cabezas/t6-vocab-siglip2-1.2.0.json`](../public/models/cabezas/t6-vocab-siglip2-1.2.0.json), informe en [`experiments/resultados/t6-vocab-siglip2-1.2.0.json`](../experiments/resultados/t6-vocab-siglip2-1.2.0.json)):
+  - Misma receta que la 1.1.0 más 15 371 recortes de caja con peso 0,5. La app usa el vocabulario en recortes de foco
+    (en vivo) y en fotogramas completos (vídeo); la 1.1.0 solo había visto imágenes completas.
+  - El peso se eligió en la mitad A: el mayor acierto en recortes sin salir de la banda de ruido del mAP de imágenes.
+    Con peso 1, el mAP de imágenes en A bajaba a 0,9013, fuera de la banda 0,9039–0,9067.
+  - Mitad B, mismo script e IC95 por bootstrap emparejado por imagen:
+
+    | Métrica | 1.1.0 | 1.2.0 | Diferencia |
+    |---|---|---|---|
+    | Imágenes: mAP | 0,8805 | 0,8783 | −0,0022, IC95 [−0,0065, +0,0035]: sin diferencia significativa |
+    | Imágenes: «también veo» (precisión / cobertura) | 96,7 % / 0,299 | 96,5 % / 0,295 | — |
+    | Recortes: mAP (84 clases) | 0,8781 | 0,8835 | +0,0054, IC95 [−0,0069, +0,0163]: sin diferencia significativa |
+    | Recortes: top-1 igual a la etiqueta de la caja (2 312) | 35,3 % | **46,0 %** | **+10,7 puntos, IC95 [+9,1, +12,3]** |
+
+  - Verificación: el JSON exportado se reevalúa igual que el informe; la paridad TS/Python es de 200/200 vectores;
+    reentrenar con los valores por defecto da los mismos pesos, bit a bit; en la app real carga en 3,1 s y etiqueta
+    5 de 6 fotos de forma plausible (la sexta se abstiene). La 1.1.0 queda en el historial de git como reversión.
+  - El top-1 contra la etiqueta de la caja es estricto: «persona» frente a «hombre» cuenta como fallo.
+- **T6 1.1.0** (sustituida por la 1.2.0; informe en [`experiments/resultados/t6-vocab-siglip2-1.1.0.json`](../experiments/resultados/t6-vocab-siglip2-1.1.0.json)):
   - Reentrenada con las etiquetas corregidas, solo con imágenes completas.
   - El umbral base es el más bajo que da un 97 % de precisión multietiqueta global en la mitad A.
   - Comparación en la mitad B, con las etiquetas corregidas y el mismo script para ambas:
@@ -110,7 +128,7 @@
 - **Fase D (Mistral como profesor):** descartada por ahora, con criterio. Open Images ya aporta etiquetas verificadas por personas, y etiquetar con Mistral añadiría coste y ruido sin una ganancia medible. Gasto Mistral sin cambios en esta etapa: **0,324 USD** de 1,00 USD.
 - **Pendiente (honestidad):**
   - Nada de esto se ha medido en un iPad A16 ni en un iPhone 13 físicos: ni la latencia de SigLIP 2 ni la del etiquetado de grabaciones.
-  - La vectorización de recortes de cajas sigue en curso. Una versión 1.1.0 entrenada también con recortes debería ajustarse mejor al foco de la cámara; no está medida.
+  - ~~La vectorización de recortes de cajas sigue en curso.~~ Terminada: la 1.2.0 se entrena con recortes (Etapa 19).
 
 ## 0b. Etapa 17 (Claude Code, 2026-12-09): portada nueva y Mistral que ve las grabaciones
 

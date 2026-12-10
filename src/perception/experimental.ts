@@ -23,7 +23,7 @@ export const PUBLISHED_PRECISION: {url: string; names: string; id: string} = {
   id: 't5-siglip2-cabeza@1.0.0',
 };
 /** Vocabulario abierto T6 (1449 conceptos, multietiqueta) sobre el mismo pooler de SigLIP 2: «también veo…». */
-export const PUBLISHED_VOCAB = {url: 'models/cabezas/t6-vocab-siglip2-1.1.0.json', id: 't6-vocab-siglip2@1.1.0'};
+export const PUBLISHED_VOCAB = {url: 'models/cabezas/t6-vocab-siglip2-1.2.0.json', id: 't6-vocab-siglip2@1.2.0'};
 const TAXONOMY = '1.0.0';
 /** Espacios que la app sabe calcular: CLS/media del extractor base, media de T3 y pooler 768D de SigLIP 2 Q4. */
 const ESPACIOS = ['dinov2s-q8-cls-v1', 'dinov2s-q8-media-v1', 't3-dinov2s-q8-media-v1', 'siglip2-b16-q4-pooler-v1'] as const;
