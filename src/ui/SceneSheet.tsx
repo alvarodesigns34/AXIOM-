@@ -10,6 +10,7 @@ import {modelStates, models, probe} from '../perception/models.ts';
 import {bitmap, draw} from '../camera/camera.ts';
 import {timing} from '../core/diagnostics.ts';
 import {explore, type Exploration} from '../perception/explore.ts';
+import {num} from '../intelligence/es.ts';
 
 /** Posición legible de una caja normalizada en el encuadre. */
 const place = (b: {x: number; y: number; w: number; h: number}) => {
@@ -129,7 +130,7 @@ export function SceneSheet({videoRef}: {videoRef: VideoRef}) {
         {found && <>
           {found.found.length ? <ul class="found">{found.found.map(f => <li key={f.conceptId + f.box.x}>
             <button class="btn ghost small" onClick={() => open('concept', f.conceptId)}>{f.name}</button>
-            <span class="faint">{place(f.box)}</span><span class="num faint">{f.score.toFixed(2)}</span></li>)}</ul>
+            <span class="faint">{place(f.box)}</span><span class="num faint">{num(f.score, 2)}</span></li>)}</ul>
             : <p class="faint">No encuentro nada de lo que me has enseñado en esta imagen.</p>}
           {found.unrecognized.length > 0 && <p class="faint">El detector ve {found.unrecognized.length === 1 ? 'un objeto' : `${found.unrecognized.length} objetos`} que no reconozco: tócalo en el visor para enseñármelo.</p>}
           <p class="faint num">{found.windows} regiones en {Math.round(found.ms)} ms · en el dispositivo</p>

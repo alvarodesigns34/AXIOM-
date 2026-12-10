@@ -4,6 +4,7 @@
 import type {DataSourceRecord, HypothesisRecord, SessionRecord, WatchRule} from './types.ts';
 import {correlateSourcesWithSessions, sessionPrimaryMetric} from './sources.ts';
 import {detectChangePoint} from '../lab/physics.ts';
+import {num} from './es.ts';
 
 export type NodeKind = 'scene' | 'object' | 'session' | 'source' | 'rule' | 'hypothesis';
 
@@ -85,7 +86,7 @@ export function buildKnowledgeGraph(
         durationSec: s.durationSec,
         objects: s.summary.objectCount,
         anomalies: s.summary.anomalyCount,
-        ...(m ? {metric: `${m.value.toFixed(2)} ${m.unit}`} : {}),
+        ...(m ? {metric: `${num(m.value, 2)} ${m.unit}`} : {}),
       },
     });
     edges.push({
@@ -135,7 +136,7 @@ export function buildKnowledgeGraph(
           to: `session:${pivot.id}`,
           relation: 'regime_shift_at',
           weight: Number(cp.effectSize.toFixed(2)),
-          summary: `Cambio de régimen en recuento de «${tag}» desde ${pivot.title}: ${cp.beforeMean.toFixed(1)} → ${cp.afterMean.toFixed(1)}.`,
+          summary: `Cambio de régimen en recuento de «${tag}» desde ${pivot.title}: ${num(cp.beforeMean, 1)} → ${num(cp.afterMean, 1)}.`,
           provenance: {derivedBy: 'physics', sessionIds: [pivot.id]},
         });
       }

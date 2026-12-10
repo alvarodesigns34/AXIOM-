@@ -12,7 +12,8 @@ import {cleanJpegSegments} from './jpeg.ts';
 
 
 /** Coma decimal en los textos del informe («2,8 s», «0,27 m/s»): los datos numéricos siguen siendo números. */
-export const deci = (text: string) => text.replace(/(\d)\.(\d)/g, '$1,$2');
+export {deci} from './es.ts';
+import {deci} from './es.ts';
 
 export interface FlowDynamics {
   sessionId: string;

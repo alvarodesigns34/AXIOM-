@@ -8,6 +8,7 @@ import {runtimePolicy} from './runtime.ts';
 import {Tracker} from '../perception/tracking.ts';
 import {deleteMedia, getMedia, putMedia} from '../memory/db.ts';
 import {applyEnhancement, measureLuma, normalizeLumaGrid, planEnhancement} from '../perception/lowlight.ts';
+import {num} from './es.ts';
 
 /** Tope seguro para persistir un vídeo automáticamente en IndexedDB local (120 MB). */
 export const MAX_PERSIST_VIDEO_BYTES = 120 * 1024 * 1024;
@@ -53,7 +54,7 @@ export async function persistSessionVideo(
       url,
       persisted: false,
       sizeBytes: size,
-      reason: `El vídeo pesa ${(size / 1e6).toFixed(1)} MB (supera el límite automático de 120 MB); podrás volver a vincular el archivo original cuando vuelvas.`,
+      reason: `El vídeo pesa ${num((size / 1e6), 1)} MB (supera el límite automático de 120 MB); podrás volver a vincular el archivo original cuando vuelvas.`,
     };
   }
   try {
@@ -400,7 +401,7 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
               atSec: relT,
               kind: 'camera_moved',
               title: 'Sacudida de cámara en vídeo',
-              detail: `Movimiento global del ${Math.round(shake * 100)} % en el segundo ${relT.toFixed(2)} s.`,
+              detail: `Movimiento global del ${Math.round(shake * 100)} % en el segundo ${num(relT, 2)} s.`,
               severity: 'notable',
               metricValue: Number(shake.toFixed(2)),
               metricUnit: 'sacudida',
@@ -456,7 +457,7 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
                 atSec: relT,
                 kind: z.kind === 'line' ? 'line_cross' : 'zone_enter',
                 title: privacyMode === 'aggregate' ? `Cruce en ${z.name}` : `${entry.label} en ${z.name}`,
-                detail: `Detectado en ${z.name} a los ${relT.toFixed(2)} s del tramo.`,
+                detail: `Detectado en ${z.name} a los ${num(relT, 2)} s del tramo.`,
                 severity: 'notable',
                 zoneId: z.id,
                 trackId: privacyMode === 'aggregate' ? undefined : tr.id,
@@ -502,8 +503,8 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
         id: 'ev:vpend',
         atSec: main.endSec,
         kind: 'measurement',
-        title: `Período medido: ${main.pendulum.periodZeroCross.toFixed(3)} s`,
-        detail: `${main.pendulum.cycles} ciclos (${main.pendulum.methodAgreement})${main.pendulum.equivalentLengthM ? ` · L ≈ ${(main.pendulum.equivalentLengthM * 100).toFixed(0)} cm` : ''}.`,
+        title: `Período medido: ${num(main.pendulum.periodZeroCross, 3)} s`,
+        detail: `${main.pendulum.cycles} ciclos (${main.pendulum.methodAgreement})${main.pendulum.equivalentLengthM ? ` · L ≈ ${num((main.pendulum.equivalentLengthM * 100), 0)} cm` : ''}.`,
         severity: 'notable',
         metricValue: main.pendulum.periodZeroCross,
         metricUnit: 's',
@@ -513,8 +514,8 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
         id: 'ev:vramp',
         atSec: main.endSec,
         kind: 'measurement',
-        title: `Velocidad en imagen: ${main.ramp.speedOls.toFixed(2)} u/s`,
-        detail: `OLS ${main.ramp.speedOls.toFixed(2)} vs Theil-Sen ${main.ramp.speedRobust.toFixed(2)} (${main.ramp.methodAgreement}, unidades de imagen sin calibración métrica).`,
+        title: `Velocidad en imagen: ${num(main.ramp.speedOls, 2)} u/s`,
+        detail: `OLS ${num(main.ramp.speedOls, 2)} vs Theil-Sen ${num(main.ramp.speedRobust, 2)} (${main.ramp.methodAgreement}, unidades de imagen sin calibración métrica).`,
         severity: main.ramp.driftedBeforeEnd ? 'notable' : 'info',
         metricValue: main.ramp.speedOls,
         metricUnit: 'u/s',
@@ -528,7 +529,7 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
           atSec: hits[0]!.atSec,
           kind: 'line_cross',
           title: `${hits.length} cruce(s) en ${z.name}`,
-          detail: `Cruces geométricos verificados en el tramo [${startSec.toFixed(1)}–${endSec.toFixed(1)} s].`,
+          detail: `Cruces geométricos verificados en el tramo [${num(startSec, 1)}–${num(endSec, 1)} s].`,
           severity: 'info',
           zoneId: z.id,
           metricValue: hits.length,

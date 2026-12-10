@@ -2,6 +2,7 @@
 import type {DataSourceRecord, HypothesisRecord, SessionRecord} from './types.ts';
 import {analyzePendulum, analyzeRamp, analyzeZones} from '../lab/physics.ts';
 import {correlateSourcesWithSessions, sessionPrimaryMetric} from './sources.ts';
+import {num} from './es.ts';
 
 /** Extrae el valor real medido en una sesión para la métrica de una predicción. */
 export function extractSessionMetric(
@@ -90,7 +91,7 @@ export function discoverPatterns(
       const unit = driftCases[0]!.unit;
       proposed.push({
         title,
-        statement: `En ${driftCases.length} sesiones el objeto se desvía hacia la ${dom} en el último 40 % del trayecto (desviación media ${avg.toFixed(3)} ${unit}). Puede deberse a inclinación transversal de la superficie o asimetría en las ruedas/guía.`,
+        statement: `En ${driftCases.length} sesiones el objeto se desvía hacia la ${dom} en el último 40 % del trayecto (desviación media ${num(avg, 3)} ${unit}). Puede deberse a inclinación transversal de la superficie o asimetría en las ruedas/guía.`,
         source: 'axiom',
         status: 'open',
         kind: 'causal',
@@ -123,7 +124,7 @@ export function discoverPatterns(
         const half = Math.max(0.04, 1.5 * sd);
         proposed.push({
           title,
-          statement: `A partir de ${vals.length} sesiones en «${sceneTag}», la velocidad media se sitúa en ${mean.toFixed(2)} ${metrics[0]!.m!.unit} (±${sd.toFixed(2)}).`,
+          statement: `A partir de ${vals.length} sesiones en «${sceneTag}», la velocidad media se sitúa en ${num(mean, 2)} ${metrics[0]!.m!.unit} (±${num(sd, 2)}).`,
           source: 'axiom',
           status: 'open',
           kind: 'prediccion',

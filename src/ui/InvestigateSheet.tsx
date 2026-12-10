@@ -38,6 +38,7 @@ import {load as loadMemory} from '../memory/knowledge.ts';
 import {download} from '../core/diagnostics.ts';
 import {ZoneCanvas} from './ZoneCanvas.tsx';
 import {BriefingPanel} from './BriefingPanel.tsx';
+import {num} from '../intelligence/es.ts';
 import {
   IconAsk, IconBookmark, IconCheck, IconCompare, IconDownload, IconEdit, IconMic, IconReport, IconSend, IconShield, IconUpload, IconVideo,
 } from './icons.tsx';
@@ -197,7 +198,7 @@ export function InvestigateSheet() {
       const persNote = saved.session.videoMeta?.persistedLocally
         ? `Vídeo guardado en este dispositivo (${fmtMb(file.size)}).`
         : 'Trayectorias y eventos guardados (el vídeo original no cupo en caché local y podrás revincularlo).';
-      toast(`Vídeo analizado (${saved.session.durationSec.toFixed(1)} s · ${saved.session.events.length} eventos). ${persNote}`, 'success', 6000);
+      toast(`Vídeo analizado (${num(saved.session.durationSec, 1)} s · ${saved.session.events.length} eventos). ${persNote}`, 'success', 6000);
     } catch (err) {
       toast((err as Error).message || 'No se pudo analizar el vídeo.', 'error');
     } finally {
@@ -509,7 +510,7 @@ export function InvestigateSheet() {
                     {activeEvent.metricValue !== undefined && (
                       <p class="faint num">
                         Medida: {fmt(activeEvent.metricValue, 3)} {activeEvent.metricUnit ?? ''}
-                        {activeEvent.zScore !== undefined ? ` · z = ${activeEvent.zScore > 0 ? '+' : ''}${activeEvent.zScore.toFixed(1)}` : ''}
+                        {activeEvent.zScore !== undefined ? ` · z = ${activeEvent.zScore > 0 ? '+' : ''}${num(activeEvent.zScore, 1)}` : ''}
                       </p>
                     )}
                     {activeSession.privacyMode === 'aggregate' && (
@@ -574,8 +575,8 @@ export function InvestigateSheet() {
             <summary>Ajustes del análisis</summary>
             <div class="panel-body">
               <p class="faint num">
-                Política v{runtimePolicy.value.version} · margen de sugerencia {runtimePolicy.value.priorSoftMargin.toFixed(2)} ·
-                seguimiento hasta {runtimePolicy.value.trackMaxAgeSec.toFixed(1)} s sin ver el objeto ·
+                Política v{runtimePolicy.value.version} · margen de sugerencia {num(runtimePolicy.value.priorSoftMargin, 2)} ·
+                seguimiento hasta {num(runtimePolicy.value.trackMaxAgeSec, 1)} s sin ver el objeto ·
                 cambio de escena al {Math.round(runtimePolicy.value.sceneChangeThreshold * 100)} %
               </p>
               <p class="faint num">Envíos a Mistral registrados: {outboundLog.value.length}</p>
@@ -1024,7 +1025,7 @@ function ExploreCenter({
                   <p><strong>{activeEvent.title}</strong></p>
                   <p class="muted">{activeEvent.detail}</p>
                   {activeEvent.metricValue !== undefined && (
-                    <p class="faint num">Medida: {fmt(activeEvent.metricValue, 3)} {activeEvent.metricUnit ?? ''}{activeEvent.zScore !== undefined ? ` · z = ${activeEvent.zScore > 0 ? '+' : ''}${activeEvent.zScore.toFixed(1)}` : ''}</p>
+                    <p class="faint num">Medida: {fmt(activeEvent.metricValue, 3)} {activeEvent.metricUnit ?? ''}{activeEvent.zScore !== undefined ? ` · z = ${activeEvent.zScore > 0 ? '+' : ''}${num(activeEvent.zScore, 1)}` : ''}</p>
                   )}
                 </div>
               </div>
@@ -1180,7 +1181,7 @@ function TrendSparkline({sessions, activeId, onSelect}: {sessions: SessionRecord
     <div class="spark-wrap">
       <div class="row" style={{justifyContent: 'space-between'}}>
         <span class="eyebrow">Evolución en «{sessions[0]!.sceneTag}» ({pts[0]!.unit})</span>
-        {cp.found && <span class="faint num">Cambio en #{cp.index + 1} ({cp.deltaPct >= 0 ? '+' : ''}{cp.deltaPct.toFixed(0)} %)</span>}
+        {cp.found && <span class="faint num">Cambio en #{cp.index + 1} ({cp.deltaPct >= 0 ? '+' : ''}{num(cp.deltaPct, 0)} %)</span>}
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} class="spark-svg" role="img" aria-label={`Tendencia entre ${pts.length} sesiones`}>
         {cp.found && (
@@ -1896,7 +1897,7 @@ function DataTab({
               <div key={e.id} class="card-row">
                 <div class="row" style={{justifyContent: 'space-between'}}>
                   <strong class="num">{e.mode} · {e.model}</strong>
-                  <span class="faint num">{fmtDate(e.at)} · {(e.bytesSent / 1024).toFixed(1)} KB · {e.cached ? 'caché' : e.costMicroUsd != null ? formatMicroUsd(e.costMicroUsd) : '—'}</span>
+                  <span class="faint num">{fmtDate(e.at)} · {fmt(e.bytesSent / 1024, 1)} KB · {e.cached ? 'caché' : e.costMicroUsd != null ? formatMicroUsd(e.costMicroUsd) : '—'}</span>
                 </div>
                 <p class="faint">{e.summary}</p>
               </div>
@@ -1911,7 +1912,7 @@ function DataTab({
           <div>
             <h3>Aprendizaje auditado y vuelta atrás</h3>
             <p class="faint num">
-              Política v{policy.version} · margen suave T4 {policy.priorSoftMargin.toFixed(2)} · reenganche {policy.trackMaxAgeSec.toFixed(1)} s · {policy.activeCycleIds.length} ciclo(s) activos
+              Política v{policy.version} · margen suave T4 {num(policy.priorSoftMargin, 2)} · reenganche {num(policy.trackMaxAgeSec, 1)} s · {policy.activeCycleIds.length} ciclo(s) activos
             </p>
           </div>
           <button type="button" class="btn small primary" disabled={learningBusy} onClick={() => void onRunLearning()}>
@@ -1927,7 +1928,7 @@ function DataTab({
             <h3>Dudas agrupadas ({clusters.length})</h3>
             <div class="quick-chips">
               {clusters.slice(0, 4).map(c => (
-                <span key={c.key} class="pill num">«{c.label}» · {c.count}× (margen {c.meanMargin.toFixed(2)})</span>
+                <span key={c.key} class="pill num">«{c.label}» · {c.count}× (margen {num(c.meanMargin, 2)})</span>
               ))}
             </div>
           </div>

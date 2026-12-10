@@ -14,6 +14,7 @@ import {explain, type Evidence} from '../memory/explain.ts';
 import {priorVisual} from '../perception/experimental.ts';
 import type {ConceptKind, FeedbackVerdict} from '../core/types.ts';
 import {IconCheck} from './icons.tsx';
+import {num} from '../intelligence/es.ts';
 
 const weightText: Record<Evidence['weight'], string> = {fuerte: 'a favor', media: 'a favor', débil: 'indicio', contra: 'en contra'};
 const sourceText: Record<Evidence['source'], string> = {visual: 'Apariencia', historial: 'Historial', semantica: 'Conocimiento', detector: 'Detector', texto: 'Texto', hipotesis: 'Hipótesis', limite: 'Límites'};
@@ -131,7 +132,7 @@ export function FocusSheet() {
         {(rec.conceptId ?? rec.best) && <button class="btn ghost small" onClick={() => open('concept', (rec.conceptId ?? rec.best)!)}>Ver en memoria</button>}
       </div>
       {why && <>
-        <p class="faint num">{claimed ? `Similitud ${rec.score.toFixed(2)} · umbral ${rec.threshold.toFixed(2)}` : rec.bestName ? `Mejor similitud: ${rec.bestName} (${rec.score.toFixed(2)})` : 'Sin coincidencias'}
+        <p class="faint num">{claimed ? `Similitud ${num(rec.score, 2)} · umbral ${num(rec.threshold, 2)}` : rec.bestName ? `Mejor similitud: ${rec.bestName} (${num(rec.score, 2)})` : 'Sin coincidencias'}
           {rec.observations && rec.observations > 1 ? ` · ${rec.votes} de ${rec.observations} vistas coinciden` : ''}</p>
         <ul class="evidence">{evidence.map((e, i) => <li key={i} class={'w-' + (e.weight === 'contra' ? 'contra' : e.weight === 'débil' ? 'weak' : 'pro')}>
           <span class="src">{sourceText[e.source]} · {weightText[e.weight]}</span>{e.text}</li>)}</ul>

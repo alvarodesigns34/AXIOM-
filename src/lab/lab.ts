@@ -10,6 +10,7 @@ import {analyzePendulum, analyzeRamp} from './physics.ts';
 import type {PendulumAnalysis, RampAnalysis, SessionEvent, SessionRecord, TrajectoryPoint} from '../intelligence/types.ts';
 import {saveSession} from '../intelligence/store.ts';
 import {readDeviceTilt} from '../intelligence/observer.ts';
+import {num} from '../intelligence/es.ts';
 
 export type LabMode = 'setup' | 'marking' | 'armed' | 'recording' | 'done';
 export type LabExperiment = 'ramp' | 'pendulum';
@@ -197,7 +198,7 @@ export function tap(point: Pt, trackId: number | null): boolean {
       motor = motorCal.cal;
       anchors = mean.map(m => patch(frame, m));
       if (anchors.some(a => !a)) throw new Error('Las esquinas necesitan contraste (usa un folio sobre una mesa oscura) y estar lejos del borde de la imagen.');
-      set({marks: [...mean, point], mode: 'armed', message: 'Calibrado (control ' + (calibration.residual * 100).toFixed(1) + ' cm · toque ±' + motorCal.sigmaToque.toFixed(1) + ' px). Toca el objeto que vas a mover.'});
+      set({marks: [...mean, point], mode: 'armed', message: 'Calibrado (control ' + num(calibration.residual * 100, 1) + ' cm · toque ±' + motorCal.sigmaToque.toFixed(1) + ' px). Toca el objeto que vas a mover.'});
     } catch (e) {
       set({marks: [], mode: 'marking', message: (e as Error).message});
     }
@@ -300,10 +301,10 @@ export async function finish() {
         id: `ev:${endedAt.toString(36)}-p`,
         atSec: pend.durationSec,
         kind: 'measurement',
-        title: `Período ${pend.periodZeroCross.toFixed(2)} s (${pend.cycles} ciclos)`,
-        detail: `Cruces ${pend.periodZeroCross.toFixed(3)} s` +
-          (pend.periodPeaks ? ` · picos ${pend.periodPeaks.toFixed(3)} s (${pend.methodAgreement})` : '') +
-          (pend.equivalentLengthM ? ` · L ≈ ${(pend.equivalentLengthM * 100).toFixed(0)} cm` : ''),
+        title: `Período ${num(pend.periodZeroCross, 2)} s (${pend.cycles} ciclos)`,
+        detail: `Cruces ${num(pend.periodZeroCross, 3)} s` +
+          (pend.periodPeaks ? ` · picos ${num(pend.periodPeaks, 3)} s (${pend.methodAgreement})` : '') +
+          (pend.equivalentLengthM ? ` · L ≈ ${num((pend.equivalentLengthM * 100), 0)} cm` : ''),
         severity: 'notable',
         metricValue: pend.periodZeroCross,
         metricUnit: 's',
@@ -336,7 +337,7 @@ export async function finish() {
           eventCount: evs.length,
           anomalyCount: 0,
           changeScore: 0.2,
-          headline: `T = ${pend.periodZeroCross.toFixed(2)} s · ${pend.cycles} ciclos` + (pend.equivalentLengthM ? ` · L ≈ ${(pend.equivalentLengthM * 100).toFixed(0)} cm` : ''),
+          headline: `T = ${num(pend.periodZeroCross, 2)} s · ${pend.cycles} ciclos` + (pend.equivalentLengthM ? ` · L ≈ ${num((pend.equivalentLengthM * 100), 0)} cm` : ''),
         },
         updatedAt: endedAt,
       };
@@ -359,10 +360,10 @@ export async function finish() {
       id: `ev:${endedAt.toString(36)}-r`,
       atSec: Number(result.duration.toFixed(2)),
       kind: 'measurement',
-      title: medida?.tipo === 'cifra' ? `Velocidad ${medida.valor.toFixed(2)} m/s` : `Trayectoria de ${result.path.toFixed(2)} m`,
+      title: medida?.tipo === 'cifra' ? `Velocidad ${num(medida.valor, 2)} m/s` : `Trayectoria de ${num(result.path, 2)} m`,
       detail: ramp?.valid
-        ? `OLS ${ramp.speedOls.toFixed(2)} m/s · Theil-Sen ${ramp.speedRobust.toFixed(2)} m/s (${ramp.methodAgreement}) · a = ${ramp.accel.toFixed(2)} m/s²`
-        : `${result.samples} muestras en ${result.duration.toFixed(1)} s.`,
+        ? `OLS ${num(ramp.speedOls, 2)} m/s · Theil-Sen ${num(ramp.speedRobust, 2)} m/s (${ramp.methodAgreement}) · a = ${num(ramp.accel, 2)} m/s²`
+        : `${result.samples} muestras en ${num(result.duration, 1)} s.`,
       severity: ramp?.driftedBeforeEnd ? 'notable' : 'info',
       metricValue: medida?.tipo === 'cifra' ? medida.valor : result.speed,
       metricUnit: 'm/s',
@@ -373,7 +374,7 @@ export async function finish() {
         atSec: Number((result.duration * 0.78).toFixed(2)),
         kind: 'anomaly',
         title: `Desviación lateral hacia la ${ramp.lateralDirection}`,
-        detail: `Desvío final de ${(ramp.lateralEndMax * 100).toFixed(1)} cm frente a ${(ramp.lateralEarlyMax * 100).toFixed(1)} cm al inicio.`,
+        detail: `Desvío final de ${num((ramp.lateralEndMax * 100), 1)} cm frente a ${num((ramp.lateralEarlyMax * 100), 1)} cm al inicio.`,
         severity: 'notable',
         metricValue: ramp.lateralEndMax,
         metricUnit: ramp.unit,
@@ -408,7 +409,7 @@ export async function finish() {
         eventCount: evs.length,
         anomalyCount: evs.filter(e => e.severity === 'anomaly').length,
         changeScore: 0.25,
-        headline: `${(medida?.tipo === 'cifra' ? medida.valor : result.speed).toFixed(2)} m/s · ${result.path.toFixed(2)} m` +
+        headline: `${num((medida?.tipo === 'cifra' ? medida.valor : result.speed), 2)} m/s · ${num(result.path, 2)} m` +
           (ramp?.driftedBeforeEnd ? ` · desvío ${ramp.lateralDirection}` : ''),
       },
       updatedAt: endedAt,

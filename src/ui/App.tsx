@@ -23,6 +23,7 @@ import {extensionFor, recordingState, startRecording, stopRecording} from '../in
 import {persistSessionVideo} from '../intelligence/video.ts';
 import {liveSessions, savedInvestigations, updateSessionRecord} from '../intelligence/store.ts';
 import {runtimePolicy} from '../intelligence/runtime.ts';
+import {num} from '../intelligence/es.ts';
 
 /** Geometría de "object-fit: cover": convierte entre coordenadas normalizadas del fotograma y píxeles de pantalla. */
 export function coverMap(W: number, H: number, vw: number, vh: number) {
@@ -157,7 +158,7 @@ export function App() {
   async function onRecoverDraft() {
     const recovered = await recoverInterruptedObservation();
     if (recovered) {
-      toast(`Sesión recuperada (${recovered.durationSec.toFixed(0)} s) con hueco anotado.`, 'success');
+      toast(`Sesión recuperada (${num(recovered.durationSec, 0)} s) con hueco anotado.`, 'success');
       open('investigate', recovered.id);
     }
   }
@@ -482,7 +483,7 @@ function Intro({
           {hasDraft && (
             <div class="recovery-banner" role="alert">
               <div>
-                <strong>Grabación interrumpida ({draftSec.toFixed(0)} s)</strong>
+                <strong>Grabación interrumpida ({num(draftSec, 0)} s)</strong>
                 <p class="faint">
                   Se detuvo de forma inesperada
                   {interruptedDraft.value?.objectCount ? ` con ${interruptedDraft.value.objectCount} elemento(s)` : ''}
