@@ -13,7 +13,8 @@ empieza aquí. Las cifras de este documento son **medidas** salvo que se diga lo
 | T6 vocabulario 1.0.0 (en main) | **Entrenado con etiquetas erróneas.** `datos.py` comparaba `conf == "1"` y descartaba los positivos escritos como `"1.0"` (el 85 % del total). Sus métricas publicadas (mAP B 0,696, top-1 78,5 %) quedan **retiradas**. El veto de privacidad también se saltaba esas imágenes: se han vetado y borrado 909 imágenes más con personas. |
 | T6 con etiquetas corregidas | Mitad B (159 clases evaluables): mAP 0,823 → 0,880; top-1 94,2 % → 96,4 %; multietiqueta con umbrales de A: precisión 97,4 %, 1,46 etiquetas por imagen, cobertura 26,5 %. Aún no se ha publicado. |
 | Profesor Mistral | Mismas 32 imágenes de entrenamiento («cmp»), puntuado solo contra etiquetas verificadas vigentes (64 controles). Small 8×448: sensibilidad 0,481, especificidad 0,750, precisión 0,893. Small 2×768: 0,462 / 0,667 / 0,857. **Large 4 4×640: 0,827 / 0,667 / 0,915.** Revisados a mano, varios «falsos positivos» de Large 4 son errores de las propias negativas de Open Images (un vagón de tren como «no vehículo terrestre», una fachada como «no edificio»). Decisión: las etiquetas del profesor **no** se incorporan como supervisión; su precisión medida sigue por debajo de la cabeza (97 %) y la ganancia en conceptos sin verificar no se puede medir sin etiquetas humanas. |
-| Edge Function | **v19 (`axiom-edge-6`)**: en la fábrica, Large 4 va con `reasoning_effort: low` y 2500 tokens más de margen (no admite `none`; con el valor por defecto gastaba todo el máximo razonando). El cliente de la fábrica ya no reintenta cortes por longitud ni errores 4xx. |
+| Edge Function | **v21 (`axiom-edge-7`)**: el informe añade afirmaciones tipadas (`claims`) y la revisión de lo provisional (`provisional_review`), con un tope de 10 000 tokens. Las respuestas antiguas siguen siendo válidas. |
+| T6 v2 | Remuestreo sin sesgo de confianza. Validación vectorizada; entrenamiento descargándose. Pendiente: contaminación, distribución de clases, reentreno y comparación con IC frente a la 1.2.0. **Las métricas de la 1.2.0 se midieron sobre una mitad B sesgada.** |
 | Hiperparámetros T6 | Rejilla de 7 configuraciones sobre la mitad A con etiquetas corregidas: mAP A entre 0,9039 y 0,9067. Diferencias dentro del ruido; se mantienen los valores por defecto (LR 0,15, λ 0,002, peso débil 0,15, 50 épocas). |
 
 ## Coste de los experimentos con Mistral
@@ -24,10 +25,23 @@ empieza aquí. Las cifras de este documento son **medidas** salvo que se diga lo
 | Large 4 con el razonamiento por defecto: 4 intentos cortados por longitud (sin respuesta; archivados como reintentos) | 51 288 |
 | Large 4 con razonamiento bajo, 32 imágenes (≈ 2 900 µUSD por imagen) | 105 366 |
 | **Total de la campaña en la fábrica** (198 245 → 365 119) | **166 874** |
+| Etapa 20: pruebas reales del informe con afirmaciones (Edge v20) | ≈ 52 900 (incluida una prueba completa de 43 073) |
 
 Gasto global contado por el servidor el 2026-12-10 a las 01:50 UTC: **658 058 µUSD** (propietario 577 428 + cuenta de prueba 80 630) sobre el tope de 2 241 184. Quedan **1 583 126 µUSD** de la ampliación de 1,75 USD.
 
+Gasto global contado por el servidor al publicar la Etapa 20: **710 974 µUSD** (propietario 630 344, que incluye la fábrica, más la cuenta de prueba 80 630) sobre un tope de 2 241 184.
+
 ## Siguientes pasos
+
+**Etapa 20 publicada en main el 2026-12-10:**
+- movimiento con respaldo por bloques;
+- análisis progresivo;
+- informe con afirmaciones;
+- preguntas sobre la grabación;
+- Edge v21.
+
+Siguiente: T6 v2 y el informe final de la misión.
+
 
 Etapa 19 publicada en main el 2026-12-10 (`d579843`) con la batería completa en verde. Incluye T6 1.1.0 (etiquetas corregidas), Edge Function v19, el muestreo adaptativo de vídeo, el agente sin llamadas repetidas, la naturaleza de las hipótesis y la etiqueta de los datos de ejemplo.
 
