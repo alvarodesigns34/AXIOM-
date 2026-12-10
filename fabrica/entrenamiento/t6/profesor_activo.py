@@ -60,9 +60,9 @@ def seleccionar(n: int, semilla: int):
     cab = np.load(T6 / "cabeza_vocab.npz", allow_pickle=True)
     ids_c = [str(x) for x in cab["ids"]]
     W, b, u = cab["W"], cab["b"], cab["umbrales"]
-    imgs = json.load(open(T6 / "conjunto.json"))["particiones"]["train"]["imagenes"]
+    imgs = json.load(open(T6 / os.environ.get("T6_CONJUNTO", "conjunto.json")))["particiones"]["train"]["imagenes"]
     xs, ids = [], []
-    for f in sorted(glob.glob(str(T6 / "vectores" / "train-imagen-*.npz"))):
+    for f in sorted(glob.glob(str(T6 / os.environ.get("T6_VECTORES", "vectores") / "train-imagen-*.npz"))):
         d = np.load(f, allow_pickle=True)
         xs.append(d["siglip"].astype(np.float32))
         ids += [str(i) for i in d["ids"]]

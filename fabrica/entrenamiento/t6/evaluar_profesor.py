@@ -5,12 +5,13 @@ Informa de la sensibilidad (positivos verificados marcados como presentes), espe
 marcados) y de la tasa de «presentes» entre los candidatos dudosos, por modelo.
 """
 import json
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path
 
 T6 = Path(__file__).resolve().parents[3] / "local" / "t6"
-imgs = json.load(open(T6 / "conjunto.json"))["particiones"]["train"]["imagenes"]
+imgs = json.load(open(T6 / os.environ.get("T6_CONJUNTO", "conjunto.json")))["particiones"]["train"]["imagenes"]
 por = defaultdict(lambda: {"tp": 0, "fn": 0, "tn": 0, "fp": 0, "cand": 0, "cand_pres": 0, "imgs": 0, "sin_verificar": 0})
 for nombre in sys.argv[1:]:
     for l in (T6 / "profesor" / nombre).read_text().splitlines():
