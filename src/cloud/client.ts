@@ -302,6 +302,18 @@ export async function reviewSegmentRemote(question: string, context: unknown, im
   return res;
 }
 
+/** Verificación de candidatos del reconocimiento local (modo «verify», axiom-edge-9). */
+export interface VerifyAnswer {presentes: string[]; dudosos: string[]; principal: string; escena: string; nota: string; refusal: string}
+export async function verifyRemote(image: string, candidates: string[]) {
+  const body = JSON.stringify({action: 'analyze', consent: true, mode: 'verify', question: 'Comprueba qué candidatos se ven en la foto.',
+    context: {candidatos: candidates.slice(0, 15)}, image});
+  const res = await authed<{answer: VerifyAnswer; model: string; cached: boolean; cost: number | null}>(functionUrl(), {method: 'POST', timeout: 70000, body});
+  void import('../intelligence/runtime.ts').then(m => m.recordOutboundAudit({
+    mode: 'verify', model: res.model, bytesSent: body.length, summary: `Verificar ${candidates.length} candidatos`, costMicroUsd: res.cost, cached: res.cached,
+  })).catch(() => {});
+  return res;
+}
+
 // ---------------- sincronización ----------------
 
 export interface SyncReport {pushed: number; pulled: number; conflicts: number; pending: number}

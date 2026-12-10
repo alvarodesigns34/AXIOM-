@@ -159,6 +159,28 @@ export function vocabFor(media: Float32Array | undefined, exclude: ReadonlySet<s
   return vocabTags(vocab, media, max, exclude);
 }
 
+/**
+ * Candidatos para que Mistral los verifique: lo que T6 afirma y lo que casi afirma (logit a menos de `band` de su umbral).
+ * Medido en Open Images validación (experiments/resultados/hibrido-*.json): que Mistral confirme estos candidatos sube el
+ * recall de 0,13 a 0,27 con precisión 0,95 (T6 solo: 0,97) con una banda de 3 y 15 candidatos.
+ */
+export function vocabCandidates(media: Float32Array | undefined, band = 1.5, max = 10): {name: string; sure: boolean}[] {
+  if (!vocab || !media || head?.espacio !== 'siglip2-b16-q4-pooler-v1' || media.length !== vocab.dimension) return [];
+  let norm = 0;
+  for (let i = 0; i < media.length; i++) norm += media[i]! * media[i]!;
+  norm = Math.sqrt(norm) || 1;
+  const out: {name: string; sure: boolean; m: number}[] = [];
+  for (let c = 0; c < vocab.concepts.length; c++) {
+    let z = 0;
+    const o = c * vocab.dimension;
+    for (let i = 0; i < vocab.dimension; i++) z += vocab.weights[o + i]! * media[i]!;
+    const m = z / norm + vocab.bias[c]! - vocab.thresholds[c]!;
+    if (m >= -band && vocab.concepts[c]!.es) out.push({name: vocab.concepts[c]!.es, sure: m >= 0, m});
+  }
+  const seen = new Set<string>();
+  return out.sort((a, b) => b.m - a.m).filter(x => !seen.has(x.name) && seen.add(x.name)).slice(0, max).map(({name, sure}) => ({name, sure}));
+}
+
 /** Solo para pruebas: instala un vocabulario ya validado. */
 export function _setVocabForTest(v: VocabHead | null) { vocab = v; }
 

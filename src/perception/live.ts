@@ -30,6 +30,7 @@ export interface Recognition {
 
 /** Etiquetas abiertas sin repetir la hipótesis principal. */
 function openTags(media: Float32Array | undefined, prior: PriorSuggestion | null): VocabTag[] {
+  if (media) lastMedia = {vec: media, at: Date.now()};
   const exclude = new Set<string>();
   if (prior?.classId) exclude.add(priorName(prior.classId));
   return vocabFor(media, exclude, 5);
@@ -37,6 +38,8 @@ function openTags(media: Float32Array | undefined, prior: PriorSuggestion | null
 /** Lo que se observó para esa interpretación: permite aprender de la respuesta del usuario sin volver a capturar. */
 export interface Observed {vector: Float32Array; crop: HTMLCanvasElement; at: number}
 export let lastObserved: Observed | null = null;
+/** Último vector de escena de SigLIP 2 (vocabulario abierto), para pedir a Mistral que verifique candidatos. */
+export let lastMedia: {vec: Float32Array; at: number} | null = null;
 export interface FocusState {box: Box; trackId: number | null; label: string | null; recognition: Recognition | null}
 
 export const tracks = signal<(Track & {name: string})[]>([]);

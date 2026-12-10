@@ -6,6 +6,7 @@ import {Sheet} from './Sheets.tsx';
 import {open, close, captureGroup, toast} from '../app/state.ts';
 import {settings} from '../app/settings.ts';
 import {focus, lastObserved, tracks} from '../perception/live.ts';
+import {VerifyBox} from './VerifyBox.tsx';
 import {bitmap, dataUrl, draw} from '../camera/camera.ts';
 import {embed} from '../perception/workers.ts';
 import {recentScene} from '../perception/depth.ts';
@@ -34,7 +35,6 @@ export function FocusSheet() {
   const [result, setResult] = useState<(FeedbackResult & {after: {name: string | null; score: number}}) | null>(null);
   const [busy, setBusy] = useState(false);
   const [thumb, setThumb] = useState<string | null>(null);
-
   useEffect(() => { if (observed) void dataUrl(draw(observed.crop, null, 160), 0.78).then(setThumb); }, []);
 
   if (!rec || !observed) return <Sheet title="Interpretación" compact>
@@ -86,6 +86,8 @@ export function FocusSheet() {
           aria-label={`Usar «${t.name}» como nombre`}
           onClick={() => { setName(t.name); setKind(findConcept(t.name)?.kind ?? 'category'); setMode('other'); }}>{t.name}</button>)}</div>
       </div>}
+
+      <VerifyBox onPick={n => { setName(n); setKind(findConcept(n)?.kind ?? 'category'); setMode('other'); }} />
 
       {mode === 'ask' && <>
         {claimed && <div class="choices">

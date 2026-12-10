@@ -1036,3 +1036,6 @@ p.warn { color: var(--accent); font-size: 13px; line-height: 1.45; margin: 4px 0
   .home h1 { font-size: 3rem; }
   .home-section h2 { font-size: 22px; }
 }
+.verify-box { padding: 12px 14px; border-radius: 14px; background: var(--surface); display: grid; gap: 8px; }
+.verify-result { display: grid; gap: 6px; font-size: 14.5px; }
+.verify-result .also-tag { margin: 2px 4px 2px 0; }
