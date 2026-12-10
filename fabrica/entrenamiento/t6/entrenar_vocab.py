@@ -121,11 +121,17 @@ def main():
     col = {k: i for i, k in enumerate(ids_c)}
     C = len(ids_c)
 
-    xtr_i, itr_i, etr_i = cargar_vectores("train-imagen-*.npz")
-    xtr_c, itr_c, etr_c = cargar_vectores("train-caja-*.npz")
+    def vigentes(x, ids, et, imagenes):
+        """Solo filas de imágenes que siguen en el conjunto (las retiradas por privacidad se descartan)."""
+        m = np.array([i.split("#")[0] in imagenes for i in ids], dtype=bool)
+        return x[m] if len(x) else x, [i for i, k in zip(ids, m) if k], [e for e, k in zip(et, m) if k]
+
+    imtr, imva = conjunto["train"]["imagenes"], conjunto["validation"]["imagenes"]
+    xtr_i, itr_i, etr_i = vigentes(*cargar_vectores("train-imagen-*.npz"), imtr)
+    xtr_c, itr_c, etr_c = vigentes(*cargar_vectores("train-caja-*.npz"), imtr)
     xtr = np.concatenate([xtr_i, xtr_c]) if len(xtr_c) else xtr_i
     ytr = matriz_objetivo(itr_i + itr_c, etr_i + etr_c, conjunto["train"]["imagenes"], col)
-    xva, iva, eva = cargar_vectores("validation-imagen-*.npz")
+    xva, iva, eva = vigentes(*cargar_vectores("validation-imagen-*.npz"), imva)
     yva = matriz_objetivo(iva, eva, conjunto["validation"]["imagenes"], col)
     # Mitades fijas de validación por huella del id de imagen.
     mitad = np.array([int(hashlib.sha256(i.encode()).hexdigest(), 16) % 2 for i in iva])
@@ -183,7 +189,7 @@ def main():
     # una precisión del 80 % en A (solo etiquetas verificadas). Se elige en A; B sigue intacta para el informe.
     calibradas = np.array([((ya[:, j] > 0).sum() >= 8) for j in range(C)])
     base_q = 0.95
-    for q in (0.25, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95):
+    for q in (0.05, 0.1, 0.15, 0.25, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95):
         u = float(np.quantile(sa.max(1), q))
         pred = (sa >= u) & ~calibradas[None, :]
         v = ya[pred]

@@ -1,7 +1,7 @@
 // AXIOM · intermediario seguro entre la PWA y Mistral.
 // Sin dependencias: se ejecuta igual en Supabase Edge (Deno) y en las pruebas de Node.
 
-export const handlerVersion = 'axiom-edge-5';
+export const handlerVersion = 'axiom-edge-6';
 const maxBody = 3_400_000;
 const maxImageChars = 760_000;
 const mistralUrl = 'https://api.mistral.ai/v1';
@@ -404,7 +404,8 @@ export function parseFabrica(body) {
       images.push(item);
     }
   }
-  return {mode: body.modo, model, task, images, maxTokens: body.modo === 'vocabulario' ? 4000 : 2500};
+  const reasoningMargin = model.startsWith('mistral-large-4') ? 2500 : 0;
+  return {mode: body.modo, model, task, images, maxTokens: (body.modo === 'vocabulario' ? 4000 : 2500) + reasoningMargin};
 }
 
 const fabricaSystem = {
@@ -512,7 +513,8 @@ export function createHandler({get, fetcher = fetch, now = () => Date.now()}) {
             model: job.model, temperature: 0.1, max_tokens: job.maxTokens,
             response_format: {type: 'json_schema', json_schema: {name: 'axiom_fabrica_' + job.mode, strict: true, schema: fabricaSchemas[job.mode]}},
             messages: buildFabricaMessages(job),
-            ...(job.model.startsWith('mistral-large-4') && fabricaAppMode[job.mode] ? {reasoning_effort: job.reasoning ?? (job.mode === 'informe' ? 'low' : 'medium')} : {}),
+            // Large 4 razona siempre (no admite «none»): en etiquetar y vocabulario va con «low» y margen de salida mayor.
+            ...(job.model.startsWith('mistral-large-4') ? {reasoning_effort: fabricaAppMode[job.mode] ? job.reasoning ?? (job.mode === 'informe' ? 'low' : 'medium') : 'low'} : {}),
           }),
         });
         providerStatus = response.status;

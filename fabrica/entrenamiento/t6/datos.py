@@ -88,7 +88,9 @@ def elegir(particion: str, cands: set[str], prohibidas: set[str]) -> tuple[dict,
         for img, _src, lab, conf in r:
             if img not in pos:
                 continue
-            if conf == "1":
+            # Open Images escribe la confianza como «1» o «1.0» (y «0» o «0.0») según la fuente. Comparar el texto con
+            # «1» convertía en negativos todos los positivos «1.0» (corregido el 2026-12-10; ver corregir_etiquetas.py).
+            if float(conf) >= 0.5:
                 pos[img].add(lab)
                 if lab in prohibidas:
                     veto.add(img)
