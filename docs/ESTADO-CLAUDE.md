@@ -43,6 +43,12 @@
   - El inventario pondera la presencia por el tiempo que representa cada muestra.
   - Comprobado en Chromium con un WebM generado: un corte en el segundo 4 queda acotado entre 4,0 y 4,5 s (antes, entre 3,5 y 4,5 s).
 - **Agente:** no repite herramientas ya ejecutadas con los mismos argumentos y, si un paso solo repite, el siguiente es el último.
+- **Hipótesis con naturaleza explícita:** cada una se marca como predicción estadística, correlación o causa por comprobar, con una frase que explica la diferencia. Las métricas predichas se muestran en español.
+- **Datos de ejemplo distinguibles:** la etiqueta «Ejemplo» aparece en la lista de sesiones, y el agente y el informe saben que no son mediciones del usuario.
+- **Batería de esta etapa:** `npm test` 141/141, E2E Chromium 42 pasan y 2 se omiten (igual que antes), validador y typecheck en verde. WebKit no está disponible en este servidor.
+- **Pendiente (honestidad):**
+  - Nada de esta etapa se ha medido en un iPhone 13 ni en un iPad A16 físicos.
+  - Las latencias de modelos de este servidor no se han repetido: el vectorizador ocupaba la CPU y las cifras no serían representativas.
 
 ## 0a. Etapa 18 (Claude Code, 2026-12-09): vocabulario abierto de 1449 conceptos y búsqueda en lo que se ve
 
