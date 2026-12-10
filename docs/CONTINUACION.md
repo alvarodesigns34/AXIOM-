@@ -32,7 +32,7 @@ Gasto global contado por el servidor el 2026-12-10 a las 01:50 UTC: **658 058 µ
 Etapa 19 publicada en main el 2026-12-10 (`d579843`) con la batería completa en verde. Incluye T6 1.1.0 (etiquetas corregidas), Edge Function v19, el muestreo adaptativo de vídeo, el agente sin llamadas repetidas, la naturaleza de las hipótesis y la etiqueta de los datos de ejemplo.
 
 1. Cuando el vectorizador termine `train-caja` (`local/t6/vectorizar.log`), entrenar con recortes (`HILOS=1 python3 -I fabrica/entrenamiento/t6/entrenar_vocab.py`) y comparar en B con `eval_publicada.py` contra la 1.1.0. Publicar la 1.2.0 solo si mejora.
-2. Confirmar que la CI de main y el despliegue en GitHub Pages terminan en verde.
+2. ~~Confirmar la CI de main y el despliegue~~ **Hecho (02:10 UTC):** CI de main en verde (verify y publish); GitHub Pages y el borde Cloudflare sirven `t6-vocab-siglip2-1.1.0.json` con el SHA-256 del repositorio (`4a6bc91f…`) y la 1.0.0 ya no se sirve (404). Después se publicó en la rama la coma decimal sistemática (`src/intelligence/es.ts`).
 3. Auditorías pendientes del mandato: latencia y memoria de T4/T5 (con la CPU libre), las 37 funciones y el diseño en iPhone 13, iPad horizontal y escritorio.
 
 ## Reglas que no cambian
