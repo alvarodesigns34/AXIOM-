@@ -62,6 +62,12 @@
 - **Hipótesis con naturaleza explícita:** cada una se marca como predicción estadística, correlación o causa por comprobar, con una frase que explica la diferencia. Las métricas predichas se muestran en español.
 - **Datos de ejemplo distinguibles:** la etiqueta «Ejemplo» aparece en la lista de sesiones, y el agente y el informe saben que no son mediciones del usuario.
 - **Batería de esta etapa:** `npm test` 141/141, E2E Chromium 42 pasan y 2 se omiten (igual que antes), validador y typecheck en verde. WebKit no está disponible en este servidor.
+- **Despliegue verificado (02:10 UTC):** CI de main en verde (verify y publish). GitHub Pages y el borde Cloudflare
+  sirven `t6-vocab-siglip2-1.1.0.json` con el SHA-256 del repositorio (`4a6bc91f…`); la 1.0.0 ya no se sirve.
+- **Después de publicar (en la rama):** el grafo muestra los tipos en español; «Informe IA» pasa a «Informe»; y todo
+  el texto que lee una persona usa coma decimal (`src/intelligence/es.ts`: `num()` y `deci()`, que respeta versiones
+  y fechas). Los datos para Mistral, las coordenadas SVG y el CSS conservan el punto. `npm test` 142/142; E2E 42 pasan
+  y 2 se omiten.
 - **Pendiente (honestidad):**
   - Nada de esta etapa se ha medido en un iPhone 13 ni en un iPad A16 físicos.
   - Las latencias de modelos de este servidor no se han repetido: el vectorizador ocupaba la CPU y las cifras no serían representativas.
