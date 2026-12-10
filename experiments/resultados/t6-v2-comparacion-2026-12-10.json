@@ -1,0 +1,71 @@
+{
+ "fecha": "2026-12-10",
+ "pregunta": "¿Mejora T6 reentrenado con el remuestreo v2 (confianza numérica, solo imágenes con cajas) a la 1.2.0 publicada?",
+ "conjunto": "validación v2 de Open Images (6837 imágenes; 0 ids compartidos con train y 0 casi duplicados con coseno > 0,98), mitad B por huella SHA-256 (no la vio ninguna de las dos cabezas)",
+ "train_v2": {
+  "imagenes": 15631,
+  "cajas": 15937,
+  "mediana_positivos_por_clase": 24,
+  "clases_con_menos_de_5": 87,
+  "nota": "el primer intento perdió 11 357 de 20 116 imágenes (404: el bucket solo sirve las imágenes con cajas); se corrigió datos.py para muestrear solo entre ellas"
+ },
+ "hiperparametros": "los de siempre (LR 0,15, λ 0,002, peso débil 0,15, peso de cajas 0,5), fijados antes de ver B",
+ "imagenes_B": 3437,
+ "clases_evaluables_comunes": 260,
+ "repeticiones": 500,
+ "cabeza_a": {
+  "archivo": "cabeza_vocab_1.2.0.npz",
+  "mAP": 0.8870922141105673,
+  "top1": 0.9695717505634861,
+  "multi_precision": 0.9645582082205267,
+  "multi_cobertura": 0.277844735909252,
+  "etiquetas_por_imagen": 1.7288332848414314
+ },
+ "cabeza_b": {
+  "archivo": "v2_cabeza_vocab.npz",
+  "mAP": 0.8907059591338375,
+  "top1": 0.9716523685192092,
+  "multi_precision": 0.9689171974522293,
+  "multi_cobertura": 0.2696207018787664,
+  "etiquetas_por_imagen": 1.6008146639511203
+ },
+ "diferencia_b_menos_a": {
+  "mAP": {
+   "valor": 0.003613745023270276,
+   "ic95": [
+    -0.0009723682909408808,
+    0.011282002665231364
+   ]
+  },
+  "top1": {
+   "valor": 0.0020806179557231186,
+   "ic95": [
+    -0.004871033298509989,
+    0.00896959645707496
+   ]
+  },
+  "multi_precision": {
+   "valor": 0.004358989231702526,
+   "ic95": [
+    -0.0012537747464074988,
+    0.009061915251214706
+   ]
+  },
+  "multi_cobertura": {
+   "valor": -0.008224034030485605,
+   "ic95": [
+    -0.014049564604921735,
+    -0.0022097733669398556
+   ]
+  },
+  "etiquetas_por_imagen": {
+   "valor": -0.12801862089031113,
+   "ic95": [
+    -0.16310008728542344,
+    -0.09615216758801273
+   ]
+  }
+ },
+ "conclusion": "Sin mejora significativa: mAP +0,004 (IC95 [−0,001, +0,011]), top-1 +0,002 ([−0,005, +0,009]), precisión multietiqueta +0,004 ([−0,001, +0,009]); la cobertura multietiqueta baja 0,008 ([−0,014, −0,002]). No se publica v2; se mantiene la 1.2.0.",
+ "consecuencia_para_1.2.0": "Medida sobre la validación v2 sin sesgo, la 1.2.0 da mAP 0,887 y top-1 97,0 %, en línea con lo publicado (0,878 y 96,3 %): el sesgo de muestreo de datos.py no infló sus métricas de forma apreciable."
+}
