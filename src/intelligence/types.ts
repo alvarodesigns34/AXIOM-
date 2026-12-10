@@ -213,6 +213,8 @@ export interface SessionRecord {
    * Nunca contiene posiciones, cajas, trayectorias ni identificadores.
    */
   people?: import('../perception/people.ts').PeopleBucket[];
+  /** Revisión temporal exhaustiva por Mistral (tramos, memoria y cobertura medible), reanudable por fases. */
+  review?: import('./review.ts').ReviewState;
   updatedAt: number;
   deleted?: boolean;
 }

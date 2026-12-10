@@ -12,6 +12,9 @@ import {applyEnhancement, measureLuma, normalizeLumaGrid, planEnhancement} from 
 import {num} from './es.ts';
 
 /** Tope seguro para persistir un vídeo automáticamente en IndexedDB local (120 MB). */
+/** Duración máxima que se analiza al importar un vídeo (s). */
+export const MAX_IMPORT_SEC = 600;
+
 export const MAX_PERSIST_VIDEO_BYTES = 120 * 1024 * 1024;
 
 /** Caché en memoria de URLs y Blobs ya hidratados desde IndexedDB `media`. */
@@ -323,8 +326,10 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
   }
 
   const totalDur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 1;
+  // Antes se analizaban solo los primeros 30 s y la sesión pasaba a durar 30 s sin avisar: el informe, las preguntas y la
+  // revisión ignoraban el resto. Ahora se analiza el vídeo entero hasta 10 min (más allá, el recorte queda en trimRange).
   const startSec = Math.max(0, Math.min(totalDur - 0.2, options.startSec ?? 0));
-  const endSec = Math.max(startSec + 0.2, Math.min(totalDur, options.endSec ?? Math.min(totalDur, startSec + 30)));
+  const endSec = Math.max(startSec + 0.2, Math.min(totalDur, options.endSec ?? Math.min(totalDur, startSec + MAX_IMPORT_SEC)));
   const fps = Math.min(12, Math.max(3, options.fps ?? 6));
   const step = 1 / fps;
 

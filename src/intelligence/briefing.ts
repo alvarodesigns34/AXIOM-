@@ -62,6 +62,8 @@ export interface IntelligenceBriefing {
   keyframeSource?: 'eventos' | 'video';
   /** Hojas de contacto (mosaicos con marca de tiempo) que vio Mistral. */
   contactSheets?: number;
+  /** Cobertura visual real de la revisión por tramos en la que se basa el informe (si la hubo). */
+  coverage?: import('./review.ts').Coverage;
   /** Lo que se ve en la grabación, descrito a partir de las viñetas y la cronología. */
   sceneDescription?: string;
   /** Capítulos de la grabación, con su tramo exacto. */
@@ -416,6 +418,8 @@ export async function generateFrontierBriefing(
     keyframes?: string[];
     /** Hojas de contacto del vídeo (mosaicos JPEG con la marca de tiempo impresa en cada viñeta), hasta 3. */
     contactSheets?: string[];
+    /** Revisión temporal exhaustiva por tramos (si existe): la síntesis parte de ella y declara su cobertura real. */
+    review?: import('./review.ts').ReviewState;
   },
   caller?: BriefingCaller,
 ): Promise<IntelligenceBriefing> {
@@ -470,6 +474,10 @@ export async function generateFrontierBriefing(
       resumen: (await import('../perception/people.ts')).summarizePeople(focus.people),
       tramos: focus.people.slice(0, 60).map(b => ({desde_s: b.startSec, hasta_s: b.endSec, media: b.mean, max: b.max, densidad: b.density})),
     } : null,
+    revision_temporal: opts.review ? {
+      instrucciones_sintesis: 'Mistral ya revisó la grabación tramo a tramo con memoria. Integra todos los tramos en una visión de conjunto: qué aparece, qué cambia y cuándo, qué aparece y desaparece, relaciones espaciales, movimiento, patrones, anomalías, qué no detectó el sistema local, hipótesis plausibles y qué no puede demostrarse. Cada afirmación con su intervalo. Declara en "uncertainty" el porcentaje de cobertura y los intervalos sin evidencia: no afirmes nada de ellos.',
+      ...(await import('./review.ts')).reviewDigest(opts.review),
+    } : null,
     hojas_de_contacto: sheets.length,
     fotogramas_adjuntos: frames.length,
     orden_imagenes: [
@@ -479,9 +487,10 @@ export async function generateFrontierBriefing(
     origen_fotogramas: fromVideo.length ? 'vídeo grabado en el dispositivo (realzado si había poca luz)' : frames.length ? 'miniaturas de eventos' : 'ninguno',
   };
 
-  const question = (opts.customFocus?.trim())
+  const reviewNote = opts.review ? 'Integra la revisión por tramos («revision_temporal») siguiendo sus «instrucciones_sintesis». ' : '';
+  const question = (opts.customFocus?.trim() ? reviewNote + opts.customFocus.trim() : '')
     || (focus
-      ? `Elabora un informe de inteligencia exhaustivo y verificable sobre «${focus.title}» (escena «${focus.sceneTag}»). ${sheets.length ? 'Mira las hojas de contacto: describe lo que se ve, divide la grabación en capítulos y haz inventario de objetos con su segundo, contrastándolo con la cronología local. ' : ''}${focus.provisional?.length ? 'Confirma o descarta, con el segundo y la imagen que lo prueban, cada observación provisional anotada durante la grabación. ' : ''}Incluye dinámica observada, anomalías citadas al segundo exacto, hipótesis rivales, lagunas de datos y acciones concretas.`
+      ? `${reviewNote}Elabora un informe de inteligencia exhaustivo y verificable sobre «${focus.title}» (escena «${focus.sceneTag}»). ${sheets.length ? 'Mira las hojas de contacto: describe lo que se ve, divide la grabación en capítulos y haz inventario de objetos con su segundo, contrastándolo con la cronología local. ' : ''}${focus.provisional?.length ? 'Confirma o descarta, con el segundo y la imagen que lo prueban, cada observación provisional anotada durante la grabación. ' : ''}Incluye dinámica observada, anomalías citadas al segundo exacto, hipótesis rivales, lagunas de datos y acciones concretas.`
       : 'Elabora un informe de inteligencia ejecutivo y verificable del conjunto de sesiones disponibles.');
 
   const res = await remoteCaller(question, contextPayload, images.length ? images : undefined);
@@ -585,6 +594,7 @@ export async function generateFrontierBriefing(
     evidence: evidence.length ? evidence.slice(0, 16) : local.evidence,
     verification: {score: report.score, label: report.label, unsupported: report.unsupported, droppedMetrics, discardedCitations},
     keyframeSource: fromVideo.length ? 'video' : images.length ? 'eventos' : undefined,
+    ...(opts.review ? {coverage: (await import('./review.ts')).coverageOf(opts.review)} : {}),
   };
 }
 
