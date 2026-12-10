@@ -104,7 +104,8 @@ export function ReviewPanel({session, onJump, onSaved, onSynthesize, canUseCloud
       </div>
       <p class="muted">
         Mistral revisa el vídeo en {firstPass.length} {firstPass.length === 1 ? 'tramo' : 'tramos'}, con un fotograma cada {state.stepSec.toString().replace('.', ',')} s
-        {state.adaptiveFrames ? ` y ${state.adaptiveFrames} más donde hay movimiento` : ''}, y vuelve sobre lo que queda dudoso. Las personas se envían tapadas.
+        {state.adaptiveFrames ? ` y ${state.adaptiveFrames} más donde hay movimiento` : ''}, y vuelve sobre lo que queda dudoso.
+        {state.staticSkipped ? ` Se ahorran ${state.staticSkipped} fotogramas de tramos en los que el dispositivo no midió cambios.` : ''} Las personas se envían tapadas.
       </p>
       <CoverageStrip state={state} cov={cov} onJump={s => onJump(s, 'Tramo de la revisión')} />
       <dl class="cov-stats num">

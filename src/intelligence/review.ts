@@ -45,6 +45,8 @@ export interface ReviewState {
   stepSec: number;
   radiusSec: number;
   adaptiveFrames: number;
+  /** Fotogramas uniformes que no se envían porque la cronología local midió un tramo sin cambios (ahorro de coste). */
+  staticSkipped?: number;
   batches: ReviewBatch[];
   /** Memoria temporal entre tramos: estado de escena que Mistral actualiza en cada uno. */
   memory: string;
@@ -95,7 +97,7 @@ export function stepFor(durationSec: number) {
  * huecos con movimiento o corte de plano según la cronología local (hasta un 20 % extra), agrupados en tramos de
  * FRAMES_PER_BATCH viñetas consecutivas.
  */
-export function planReview(durationSec: number, samples: VideoScanSample[] = [], opts: {stepSec?: number; radiusSec?: number; adaptiveShare?: number} = {}): ReviewState {
+export function planReview(durationSec: number, samples: VideoScanSample[] = [], opts: {stepSec?: number; radiusSec?: number; adaptiveShare?: number; thinStatic?: boolean} = {}): ReviewState {
   const d = Math.max(0.5, durationSec);
   const step = opts.stepSec ?? stepFor(d);
   const n = Math.max(1, Math.round(d / step));
@@ -117,6 +119,26 @@ export function planReview(durationSec: number, samples: VideoScanSample[] = [],
       .filter(m => m.score >= active).sort((a, b) => b.score - a.score).slice(0, budget);
     for (const m of mids) if (!times.has(m.t)) { times.add(m.t); adaptive++; }
   }
+  // Tramos sin cambios: si la cronología local mide, alrededor de varios instantes seguidos, movimiento de fondo, ningún
+  // corte y los mismos objetos, se envía uno de cada tres. Ver un fotograma idéntico tres veces no aporta nada a Mistral.
+  let staticSkipped = 0;
+  if (samples.length >= 6 && opts.thinStatic !== false) {
+    const motions = samples.map(s => s.motion).sort((a, b) => a - b);
+    const calm = Math.min(0.01, Math.max(0.002, (motions[Math.floor(motions.length * 0.3)] ?? 0) * 1.5));
+    const near = (t: number) => samples.filter(s => Math.abs(s.t - t) <= step);
+    const key = (t: number) => near(t).map(s => s.objects.map(([l]) => l).sort().join('|')).join('/');
+    const quiet = (t: number) => { const ns = near(t); return ns.length > 0 && ns.every(s => s.motion <= calm && !s.cut); };
+    let run: number[] = [];
+    const flush = () => {
+      if (run.length >= 3) run.forEach((t, k) => { if (k % 3 !== 0 && k !== run.length - 1) { times.delete(t); staticSkipped++; } });
+      run = [];
+    };
+    for (const t of uniform) {
+      if (quiet(t) && (!run.length || key(t) === key(run[0]!))) run.push(t);
+      else { flush(); if (quiet(t)) run.push(t); }
+    }
+    flush();
+  }
   const all = [...times].sort((a, b) => a - b);
   const batches: ReviewBatch[] = [];
   for (let i = 0; i * FRAMES_PER_BATCH < all.length; i++) {
@@ -125,7 +147,7 @@ export function planReview(durationSec: number, samples: VideoScanSample[] = [],
   }
   const now = Date.now();
   return {version: 1, createdAt: now, updatedAt: now, durationSec: r2(d), stepSec: r2(step), radiusSec: opts.radiusSec ?? 1,
-    adaptiveFrames: adaptive, batches, memory: '', status: 'pendiente'};
+    adaptiveFrames: adaptive, ...(staticSkipped ? {staticSkipped} : {}), batches, memory: '', status: 'pendiente'};
 }
 
 /** Une intervalos solapados. */
@@ -150,9 +172,13 @@ export function coverageOf(state: ReviewState): Coverage {
   const sent = [...new Set(done.flatMap(b => b.sent ?? b.times))].sort((a, b) => a - b);
   const covered = union(sent.map(t => [Math.max(0, t - r), Math.min(d, t + r)] as [number, number]));
   const coveredSec = covered.reduce((a, [x, y]) => a + (y - x), 0);
-  // Representado: cada fotograma visto vale medio paso a cada lado, nunca más que el paso del plan.
-  const half = Math.max(r, state.stepSec / 2);
-  const represented = union(sent.map(t => [Math.max(0, t - half), Math.min(d, t + half)] as [number, number]));
+  // Representado: cada fotograma visto vale la mitad del hueco con sus vecinos, como mucho 2 pasos del plan (un tramo
+  // aclarado por no tener cambios sigue representado; un tramo pendiente o fallido, no).
+  const cap = Math.max(r, state.stepSec * 2);
+  const represented = union(sent.map((t, i) => {
+    const left = i > 0 ? (t - sent[i - 1]!) / 2 : state.stepSec / 2, right = i < sent.length - 1 ? (sent[i + 1]! - t) / 2 : state.stepSec / 2;
+    return [Math.max(0, t - Math.min(cap, Math.max(r, left))), Math.min(d, t + Math.min(cap, Math.max(r, right)))] as [number, number];
+  }));
   const representedSec = represented.reduce((a, [x, y]) => a + (y - x), 0);
   const gaps: [number, number][] = [];
   let cursor = 0;

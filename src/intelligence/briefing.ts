@@ -351,17 +351,19 @@ export function buildLocalBriefing(
     : 'Todavía no hay sesiones grabadas o importadas. Importa un vídeo o graba una observación para generar un informe completo.';
 
   const situationPicture = focus && flow
-    ? deci(`Modo ${flow.privacyMode === 'aggregate' ? 'agregado privado (sin rostros, matrículas ni trayectorias individuales)' : 'seguimiento local de objetos'}. Velocidad media relativa ${flow.meanSpeed} ${flow.speedUnit} (pico ${flow.peakSpeed}), permanencia media ${flow.meanDwellSec} s, paradas detectadas: ${flow.stopsCount}. Grafo activo con ${graph.nodes.length} entidades y ${graph.summary.edges} relaciones verificables.`)
+    ? deci(`${flow.privacyMode === 'aggregate' ? 'Modo privado: solo recuentos, sin guardar a nadie por separado. ' : ''}${flow.speedUnit === 'u/s'
+      ? `Los objetos se movieron a ${flow.meanSpeed} anchos de imagen por segundo de media (máximo ${flow.peakSpeed}); sin una medida de referencia no se puede pasar a km/h.`
+      : `Velocidad media ${flow.meanSpeed} ${flow.speedUnit} (máximo ${flow.peakSpeed}).`} Cada objeto estuvo a la vista ${flow.meanDwellSec} s de media${flow.stopsCount ? ` y hubo ${flow.stopsCount} ${flow.stopsCount === 1 ? 'parada' : 'paradas'}` : ''}.`)
     : 'Sin datos activos.';
 
   const recommendedActions: string[] = [];
   if (focus && !focus.calibrated) {
-    recommendedActions.push('Añade una referencia métrica conocida en la escena para convertir velocidades relativas (u/s) a unidades reales (m/s y km/h).');
+    recommendedActions.push('Para saber velocidades reales (km/h), mide antes algo de tamaño conocido en la escena con «Medir».');
   }
   if (focus && focus.zones.length === 0) {
     recommendedActions.push('Dibuja una línea de cruce o zona de interés y pulsa «Re-analizar» para medir caudales y tiempos de paso exactos sin grabar de nuevo.');
   }
-  recommendedActions.push('Eleva este informe con Mistral Large 4 para sintetizar contexto visual de fotogramas, contrastar hipótesis rivales y detectar patrones sutiles.');
+  recommendedActions.push('Si quieres que alguien mire de verdad las imágenes, pide el informe a Mistral: describe lo que se ve y lo contrasta con estas cifras.');
 
   return {
     id: `brf:${Date.now().toString(36)}`,
@@ -382,7 +384,7 @@ export function buildLocalBriefing(
     confidence: targetSessions.length >= 3 ? 'alta' : targetSessions.length >= 1 ? 'media' : 'baja',
     uncertainty: focus?.captureQuality?.grade === 'baja'
       ? `Calidad de captura baja (${focus.captureQuality.note}); conviene repetir con cámara fija antes de extraer conclusiones causales fuertes.`
-      : 'Informe local basado en métricas deterministas y estadísticas; las explicaciones causales requieren contraste experimental o revisión con Mistral Large 4.',
+      : 'Hecho en el dispositivo con medidas de la grabación. No mira el contenido de las imágenes, así que las causas que propone son solo posibles.',
     evidence: evidence.slice(0, 8),
   };
 }
@@ -616,7 +618,7 @@ export function exportBriefingMarkdown(b: IntelligenceBriefing): string {
     `# ${b.title}`,
     '',
     `- **Generado:** ${new Date(b.createdAt).toLocaleString('es')}`,
-    `- **Motor:** ${b.source === 'mistral_frontier' ? `${b.model ?? 'Mistral Large 4'} (frontera)` : 'Motor analítico local (sin conexión)'}`,
+    `- **Motor:** ${b.source === 'mistral_frontier' ? `${b.model ?? 'Mistral'}` : 'En el dispositivo'}`,
     `- **Confianza:** ${b.confidence}`,
     ...(b.keyframesAttached > 0 ? [`- **Fotogramas clave analizados:** ${b.keyframesAttached}`] : []),
     '',
