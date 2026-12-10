@@ -1,13 +1,54 @@
-# Estado del trabajo (relevo técnico · 2026-12-09)
+# Estado del trabajo (relevo técnico · 2026-12-10)
 
 > **Documento de entrada para cualquier sesión nueva (sin contexto previo).**  
-> **Rama principal y única fuente de producción:** `main` (Etapa 18 por Claude Code).  
+> **Rama principal y única fuente de producción:** `main` (Etapa 19 por Claude Code).  
+> **Relevo entre sesiones de la campaña en curso:** [`docs/CONTINUACION.md`](CONTINUACION.md).  
 > **App publicada:** `https://alvarodesigns34.github.io/AXIOM-/`  
 > **Borde Cloudflare en vivo:** `https://axiom.alvarolago2000.workers.dev/`
 
 ---
 
-## 0. Etapa 18 (Claude Code, 2026-12-09): vocabulario abierto de 1449 conceptos y búsqueda en lo que se ve
+## 0. Etapa 19 (Claude Code, 2026-12-10): campaña de elevación, corrección de etiquetas y Mistral como profesor
+
+- **Error grave encontrado y corregido en las etiquetas de T6.**
+  - Open Images escribe la confianza como `"1"` o `"1.0"`. `fabrica/entrenamiento/t6/datos.py` comparaba `conf == "1"`, así que el 85 % de los positivos verificados (los escritos como `"1.0"`) se trataban como negativos.
+  - Consecuencias: la cabeza **T6 1.0.0 se entrenó con etiquetas erróneas** y **sus métricas publicadas quedan retiradas** (ver la sección 0a). Además, el veto de privacidad (imágenes con personas) se saltaba esas imágenes.
+  - Corrección: comparación numérica, y [`corregir_etiquetas.py`](../fabrica/entrenamiento/t6/corregir_etiquetas.py) reconstruye positivos y negativos.
+  - Veto: **909 imágenes más con personas** retiradas del conjunto y borradas del disco (validation 203, train 706).
+  - Positivos verificados tras la corrección: validation 12 189 → 40 589, train 70 931 → 115 845.
+- **Presupuesto reconciliado.**
+  - El gasto que cuenta el servidor era **0,491184 USD**, no los 0,324 USD documentados: `axiom_reserve` borraba las filas inciertas o fallidas al reintentar, y su coste desaparecía de `axiom_usage` aunque los contadores eran correctos.
+  - La migración [`20261209000003_axiom_v7_campana_auditoria.sql`](../supabase/migrations/20261209000003_axiom_v7_campana_auditoria.sql) crea `axiom_private.usage_archive` (cada reintento se archiva antes de borrarse) y una fila de reconciliación.
+  - Aplica la ampliación autorizada de **1,75 USD**: tope global 2,241184 USD y tope de la fábrica 1,948245 USD.
+- **Mistral como profesor (Fase D), medido.**
+  - Aprendizaje activo: [`profesor_activo.py`](../fabrica/entrenamiento/t6/profesor_activo.py) elige conceptos sin verificar cerca del umbral y mezcla controles ocultos con etiqueta humana.
+  - Puntuación: [`evaluar_profesor.py`](../fabrica/entrenamiento/t6/evaluar_profesor.py) solo cuenta las etiquetas verificadas vigentes.
+  - Resultados en las mismas 32 imágenes de *train*:
+
+    | Profesor | Sensibilidad | Especificidad | Precisión | Coste |
+    |---|---|---|---|---|
+    | Small, 8 imágenes por consulta a 448 px | 0,481 | 0,750 | 0,893 | ≈ 80 µUSD por imagen |
+    | Large 4 con razonamiento bajo, 4 a 640 px | **0,827** | 0,667 | **0,915** | ≈ 2 900 µUSD por imagen |
+
+  - Varios «falsos positivos» de Large 4 son errores de las propias negativas de Open Images: un vagón de tren como «no vehículo terrestre», una fachada como «no edificio».
+  - **Decisión:** las respuestas del profesor no se usan como verdad ni como supervisión. Su precisión medida sigue por debajo de la de la cabeza en clases verificadas, y la ganancia en conceptos sin verificar no se puede medir sin etiquetas humanas.
+  - Gasto de la campaña en la fábrica: **0,166874 USD**. Incluye 0,051288 USD de cuatro intentos de Large 4 que razonaron hasta agotar el máximo de tokens; desde entonces, la fábrica no reintenta cortes por longitud ni errores 4xx.
+- **Servidor:** Edge Function `axiom` **v19** (`axiom-edge-6`). En la fábrica, Large 4 va con `reasoning_effort: low` y 2500 tokens más de margen; el proveedor no admite `none`.
+- **Flujo de coordinación** (fallo #342 y siguientes), arreglado sin reescribir el historial:
+  - el control de carriles compara con `merge-base origin/main` y no con la rama de integración desfasada;
+  - los ONNX de más de 20 MB (dinov2s, dinov2s-T3 y profundidad) se sirven en partes de 15 MB desde el propio origen, con el espejo de Cloudflare como respaldo. Cada parte se verifica con el SHA-256 del fichero completo ([`scripts/dividir-modelo.mjs`](../scripts/dividir-modelo.mjs), `localParts`).
+  - El flujo pasa en verde en la rama (50753a9).
+- **Vídeo.**
+  - Muestreo adaptativo: una segunda pasada mide instantes extra donde hay corte de plano, actividad o cambio de objetos.
+  - El inventario pondera la presencia por el tiempo que representa cada muestra.
+  - Comprobado en Chromium con un WebM generado: un corte en el segundo 4 queda acotado entre 4,0 y 4,5 s (antes, entre 3,5 y 4,5 s).
+- **Agente:** no repite herramientas ya ejecutadas con los mismos argumentos y, si un paso solo repite, el siguiente es el último.
+
+## 0a. Etapa 18 (Claude Code, 2026-12-09): vocabulario abierto de 1449 conceptos y búsqueda en lo que se ve
+
+> **Retractación (2026-12-10):** las métricas de esta sección (mAP 0,654 → 0,696, top-1 67,9 % → 78,5 %, precisión 79,1 %)
+> se midieron con etiquetas corrompidas por el error de `datos.py` descrito en la Etapa 19 y **no son válidas**. Lo mismo vale
+> para la frase de la Fase D y el gasto de 0,324 USD. Se conservan solo como registro histórico.
 
 - **Cabeza T6 entrenada y publicada** ([`public/models/cabezas/t6-vocab-siglip2-1.0.0.json`](../public/models/cabezas/t6-vocab-siglip2-1.0.0.json), 3,1 MB, formato `axiom3-cabeza-2` con su contrato [`coordinacion/contratos/cabeza-vocab.schema.json`](../coordinacion/contratos/cabeza-vocab.schema.json)):
   - 1449 conceptos cotidianos sobre el pooler 768-D de SigLIP 2, sin conceptos de personas.
@@ -98,7 +139,7 @@ Entre el 2026-12-03 y el 2026-12-08, AXIOM evolucionó desde AXIOM 2.0 + fábric
 
 ## 2. Presupuesto, verificación y seguridad al día de hoy
 
-- **Presupuesto Mistral:** tope acumulado autorizado de **1,00 USD** (`1 000 000` micro-USD en Supabase y `coordinacion/presupuesto.json`). Gasto acumulado real verificado el 2026-12-08: **`0,0806 USD` (`80 630` micro-USD)**; saldo disponible: **`0,9194 USD`**. Resto de servicios estrictamente a **0,00 USD**.
+- **Presupuesto Mistral (2026-12-10):** tope global **2,241184 USD** = 0,491184 USD ya gastados antes de la campaña + 1,75 USD autorizados por el propietario el 2026-12-09. La fábrica tiene su propio tope de **1,948245 USD** dentro del global. Gasto de la fábrica verificado: 0,365119 USD acumulados (0,166874 USD en esta campaña). Sin recargas, compras ni suscripciones. Resto de servicios estrictamente a **0,00 USD**.
 - **Seguridad / limpieza:** lo que se documentó como hecho (cuenta temporal `axiom-pruebas@axiom-test.local` deshabilitada) no se cumplía según la base de datos; se corrigió el 2026-12-08 (`external_enabled = false`). Ver la sección 0.
 - **Pruebas automatizadas en verde:**
   - `node scripts/axiom3/validar.mjs` ✓

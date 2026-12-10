@@ -1,4 +1,8 @@
 {
+ "retractacion": {
+  "fecha": "2026-12-10",
+  "motivo": "Etiquetas corrompidas: datos.py comparaba la confianza de Open Images como texto (\"1\") y descartaba los positivos escritos como \"1.0\" (85 % del total). Estas métricas no son válidas; ver docs/ESTADO-CLAUDE.md, Etapa 19."
+ },
  "fecha": "2026-12-09",
  "conceptos": 1449,
  "entrenamiento": {
