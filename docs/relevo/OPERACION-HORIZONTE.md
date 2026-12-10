@@ -388,3 +388,56 @@ y publicación) y coordinación. Para volver atrás, se vuelve a publicar `925fc
 - **Clipstral:** sin evaluar. La Edge no tiene ruta de embeddings y añadirla es otra llamada de pago. Su valor sería la
   búsqueda en vídeo, no el análisis.
 - **Pruebas en iPhone 13 y en iPad A16 físicos:** ninguna.
+
+## 12. Cuarta fase (2026-12-11): estética de iPhone e iPad, inteligencia híbrida y pendientes
+
+**Estética (emulación Chromium; no hay hardware físico).**
+- iPad en vertical: paneles centrados de iPadOS en vez de hojas de iPhone estiradas, e Investigar a ancho completo
+  (antes se quedaba en 430 px y su cabecera se rompía).
+- Informe sin cajas anidadas: las métricas van en rejilla con filetes y en lenguaje llano («Ritmo: constante»,
+  «Datos usados: 1 grabación», velocidades en anchos de imagen por segundo).
+- Objetivos táctiles de 44 pt en la navegación del estudio y tipografía de 16 px en iPad.
+
+**Inteligencia.**
+- **Comprobar con Mistral** (Edge v23, `axiom-edge-9`, modo `verify`).
+  - Funcionamiento: Mistral verifica lo que T6 afirma o casi afirma (banda de 3, 15 candidatos) y lo que ve el detector.
+  - Medido en 80 imágenes de la validación de Open Images, con la verdad verificada por humanos:
+    `experiments/resultados/hibrido-t6-mistral-2026-12-11.json`.
+
+    | | Precisión | Recall | F1 |
+    |---|---|---|---|
+    | T6 sola | 0,969 | 0,130 | 0,229 |
+    | Con verificación | 0,946 | 0,265 | 0,414 |
+
+  - Controles falsos marcados: 3 de 158. Coste: unos 0,0023 USD por imagen.
+  - Está en Escena y en Interpretación. La imagen sale con las personas tapadas; si no se puede tapar, no sale.
+- **Relaciones con el detector real** (`experiments/resultados/relaciones-detector-*.json`).
+  - El cuello de botella es el detector: con umbral 0,4 solo ve los dos objetos en 10 de 46 pares «encima».
+  - Con 0,3 solo para las relaciones, los aciertos pasan de 4 a 7 y los falsos se quedan en 1 de 28.
+- **Foco en pantallas anchas.** Un objeto mayor que el visor (el gato que llena la foto) se ignoraba porque se exigía un
+  IoU > 0,15. Ahora también cuenta si cubre el 60 % del visor.
+
+**Auditoría funcional.**
+- Se añaden E2E de ajustes que persisten tras recargar y de la calibración de Medir. Las pruebas cubren:
+  cámara, enseñar, corregir, investigar, importar y exportar, sin conexión, migración, permisos, accesibilidad y escena.
+- La autenticación y la sincronización tienen pruebas del servidor con PGlite. Su recorrido completo en la app necesita
+  la cuenta del propietario.
+
+**Incidencias de esta fase (dichas tal cual).**
+- En una prueba manual del modo `verify` desde la fábrica se envió una foto de validación con personas pequeñas al fondo
+  **sin tapar**. No se identificó ni se guardó a nadie, pero incumple la regla: la fábrica no tapa. Cualquier prueba
+  futura con personas debe pasar por `anonymizeCanvas`.
+- Un commit sobrescribió por error `test/unit/verify.test.ts` (7 pruebas). Se restauró y el recuento vuelve a 183.
+
+**No resuelto y por qué.**
+- **Vídeos reales continuos:** red bloqueada (ver §11). Hacen falta grabaciones del propietario, un contacto autorizado
+  para Wikimedia o un host permitido.
+- **Reentrenar T6 para sus 87 clases con pocos ejemplos:** no se ha hecho. Exige regenerar unos 8 GB de datos de
+  `local/` y otra campaña de entrenamiento.
+  - Mitigación medida: la verificación con Mistral rescata conceptos que T6 casi afirma.
+  - No se ha medido su efecto específico en esas 87 clases.
+- **Clipstral:** no se ha evaluado. Serviría para buscar en vídeo, no para analizarlo, y exige una ruta nueva de pago en
+  la Edge.
+- **Dispositivos físicos:** sin pruebas.
+- **Presupuesto:** gasto global de 1 440 766 µUSD y margen de **800 418 µUSD**. Se acerca al límite de 0,75 USD, a
+  partir del cual se aplicaría la ampliación acordada a 2,00 USD en total.
