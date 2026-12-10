@@ -22,7 +22,7 @@ export interface ScanOptions {
   detectObjects?: boolean;
   onProgress?: (fraction: number, label: string) => void;
   /** Inyectable en pruebas: detector sobre un lienzo → etiquetas en español (y, opcionalmente, cuántas personas hay). */
-  detector?: (canvas: HTMLCanvasElement) => Promise<{label: string; score: number}[] | {objects: {label: string; score: number}[]; people: number}>;
+  detector?: (canvas: HTMLCanvasElement) => Promise<{label: string; score: number}[] | {objects: {label: string; score: number; box?: import('../core/types.ts').Box}[]; people: number}>;
   /** Muestras extra del refinamiento adaptativo (por defecto el 25 % de las uniformes, hasta 30; 0 lo desactiva). */
   refineSamples?: number;
   /** Inyectable en pruebas: conceptos de escena del fotograma completo (vocabulario abierto). Null = sin vocabulario. */
@@ -202,7 +202,7 @@ async function defaultDetector(canvas: HTMLCanvasElement) {
   const bitmap = await createImageBitmap(canvas);
   const [{detections, people}, {aggregatePeople}] = await Promise.all([detect(bitmap, 8000), import('../perception/people.ts')]);
   return {
-    objects: detections.filter(d => d.score >= 0.4).map(d => ({label: spanishLabel(d.label), score: d.score})),
+    objects: detections.filter(d => d.score >= 0.4).map(d => ({label: spanishLabel(d.label), score: d.score, box: d.box})),
     people: aggregatePeople(people).count,
   };
 }
@@ -275,6 +275,7 @@ export async function scanVideoUrl(url: string, durationHint: number, options: S
     thumbs.set(t, px.slice());
     const objects: [string, number][] = [];
     let peopleHere: number | undefined;
+    let rel: string[] | undefined;
     if (!detectorBroken) {
       try {
         dctx.drawImage(video, 0, 0, det.width, det.height);
@@ -283,7 +284,15 @@ export async function scanVideoUrl(url: string, durationHint: number, options: S
         if (plan.active) { applyEnhancement(img.data, det.width, det.height, plan); dctx.putImageData(img, 0, 0); }
         const raw = await detector(det);
         const found = Array.isArray(raw) ? raw : raw.objects;
-        if (!Array.isArray(raw)) peopleHere = raw.people;
+        if (!Array.isArray(raw)) {
+          peopleHere = raw.people;
+          const boxed = raw.objects.filter((o): o is {label: string; score: number; box: import('../core/types.ts').Box} => Boolean(o.box));
+          if (boxed.length >= 2) {
+            const {sceneRelations, describeRelation} = await import('../perception/relations.ts');
+            const found = sceneRelations(boxed, 4).map(describeRelation);
+            if (found.length) rel = found;
+          }
+        }
         const counts = new Map<string, number>();
         for (const f of found) counts.set(f.label, (counts.get(f.label) ?? 0) + 1);
         objects.push(...[...counts.entries()].sort((a, b) => b[1] - a[1]));
@@ -301,7 +310,7 @@ export async function scanVideoUrl(url: string, durationHint: number, options: S
       }
     }
     return {t, luma: Number((luma / count).toFixed(3)), motion: Number(motion.toFixed(4)), objects, cut: motion > 0.22,
-      ...(scene?.length ? {scene} : {}), ...(peopleHere !== undefined ? {people: peopleHere} : {})};
+      ...(scene?.length ? {scene} : {}), ...(peopleHere !== undefined ? {people: peopleHere} : {}), ...(rel ? {rel} : {})};
   };
   const refineBudget = Math.max(0, Math.min(options.refineSamples ?? Math.round(n * 0.25), 30));
   const uniformShare = refineBudget ? 0.7 : 0.8;
@@ -452,7 +461,7 @@ export function scanForModel(scan: VideoScan) {
     tramos: scan.segments.slice(0, 40).map(s => ({desde_s: s.startSec, hasta_s: s.endSec, tipo: s.kind})),
     inventario: scan.inventory.slice(0, 25).map(i => ({objeto: i.label, primera_s: i.firstSec, ultima_s: i.lastSec, presencia: i.presence, max_simultaneos: i.maxCount})),
     cronologia: scan.samples.map(s => ({t: s.t, luz: s.luma, mov: s.motion, ...(s.objects.length ? {obj: s.objects.map(([l, c]) => c > 1 ? `${l}×${c}` : l).join(', ')} : {}),
-      ...(s.scene?.length ? {escena: s.scene.join(', ')} : {}), ...(s.people ? {personas: s.people} : {}), ...(s.cut ? {corte: true} : {})})),
+      ...(s.scene?.length ? {escena: s.scene.join(', ')} : {}), ...(s.people ? {personas: s.people} : {}), ...(s.rel?.length ? {rel: s.rel.join('; ')} : {}), ...(s.cut ? {corte: true} : {})})),
   };
 }
 

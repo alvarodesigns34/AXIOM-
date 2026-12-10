@@ -1,0 +1,116 @@
+{
+ "banco": "Open Images V7 validación, relaciones visuales sin personas: 584 pares para ajustar (A), 650 para informar (B)",
+ "parametros_elegidos_en_A": {
+  "dentro": 0.95,
+  "ratio": 0.7,
+  "solape": 0.7,
+  "hueco": 0.05,
+  "penetra": 0.5,
+  "alto": 0.7,
+  "semantica": true
+ },
+ "resultados_B": {
+  "encima_de": {
+   "n": 119,
+   "precision": 0.595,
+   "recall": 0.79,
+   "f1": 0.679
+  },
+  "contiene": {
+   "n": 263,
+   "precision": 1.0,
+   "recall": 0.479,
+   "f1": 0.648
+  },
+  "dentro_de": {
+   "n": 5,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "debajo_de": {
+   "n": 3,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  }
+ },
+ "solo_geometria_B": {
+  "encima_de": {
+   "n": 119,
+   "precision": 0.276,
+   "recall": 0.067,
+   "f1": 0.108
+  },
+  "contiene": {
+   "n": 263,
+   "precision": 0.971,
+   "recall": 0.502,
+   "f1": 0.662
+  },
+  "dentro_de": {
+   "n": 5,
+   "precision": 0.017,
+   "recall": 1.0,
+   "f1": 0.033
+  },
+  "debajo_de": {
+   "n": 3,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  }
+ },
+ "ic95_precision_B": {
+  "encima_de": [
+   0.518,
+   0.669
+  ],
+  "contiene": [
+   1.0,
+   1.0
+  ],
+  "dentro_de": [
+   1.0,
+   1.0
+  ]
+ },
+ "confusion_B": {
+  "encima_de": {
+   "encima_de": 94,
+   "contiene": 0,
+   "dentro_de": 0,
+   "debajo_de": 0,
+   "otra": 25
+  },
+  "contiene": {
+   "encima_de": 0,
+   "contiene": 126,
+   "dentro_de": 0,
+   "debajo_de": 12,
+   "otra": 125
+  },
+  "dentro_de": {
+   "encima_de": 0,
+   "contiene": 0,
+   "dentro_de": 5,
+   "debajo_de": 0,
+   "otra": 0
+  },
+  "debajo_de": {
+   "encima_de": 0,
+   "contiene": 0,
+   "dentro_de": 0,
+   "debajo_de": 0,
+   "otra": 3
+  },
+  "otra": {
+   "encima_de": 64,
+   "contiene": 0,
+   "dentro_de": 0,
+   "debajo_de": 7,
+   "otra": 189
+  }
+ },
+ "nota": "Solo geometría 2D de cajas verdaderas; con cajas del detector el resultado será peor. «otra» agrupa relaciones no espaciales (at, hang, plays…)."
+}

@@ -198,7 +198,7 @@ function localSlice(session: SessionRecord, a: number, b: number) {
     t: s.t, mov: s.motion, luz: s.luma,
     ...(s.objects.length ? {obj: s.objects.map(([l, c]) => (c > 1 ? `${l}×${c}` : l)).join(', ')} : {}),
     ...(s.scene?.length ? {escena: s.scene.join(', ')} : {}),
-    ...(s.people ? {personas: s.people} : {}), ...(s.cut ? {corte: true} : {}),
+    ...(s.people ? {personas: s.people} : {}), ...(s.rel?.length ? {rel: s.rel.join('; ')} : {}), ...(s.cut ? {corte: true} : {}),
   }));
 }
 
