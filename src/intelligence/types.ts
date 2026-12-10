@@ -260,6 +260,11 @@ export interface HypothesisRecord {
   statement: string;
   source: 'axiom' | 'mistral' | 'user';
   status: 'open' | 'supported' | 'refuted' | 'inconclusive';
+  /**
+   * Naturaleza de la afirmación: rango esperado a partir de lo medido (predicción estadística), asociación entre dos
+   * variables (correlación, no causa) o explicación de un mecanismo que solo una intervención controlada confirmaría.
+   */
+  kind?: 'prediccion' | 'correlacion' | 'causal';
   evidenceSessionIds: string[];
   prediction?: {
     metric: 'speed' | 'period' | 'transit_time' | 'anomaly_count' | 'lateral_drift';

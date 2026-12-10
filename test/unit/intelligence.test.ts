@@ -97,6 +97,10 @@ test('hipótesis, predicciones y ciclo de mejora recurrente con re-escaneo retro
   const demo = buildDemoBundle();
   const patterns = discoverPatterns(demo.sessions, demo.sources, []);
   assert.ok(patterns.length >= 1);
+  // Cada patrón declara su naturaleza: predicción, correlación o causa por comprobar; nunca se presentan igual.
+  assert.ok(patterns.every(p => p.kind === 'prediccion' || p.kind === 'correlacion' || p.kind === 'causal'));
+  assert.ok(patterns.filter(p => p.prediction).every(p => p.kind !== 'correlacion'), 'una correlación no lleva rango predicho');
+  for (const p of patterns.filter(x => x.kind === 'correlacion')) assert.equal(p.prediction, undefined);
   const evalRes = evaluateHypothesesAgainstSession(demo.hypotheses, demo.sessions[3]!);
   assert.equal(evalRes.evaluated.length, 1);
   assert.equal(evalRes.evaluated[0]!.matched, false, 'el ensayo con freno anómalo refuta el rango sin roce');
