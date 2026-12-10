@@ -33,9 +33,8 @@ export interface GlobalShift {
    */
   alignment: number;
   /**
-   * 0..1: fracción de bloques de una rejilla 3×3 con textura propia. Un desplazamiento global solo representa a la
-   * cámara si la textura cubre buena parte del encuadre; si se concentra en un objeto (fondo liso), el «mejor
-   * desplazamiento» sigue al objeto y no a la cámara.
+   * −1..1: bloques que respaldan el desplazamiento menos los que lo contradicen, en novenos (ver `blockSupport`).
+   * Si la textura quieta del fondo lo contradice, el «mejor desplazamiento» sigue a un objeto y no a la cámara.
    */
   spread?: number;
 }
@@ -46,25 +45,38 @@ export const MAX_ALIGNMENT = 0.42;
 /** Por debajo de esta desviación típica de luminancia (0..255) la imagen es demasiado uniforme para medir. */
 const MIN_TEXTURE = 4;
 
-/** Mínimo de `spread` para atribuir un desplazamiento a la cámara (5 de 9 bloques con textura). */
-export const MIN_SPREAD = 5 / 9;
-/** Gradiente mínimo (0..255) para que una celda cuente como textura, y celdas texturadas mínimas por bloque. */
-const GRAD = 8;
-const CELLS_PER_BLOCK = 2;
-
-/** Fracción de bloques 3×3 con al menos CELLS_PER_BLOCK celdas de gradiente apreciable. */
-export function textureSpread(a: Float32Array, w: number, h: number): number {
-  const counts = new Uint16Array(9);
-  for (let y = 0; y < h - 1; y++) {
-    for (let x = 0; x < w - 1; x++) {
-      const i = y * w + x;
-      const g = Math.abs(a[i + 1]! - a[i]!) + Math.abs(a[i + w]! - a[i]!);
-      if (g >= GRAD) counts[Math.min(2, Math.floor((y * 3) / h)) * 3 + Math.min(2, Math.floor((x * 3) / w))]!++;
+/**
+ * Respaldo del desplazamiento por bloques (rejilla 3×3 sobre el fotograma nuevo). En cada bloque, desplazar puede
+ * mejorar el error (lo respalda: contenido que se movió con la cámara), empeorarlo (lo contradice: textura que
+ * siguió quieta, típico de un objeto que se mueve sobre un fondo fijo) o no cambiarlo (bloque sin información: cielo,
+ * pared lisa o ruido del sensor). Devuelve `support - contradict` en novenos: > 0 cuando lo respaldan más bloques de
+ * los que lo contradicen.
+ *
+ * Límite conocido: con un fondo totalmente liso, un objeto que se mueve y un paneo sobre una escena casi sin textura
+ * son indistinguibles en la imagen; ahí no hay bloques que contradigan y se interpreta como movimiento de cámara.
+ */
+export function blockSupport(a: Float32Array, b: Float32Array, w: number, h: number, sx: number, sy: number): number {
+  const still = new Float64Array(9), moved = new Float64Array(9), n = new Uint32Array(9);
+  const x0 = Math.max(0, sx), x1 = Math.min(w, w + sx);
+  const y0 = Math.max(0, sy), y1 = Math.min(h, h + sy);
+  for (let y = y0; y < y1; y++) {
+    const by = Math.min(2, Math.floor((y * 3) / h)) * 3;
+    for (let x = x0; x < x1; x++) {
+      const k = by + Math.min(2, Math.floor((x * 3) / w));
+      const v = b[y * w + x]!;
+      still[k] = still[k]! + Math.abs(v - a[y * w + x]!);
+      moved[k] = moved[k]! + Math.abs(v - a[(y - sy) * w + x - sx]!);
+      n[k] = n[k]! + 1;
     }
   }
-  let n = 0;
-  for (const c of counts) if (c >= CELLS_PER_BLOCK) n++;
-  return n / 9;
+  let net = 0;
+  for (let k = 0; k < 9; k++) {
+    if (n[k]! < 4) continue;
+    const es = still[k]! / n[k]!, em = moved[k]! / n[k]!;
+    if (em < es * 0.8 && es - em > 0.5) net++;
+    else if (em > es * 1.25 && em - es > 0.5) net--;
+  }
+  return net / 9;
 }
 
 function centered(g: LumaGrid): Float32Array {
@@ -148,9 +160,9 @@ export function estimateGlobalShift(prev: LumaGrid, next: LumaGrid, maxShift = 0
   const sx = moved ? fine.sx + sub(sad(a, b, w, h, fine.sx - 1, fine.sy), fine.err, sad(a, b, w, h, fine.sx + 1, fine.sy)) : 0;
   const sy = moved ? fine.sy + sub(sad(a, b, w, h, fine.sx, fine.sy - 1), fine.err, sad(a, b, w, h, fine.sx, fine.sy + 1)) : 0;
   // Confianza: mejora relativa del error al desplazar. Una escena que cambia sin moverse la cámara no mejora.
-  // Sin textura repartida por el encuadre, el desplazamiento no se atribuye a la cámara (confianza 0).
-  const spread = Math.min(textureSpread(a, w, h), textureSpread(b, w, h));
-  const confidence = still > 1e-6 && moved && spread >= MIN_SPREAD ? Math.max(0, Math.min(1, (still - err) / still)) : 0;
+  // Si lo contradicen tantos bloques como lo respaldan (fondo quieto con textura), no es la cámara (confianza 0).
+  const spread = moved ? blockSupport(a, b, w, h, fine.sx, fine.sy) : 0;
+  const confidence = still > 1e-6 && moved && spread > 0 ? Math.max(0, Math.min(1, (still - err) / still)) : 0;
   return {dx: sx / w, dy: sy / h, residual: err, residualStill: still, confidence, alignment: err / textura, spread};
 }
 

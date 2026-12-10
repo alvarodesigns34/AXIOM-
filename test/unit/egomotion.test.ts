@@ -84,14 +84,32 @@ test('egomovimiento: el fondo desplazado con la cámara coincide con el fotogram
   assert.ok(antes / movido.length > 5, `error sin desplazar ${antes / movido.length}`);
 });
 
-test('egomovimiento: un objeto que se mueve sobre fondo liso no se toma por paneo', () => {
-  // Caso real de la cámara simulada: fondo uniforme y un rectángulo claro que se desplaza; la única textura es el objeto.
+test('egomovimiento: un objeto muy contrastado sobre un fondo quieto con textura no es un paneo', () => {
+  // Objeto del tamaño de un bloque, mucho más contrastado que el fondo: el fondo quieto contradice el desplazamiento.
+  const f = mundo(5);
+  const marco = (ox: number): LumaGrid => {
+    const g = ventana(f, 0, 0);
+    for (let y = 12; y < 24; y++) for (let x = 18 + ox; x < 32 + ox; x++) g.data[y * 48 + x] = (x - ox) % 4 < 2 ? 240 : 20;
+    return g;
+  };
+  const s = estimateGlobalShift(marco(0), marco(3));
+  assert.equal(isCameraMotion(s, 48, 36), false, `respaldo neto ${s.spread}, confianza ${s.confidence}`);
+});
+
+test('egomovimiento: límite conocido, con fondo totalmente liso un objeto aislado se lee como paneo', () => {
+  // Sin ningún bloque que contradiga, imagen y paneo son indistinguibles: se documenta, no se oculta.
   const marco = (ox: number): LumaGrid => {
     const data = new Float32Array(48 * 36).fill(110);
     for (let y = 13; y < 20; y++) for (let x = 6 + ox; x < 15 + ox; x++) data[y * 48 + x] = 225;
     return {w: 48, h: 36, data};
   };
   const s = estimateGlobalShift(marco(0), marco(2));
-  assert.ok((s.spread ?? 1) < 5 / 9, `cobertura ${s.spread}`);
-  assert.equal(isCameraMotion(s, 48, 36), false);
+  assert.ok((s.spread ?? 0) > 0);
+});
+
+test('egomovimiento: un paneo sobre textura suave (cielo, desenfoque) sí se reconoce', () => {
+  // Gradiente lento con ondulación débil: |gradiente| < 4 niveles por celda en casi todo el encuadre.
+  const suave = (x: number, y: number) => 90 + x * 1.2 + y * 0.8 + 3 * Math.sin(x * 0.35) * Math.cos(y * 0.3);
+  const s = estimateGlobalShift(ventana(suave, 0, 0), ventana(suave, 3, 0));
+  assert.ok(isCameraMotion(s, 48, 36), `respaldo ${s.spread}, confianza ${s.confidence}, alineamiento ${s.alignment}`);
 });

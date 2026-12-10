@@ -936,3 +936,11 @@ p.warn { color: var(--accent); font-size: 13px; line-height: 1.45; margin: 4px 0
 .claim[data-kind="hipotesis"] .claim-kind, .claim[data-kind="prediccion"] .claim-kind { border-style: dashed; }
 .status[data-verdict="descartada"] { color: #b3261e; }
 @media (max-width: 480px) { .chapter-btn { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Preguntas sobre una grabación */
+.ask-recording .ask-turn { padding: 12px 0; border-top: 1px solid var(--hairline); }
+.ask-recording .ask-turn:first-of-type { border-top: 0; }
+.ask-recording .ask-q { margin: 0 0 4px; font-size: 14.5px; }
+.ask-recording .ask-a { margin: 0 0 6px; line-height: 1.55; }
+.ask-recording .ask-findings { margin: 0 0 8px; padding-left: 18px; font-size: 13.5px; color: var(--ink-muted); }
+.ask-recording form { margin-top: 12px; }
