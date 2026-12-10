@@ -323,3 +323,15 @@ Open Images photos with known ground truth; **a single case, not conclusive**):
 **Budget after the session** (queried in Supabase): global spend 1 084 781 µUSD; headroom **1 156 403 µUSD**;
 0 reservations. This session spent 373 807 µUSD, all on the two real review runs: the first one exposed the 30 s
 truncation on import. The headroom is still above 0.75 USD, so no extension applies.
+
+**Publicado en `main`**: `9f11550`, por avance rápido desde `925fc46`. La CI de GitHub quedó en verde: AXIOM (verificación
+y publicación) y coordinación. Para volver atrás, se vuelve a publicar `925fc46` y se despliega la Edge v21 desde git.
+
+**Siguientes pasos por impacto:**
+1. iPad y escritorio con distribuciones propias (el escritorio ancho sigue desaprovechado).
+2. Rediseñar el HUD de la cámara y el informe.
+3. Revisar el ruido de eventos con una escena casi fija.
+4. Arreglar el toque en la etiqueta del foco.
+5. Auditar Enseñar, el agente, la sincronización y el laboratorio.
+6. Ampliar el banco de vídeo con grabaciones reales y más casos (ahora hay n = 1).
+7. Usar Mistral para analizar fallos de T6 en sus 87 clases con pocos positivos.

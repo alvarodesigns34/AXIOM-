@@ -56,3 +56,9 @@ adaptador de CORe50), no un fallo.
 
 El resto de funciones (Enseñar, Evolución, Laboratorio, agente, reglas, CSV, sincronización…) está cubierto por la
 batería existente (175 pruebas unitarias, 42 E2E). Su auditoría detallada queda en la lista de pendientes del relevo.
+
+## Antes y después (hojas de contacto, emulación)
+
+Están en [`capturas/`](capturas/). Antes: `antes-*.jpg` (`925fc46`). Después: `despues-*.jpg` (`9f11550`). En el
+«después» los seis perfiles no tienen desbordamiento horizontal. El único paso que falla en todos es tocar la etiqueta
+del foco (hallazgo 9, pendiente).
