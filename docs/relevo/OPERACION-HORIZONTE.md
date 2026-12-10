@@ -339,3 +339,52 @@ y publicación) y coordinación. Para volver atrás, se vuelve a publicar `925fc
 5. Auditar Enseñar, el agente, la sincronización y el laboratorio.
 6. Ampliar el banco de vídeo con grabaciones reales y más casos (ahora hay n = 1).
 7. Usar Mistral para analizar fallos de T6 en sus 87 clases con pocos positivos.
+
+## 11. Tercera fase (2026-12-11): inteligencia, validación y producto
+
+**Estado inicial comprobado.**
+- `main` en `58cfcd7`. Producción servía la misma build que el repositorio.
+- Presupuesto: gasto global 1 084 781 µUSD, margen 1 156 403 µUSD y 0 reservas.
+- El saldo real de la cuenta de Mistral no se puede consultar desde aquí: no hay un punto de la API accesible con la clave
+  del servidor. No se confunde con el presupuesto interno.
+
+**Hecho y validado (emulación Chromium salvo que se diga otra cosa).**
+- **Estética.** Se retira el tema oscuro, que al propietario le pareció peor, y se vuelve a la base clara.
+  - Barra de Investigar en 3×2 en iPhone.
+  - Textos sin frases grandilocuentes ni jerga.
+  - Accesibilidad: axe WCAG 2.2 AA sin infracciones en la batería E2E.
+- **Cobertura honesta de la revisión.** Ya no se dice «100 %». Se separan:
+  - la duración;
+  - el tiempo representado por los tramos;
+  - los fotogramas vistos;
+  - la cobertura estimada (±0,5 s por fotograma);
+  - el hueco máximo;
+  - los intervalos sin analizar.
+  Con un fotograma cada 1,5 s, la cobertura estimada es del 67 % (prueba unitaria).
+- **Selección de fotogramas.** Los tramos sin cambios según la cronología local se aclaran (1 de cada 3, hueco máximo de
+  3 s) y se declara el ahorro.
+- **Modo foto.** La etiqueta del detector no se podía tocar por dos motivos: era texto inerte y quedaba bajo el panel
+  inferior. Corregido, con una prueba E2E nueva (`test/e2e/etiqueta.spec.ts`).
+- **Eventos en escenas quietas** (20 s, `experiments/resultados/eventos-escena-quieta-2026-12-11.json`):
+  - tráfico: de 78 eventos y 30 trayectorias a 1 evento y 10;
+  - gato: de 6 eventos a 1.
+- **Relaciones espaciales locales** (`src/perception/relations.ts`, `experiments/resultados/relaciones-espaciales-2026-12-11.json`):
+  - evaluadas con las relaciones anotadas de la validación de Open Images, mitad A para ajustar y mitad B para informar;
+  - «encima de»: F1 de 0,11 a 0,68 (precisión 0,60, por eso se muestra como «probable»);
+  - «contiene»: precisión 1,00 y recall 0,48;
+  - se ven en la hoja Escena y van en la cronología del vídeo.
+
+**Pendiente y por qué.**
+- **Validación con vídeos reales continuos: bloqueada.**
+  - Los hosts de vídeos libres están fuera de la lista de red permitida.
+  - Wikimedia (el único permitido) devuelve 429 a las descargas: su política pide un contacto en el identificador del
+    cliente, y no se envían datos del propietario sin permiso.
+  - Alternativas:
+    - que el propietario grabe 3–4 vídeos reales con la app y los deje en `local/` o en el dispositivo;
+    - o que autorice un contacto para Wikimedia o un host adicional.
+- **Relaciones con las cajas del detector** (no las verdaderas): sin medir.
+- **T6, 87 clases con menos de 5 positivos:** sin avance. Los datos de `local/` no se transfirieron y regenerarlos exige
+  descargar unos 8 GB de Open Images.
+- **Clipstral:** sin evaluar. La Edge no tiene ruta de embeddings y añadirla es otra llamada de pago. Su valor sería la
+  búsqueda en vídeo, no el análisis.
+- **Pruebas en iPhone 13 y en iPad A16 físicos:** ninguna.
