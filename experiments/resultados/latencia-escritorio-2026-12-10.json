@@ -1,0 +1,64 @@
+{
+  "fecha": "2026-12-10T02:44:13.548Z",
+  "motor": "onnxruntime-web WASM, 1 hilo (mismo motor que la PWA)",
+  "equipo": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nucleos": 4,
+    "memoria_gb": 16.9
+  },
+  "nota_honesta": "Servidor Linux sin GPU con Chromium de escritorio. No son cifras de iPhone 13 ni de iPad A16: esas deben medirse en los dispositivos.",
+  "resultados": {
+    "chromium_escritorio_linux": {
+      "dinov2s-q8 (T4 base)": {
+        "ok": true,
+        "bytes": 24446700,
+        "mb": 24.45,
+        "fetchMs": 68,
+        "initMs": 562,
+        "warmupMs": 444,
+        "p50Ms": 319,
+        "p90Ms": 331,
+        "outDims": [
+          1,
+          257,
+          384
+        ],
+        "jsHeapMbBefore": 2,
+        "jsHeapMbAfter": 34
+      },
+      "dinov2s-t3-q8 (T4 v3, 90 categorías)": {
+        "ok": true,
+        "bytes": 23124481,
+        "mb": 23.12,
+        "fetchMs": 60,
+        "initMs": 617,
+        "warmupMs": 1382,
+        "p50Ms": 533,
+        "p90Ms": 546,
+        "outDims": [
+          1,
+          257,
+          384
+        ],
+        "jsHeapMbBefore": 2,
+        "jsHeapMbAfter": 34
+      },
+      "siglip2-b16-q4 (T5 y T6)": {
+        "ok": true,
+        "bytes": 63211872,
+        "mb": 63.21,
+        "fetchMs": 178,
+        "initMs": 574,
+        "warmupMs": 4087,
+        "p50Ms": 1537,
+        "p90Ms": 1570,
+        "outDims": [
+          1,
+          768
+        ],
+        "jsHeapMbBefore": 2,
+        "jsHeapMbAfter": 68
+      }
+    }
+  }
+}
