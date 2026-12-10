@@ -1,14 +1,58 @@
 # Estado del trabajo (relevo técnico · 2026-12-10)
 
 > **Documento de entrada para cualquier sesión nueva (sin contexto previo).**  
-> **Rama principal y única fuente de producción:** `main` (Etapa 19 por Claude Code).  
+> **Rama principal y única fuente de producción:** `main` (Etapa 20 por Claude Code).  
 > **Relevo entre sesiones de la campaña en curso:** [`docs/CONTINUACION.md`](CONTINUACION.md).  
 > **App publicada:** `https://alvarodesigns34.github.io/AXIOM-/`  
 > **Borde Cloudflare en vivo:** `https://axiom.alvarolago2000.workers.dev/`
 
 ---
 
-## 0. Etapa 19 (Claude Code, 2026-12-10): campaña de elevación, corrección de etiquetas y Mistral como profesor
+## 0. Etapa 20 (Claude Code, 2026-12-10): movimiento, análisis progresivo, afirmaciones verificables y preguntas sobre la grabación
+
+- **Movimiento de cámara frente a movimiento de objetos** (`src/perception/egomotion.ts`):
+  - El desplazamiento global solo cuenta como paneo si lo respalda la mayoría neta de una rejilla de 3×3 bloques: los que mejoran con el desplazamiento menos los que empeoran (`blockSupport`).
+  - Banco de fotos sin cambios: desarrollo F1 0,964; validación P 1,0, R 0,95, F1 0,974.
+  - Barrido sintético (`experiments/movimiento/barrido_objeto.mts`): con un objeto grande moviéndose sobre un fondo fijo con textura, 0 de 360 paneos falsos, frente a 1 sin la regla. **Efecto pequeño.**
+  - Banco de 24 vídeos deterministas:
+    - escenas con «paneo y objeto»: pistas espurias 11 → 11,25;
+    - escena de cámara fija: cobertura 0,989 → 0,985.
+    - Sin mejora significativa en vídeo; detalle en `experiments/resultados/movimiento-egomovimiento-2026-12-10.json`.
+  - **Límite conocido:** un objeto sobre un fondo totalmente uniforme se sigue leyendo como paneo.
+  - No se calculan velocidades físicas a partir de píxeles.
+- **Análisis progresivo durante la grabación** (`src/intelligence/progressive.ts`, `observer.ts`):
+  - Libro local de observaciones provisionales, sin coste: conceptos con al menos 2 apoyos y p ≥ 0,5, y movimiento de cámara.
+  - El HUD muestra hasta 3, marcadas «Provisional».
+  - Opción desactivada por defecto: «Lectura de Mistral durante la grabación» (`livecheck.ts`):
+    - como máximo 2 llamadas, la primera a los 20 s y separadas por al menos 60 s;
+    - comprueba el presupuesto antes de llamar;
+    - envía un fotograma clave solo en modo personal, nunca en Calle agregada.
+  - El informe final revisa cada provisional como confirmada, descartada o sin datos.
+- **Informe con afirmaciones tipadas:**
+  - Hasta 8 afirmaciones, cada una de tipo observación, inferencia, hipótesis, predicción o confirmado, con su intervalo en segundos y su evidencia.
+  - AXIOM comprueba el intervalo y las cifras; un «confirmado» sin respaldo baja a «inferencia».
+  - Se exporta en Markdown y HTML.
+- **Preguntas sobre una grabación ya analizada** (`askvideo.ts`, `AskRecording.tsx`):
+  - responde con citas a segundos concretos (que saltan al vídeo) y marca las cifras sin respaldo;
+  - no envía imágenes.
+- **Servidor:** Edge Function `axiom` **v21** (`axiom-edge-7`):
+  - el esquema del informe añade `claims` y `provisional_review`; las respuestas antiguas siguen siendo válidas;
+  - tope de 10 000 tokens en los informes.
+  - Prueba real desde la fábrica con una grabación real de 15,7 s, a 43 073 µUSD:
+    - 8 afirmaciones bien tipadas;
+    - descartó la provisional falsa puesta a propósito («piano»);
+    - corrigió una detección local («camión» → coche aplastado);
+    - usó 8 147 tokens de salida, por eso el margen.
+- **T6 v2** (en curso):
+  - Remuestreo sin el sesgo de confianza de `datos.py`.
+  - La validación ya está vectorizada; falta terminar de descargar el conjunto de entrenamiento, comprobar la contaminación (ids y casi duplicados), reentrenar y comparar con intervalos de confianza.
+  - Las métricas de la 1.2.0 se midieron sobre una mitad B sesgada.
+- **Sin probar todavía:**
+  - la lectura en directo y las preguntas sobre la grabación con una sesión real de la app; solo se han probado con simulaciones y desde la fábrica;
+  - nada de esta etapa se ha probado en un iPhone o iPad físico.
+- **Batería:** validar, tsc, 165 pruebas unitarias, 12 heredadas, build y E2E (42 pasan, 2 omitidas por diseño). Todo en verde.
+
+## 0a. Etapa 19 (Claude Code, 2026-12-10): campaña de elevación, corrección de etiquetas y Mistral como profesor
 
 - **Error grave encontrado y corregido en las etiquetas de T6.**
   - Open Images escribe la confianza como `"1"` o `"1.0"`. `fabrica/entrenamiento/t6/datos.py` comparaba `conf == "1"`, así que el 85 % de los positivos verificados (los escritos como `"1.0"`) se trataban como negativos.
@@ -103,7 +147,7 @@
     de antigravity: recuantizar en dinámico (`MatMulInteger`) y verificar la paridad del coseno (≥ 0,999) y la
     precisión de su cabeza antes de sustituirlo. No se ha cambiado: el modelo y su cabeza calibrada son de ese carril.
 
-## 0a. Etapa 18 (Claude Code, 2026-12-09): vocabulario abierto de 1449 conceptos y búsqueda en lo que se ve
+## 0b. Etapa 18 (Claude Code, 2026-12-09): vocabulario abierto de 1449 conceptos y búsqueda en lo que se ve
 
 > **Retractación (2026-12-10):** las métricas de esta sección (mAP 0,654 → 0,696, top-1 67,9 % → 78,5 %, precisión 79,1 %)
 > se midieron con etiquetas corrompidas por el error de `datos.py` descrito en la Etapa 19 y **no son válidas**. Lo mismo vale
@@ -143,7 +187,7 @@
   - Nada de esto se ha medido en un iPad A16 ni en un iPhone 13 físicos: ni la latencia de SigLIP 2 ni la del etiquetado de grabaciones.
   - ~~La vectorización de recortes de cajas sigue en curso.~~ Terminada: la 1.2.0 se entrena con recortes (Etapa 19).
 
-## 0b. Etapa 17 (Claude Code, 2026-12-09): portada nueva y Mistral que ve las grabaciones
+## 0c. Etapa 17 (Claude Code, 2026-12-09): portada nueva y Mistral que ve las grabaciones
 
 - **Portada rediseñada (Fase A):** la pantalla de inicio es ahora el archivo de observaciones: «Tus observaciones», un visor oscuro «Abrir cámara» como único gesto, acciones «Usar una foto» e «Investigar», lista de recientes que abre el informe de cada grabación y la memoria con acceso a Evolución. La barra superior solo aparece con la cámara activa (botón «Inicio»). Neutros `#f5f5f7` / `#1d1d1f` y un único acento `#0066cc`; cristal solo sobre la cámara.
 - **Escáner de grabaciones en el dispositivo (0 USD)** ([`src/intelligence/videoscan.ts`](../src/intelligence/videoscan.ts)): al detener una grabación se recorre el vídeo (~1 muestra/s) con luz, movimiento, cortes de plano y objetos (EfficientDet sin personas) → cronología, tramos e inventario guardados en la sesión. Genera **hojas de contacto** (mosaicos ≤ 1024 px con la marca de tiempo impresa en cada viñeta) y fotogramas sueltos para el agente.
@@ -155,7 +199,7 @@
 - **Gasto Mistral acumulado a 2026-12-09:** **0,324 USD** de 1,00 USD; de ellos, 0,198 USD en la fábrica (0,078 USD de vocabulario y 0,120 USD de pruebas de informe y agente).
 - **Pendiente (honestidad):** nada de esto se ha medido aún en un iPad A16 ni en un iPhone 13 físicos. El entrenamiento de vocabulario abierto con SigLIP 2 (Fase C) está en curso y todavía no está publicado.
 
-## 0c. Etapa 16 (Claude Code, 2026-12-08): estética, HUD, Grabar, noche e inteligencia verificada
+## 0d. Etapa 16 (Claude Code, 2026-12-08): estética, HUD, Grabar, noche e inteligencia verificada
 
 - **Visor estilo Cámara de iOS:** selector **Identificar · Grabar · Medir**, disparador contextual, contador de grabación e interruptor Personal/Agregado; tipografía del sistema, paleta agrupada de iOS y controles de 44 px.
 - **Modo Grabar:** graba el vídeo real (solo modo personal, solo en el dispositivo), lo enlaza a la sesión y al detener abre el Informe de esa grabación. En Calle agregada nunca se guarda vídeo.
