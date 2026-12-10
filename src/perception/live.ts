@@ -7,6 +7,7 @@ import type {Box} from '../core/types.ts';
 import {record, timing} from '../core/diagnostics.ts';
 import {draw, bitmap} from '../camera/camera.ts';
 import {detect, embed, embedPrior} from './workers.ts';
+import {aggregatePeople, type PeopleFrame} from './people.ts';
 import {Tracker, iou, type Track} from './tracking.ts';
 import {filterDetectionLabel, cropHasStructure} from './quality.ts';
 import {recognize, modelVersion, liveConcepts, conceptName} from '../memory/knowledge.ts';
@@ -39,6 +40,8 @@ export let lastObserved: Observed | null = null;
 export interface FocusState {box: Box; trackId: number | null; label: string | null; recognition: Recognition | null}
 
 export const tracks = signal<(Track & {name: string})[]>([]);
+/** Presencia humana agregada del último fotograma (solo cifras; las cajas de personas se descartan al agregarlas). */
+export const people = signal<PeopleFrame & {at: number}>({count: 0, coverage: 0, thirds: [0, 0, 0], at: 0});
 export const focus = signal<FocusState | null>(null);
 export const perf = signal({detectMs: 0, embedMs: 0, interval: 0, mode: 'parado' as 'activo' | 'reposo' | 'ahorro' | 'parado', error: ''});
 export const saver = signal(false);
@@ -161,6 +164,7 @@ export function stop() {
   lowLightPlan = null;
   lowLight.value = {active: false, darkness: 0, gain: 1};
   tracks.value = [];
+  people.value = {count: 0, coverage: 0, thirds: [0, 0, 0], at: 0};
   focus.value = null;
   perf.value = {...perf.value, mode: 'parado'};
 }
@@ -176,6 +180,7 @@ async function cycle(video: Source, my: number, force = false) {
     const res = await detect(await bitmap(frame), force ? 5000 : 15000);
     if (my !== token) return;
     detections = res.detections;
+    people.value = {...aggregatePeople(res.people), at: Date.now()};
     detectAvg = detectAvg * 0.7 + res.ms * 0.3;
     timing('detect', res.ms);
     perf.value = {...perf.value, detectMs: Math.round(detectAvg)};

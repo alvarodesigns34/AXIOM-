@@ -1,0 +1,44 @@
+{
+  "fecha": "2026-12-10T18:32:22.111Z",
+  "banco": "Open Images V7 validación (no test): 120 imágenes con personas, 80 sin personas; cajas verificadas por humanos, sin grupos",
+  "detector": "EfficientDet-Lite0 COCO (MediaPipe) en el worker de la app, lado 640 px; contar con score ≥ 0,4; tapar con score ≥ 0,3 y margen 12 %",
+  "emulacion": "Chromium de escritorio, no hardware móvil",
+  "presencia": {
+    "sensibilidad": 0.875,
+    "ic95": [
+      0.808,
+      0.925
+    ],
+    "especificidad": 0.9,
+    "ic95_esp": [
+      0.825,
+      0.963
+    ]
+  },
+  "conteo": {
+    "mae": 0.96,
+    "ic95": [
+      0.725,
+      1.292
+    ],
+    "sesgo_medio": -0.93
+  },
+  "tapado": {
+    "cajas": 285,
+    "tapadas_90": 0.909,
+    "ic95": [
+      0.874,
+      0.947
+    ],
+    "grandes_cajas": 202,
+    "grandes_tapadas_90": 0.946,
+    "ic95_grandes": [
+      0.906,
+      0.975
+    ],
+    "metodo": "denso: 1280 px, completo + 2×2 mosaicos al 60 %, umbral 0,15, margen 12 %",
+    "r1_rapido_tapadas_90": 0.747,
+    "area_tapada_media_sin_personas": 0.134,
+    "imagenes_sin_personas_con_algo_tapado": 37
+  }
+}
