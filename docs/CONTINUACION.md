@@ -1,5 +1,7 @@
 # Continuación de la campaña de elevación (2026-12-10)
 
+> **Sustituido por el relevo de la Operación Horizonte:** [`docs/relevo/OPERACION-HORIZONTE.md`](relevo/OPERACION-HORIZONTE.md). Lo que sigue es histórico.
+
 Documento de relevo de Claude Code. Se actualiza en cada punto de control; si una sesión se corta, la siguiente
 empieza aquí. Las cifras de este documento son **medidas** salvo que se diga lo contrario.
 

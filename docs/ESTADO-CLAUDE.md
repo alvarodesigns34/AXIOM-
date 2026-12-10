@@ -2,7 +2,7 @@
 
 > **Documento de entrada para cualquier sesión nueva (sin contexto previo).**  
 > **Rama principal y única fuente de producción:** `main` (Etapa 20 por Claude Code).  
-> **Relevo entre sesiones de la campaña en curso:** [`docs/CONTINUACION.md`](CONTINUACION.md).  
+> **Relevo vigente (Operación Horizonte):** [`docs/relevo/OPERACION-HORIZONTE.md`](relevo/OPERACION-HORIZONTE.md); el anterior, [`docs/CONTINUACION.md`](CONTINUACION.md), queda como histórico.  
 > **App publicada:** `https://alvarodesigns34.github.io/AXIOM-/`  
 > **Borde Cloudflare en vivo:** `https://axiom.alvarolago2000.workers.dev/`
 
