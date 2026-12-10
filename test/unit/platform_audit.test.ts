@@ -232,7 +232,9 @@ test('agente investigador multipaso Mistral selecciona herramientas, recibe dato
   // Desde la Etapa 16, el paso 1 ya recibe la evidencia local previa (3 herramientas a 0 USD) y el paso 2 suma las 2 pedidas.
   assert.deepEqual(receivedTraces, [3, 5], 'Mistral recibe la evidencia local previa y luego los resultados de las 2 herramientas pedidas');
   assert.equal(out.totalCostMicroUsd, 550);
-  assert.equal(out.result.toolsUsed?.length, 5, '3 herramientas locales previas + 2 pedidas por Mistral');
+  // Una de las dos pedidas ya la había ejecutado la evidencia local previa con los mismos argumentos: se reutiliza su
+  // resultado (aparece en la traza como «Repetida») en vez de ejecutarla otra vez.
+  assert.equal(out.result.toolsUsed?.length, 4, '3 herramientas locales previas + 1 nueva pedida por Mistral');
   assert.ok(out.result.evidence.some(e => e.sessionId === 'pasillo-4'));
   assert.ok(out.result.uncertainty?.includes('Falta comprobar'));
   assert.equal(out.hypotheses.length, 1);
