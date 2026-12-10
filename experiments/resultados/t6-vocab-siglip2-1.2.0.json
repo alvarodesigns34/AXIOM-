@@ -1,0 +1,150 @@
+{
+ "modelo": "t6-vocab-siglip2@1.2.0",
+ "fecha": "2026-12-10",
+ "resumen": "Misma receta que la 1.1.0 (etiquetas corregidas, veto de privacidad) más 15 371 recortes de caja de entrenamiento con peso 0,5. El peso se eligió en la mitad A: el mayor acierto en recortes sin salir de la banda de ruido del mAP de imágenes (0,9039–0,9067 en la rejilla). La mitad B solo informa.",
+ "motivo": "La app aplica el vocabulario a dos tipos de entrada: recortes de foco en vivo (perception/live.ts) y fotogramas completos en el análisis de vídeo (intelligence/videoscan.ts). La 1.1.0 solo había visto imágenes completas.",
+ "eleccion_del_peso_en_A": {
+  "nota": "mAP de imágenes = mejor época en A; recortes = recortes de validación de la mitad A, top-1 contra la etiqueta de la caja.",
+  "sin_recortes": {
+   "mAP_imagenes_A": 0.9054,
+   "mAP_recortes_A": 0.8943,
+   "top1_recortes_A": 0.3485
+  },
+  "peso_0.3": {
+   "mAP_imagenes_A": 0.9045,
+   "mAP_recortes_A": 0.8995,
+   "top1_recortes_A": 0.4313
+  },
+  "peso_0.5": {
+   "mAP_imagenes_A": 0.9044,
+   "mAP_recortes_A": 0.8995,
+   "top1_recortes_A": 0.4568
+  },
+  "peso_1": {
+   "mAP_imagenes_A": 0.9013,
+   "mAP_recortes_A": 0.8958,
+   "top1_recortes_A": 0.4816
+  }
+ },
+ "comparacion_B": {
+  "nota": "Mismo script y mismas filas para ambas cabezas. IC95 por bootstrap emparejado por imagen (150 réplicas para mAP, 1000 para top-1).",
+  "imagenes_completas": {
+   "1.1.0": {
+    "mAP": 0.8805,
+    "top1_precision": 0.964,
+    "AUROC_macro": 0.8251,
+    "ECE": 0.2053,
+    "multietiqueta": {
+     "precision": 0.967,
+     "etiquetas_por_imagen": 1.701,
+     "cobertura": 0.2985
+    }
+   },
+   "1.2.0": {
+    "mAP": 0.8783,
+    "top1_precision": 0.9629,
+    "AUROC_macro": 0.8227,
+    "ECE": 0.2126,
+    "multietiqueta": {
+     "precision": 0.9653,
+     "etiquetas_por_imagen": 1.654,
+     "cobertura": 0.2952
+    }
+   },
+   "delta_mAP": {
+    "valor": -0.0022,
+    "IC95": [
+     -0.0065,
+     0.0035
+    ],
+    "conclusion": "sin diferencia significativa"
+   }
+  },
+  "recortes_de_caja": {
+   "recortes": 2669,
+   "1.1.0": {
+    "mAP": 0.8781,
+    "AUROC_macro": 0.9,
+    "top1_etiqueta_caja": 0.3534
+   },
+   "1.2.0": {
+    "mAP": 0.8835,
+    "AUROC_macro": 0.9076,
+    "top1_etiqueta_caja": 0.4602
+   },
+   "delta_mAP": {
+    "valor": 0.0054,
+    "IC95": [
+     -0.0069,
+     0.0163
+    ],
+    "conclusion": "sin diferencia significativa"
+   },
+   "delta_top1": {
+    "valor": 0.1068,
+    "IC95": [
+     0.0906,
+     0.1232
+    ],
+    "n": 2312,
+    "imagenes": 1688,
+    "conclusion": "mejora significativa"
+   }
+  }
+ },
+ "decision": "Se publica la 1.2.0: mejora significativa en recortes (el uso en vivo) y ninguna diferencia significativa en imágenes completas. Reversión: volver a la 1.1.0 desde el historial de git.",
+ "verificacion": {
+  "json_reevaluado_en_B": "idéntico al informe de entrenamiento",
+  "paridad_TS_Python": "200/200 vectores",
+  "reproducible": "reentrenar con los valores por defecto da los mismos pesos, bit a bit"
+ },
+ "limites": [
+  "El top-1 contra la etiqueta de la caja es estricto: la jerarquía (p. ej. «persona» frente a «hombre») cuenta como fallo.",
+  "Solo 287 de 1449 conceptos tienen datos para calibrar su umbral.",
+  "Las probabilidades no están calibradas (ECE 0,213); la app usa solo umbrales.",
+  "Sin medición en iPhone ni iPad físicos."
+ ],
+ "informe_entrenamiento": {
+  "fecha": "2026-12-10",
+  "conceptos": 1449,
+  "entrenamiento": {
+   "ejemplos": 30077,
+   "imagenes": 14706,
+   "cajas": 15371,
+   "peso_cajas": 0.5,
+   "mejor_epoca": 41,
+   "lr": 0.15,
+   "umbral_base_cuantil": 0.2,
+   "clases_calibradas": 287,
+   "precision_objetivo": 0.8,
+   "precision_global_A": 0.97,
+   "lambda": 0.002,
+   "peso_debil": 0.15
+  },
+  "validacion_B": {
+   "imagenes": 2497,
+   "clases_evaluables": 159,
+   "mAP_zero_shot": 0.8229768209533777,
+   "mAP_entrenada": 0.878275832858217,
+   "top1_zero_shot": {
+    "precision": 0.9418297197250132,
+    "verificadas": 0.7573087705246295
+   },
+   "top1_entrenada": {
+    "precision": 0.9628865979381444,
+    "verificadas": 0.7769323187825391
+   },
+   "multietiqueta_umbrales_A": {
+    "precision": 0.9653139091224419,
+    "etiquetas_por_imagen": 1.6535843011613938,
+    "cobertura": 0.2952158693115519,
+    "verificadas": 0.6982320174376362
+   },
+   "AUROC_macro_zero_shot": 0.7478229111109228,
+   "AUROC_macro_entrenada": 0.8226698395825669,
+   "ECE_zero_shot": 0.5972276844320491,
+   "ECE_entrenada": 0.2125540432648951
+  },
+  "segundos": 30.1
+ }
+}
