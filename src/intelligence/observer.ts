@@ -2,14 +2,17 @@
 // - Respeta estrictamente el modo «Calle agregada» (0 miniaturas, 0 trayectorias individuales; solo métricas agregadas).
 // - Guarda puntos de control cada ~5 s y al ocultarse la pestaña en IndexedDB para recuperar sesiones interrumpidas
 //   PRESERVANDO los recuentos agregados, anotando el hueco e impidiendo duplicados al reintentar.
-// - Detecta sacudidas/desplazamientos del teléfono explicando qué referencia (zonas o calibración) dejó de ser fiable.
+// - Estima el movimiento global de la cámara (egomotion.ts) y refiere las trayectorias a la escena: un objeto quieto
+//   no «se mueve» al panear y uno seguido por la cámara no parece detenido. Explica qué referencia (zonas o
+//   calibración) deja de ser fiable cuando el encuadre se desplaza.
 // - Calcula `captureQuality` para que la investigación pondere la calidad real de la captura.
 import {signal} from '@preact/signals';
 import type {Box} from '../core/types.ts';
 import {tracks, latestFrame, lowLight} from '../perception/live.ts';
 import {getMeta, setMeta} from '../memory/db.ts';
 import type {AggregateMetrics, SessionEvent, SessionRecord, TrajectoryPoint, TrajectoryRecord, ZoneDef} from './types.ts';
-import {analyzePendulum, analyzeRamp, analyzeZones, countLineCrossings, frameChangeScore, frameShakeScore, pointInBox, robustAnomalyZ} from '../lab/physics.ts';
+import {analyzePendulum, analyzeRamp, analyzeZones, countLineCrossings, frameChangeScore, pointInBox, robustAnomalyZ} from '../lab/physics.ts';
+import {CameraTrack, describeCameraMotion, isCameraMotion, lumaGridFrom} from '../perception/egomotion.ts';
 import {liveSessions, saveSession} from './store.ts';
 import {getSceneSetup, runtimePolicy, saveSceneSetup} from './runtime.ts';
 import {num} from './es.ts';
@@ -65,6 +68,8 @@ export interface ObserverState {
   referenceReliable: boolean;
   zones: ZoneDef[];
   latestHeadline: string;
+  /** Movimiento de la cámara en el último intervalo («paneo a la derecha»…), o null si el encuadre está quieto. */
+  cameraMotion?: string | null;
 }
 
 export const observerState = signal<ObserverState>({
@@ -132,7 +137,10 @@ let zones: ZoneDef[] = defaultZones;
 let trackMap = new Map<number, ActiveTrackState>();
 let events: SessionEvent[] = [];
 let prevLuma: Float32Array | null = null;
-let anchorLuma: Float32Array | null = null;
+let camTrack = new CameraTrack();
+let lastEgoAt = 0;
+/** Desplazamiento de cámara acumulado desde el último tic (fracciones de imagen). */
+let tickShift = {dx: 0, dy: 0, n: 0};
 let maxChangeScore = 0;
 let lastChangeEventSec = -10;
 let lastShakeEventSec = -10;
@@ -547,7 +555,9 @@ export function startObserving(
   trackMap = new Map();
   events = [];
   prevLuma = latestFrame ? sampleLumaGrid(latestFrame) : null;
-  anchorLuma = prevLuma ? new Float32Array(prevLuma) : null;
+  camTrack = new CameraTrack();
+  lastEgoAt = 0;
+  tickShift = {dx: 0, dy: 0, n: 0};
   maxChangeScore = 0;
   lastChangeEventSec = -10;
   lastShakeEventSec = -10;
@@ -587,11 +597,25 @@ export function startObserving(
     if (!observerState.value.active) return;
     const nowSec = Number(((Date.now() - startedAt) / 1000).toFixed(2));
     const seen = new Set<number>();
+    // Egomovimiento al ritmo del detector (como mucho ~11 veces por segundo): las posiciones se refieren a la escena.
+    const nowMs = Date.now();
+    if (latestFrame && nowMs - lastEgoAt >= 90) {
+      lastEgoAt = nowMs;
+      const grid = lumaGridFrom(latestFrame);
+      const shift = grid ? camTrack.push(grid) : null;
+      if (shift && grid && isCameraMotion(shift, grid.w, grid.h)) {
+        tickShift = {dx: tickShift.dx + shift.dx, dy: tickShift.dy + shift.dy, n: tickShift.n + 1};
+      }
+    }
 
     for (const tr of list) {
       seen.add(tr.id);
       const cx = Number((tr.box.x + tr.box.w / 2).toFixed(4));
       const cy = Number((tr.box.y + tr.box.h / 2).toFixed(4));
+      // Coordenadas de escena (descontado el desplazamiento de la cámara); las zonas siguen en coordenadas de imagen.
+      const scene = camTrack.toScene(cx, cy);
+      const sx = Number(scene.x.toFixed(4));
+      const sy = Number(scene.y.toFixed(4));
       const label = privacyMode === 'aggregate' ? 'elemento' : (tr.name || 'objeto');
       let state = trackMap.get(tr.id);
       if (!state) {
@@ -600,12 +624,12 @@ export function startObserving(
           label,
           startSec: nowSec,
           lastSec: nowSec,
-          lastX: cx,
-          lastY: cy,
+          lastX: sx,
+          lastY: sy,
           stillSince: null,
           stoppedReported: false,
           inZones: new Set(),
-          points: [{t: nowSec, x: cx, y: cy}],
+          points: [{t: nowSec, x: sx, y: sy}],
         };
         trackMap.set(tr.id, state);
         if (privacyMode !== 'aggregate') {
@@ -621,9 +645,9 @@ export function startObserving(
         }
       } else {
         const dt = nowSec - state.lastSec;
-        const dist = Math.hypot(cx - state.lastX, cy - state.lastY);
+        const dist = Math.hypot(sx - state.lastX, sy - state.lastY);
         if (dt >= 0.08 && state.points.length < 300) {
-          state.points.push({t: nowSec, x: cx, y: cy});
+          state.points.push({t: nowSec, x: sx, y: sy});
         }
         if (privacyMode !== 'aggregate' && label !== 'objeto' && state.label === 'objeto') state.label = label;
         if (dist < 0.012) {
@@ -647,8 +671,8 @@ export function startObserving(
           state.stoppedReported = false;
         }
         state.lastSec = nowSec;
-        state.lastX = cx;
-        state.lastY = cy;
+        state.lastX = sx;
+        state.lastY = sy;
       }
 
       for (const z of zones) {
@@ -716,40 +740,39 @@ export function startObserving(
       if (grid && prevLuma) {
         if (Math.abs(meanLuma(grid) - meanLuma(prevLuma)) >= 18) lightShiftCount++;
         score = frameChangeScore(prevLuma, grid);
-        const shake = frameShakeScore(prevLuma, grid);
-        const anchorDrift = anchorLuma ? frameShakeScore(anchorLuma, grid) : 0;
         const pol = runtimePolicy.value;
-        if (score >= pol.sceneChangeThreshold) {
-          if (shake >= pol.cameraShakeThreshold) {
-            cameraMovedCount++;
-            if (anchorDrift >= pol.cameraShakeThreshold) referenceReliable = false;
-            if (elapsedSec - lastShakeEventSec >= 5) {
-              lastShakeEventSec = elapsedSec;
-              const zoneList = zones.map(z => z.name).join(', ') || 'encuadre';
-              pushEvent({
-                atSec: elapsedSec,
-                kind: 'camera_moved',
-                title: 'Encuadre movido: referencia desplazada',
-                detail: `Desplazamiento global del ${Math.round(shake * 100)} %. Las referencias de zona (${zoneList}) pueden haber perdido alineación.`,
-                severity: 'notable',
-                metricValue: Number(shake.toFixed(2)),
-                metricUnit: 'sacudida',
-              }, false);
-            }
-          } else {
-            maxChangeScore = Math.max(maxChangeScore, score);
-            if (elapsedSec - lastChangeEventSec >= 4) {
-              lastChangeEventSec = elapsedSec;
-              pushEvent({
-                atSec: elapsedSec,
-                kind: 'scene_change',
-                title: 'Cambio relevante en la escena',
-                detail: `Variación visual compensada por luz del ${Math.round(score * 100)} % (encuadre estable).`,
-                severity: score >= Math.max(0.38, pol.sceneChangeThreshold * 1.75) ? 'anomaly' : 'notable',
-                metricValue: Number(score.toFixed(3)),
-                metricUnit: 'cambio',
-              }, true);
-            }
+        const moved = Math.hypot(tickShift.dx, tickShift.dy);
+        if (tickShift.n > 0 && moved >= 0.02) {
+          // La cámara se desplazó en este intervalo: no es un cambio de escena, y las zonas fijas en la imagen dejan de
+          // apuntar al mismo sitio en cuanto el desplazamiento acumulado supera el 5 % del encuadre.
+          cameraMovedCount++;
+          if (Math.hypot(camTrack.offsetX, camTrack.offsetY) >= 0.05) referenceReliable = false;
+          if (elapsedSec - lastShakeEventSec >= 5) {
+            lastShakeEventSec = elapsedSec;
+            const zoneList = zones.map(z => z.name).join(', ') || 'encuadre';
+            pushEvent({
+              atSec: elapsedSec,
+              kind: 'camera_moved',
+              title: `Cámara en movimiento: ${describeCameraMotion(tickShift)}`,
+              detail: `El encuadre se desplazó un ${Math.round(moved * 100)} % de la imagen. Las trayectorias se refieren a la escena (movimiento de cámara descontado); las zonas (${zoneList}) están fijas en la imagen y pueden haber perdido alineación.`,
+              severity: 'notable',
+              metricValue: Number(moved.toFixed(3)),
+              metricUnit: 'desplazamiento',
+            }, false);
+          }
+        } else if (score >= pol.sceneChangeThreshold) {
+          maxChangeScore = Math.max(maxChangeScore, score);
+          if (elapsedSec - lastChangeEventSec >= 4) {
+            lastChangeEventSec = elapsedSec;
+            pushEvent({
+              atSec: elapsedSec,
+              kind: 'scene_change',
+              title: 'Cambio relevante en la escena',
+              detail: `Variación visual compensada por luz del ${Math.round(score * 100)} % sin desplazamiento de la cámara.`,
+              severity: score >= Math.max(0.38, pol.sceneChangeThreshold * 1.75) ? 'anomaly' : 'notable',
+              metricValue: Number(score.toFixed(3)),
+              metricUnit: 'cambio',
+            }, true);
           }
         }
       }
@@ -765,7 +788,9 @@ export function startObserving(
       changeScore: Number(score.toFixed(3)),
       cameraMovedCount,
       referenceReliable,
+      cameraMotion: tickShift.n > 0 && Math.hypot(tickShift.dx, tickShift.dy) >= 0.02 ? describeCameraMotion(tickShift) : null,
     };
+    tickShift = {dx: 0, dy: 0, n: 0};
   }, 600);
 }
 

@@ -7,9 +7,17 @@
    local/t6/img/<particion>/<id>.jpg (fuera de git). Licencia de las imágenes: CC BY 2.0 (según Open Images);
    anotaciones CC BY 4.0. No se redistribuye ninguna imagen.
 4. Escribe local/t6/conjunto.json con las etiquetas verificadas (positivas y negativas) y las cajas de cada imagen.
+
+Confianza: Open Images escribe «1», «1.0», «0» o «0.0» según la fuente (la fuente «verification», que aporta el 83 %
+de los positivos de train y casi todos los de validation, usa «1.0»). Toda lectura pasa por `positiva()`. Hasta el
+2026-12-10 el paso 1 comparaba el texto con «1»: el muestreo solo veía los positivos de «crowdsource-verification»,
+lo que sesgaba las imágenes elegidas y la validación (conjunto v1). El conjunto v2 se rehace desde las fuentes.
+
+Uso: python3 -I datos.py [--conceptos vocabulario] [--salida local/t6/conjunto_v2.json]
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import io
 import json
@@ -42,6 +50,11 @@ ARCHIVOS = {
 }
 
 
+def positiva(conf: str) -> bool:
+    """Confianza de Open Images como número: «1» y «1.0» son positivas; «0» y «0.0», negativas verificadas."""
+    return float(conf) >= 0.5
+
+
 def sensibles() -> set[str]:
     nombres = {r[0]: r[1] for r in csv.reader(open(META / "oidv7-class-descriptions.csv", encoding="utf-8")) if r and r[0] != "LabelName"}
     s = {mid for mid, n in nombres.items() if NEGRA.search(n)}
@@ -67,7 +80,7 @@ def elegir(particion: str, cands: set[str], prohibidas: set[str]) -> tuple[dict,
     with open(etiquetas_archivo, newline="") as f:
         r = csv.reader(f); next(r)
         for img, _src, lab, conf in r:
-            if conf != "1" or lab not in cands:
+            if lab not in cands or not positiva(conf):
                 continue
             n = vistos.get(lab, 0) + 1
             vistos[lab] = n
@@ -90,7 +103,7 @@ def elegir(particion: str, cands: set[str], prohibidas: set[str]) -> tuple[dict,
                 continue
             # Open Images escribe la confianza como «1» o «1.0» (y «0» o «0.0») según la fuente. Comparar el texto con
             # «1» convertía en negativos todos los positivos «1.0» (corregido el 2026-12-10; ver corregir_etiquetas.py).
-            if float(conf) >= 0.5:
+            if positiva(conf):
                 pos[img].add(lab)
                 if lab in prohibidas:
                     veto.add(img)
@@ -149,11 +162,21 @@ def descargar(particion: str, img: str) -> bool:
 
 
 def main() -> None:
-    cands = {c["id"] for c in candidatos()}
+    global SALIDA
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--conceptos", choices=["candidatos", "vocabulario"], default="candidatos",
+                    help="candidatos: todos los de vocabulario.candidatos(); vocabulario: solo los conceptos finales de local/t6/vocabulario.json")
+    ap.add_argument("--salida", default=str(SALIDA))
+    args = ap.parse_args()
+    SALIDA = Path(args.salida)
+    if args.conceptos == "vocabulario":
+        cands = {c["id"] for c in json.loads((RAIZ / "local" / "t6" / "vocabulario.json").read_text(encoding="utf-8"))["conceptos"] if c.get("final")}
+    else:
+        cands = {c["id"] for c in candidatos()}
     prohibidas = sensibles()
     cands -= prohibidas
     print(f"candidatos {len(cands)} · etiquetas prohibidas {len(prohibidas)}", flush=True)
-    conjunto = {"semilla": SEMILLA, "k": K, "lado": LADO, "particiones": {}}
+    conjunto = {"semilla": SEMILLA, "k": K, "lado": LADO, "lectura_confianza": "numerica", "conceptos": args.conceptos, "particiones": {}}
     for particion in ("validation", "train"):
         final, cobertura = elegir(particion, cands, prohibidas)
         (IMG / particion).mkdir(parents=True, exist_ok=True)

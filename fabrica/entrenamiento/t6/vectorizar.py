@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import time
 from pathlib import Path
@@ -23,8 +24,9 @@ from PIL import Image
 
 RAIZ = Path(__file__).resolve().parents[3]
 T6 = RAIZ / "local" / "t6"
-CONJUNTO = T6 / "conjunto.json"
-SALIDA = T6 / "vectores"
+# T6_CONJUNTO y T6_VECTORES eligen la versión del conjunto (v1 por defecto; v2 = conjunto_v2.json y vectores_v2).
+CONJUNTO = T6 / os.environ.get("T6_CONJUNTO", "conjunto.json")
+SALIDA = T6 / os.environ.get("T6_VECTORES", "vectores")
 DINO_ONNX = RAIZ / "public" / "models" / "dinov2s-t3-q8.onnx"
 SIGLIP_Q4 = T6 / "modelos" / "siglip2-b16-vision-q4.onnx"
 
@@ -78,18 +80,31 @@ def tareas(conjunto: dict) -> dict[str, list]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--hilos", type=int, default=4)
+    ap.add_argument("--solo-siglip", action="store_true", help="no calcula DINOv2 (la cabeza T6 solo usa SigLIP 2)")
+    ap.add_argument("--reutilizar", default="", help="carpeta de vectores previa: reutiliza los vectores de imagen completa ya calculados")
     args = ap.parse_args()
     SALIDA.mkdir(parents=True, exist_ok=True)
     conjunto = json.loads(CONJUNTO.read_text(encoding="utf-8"))
     opc = ort.SessionOptions()
     opc.intra_op_num_threads = args.hilos
     opc.inter_op_num_threads = 1
-    s_dino = ort.InferenceSession(str(DINO_ONNX), opc, providers=["CPUExecutionProvider"])
+    s_dino = None if args.solo_siglip else ort.InferenceSession(str(DINO_ONNX), opc, providers=["CPUExecutionProvider"])
+    cache: dict[tuple[str, str], np.ndarray] = {}
+    if args.reutilizar:
+        for f in sorted((T6 / args.reutilizar).glob("*-imagen-*.npz")):
+            z = np.load(f)
+            part = f.name.split("-")[0]
+            for i, v in zip(z["ids"], z["siglip"]):
+                cache[(part, str(i))] = v
+        print(f"reutilizables: {len(cache)} vectores de imagen", flush=True)
     s_sig = ort.InferenceSession(str(SIGLIP_Q4), opc, providers=["CPUExecutionProvider"])
     plan = tareas(conjunto)
     # Orden: primero lo que más valor aporta a la evaluación y al entrenamiento de la cabeza abierta.
     orden = ["validation-imagen", "train-imagen", "validation-caja", "train-caja"]
     for clave in orden:
+        if clave not in plan:
+            print(f"[{clave}] sin datos todavía en el conjunto; se omite", flush=True)
+            continue
         items = plan[clave]
         particion = clave.split("-")[0]
         print(f"[{clave}] {len(items)} elementos", flush=True)
@@ -100,18 +115,24 @@ def main() -> None:
             lote = items[f0:f0 + FRAGMENTO]
             ids, etiquetas, sig, dino = [], [], [], []
             t0 = time.time()
+            reutilizados = 0
             for iid, caja in lote:
-                im = Image.open(T6 / "img" / particion / f"{iid}.jpg")
-                if caja is not None:
-                    im = recorte_cuadrado(im, caja)
-                sig.append(s_sig.run(None, {"pixel_values": a_tensor(im, False)})[0][0])
-                oculto = s_dino.run(None, {"pixel_values": a_tensor(im, True)})[0][0]
-                dino.append(oculto[1:].mean(axis=0))
+                if caja is None and s_dino is None and (particion, iid) in cache:
+                    sig.append(cache[(particion, iid)].astype(np.float32))
+                    reutilizados += 1
+                else:
+                    im = Image.open(T6 / "img" / particion / f"{iid}.jpg")
+                    if caja is not None:
+                        im = recorte_cuadrado(im, caja)
+                    sig.append(s_sig.run(None, {"pixel_values": a_tensor(im, False)})[0][0])
+                    if s_dino is not None:
+                        oculto = s_dino.run(None, {"pixel_values": a_tensor(im, True)})[0][0]
+                        dino.append(oculto[1:].mean(axis=0))
                 ids.append(iid)
                 etiquetas.append(caja[0] if caja is not None else "")
-            np.savez(destino, ids=np.array(ids), etiquetas=np.array(etiquetas),
-                     siglip=np.stack(sig).astype(np.float16), dino=np.stack(dino).astype(np.float16))
-            print(f"  {destino.name}: {len(lote)} en {time.time() - t0:.0f} s", flush=True)
+            extra = {"dino": np.stack(dino).astype(np.float16)} if dino else {}
+            np.savez(destino, ids=np.array(ids), etiquetas=np.array(etiquetas), siglip=np.stack(sig).astype(np.float16), **extra)
+            print(f"  {destino.name}: {len(lote)} en {time.time() - t0:.0f} s ({reutilizados} reutilizados)", flush=True)
     print("fin", flush=True)
 
 

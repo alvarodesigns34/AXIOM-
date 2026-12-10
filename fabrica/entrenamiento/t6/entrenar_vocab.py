@@ -41,7 +41,7 @@ def cargar_textos():
 
 def cargar_vectores(patron: str):
     xs, ids, etiquetas = [], [], []
-    for f in sorted(glob.glob(str(T6 / "vectores" / patron))):
+    for f in sorted(glob.glob(str(T6 / os.environ.get("T6_VECTORES", "vectores") / patron))):
         d = np.load(f, allow_pickle=True)
         xs.append(d["siglip"].astype(np.float32))
         ids += list(d["ids"])
@@ -150,7 +150,7 @@ def umbrales_por_clase(s: np.ndarray, y: np.ndarray, base: np.ndarray, precision
 
 def main():
     t0 = time.time()
-    conjunto = json.load(open(T6 / "conjunto.json"))["particiones"]
+    conjunto = json.load(open(T6 / os.environ.get("T6_CONJUNTO", "conjunto.json")))["particiones"]
     ids_c, es, emb, escala, sesgo = cargar_textos()
     col = {k: i for i, k in enumerate(ids_c)}
     C = len(ids_c)
@@ -273,9 +273,9 @@ def main():
         "segundos": round(time.time() - t0, 1),
     }
     print(json.dumps(informe, ensure_ascii=False, indent=1), flush=True)
-    np.savez_compressed(T6 / "cabeza_vocab.npz", W=W.detach().numpy().astype(np.float32), b=b.detach().numpy().astype(np.float32),
+    np.savez_compressed(T6 / (os.environ.get("T6_PREFIJO", "") + "cabeza_vocab.npz"), W=W.detach().numpy().astype(np.float32), b=b.detach().numpy().astype(np.float32),
                         umbrales=umbrales.astype(np.float32), ids=np.array(ids_c), es=np.array(es))
-    json.dump(informe, open(T6 / "cabeza_vocab_informe.json", "w"), ensure_ascii=False, indent=1)
+    json.dump(informe, open(T6 / (os.environ.get("T6_PREFIJO", "") + "cabeza_vocab_informe.json"), "w"), ensure_ascii=False, indent=1)
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@
 import type {Box} from '../core/types.ts';
 import type {SessionEvent, SessionRecord, TrajectoryPoint, TrajectoryRecord, ZoneDef} from './types.ts';
 import {analyzePendulum, analyzeRamp, countLineCrossings, frameChangeScore, frameShakeScore, pointInBox} from '../lab/physics.ts';
+import {describeCameraMotion, estimateGlobalShift, isCameraMotion, isReliableShift, shiftGrid} from '../perception/egomotion.ts';
 import {assessCaptureQuality, finalizeSessionRecord, defaultZones} from './observer.ts';
 import {runtimePolicy} from './runtime.ts';
 import {Tracker} from '../perception/tracking.ts';
@@ -130,6 +131,9 @@ export function updateAdaptiveBackground(
   foregroundBoxes?: Box[],
   w = 32,
   h = 24,
+  prev?: Float32Array,
+  /** Fotogramas seguidos sin cambio de cada celda (se actualiza aquí); sin él no se reabsorbe nada protegido. */
+  stillCount?: Uint8Array,
 ): Float32Array {
   const n = Math.min(bg.length, grid.length);
   const diffs = new Array<number>(n);
@@ -157,7 +161,16 @@ export function updateAdaptiveBackground(
   for (let i = 0; i < n; i++) {
     const shiftedBg = bg[i]! + medianShift;
     if (foregroundBoxes !== undefined) {
-      next[i] = protectedCell[i] ? shiftedBg : shiftedBg * (1 - alpha) + grid[i]! * alpha;
+      // Una celda protegida que no cambia respecto del fotograma anterior (alineado) es un fantasma o un objeto que se
+      // detuvo: se reabsorbe despacio (≈ 2 s a 6 fps) en vez de quedar protegida para siempre.
+      // Se exige 1 s seguido sin cambio: el interior uniforme de un objeto que se mueve también «no cambia» entre dos
+      // fotogramas y no debe confundirse con el fondo.
+      let quieta = false;
+      if (prev !== undefined && stillCount !== undefined) {
+        stillCount[i] = Math.abs(grid[i]! - prev[i]!) < 6 ? Math.min(255, stillCount[i]! + 1) : 0;
+        quieta = stillCount[i]! >= 6;
+      }
+      next[i] = protectedCell[i] ? (quieta ? shiftedBg * 0.9 + grid[i]! * 0.1 : shiftedBg) : shiftedBg * (1 - alpha) + grid[i]! * alpha;
     } else {
       // Modo compatible sin cajas previas: protege celdas de alto contraste residual
       const residual = Math.abs(grid[i]! - shiftedBg);
@@ -178,6 +191,8 @@ export function extractMotionBlobs(
   next: Float32Array,
   w: number,
   h: number,
+  /** Diferencia mínima de primer plano (0..255). Se eleva cuando el fondo se ha realineado con la cámara. */
+  minDiff = 24,
 ): {label: string; score: number; box: Box}[] {
   const n = prev.length;
   const diffs = new Float32Array(n);
@@ -196,7 +211,7 @@ export function extractMotionBlobs(
   for (let i = 0; i < n; i++) {
     const m = Math.abs(diffs[i]! - median);
     mag[i] = m;
-    if (m >= 24) mask[i] = 1;
+    if (m >= minDiff) mask[i] = 1;
   }
 
   const visited = new Uint8Array(n);
@@ -332,7 +347,9 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
   const events: SessionEvent[] = [];
   let prevGrid: Float32Array | null = null;
   let bgGrid: Float32Array | null = null;
-  let anchorGrid: Float32Array | null = null;
+  // Desplazamiento acumulado de la cámara (fracciones): las trayectorias se guardan en coordenadas de escena.
+  let camX = 0, camY = 0;
+  const stillCount = new Uint8Array(W * H);
   let maxChange = 0;
   let lastChangeSec = -10;
   let shakeCount = 0;
@@ -382,61 +399,74 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
     normRef = {black: norm.black, gain: norm.gain};
     if (norm.gain > 1.02) nightFrames++;
     const grid = norm.grid;
-    if (!anchorGrid) anchorGrid = new Float32Array(grid);
     if (!bgGrid) bgGrid = new Float32Array(grid);
     if (prevGrid) {
       if (lightJump) lightShifts++;
       const change = frameChangeScore(prevGrid, grid);
-      const shake = frameShakeScore(prevGrid, grid);
-      const anchorDrift = frameShakeScore(anchorGrid, grid);
+      const ego = estimateGlobalShift({w: W, h: H, data: prevGrid}, {w: W, h: H, data: grid});
+      const camMoving = isCameraMotion(ego, W, H);
+      // Alinear el fondo con cualquier desplazamiento fiable, también los de menos de media celda (al frenar un paneo).
+      const aligned = isReliableShift(ego) && (ego.dx !== 0 || ego.dy !== 0);
+      if (aligned && !camMoving) {
+        camX += ego.dx;
+        camY += ego.dy;
+        bgGrid = shiftGrid(bgGrid, grid, W, H, ego.dx * W, ego.dy * H);
+      }
       const pol = runtimePolicy.value;
-      if (change >= pol.sceneChangeThreshold) {
-        if (shake >= pol.cameraShakeThreshold) {
-          shakeCount++;
-          if (anchorDrift >= pol.cameraShakeThreshold) referenceReliable = false;
-          if (relT - lastChangeSec >= 2.5) {
-            lastChangeSec = relT;
-            events.push({
-              id: `ev:vshk-${i}`,
-              atSec: relT,
-              kind: 'camera_moved',
-              title: 'Sacudida de cámara en vídeo',
-              detail: `Movimiento global del ${Math.round(shake * 100)} % en el segundo ${num(relT, 2)} s.`,
-              severity: 'notable',
-              metricValue: Number(shake.toFixed(2)),
-              metricUnit: 'sacudida',
-            });
-          }
-        } else {
-          maxChange = Math.max(maxChange, change);
-          if (relT - lastChangeSec >= 2.2) {
-            lastChangeSec = relT;
-            events.push({
-              id: `ev:vchg-${i}`,
-              atSec: relT,
-              kind: 'scene_change',
-              title: 'Cambio relevante en vídeo',
-              detail: `Variación visual compensada por luz del ${Math.round(change * 100)} %.`,
-              severity: change >= 0.38 ? 'anomaly' : 'notable',
-              metricValue: Number(change.toFixed(3)),
-              metricUnit: 'cambio',
-              thumb: sampleThumb(),
-            });
-          }
+      if (camMoving) {
+        shakeCount++;
+        camX += ego.dx;
+        camY += ego.dy;
+        if (Math.hypot(camX, camY) >= 0.05) referenceReliable = false;
+        // El fondo se desplaza con la cámara: la sustracción de fondo sigue funcionando mientras se panea.
+        bgGrid = shiftGrid(bgGrid, grid, W, H, ego.dx * W, ego.dy * H);
+        if (relT - lastChangeSec >= 2.5) {
+          lastChangeSec = relT;
+          const moved = Math.hypot(ego.dx, ego.dy);
+          events.push({
+            id: `ev:vshk-${i}`,
+            atSec: relT,
+            kind: 'camera_moved',
+            title: `Cámara en movimiento: ${describeCameraMotion(ego)}`,
+            detail: `El encuadre se desplazó un ${Math.round(moved * 100)} % de la imagen en el segundo ${num(relT, 2)} s. Movimiento de cámara descontado de las trayectorias.`,
+            severity: 'notable',
+            metricValue: Number(moved.toFixed(3)),
+            metricUnit: 'desplazamiento',
+          });
+        }
+      } else if (change >= pol.sceneChangeThreshold) {
+        maxChange = Math.max(maxChange, change);
+        if (relT - lastChangeSec >= 2.2) {
+          lastChangeSec = relT;
+          events.push({
+            id: `ev:vchg-${i}`,
+            atSec: relT,
+            kind: 'scene_change',
+            title: 'Cambio relevante en vídeo',
+            detail: `Variación visual compensada por luz del ${Math.round(change * 100)} % sin desplazamiento de la cámara.`,
+            severity: change >= 0.38 ? 'anomaly' : 'notable',
+            metricValue: Number(change.toFixed(3)),
+            metricUnit: 'cambio',
+            thumb: sampleThumb(),
+          });
         }
       }
 
-      if (shake < pol.cameraShakeThreshold) {
-        // Si tras una sacudida real el encuadre quedó desplazado de forma estable, reanclamos el fondo al fotograma estable
-        if (frameShakeScore(bgGrid, grid) >= pol.cameraShakeThreshold) {
+      {
+        // Un corte o un cambio que la traslación no explica (zoom, giro, otra escena) reancla el fondo.
+        if (!camMoving && frameShakeScore(bgGrid, grid) >= pol.cameraShakeThreshold) {
           bgGrid = new Float32Array(grid);
         }
-        const blobs = extractMotionBlobs(bgGrid, grid, W, H);
-        bgGrid = updateAdaptiveBackground(bgGrid, grid, 0.08, blobs.map(b => b.box), W, H);
+        // Con el fondo realineado queda un error residual en los bordes de la textura: el umbral lo tiene en cuenta.
+        const blobs = extractMotionBlobs(bgGrid, grid, W, H, camMoving || aligned ? Math.max(24, 3 * ego.residual) : 24);
+        const prevAligned = camMoving || aligned ? shiftGrid(prevGrid, grid, W, H, ego.dx * W, ego.dy * H) : prevGrid;
+        bgGrid = updateAdaptiveBackground(bgGrid, grid, 0.08, blobs.map(b => b.box), W, H, prevAligned, stillCount);
         const activeTracks = tracker.update(blobs, relT);
         for (const tr of activeTracks) {
           const cx = Number((tr.box.x + tr.box.w / 2).toFixed(4));
           const cy = Number((tr.box.y + tr.box.h / 2).toFixed(4));
+          const sceneX = Number((cx - camX).toFixed(4));
+          const sceneY = Number((cy - camY).toFixed(4));
           let entry = trackPoints.get(tr.id);
           if (!entry) {
             entry = {
@@ -446,9 +476,10 @@ export async function analyzeImportedVideo(file: File, options: VideoAnalyzeOpti
             };
             trackPoints.set(tr.id, entry);
           }
-          entry.points.push({t: relT, x: cx, y: cy});
+          entry.points.push({t: relT, x: sceneX, y: sceneY});
 
-          for (const z of zones) {
+          // Las zonas están fijas en la imagen: con la cámara en movimiento no se cuentan entradas ni cruces.
+          for (const z of camMoving ? [] : zones) {
             const inside = pointInBox(cx, cy, z.box);
             if (inside && !entry.inZones.has(z.id)) {
               entry.inZones.add(z.id);
