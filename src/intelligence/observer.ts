@@ -12,6 +12,7 @@ import type {AggregateMetrics, SessionEvent, SessionRecord, TrajectoryPoint, Tra
 import {analyzePendulum, analyzeRamp, analyzeZones, countLineCrossings, frameChangeScore, frameShakeScore, pointInBox, robustAnomalyZ} from '../lab/physics.ts';
 import {liveSessions, saveSession} from './store.ts';
 import {getSceneSetup, runtimePolicy, saveSceneSetup} from './runtime.ts';
+import {num} from './es.ts';
 
 export type ZonePresetId = 'ab' | 'center' | 'door' | 'street';
 
@@ -175,7 +176,7 @@ export function assessCaptureQuality(input: {
   }
   if (input.fps !== undefined && input.fps < 4) {
     grade = grade === 'alta' ? 'media' : 'baja';
-    notes.push(`cadencia baja (${input.fps.toFixed(1)} fps)`);
+    notes.push(`cadencia baja (${num(input.fps, 1)} fps)`);
   }
   return {
     fps: input.fps,
@@ -450,7 +451,7 @@ export function finalizeSessionRecord(input: {
       atSec: durationSec,
       kind: 'measurement',
       title: `Resumen agregado: ${resolvedCount} ${resolvedCount === 1 ? 'paso' : 'pasos'} · ${totalCross} cruces`,
-      detail: `Modo privado agregado (sin miniaturas ni trayectorias individuales). Permanencia media: ${aggregate.meanDwellSec.toFixed(1)} s.`,
+      detail: `Modo privado agregado (sin miniaturas ni trayectorias individuales). Permanencia media: ${num(aggregate.meanDwellSec, 1)} s.`,
       severity: 'info',
       metricValue: resolvedCount,
       metricUnit: 'elementos',
@@ -461,7 +462,7 @@ export function finalizeSessionRecord(input: {
   const anomalyCount = cleanEvents.filter(e => e.severity === 'anomaly').length;
   const headlineParts = [
     `${resolvedCount} ${resolvedCount === 1 ? 'elemento' : 'elementos'}`,
-    `${durationSec.toFixed(0)} s`,
+    `${num(durationSec, 0)} s`,
   ];
   if (zSummary.transits.length && !isAgg) headlineParts.push(`${zSummary.transits.length} tránsitos`);
   if (isAgg && aggregate) {
@@ -612,7 +613,7 @@ export function startObserving(
             atSec: nowSec,
             kind: 'appeared',
             title: `Apareció ${label}`,
-            detail: `Registrado en (${(cx * 100).toFixed(0)} %, ${(cy * 100).toFixed(0)} %).`,
+            detail: `Registrado en (${num((cx * 100), 0)} %, ${num((cy * 100), 0)} %).`,
             severity: 'info',
             trackId: tr.id,
             box: tr.box,
@@ -634,7 +635,7 @@ export function startObserving(
                 atSec: nowSec,
                 kind: 'stopped',
                 title: `${state.label} se detuvo`,
-                detail: `Sin desplazamiento significativo durante ${(nowSec - state.stillSince).toFixed(1)} s.`,
+                detail: `Sin desplazamiento significativo durante ${num((nowSec - state.stillSince), 1)} s.`,
                 severity: 'info',
                 trackId: tr.id,
                 box: tr.box,
@@ -659,7 +660,7 @@ export function startObserving(
             atSec: nowSec,
             kind: z.kind === 'line' ? 'line_cross' : 'zone_enter',
             title: privacyMode === 'aggregate' ? `Cruce en ${z.name}` : `${state.label} entró en ${z.name}`,
-            detail: `Registrado en ${z.name} a los ${nowSec.toFixed(1)} s.`,
+            detail: `Registrado en ${z.name} a los ${num(nowSec, 1)} s.`,
             severity: 'notable',
             trackId: privacyMode === 'aggregate' ? undefined : tr.id,
             zoneId: z.id,
@@ -672,7 +673,7 @@ export function startObserving(
               atSec: nowSec,
               kind: 'zone_exit',
               title: `${state.label} salió de ${z.name}`,
-              detail: `Salida de ${z.name} a los ${nowSec.toFixed(1)} s.`,
+              detail: `Salida de ${z.name} a los ${num(nowSec, 1)} s.`,
               severity: 'info',
               trackId: tr.id,
               zoneId: z.id,
@@ -690,7 +691,7 @@ export function startObserving(
             atSec: nowSec,
             kind: 'disappeared',
             title: `Desapareció ${st.label}`,
-            detail: `Permaneció visible ${(st.lastSec - st.startSec).toFixed(1)} s.`,
+            detail: `Permaneció visible ${num((st.lastSec - st.startSec), 1)} s.`,
             severity: 'info',
             trackId: st.trackId,
           });
@@ -816,7 +817,7 @@ export async function stopObserving(): Promise<SessionRecord | null> {
         atSec: durationSec,
         kind: 'anomaly',
         title: 'Actividad distinta a sesiones previas',
-        detail: `${trajectories.length} elementos frente a lo habitual en «${sceneTag}» (z = ${zCount > 0 ? '+' : ''}${zCount.toFixed(1)}).`,
+        detail: `${trajectories.length} elementos frente a lo habitual en «${sceneTag}» (z = ${zCount > 0 ? '+' : ''}${num(zCount, 1)}).`,
         severity: 'anomaly',
         metricValue: trajectories.length,
         metricUnit: 'objetos',

@@ -5,6 +5,7 @@ import type {DataSourceRecord, EvidenceRef, HypothesisRecord, InvestigationResul
 import {analyzeRamp} from '../lab/physics.ts';
 import {sessionPrimaryMetric} from './sources.ts';
 import {runTool, verifyEvidenceRef, type MetricKey, type ToolContext, type ToolName, type ToolOutput} from './tools.ts';
+import {num} from './es.ts';
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
@@ -296,13 +297,13 @@ export function investigateLocally(
       const pivotTitle = String(cpOut.data['pivotSessionTitle']);
       const metric = String(cpOut.data['metric']);
       const deltaPct = Number(cpOut.data['deltaPct']);
-      answer = `El cambio en «${metric}» comenzó en ${pivotTitle} (${deltaPct >= 0 ? '+' : ''}${deltaPct.toFixed(0)} % respecto a las sesiones previas).` +
+      answer = `El cambio en «${metric}» comenzó en ${pivotTitle} (${deltaPct >= 0 ? '+' : ''}${num(deltaPct, 0)} % respecto a las sesiones previas).` +
         (cofactors.length ? ` Coincide en ese mismo corte con: ${cofactors.join('; ')}.` : ' No se registró ningún co-factor de sensor o CSV en ese corte.');
       if (disOut?.ok) answer += ` ${disOut.summary}`;
       if (cofactors.length) {
         suggestedHypothesis = {
           title: `Cambio de «${metric}» asociado a ${pivotTitle}`,
-          statement: `A partir de ${pivotTitle}, ${metric} cambió ${deltaPct.toFixed(0)} % coincidiendo con ${cofactors[0]}.`,
+          statement: `A partir de ${pivotTitle}, ${metric} cambió ${num(deltaPct, 0)} % coincidiendo con ${cofactors[0]}.`,
         };
       }
       nextObservation = 'Repite una sesión manteniendo fija la cámara e iluminación para aislar si el cambio es del entorno o del propio proceso.';
@@ -350,8 +351,8 @@ export function investigateLocally(
     const pends = (trajOut.data['pendulums'] as {periodZeroCross: number; periodPeaks: number | null; equivalentLengthCm: number | null; cycles: number; agreement: string}[] | undefined) ?? [];
     if (pends[0]) {
       const p = pends[0];
-      answer = `Período medido: ${p.periodZeroCross.toFixed(3)} s (${p.cycles} ciclos, métodos ${p.agreement}` +
-        (p.periodPeaks ? `, picos ${p.periodPeaks.toFixed(3)} s` : '') +
+      answer = `Período medido: ${num(p.periodZeroCross, 3)} s (${p.cycles} ciclos, métodos ${p.agreement}` +
+        (p.periodPeaks ? `, picos ${num(p.periodPeaks, 3)} s` : '') +
         (p.equivalentLengthCm ? `, longitud equivalente ≈ ${p.equivalentLengthCm} cm` : '') + ').';
     }
   }
@@ -413,7 +414,7 @@ export function buildInvestigationDigest(
       privacidad: s.privacyMode,
       duracion_s: s.durationSec,
       inclinacion_deg: s.sensor?.tiltDeg ?? null,
-      metrica: m ? `${m.value.toFixed(2)} ${m.unit}` : null,
+      metrica: m ? `${num(m.value, 2)} ${m.unit}` : null,
       anomalias: s.summary.anomalyCount,
       rampas: ramps,
       eventos_clave: s.events.filter(e => e.severity !== 'info').slice(0, 3).map(e => ({s: e.atSec, titulo: e.title, z: e.zScore})),

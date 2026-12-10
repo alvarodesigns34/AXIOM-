@@ -13,6 +13,7 @@ import {perf} from '../perception/live.ts';
 import {timingSummary} from '../core/diagnostics.ts';
 import {currentUser, assistantStatus, type AssistantStatus} from '../cloud/client.ts';
 import type {PolicyEvent} from '../core/types.ts';
+import {num} from '../intelligence/es.ts';
 
 const pct = (x: number | null | undefined) => x === null || x === undefined ? '—' : Math.round(x * 100) + ' %';
 const policyText = (c: EngineConfig | PolicyEvent['config']) =>
@@ -117,7 +118,7 @@ export function EvolutionSheet() {
             <dt>Versiones adoptadas / rechazadas</dt><dd>{events.filter(e => e.kind === 'adopted').length} / {events.filter(e => e.kind === 'rejected').length}</dd>
             <dt>Detector / vector (media)</dt><dd>{perf.value.detectMs || '—'} ms / {perf.value.embedMs || '—'} ms</dd>
             <dt>Vector p90</dt><dd>{timingSummary()['embed']?.p90 ?? '—'} ms</dd>
-            <dt>Gasto en Mistral</dt><dd>{status ? `${(status.member.spent_microusd / 1e6).toFixed(4)} de ${(status.member.budget_microusd / 1e6).toFixed(2)} USD` : user ? '…' : 'sin cuenta'}</dd>
+            <dt>Gasto en Mistral</dt><dd>{status ? `${num((status.member.spent_microusd / 1e6), 4)} de ${num((status.member.budget_microusd / 1e6), 2)} USD` : user ? '…' : 'sin cuenta'}</dd>
           </dl>
           {events.slice(0, 6).map(e => <details key={e.id} class="event">
             <summary><span class={'status ' + (e.kind === 'adopted' ? 'good' : e.kind === 'rollback' ? 'weak' : '')}>{eventText[e.kind]}</span> <span class="faint num">{new Date(e.at).toLocaleString('es')}</span></summary>

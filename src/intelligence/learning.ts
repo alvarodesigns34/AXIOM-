@@ -12,6 +12,7 @@ import type {HardCaseRecord, LearningCycleRecord, SessionRecord, WatchRule} from
 import {evaluateRuleOnSession} from './rules.ts';
 import {analyzeRamp} from '../lab/physics.ts';
 import {runtimePolicy, type RuntimePolicy, type RuntimePolicyPatch} from './runtime.ts';
+import {num} from './es.ts';
 
 export interface HardCaseCluster {
   key: string;
@@ -83,7 +84,7 @@ export function rescanOldSessions(
       const r = analyzeRamp(tr.points);
       if (r.valid && r.driftedBeforeEnd) {
         const unit = r.unit === 'm' ? 'cm' : 'u';
-        const val = (r.lateralEndMax * (r.unit === 'm' ? 100 : 1)).toFixed(r.unit === 'm' ? 1 : 3);
+        const val = (r.lateralEndMax * (r.unit === 'm' ? 100 : 1)).toFixed(r.unit === 'm' ? 1 : 3).replace('.', ',');
         findings.push({
           sessionId: s.id, sessionTitle: s.title, atSec: Math.min(s.durationSec, Math.max(0, tr.endSec)),
           note: `Hallazgo retroactivo: ${tr.label} se desvió ${val} ${unit} hacia la ${r.lateralDirection} al final del trayecto.`,
@@ -170,12 +171,12 @@ export function proposeLearningCycle(
         ? `Calibrar margen global y penalización en «${top.label}»`
         : `Calibración quirúrgica en «${top.label}» (sin subir margen global)`,
       explanation: multiClassNoise
-        ? `AXIOM acumuló dudas en ${uncalibratedClusters.length} clases (encabezadas por «${top.label}», ${top.count} observaciones). Penalizar «${top.label}» (${nextPenalty.toFixed(2)}) y subir el margen suave a ${nextMargin.toFixed(2)} reduce sugerencias inestables sin tocar la memoria personal.`
-        : `AXIOM acumuló ${top.count} observaciones ambiguas únicamente en «${top.label}» (margen medio ${top.meanMargin.toFixed(2)}). Aplicar penalización ${nextPenalty.toFixed(2)} solo a esa clase suprime sus falsas alertas manteniendo intactos los aciertos suaves del resto de clases.`,
+        ? `AXIOM acumuló dudas en ${uncalibratedClusters.length} clases (encabezadas por «${top.label}», ${top.count} observaciones). Penalizar «${top.label}» (${num(nextPenalty, 2)}) y subir el margen suave a ${num(nextMargin, 2)} reduce sugerencias inestables sin tocar la memoria personal.`
+        : `AXIOM acumuló ${top.count} observaciones ambiguas únicamente en «${top.label}» (margen medio ${num(top.meanMargin, 2)}). Aplicar penalización ${num(nextPenalty, 2)} solo a esa clase suprime sus falsas alertas manteniendo intactos los aciertos suaves del resto de clases.`,
       source: 'local',
       casesCount: top.count,
-      beforeMetric: `penalización ${prevPenalty.toFixed(2)} · margen suave ${currentPolicy.priorSoftMargin.toFixed(2)} (${beforeSoftTriggers}/${evalSlice.length} dudosas cerca de dispararse)`,
-      afterMetric: `penalización ${nextPenalty.toFixed(2)} · margen suave ${nextMargin.toFixed(2)} (${afterSoftTriggers}/${evalSlice.length} dudosas restantes)`,
+      beforeMetric: `penalización ${num(prevPenalty, 2)} · margen suave ${num(currentPolicy.priorSoftMargin, 2)} (${beforeSoftTriggers}/${evalSlice.length} dudosas cerca de dispararse)`,
+      afterMetric: `penalización ${num(nextPenalty, 2)} · margen suave ${num(nextMargin, 2)} (${afterSoftTriggers}/${evalSlice.length} dudosas restantes)`,
       policyPatch: patch as Record<string, unknown>,
       validationReport: {
         kind: hasHoldout ? 'measured_holdout' : 'projection',
@@ -212,12 +213,12 @@ export function proposeLearningCycle(
         kind: 'tracking_stability',
         scope: 'general',
         status: 'proposed',
-        title: `Ampliar ventana de reenganche tras oclusión (${currentGap.toFixed(1)} s → ${candidateGap.toFixed(1)} s)`,
-        explanation: `Se detectaron ${fragAll} cortes de trayectoria de un mismo objeto separados por menos de ${candidateGap.toFixed(1)} s. Ampliar la ventana de reenganche del Tracker y endurecer NMS reduce trayectorias partidas.`,
+        title: `Ampliar ventana de reenganche tras oclusión (${num(currentGap, 1)} s → ${num(candidateGap, 1)} s)`,
+        explanation: `Se detectaron ${fragAll} cortes de trayectoria de un mismo objeto separados por menos de ${num(candidateGap, 1)} s. Ampliar la ventana de reenganche del Tracker y endurecer NMS reduce trayectorias partidas.`,
         source: 'local',
         casesCount: fragAll,
-        beforeMetric: `ventana ${currentGap.toFixed(1)} s (${fragAll} cortes recuperables)`,
-        afterMetric: `ventana ${candidateGap.toFixed(1)} s (0 cortes en ese rango)`,
+        beforeMetric: `ventana ${num(currentGap, 1)} s (${fragAll} cortes recuperables)`,
+        afterMetric: `ventana ${num(candidateGap, 1)} s (0 cortes en ese rango)`,
         policyPatch: patch as Record<string, unknown>,
         validationReport: {
           kind: hasHoldout && fragEval > 0 ? 'measured_holdout' : 'projection',

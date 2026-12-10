@@ -41,7 +41,7 @@ function storeBriefing(b: IntelligenceBriefing) {
   try { localStorage.setItem(STORE_PREFIX + b.sessionId, JSON.stringify(b)); } catch { /* cuota llena: el informe sigue en pantalla */ }
 }
 
-const fmtSec = (s?: number) => s === undefined ? '' : s >= 60 ? `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}` : `${s.toFixed(1)} s`;
+const fmtSec = (s?: number) => s === undefined ? '' : s >= 60 ? `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0').replace('.', ',')}` : `${s.toFixed(1).replace('.', ',')} s`;
 
 function downloadText(filename: string, content: string, mime: string) {
   const blob = new Blob([content], {type: mime});

@@ -2,6 +2,7 @@
 // con verificación geométrica real de cruces por líneas y zonas (y soporte para sesiones agregadas).
 import type {SessionEvent, SessionRecord, WatchRule, ZoneDef} from './types.ts';
 import {analyzeRamp, analyzeZones, countLineCrossings, robustAnomalyZ} from '../lab/physics.ts';
+import {num} from './es.ts';
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
@@ -145,7 +146,7 @@ export function evaluateRuleOnSession(rule: WatchRule, session: SessionRecord, p
       const {alert, z} = checkAlert(tr.transitSec);
       const unit = 's';
       const atSec = clampSec(tr.endSec);
-      const summary = `${tr.label}: tránsito ${tr.fromZone} → ${tr.toZone} en ${tr.transitSec.toFixed(2)} s` + (alert ? ' (fuera de lo habitual)' : '');
+      const summary = `${tr.label}: tránsito ${tr.fromZone} → ${tr.toZone} en ${num(tr.transitSec, 2)} s` + (alert ? ' (fuera de lo habitual)' : '');
       hits.push({
         sessionId: session.id, sessionTitle: session.title, atSec, value: tr.transitSec, unit, alert, zScore: z, summary,
         event: {
@@ -215,8 +216,8 @@ export function evaluateRuleOnSession(rule: WatchRule, session: SessionRecord, p
       const {alert, z} = checkAlert(value);
       const atSec = clampSec(tr.endSec);
       const summary = rule.measure === 'speed'
-        ? `${tr.label}: velocidad ${value.toFixed(2)} ${unit}` + (alert ? ' (fuera de lo habitual)' : '')
-        : `${tr.label}: desviación final ${value.toFixed(3)} ${unit} (${ramp.lateralDirection})` + (alert ? ' (fuera de lo habitual)' : '');
+        ? `${tr.label}: velocidad ${num(value, 2)} ${unit}` + (alert ? ' (fuera de lo habitual)' : '')
+        : `${tr.label}: desviación final ${num(value, 3)} ${unit} (${ramp.lateralDirection})` + (alert ? ' (fuera de lo habitual)' : '');
       hits.push({
         sessionId: session.id, sessionTitle: session.title, atSec, value, unit, alert, zScore: z, summary,
         event: {
@@ -236,7 +237,7 @@ export function evaluateRuleOnSession(rule: WatchRule, session: SessionRecord, p
     for (const tr of session.trajectories.filter(t => filterOk(t.label))) {
       const {alert, z} = checkAlert(tr.dwellSec);
       const atSec = clampSec(tr.endSec);
-      const summary = `${tr.label}: permanencia ${tr.dwellSec.toFixed(1)} s` + (alert ? ' (fuera de lo habitual)' : '');
+      const summary = `${tr.label}: permanencia ${num(tr.dwellSec, 1)} s` + (alert ? ' (fuera de lo habitual)' : '');
       hits.push({
         sessionId: session.id, sessionTitle: session.title, atSec, value: tr.dwellSec, unit: 's', alert, zScore: z, summary,
         event: {

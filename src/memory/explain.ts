@@ -2,6 +2,7 @@
 // No todas valen lo mismo: el reconocimiento visual medido pesa más que una coincidencia semántica, y lo que
 // propuso Mistral sin confirmar es solo una hipótesis.
 import {liveConcepts, liveExamples, experiences, factsAbout, conceptName, coverage} from './knowledge.ts';
+import {num} from '../intelligence/es.ts';
 
 export type EvidenceSource = 'visual' | 'historial' | 'semantica' | 'detector' | 'texto' | 'hipotesis' | 'limite';
 export interface Evidence {source: EvidenceSource; text: string; weight: 'fuerte' | 'media' | 'débil' | 'contra'}
@@ -35,12 +36,12 @@ export function explain(rec: Interpretation, context: {detector?: string | null;
   }
   const over = rec.score - rec.threshold;
   out.push({source: 'visual', weight: rec.conceptId ? (over > 0.12 ? 'fuerte' : 'media') : 'contra',
-    text: rec.conceptId ? `Su apariencia se parece a lo que aprendió de «${name}»: similitud ${rec.score.toFixed(2)}, por encima de su umbral ${rec.threshold.toFixed(2)}.`
-      : `Lo más parecido es «${name}», pero la similitud ${rec.score.toFixed(2)} no llega a su umbral ${rec.threshold.toFixed(2)}.`});
+    text: rec.conceptId ? `Su apariencia se parece a lo que aprendió de «${name}»: similitud ${num(rec.score, 2)}, por encima de su umbral ${num(rec.threshold, 2)}.`
+      : `Lo más parecido es «${name}», pero la similitud ${num(rec.score, 2)} no llega a su umbral ${num(rec.threshold, 2)}.`});
   if (rec.reason === 'negative-match') out.push({source: 'visual', weight: 'contra', text: `Se parece más a un ejemplo que marcaste como «no es ${name}».`});
   const second = conceptName(rec.second);
   if (second) out.push({source: 'visual', weight: rec.margin < 0.05 ? 'contra' : 'media',
-    text: rec.margin < 0.05 ? `Duda con «${second}»: la diferencia es mínima (${rec.margin.toFixed(2)}).` : `La segunda opción, «${second}», queda a ${rec.margin.toFixed(2)}.`});
+    text: rec.margin < 0.05 ? `Duda con «${second}»: la diferencia es mínima (${num(rec.margin, 2)}).` : `La segunda opción, «${second}», queda a ${num(rec.margin, 2)}.`});
   const cov = coverage(id);
   out.push({source: 'limite', weight: cov.status === 'good' ? 'media' : 'débil',
     text: `Sabe de «${name}» por ${cov.views} ${cov.views === 1 ? 'vista' : 'vistas'} en ${cov.sessions} ${cov.sessions === 1 ? 'sesión' : 'sesiones'}` +

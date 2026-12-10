@@ -101,7 +101,7 @@ export function LabSheet(_: {videoRef: VideoRef}) {
         <Resultado medida={s.medida} path={s.result.path} />
         {s.ramp?.valid && (
           <p class="muted num">
-            Contraste 2 métodos: OLS {fmt(s.ramp.speedOls, 2)} m/s vs Theil-Sen {fmt(s.ramp.speedRobust, 2)} m/s ({s.ramp.methodAgreement}, Δ {s.ramp.methodDeltaPct.toFixed(1)} %) · aceleración {fmt(s.ramp.accel, 2)} m/s²
+            Contraste 2 métodos: OLS {fmt(s.ramp.speedOls, 2)} m/s vs Theil-Sen {fmt(s.ramp.speedRobust, 2)} m/s ({s.ramp.methodAgreement}, Δ {fmt(s.ramp.methodDeltaPct, 1)} %) · aceleración {fmt(s.ramp.accel, 2)} m/s²
             {s.ramp.driftedBeforeEnd ? ` · desvío final hacia la ${s.ramp.lateralDirection} (${fmt(s.ramp.lateralEndMax * 100, 1)} cm)` : ' · rumbo estable'}.
           </p>
         )}
