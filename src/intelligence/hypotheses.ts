@@ -93,6 +93,7 @@ export function discoverPatterns(
         statement: `En ${driftCases.length} sesiones el objeto se desvía hacia la ${dom} en el último 40 % del trayecto (desviación media ${avg.toFixed(3)} ${unit}). Puede deberse a inclinación transversal de la superficie o asimetría en las ruedas/guía.`,
         source: 'axiom',
         status: 'open',
+        kind: 'causal',
         evidenceSessionIds: [...new Set(driftCases.map(d => d.session.id))],
         prediction: {
           metric: 'lateral_drift',
@@ -125,6 +126,7 @@ export function discoverPatterns(
           statement: `A partir de ${vals.length} sesiones en «${sceneTag}», la velocidad media se sitúa en ${mean.toFixed(2)} ${metrics[0]!.m!.unit} (±${sd.toFixed(2)}).`,
           source: 'axiom',
           status: 'open',
+          kind: 'prediccion',
           evidenceSessionIds: metrics.map(x => x.s.id),
           prediction: {
             metric: 'speed',
@@ -146,6 +148,7 @@ export function discoverPatterns(
         statement: corr.summary,
         source: 'axiom',
         status: 'open',
+        kind: 'correlacion',
         evidenceSessionIds: active.slice(-corr.n).map(s => s.id),
       });
     }

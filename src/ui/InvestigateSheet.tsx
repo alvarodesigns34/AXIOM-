@@ -66,6 +66,18 @@ const fmtMb = (bytes: number) => bytes < 100_000
   ? `${Math.max(1, Math.round(bytes / 1000))} KB`
   : (bytes / 1e6).toLocaleString('es', {maximumFractionDigits: 1, minimumFractionDigits: 1}) + ' MB';
 
+
+/** Naturaleza de cada hipótesis: predicción, correlación y causa no son lo mismo y se presentan distinto. */
+const HYPOTHESIS_KIND = {
+  prediccion: {label: 'Predicción estadística', hint: 'Rango esperado a partir de lo medido; no explica por qué.'},
+  correlacion: {label: 'Correlación', hint: 'Dos variables cambian juntas; no demuestra que una cause la otra.'},
+  causal: {label: 'Causa por comprobar', hint: 'Explicación posible; solo un ensayo que cambie una sola variable la confirmaría.'},
+} as const;
+
+const PREDICTION_METRIC: Record<string, string> = {
+  speed: 'velocidad', period: 'período', transit_time: 'tiempo de paso', anomaly_count: 'anomalías', lateral_drift: 'desviación lateral',
+};
+
 export function InvestigateSheet() {
   const sessions = liveSessions.value;
   const rules = liveRules.value;
@@ -1253,7 +1265,9 @@ function AskTab({
   }
 
   async function saveSuggestedHyp(title: string, statement: string, source: 'axiom' | 'mistral') {
-    await addHypothesis({title, statement, source, status: 'open', evidenceSessionIds: sessions.slice(0, 3).map(s => s.id)});
+    // Las hipótesis de Mistral son explicaciones causales por comprobar (así se le pide en el servidor).
+    await addHypothesis({title, statement, source, status: 'open', ...(source === 'mistral' ? {kind: 'causal' as const} : {}),
+      evidenceSessionIds: sessions.slice(0, 3).map(s => s.id)});
     toast('Hipótesis guardada en Datos.', 'success');
   }
 
@@ -1843,10 +1857,12 @@ function DataTab({
                       {h.status === 'supported' ? 'confirmada' : h.status === 'refuted' ? 'refutada' : h.status === 'inconclusive' ? 'sin concluir' : 'abierta'}
                     </span>
                   </div>
+                  {h.kind && <span class="pill-tag demo-tag" title={HYPOTHESIS_KIND[h.kind].hint}>{HYPOTHESIS_KIND[h.kind].label}</span>}
                   <p class="muted">{h.statement}</p>
+                  {h.kind && <p class="faint">{HYPOTHESIS_KIND[h.kind].hint}</p>}
                   {h.prediction && (
                     <p class="faint num">
-                      Predicción: {h.prediction.metric} en [{fmt(h.prediction.expectedRange[0], 2)}, {fmt(h.prediction.expectedRange[1], 2)}] {h.prediction.unit}
+                      Predicción: {PREDICTION_METRIC[h.prediction.metric]} en [{fmt(h.prediction.expectedRange[0], 2)}, {fmt(h.prediction.expectedRange[1], 2)}] {h.prediction.unit}
                       {h.prediction.actualValue !== undefined ? ` → medido ${fmt(h.prediction.actualValue, 2)} ${h.prediction.unit}` : ' (pendiente de próxima sesión)'}
                     </p>
                   )}

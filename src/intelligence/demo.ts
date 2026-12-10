@@ -155,6 +155,7 @@ export function buildDemoBundle(): {
     statement: 'A mayor ángulo de inclinación (10° → 20°), la velocidad media sube de forma casi lineal; en 15° sin roce debería situarse entre 0,55 y 0,72 m/s.',
     source: 'axiom',
     status: 'open',
+    kind: 'prediccion',
     evidenceSessionIds: ['demo-rampa-1', 'demo-rampa-2', 'demo-rampa-3'],
     prediction: {metric: 'speed', expectedRange: [0.55, 0.72], unit: 'm/s', sceneTag: 'rampa-demo'},
     createdAt: now - 2 * day,
