@@ -1374,7 +1374,7 @@ function AskTab({
           {localRes.nextObservation && <p class="faint">Siguiente observación sugerida: {localRes.nextObservation}</p>}
 
           <details class="panel">
-            <summary>Investigar con Mistral Large 4 (14 herramientas · vista previa auditable)</summary>
+            <summary>Investigar con Mistral</summary>
             <div class="panel-body">
               <p class="muted">
                 Mistral Large 4 (`mistral-large-4-0`) recibe únicamente este índice de escenas y el catálogo de 14 herramientas locales (sin fotos ni EXIF), parte de la evidencia que AXIOM ya calculó gratis en el dispositivo, elige qué más comprobar (hasta 4 pasos), y AXIOM verifica cada cifra y cada cita contra tus datos antes de mostrarla. Cada envío queda en el registro auditable.
@@ -1388,7 +1388,7 @@ function AskTab({
                 disabled={!signedIn || !online.value || askingRemote || !question.trim()}
                 onClick={() => void runAgent()}
               >
-                {askingRemote ? (agentProgress || 'Investigando con Mistral Large 4…') : !signedIn ? 'Inicia sesión en Ajustes para usar Mistral Large 4' : !online.value ? 'Sin conexión' : 'Lanzar investigación con Mistral Large 4'}
+                {askingRemote ? (agentProgress || 'Mistral está investigando…') : !signedIn ? 'Inicia sesión en Ajustes para usar Mistral' : !online.value ? 'Sin conexión' : 'Investigar con Mistral'}
               </button>
             </div>
           </details>

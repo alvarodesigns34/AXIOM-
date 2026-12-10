@@ -51,13 +51,14 @@ test('ejecuta en orden, pasa la memoria al siguiente tramo, mide la cobertura y 
   const cov = coverageOf(st);
   assert.equal(cov.segmentsDone, cov.segments);
   assert.equal(cov.framesDiscarded, 2 * st.batches.length);
-  // Los fotogramas descartados dejan huecos reales: la cobertura baja y los huecos se declaran.
-  assert.ok(cov.fraction > 0.85 && cov.fraction < 1, String(cov.fraction));
+  // Los fotogramas descartados dejan huecos reales: baja lo representado y los huecos se declaran.
+  assert.ok(cov.representedFraction > 0.85 && cov.representedFraction < 1, String(cov.representedFraction));
   assert.ok(cov.gaps.length >= 1);
+  assert.ok(cov.fraction < cov.representedFraction);
   assert.equal(cov.costMicroUsd, 30000 * st.batches.length);
   assert.ok(saves >= st.batches.length);
   assert.equal(missedByLocal(st)[0]!.name, 'bicicleta');
-  assert.equal(reviewDigest(st).cobertura.porcentaje, Math.round(cov.fraction * 100));
+  assert.equal(reviewDigest(st).cobertura.cobertura_estimada_pct, Math.round(cov.fraction * 100));
 });
 
 test('un fallo pausa la revisión, conserva lo hecho y se puede continuar sin repetir tramos', async () => {
@@ -93,4 +94,14 @@ test('los instantes fuera del tramo se anulan y lo dudoso tiene segunda revisió
   assert.deepEqual(ambiguousIntervals(st), [[10, 12]]);
   const second = st.batches.find(b => b.pass === 2)!;
   assert.ok(second && second.times.length >= 8 && second.times.every(t => t >= 10 && t <= 12));
+});
+
+test('con muestreo la cobertura estimada nunca es del 100 %: se separa de lo representado', async () => {
+  const st = planReview(90);
+  await runReview(session, st, {sheets: async (_s, times) => [{dataUrl: 'x', times}], call: async () => ({answer: answer(), cost: 1}), save: async () => {}}, {secondPass: 0});
+  const cov = coverageOf(st);
+  assert.equal(cov.representedFraction, 1);
+  assert.ok(cov.fraction > 0.6 && cov.fraction < 0.7, String(cov.fraction));
+  assert.equal(cov.maxGapSec, 1.5);
+  assert.deepEqual(cov.gaps, []);
 });

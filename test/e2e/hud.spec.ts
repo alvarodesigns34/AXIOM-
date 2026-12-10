@@ -100,7 +100,7 @@ test('HUD sin fallos en portada, cámara, grabación, foto, hojas e Investigar',
     await inv.evaluate(el => Promise.all(el.getAnimations({subtree: true}).map(a => a.finished.catch(() => {}))));
     await check('informe de la grabación');
     // Al terminar se abre el informe de la grabación (modo personal: con su vídeo local enlazado).
-    await expect(inv.getByText(/Informe de inteligencia/).first()).toBeVisible();
+    await expect(inv.getByText(/^Informe · /).first()).toBeVisible();
     await closeSheet(page, 'Investigar');
 
     // Calle agregada: se registran recuentos, pero nunca se guarda vídeo.

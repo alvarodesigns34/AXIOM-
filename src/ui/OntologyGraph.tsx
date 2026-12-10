@@ -65,7 +65,7 @@ export function OntologyGraph({graph, selectedSessionId, onSelectSession}: Props
   }, [selectedNode, layout.edges]);
 
   if (!graph.nodes.length) {
-    return <p class="faint">Todavía no hay entidades suficientes para construir el grafo ontológico.</p>;
+    return <p class="faint">Aún no hay datos suficientes para mostrar relaciones.</p>;
   }
 
   return (
@@ -86,7 +86,7 @@ export function OntologyGraph({graph, selectedSessionId, onSelectSession}: Props
       </div>
 
       <div class="ontology-canvas-box">
-        <svg viewBox={`0 0 ${layout.W} ${layout.H}`} class="ontology-svg" role="img" aria-label="Grafo ontológico interactivo de AXIOM">
+        <svg viewBox={`0 0 ${layout.W} ${layout.H}`} class="ontology-svg" role="img" aria-label="Mapa de relaciones">
           {layout.edges.map((e, i) => {
             const a = layout.pos.get(e.from)!;
             const b = layout.pos.get(e.to)!;
